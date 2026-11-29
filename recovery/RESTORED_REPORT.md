@@ -1,0 +1,88 @@
+# 복원 결과 (자동 합침)
+
+- 기록 828건 합침
+- 복원된 파일 53개, 총 5963줄
+- 바탕(Write) 없이 수정 기록만 있는 파일 22개
+
+## 복원된 파일
+| 파일 | 줄 수 | Write | 적용된 Edit | 실패한 Edit |
+|---|---|---|---|---|
+| build/win/테스터_안내.txt | 59 | 2 | 5 | 0 |
+| godot/export_presets.cfg | 44 | 1 | 0 | 0 |
+| godot/lang/de.json | 371 | 1 | 0 | 0 |
+| godot/lang/es.json | 371 | 1 | 0 | 0 |
+| godot/lang/fr.json | 371 | 1 | 0 | 0 |
+| godot/lang/ja.json | 371 | 1 | 1 | 0 |
+| godot/lang/names.json | 7 | 1 | 0 | 0 |
+| godot/lang/zh.json | 371 | 1 | 1 | 0 |
+| godot/scripts/AutoPauseCfg.cs | 18 | 1 | 0 | 2 |
+| godot/scripts/HudFocus.cs | 102 | 1 | 0 | 0 |
+| godot/scripts/HudForm.cs | 46 | 1 | 0 | 0 |
+| godot/scripts/HudGoal.cs | 78 | 1 | 0 | 0 |
+| godot/scripts/HudOffer.cs | 94 | 1 | 0 | 0 |
+| godot/scripts/HudPeace.cs | 98 | 1 | 0 | 0 |
+| godot/scripts/HudReturn.cs | 56 | 1 | 0 | 0 |
+| godot/scripts/HudTech.cs | 175 | 1 | 0 | 0 |
+| godot/scripts/HudTips.cs | 73 | 1 | 1 | 0 |
+| godot/scripts/HudTutorial.cs | 93 | 1 | 5 | 2 |
+| godot/scripts/HudUnlock.cs | 58 | 1 | 0 | 0 |
+| godot/scripts/Loc.cs | 98 | 1 | 1 | 0 |
+| godot/scripts/MainPlay.cs | 87 | 1 | 0 | 0 |
+| godot/scripts/MapModeLayer.cs | 59 | 1 | 0 | 0 |
+| godot/scripts/OverlayFx.cs | 101 | 1 | 0 | 0 |
+| godot/scripts/RegionBuilder.cs | 127 | 1 | 2 | 0 |
+| godot/scripts/Sfx.cs | 218 | 1 | 1 | 0 |
+| godot/scripts/TreeView.cs | 109 | 1 | 1 | 0 |
+| godot/scripts/WorldAir.cs | 62 | 1 | 0 | 0 |
+| godot/scripts/WorldArmor.cs | 205 | 1 | 6 | 2 |
+| godot/scripts/WorldCrisis.cs | 122 | 1 | 0 | 0 |
+| godot/scripts/WorldDev.cs | 48 | 1 | 0 | 0 |
+| godot/scripts/WorldEquipNames.cs | 23 | 1 | 0 | 0 |
+| godot/scripts/WorldForm.cs | 119 | 1 | 2 | 0 |
+| godot/scripts/WorldGoal.cs | 59 | 1 | 0 | 0 |
+| godot/scripts/WorldIsland.cs | 71 | 1 | 0 | 0 |
+| godot/scripts/WorldLogistics.cs | 70 | 1 | 1 | 1 |
+| godot/scripts/WorldPeace.cs | 201 | 1 | 4 | 4 |
+| godot/scripts/WorldPersona.cs | 87 | 1 | 0 | 0 |
+| godot/scripts/WorldRegion.cs | 114 | 1 | 2 | 0 |
+| godot/scripts/WorldRevolt.cs | 97 | 1 | 3 | 1 |
+| godot/scripts/WorldStab.cs | 112 | 1 | 4 | 1 |
+| godot/scripts/WorldStrike.cs | 89 | 1 | 0 | 0 |
+| godot/scripts/WorldSupply.cs | 105 | 1 | 3 | 0 |
+| godot/scripts/WorldSwap.cs | 73 | 1 | 0 | 0 |
+| godot/scripts/WorldTech.cs | 211 | 1 | 0 | 0 |
+| godot/scripts/WorldUnrest.cs | 80 | 1 | 1 | 2 |
+| godot/scripts/WorldWarReport.cs | 62 | 1 | 0 | 0 |
+| other/MEMORY.md | 3 | 1 | 2 | 0 |
+| other/frontline-status.md | 111 | 2 | 13 | 8 |
+| other/korean-replies.md | 12 | 1 | 1 | 0 |
+| other/no-emoji.md | 11 | 1 | 0 | 0 |
+| other/no-midline-comments.md | 11 | 1 | 0 | 0 |
+| other/ui-fixed-windows.md | 11 | 1 | 0 | 0 |
+| sprite-preview.html | 139 | 1 | 3 | 0 |
+
+## 바탕 없음 (수정 기록만 있음)
+| 파일 | 수정 기록 수 |
+|---|---|
+| frontline.html | 201 |
+| godot/README.md | 66 |
+| godot/lang/en.json | 6 |
+| godot/lang/ko.json | 6 |
+| godot/scripts/Hud.cs | 59 |
+| godot/scripts/HudDiplo.cs | 43 |
+| godot/scripts/Main.cs | 60 |
+| godot/scripts/MapData.cs | 8 |
+| godot/scripts/MapRenderer.cs | 2 |
+| godot/scripts/MenuScreen.cs | 4 |
+| godot/scripts/NewGameScreen.cs | 5 |
+| godot/scripts/Overlay.cs | 30 |
+| godot/scripts/Sprites.cs | 17 |
+| godot/scripts/Ui.cs | 7 |
+| godot/scripts/World.cs | 80 |
+| godot/scripts/WorldBuild.cs | 25 |
+| godot/scripts/WorldDiplo.cs | 28 |
+| godot/scripts/WorldFocus.cs | 1 |
+| godot/scripts/WorldSave.cs | 27 |
+| godot/scripts/WorldSea.cs | 9 |
+| godot/scripts/WorldSpy.cs | 2 |
+| other/frontline-backlog-2026-11-26.md | 1 |

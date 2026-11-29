@@ -1,0 +1,3 @@
+- [Korean replies](korean-replies.md) — all chat output in Korean; closing message states question + choices
+- [No emoji](no-emoji.md) — pixel icons or text instead of emoji
+- [FRONTLINE status](frontline-status.md) — web v47 / Godot parity, display rules, next backlog
