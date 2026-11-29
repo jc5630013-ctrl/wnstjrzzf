@@ -1,0 +1,20 @@
+; Engine configuration file.
+; 전선(FRONTLINE) — Godot 4 C# 프로젝트
+
+config_version=5
+
+[application]
+
+config/name="전선 FRONTLINE"
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.7", "C#", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="disabled"
+
+[dotnet]
+
+project/assembly_name="Frontline"

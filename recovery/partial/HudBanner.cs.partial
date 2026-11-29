@@ -1,0 +1,20 @@
+using System;
+using Godot;
+
+namespace Frontline;
+
+/// <summary>화면 가운데 아래(하단 바 바로 위)에 잠깐 뜨는 큰 알림: 연구 완료!, 중점 완료!, 첩보 피해</summary>
+public partial class Hud
+{
+    PanelContainer banner; Label bannerL; Tween bannerTw;
+    public void Banner(string text, Color col)
+    {
+        if (banner == null)
+        {
+            banner = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore }; bannerL = Ui.L("", 18, Ui.Ink, Ui.Display); bannerL.HorizontalAlignment = HorizontalAlignment.Center;
+            banner.AddChild(bannerL); AddChild(banner);
+        }
+        banner.AddThemeStyleboxOverride("panel", Ui.Box(new Color(.06f, .075f, .09f, .94f), col, 10, 22, 10, 2));
+        bannerL.Text = text; bannerL.AddThemeColorOverride("font_color", col);
+        banner.Visible = true; banner.ResetSize(); var sz = banner.GetCombinedMinimumSize(); var vs = GetViewportRect().Size;
+        float top = bottomBox != null ? bottomBox.GlobalPosition.Y : vs.Y - 200;
