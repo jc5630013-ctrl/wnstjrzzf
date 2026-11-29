@@ -5,6 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 243f94f6-4a88-414f-b84e-8e16c388334e
+  modified: 2026-11-28T14:31:23.303Z
 ---
 
 FRONTLINE (전선) is a real-time pixel-territory grand strategy game on a real world map. It starts in 1830 and targets a Steam release. Two codebases:
@@ -99,7 +100,55 @@ On 2026-11-28 the user said to run the next batch all at once. The order is in t
 7. small fixes
 8. a new test build after each big batch, shared on an itch.io private page
 
-Deferred: per-nation equipment, later eras, the 1830 historical scenario.
+Done on 2026-11-28 (README passes 25–26):
+- Colonies: land reached only by sea that lies more than 30 cells from the capital. Settlers and colonial offices exist.
+- Rendering LOD.
+- Reserve slots: 24 hidden nations, `MapData.ReserveN`. A rebelling colony that started on empty land becomes a new republic through `World.BirthNation`.
+- 8-step tutorial: it blocks other buildings before the factory and has a front-width step.
+
+Pass 27, done 2026-11-28:
+- Food: farms produce it and troops eat it.
+- Buildings cost +7% for each one already owned.
+- Faster equipment wear; equipment cost shown in the dock.
+- Locked [전차] button before the tank research.
+- Encirclement fixes: lake shores don't count as coast; pockets with buildings hold out; alerts name the region.
+- Warning at unrest 90.
+- Military alliance: both sides join automatically, the player included.
+- AI island landings and AI colonial offices.
+Research already costs money: TechMoney is 40% of the tech cost.
+Passes 28–29, 2026-11-28:
+- Bug fixed: reserve nations were inserted before the real nations and shifted every nation's ID by 24.
+- Test build #3 is build/frontline-test-1128-3.zip. Exports need an absolute output path.
+- UI readability: a [자세히 보기] toggle for the detail rows.
+- Stability spiral fixed: one home riot per nation every 20 days.
+- ScanBorders now counts in flat arrays.
+- Formable nations: 17 of them (WorldForm), including Unified Korea.
+- Dominions and land swaps (WorldSwap); AI-to-AI alliances.
+- Airborne troops and missiles (WorldStrike).
+Pass 30, 2026-11-28 (WorldCrisis):
+- Auto-pause, with settings in the menu.
+- Revolution and coup, with suppression.
+- Succession, federal secession, war weariness, imperial overextension.
+- General mobilization.
+Test build #4 (build/frontline-test-1128-4.zip) predates pass 30.
+Pass 31: playtest harness `--play=cmdfile` (MainPlay.cs) and readability fixes, listed in README.
+User feedback on 2026-11-28:
+- The UI feels like an "Excel game", with too much to read.
+- Diplomacy should pause the game.
+- The left panel is too full.
+- They asked about a promo video; hold it until the UI is polished.
+Playtest rules:
+- Back up settings.cfg and restore it afterwards.
+- Set tutorial_done=false to experience the first run.
+Passes 41–43 (README): anti-snowball (SizeEff, ExpandMul, FarMul, one counter-coalition per oversized nation), supply lines and occupation cost (WorldLogistics), map view modes (MapModeLayer, M key), a threat % row, and the HQ building (BType.HQ = 15, tech a_staff: +15% attack and defense within 25 cells, faster pocket collapse). BType is now 0–15.
+Pass 44 and FEATURE FREEZE (2026-11-28): only value tuning, UI, bug fixes and "make it visible" work from now on; the one exception is per-nation differences (equipment flavor). Remaining order is in the design doc "남은 작업". The design doc was rewritten as current rules (history lives in godot/README.md). The user is the only tester; the weekly usage limit matters (resets Friday), so keep work lean.
+Renamed 2026-11-28: the game is now "Kessel: Fronts of the World" (Korean 포위망). The user data folder moved to %APPDATA%\Kessel (project.godot custom_user_dir_name), so playtest settings backups use %APPDATA%\Kessel\settings.cfg. The code namespace and folder are still Frontline.
+Superseded: government in exile, the chronicle, new eras, ironman.
+Undecided items are listed in the design doc under "아직 정하지 않은 것".
+
+Later work: formable nations (using the reserve slots), dominions, AI colonial offices.
+Earlier request on 2026-11-28: a colonial system. Unrest is shown as "n / 100" and an uprising fires at 100. Per-nation equipment was un-deferred by the user and comes after the units.
+Deferred: later eras, the 1830 historical scenario.
 The first Godot test build was made on 2026-11-28: build/frontline-test-1128.zip (74MB), together with build/win/테스터_안내.txt. The export steps are in godot/README.md; Windows export templates are installed.
 Build modes: BType values are 0–11; tool modes are 20–23. The working directory is the frontline root, so run `dotnet build C:\Users\USER\Desktop\frontline\godot`.
 

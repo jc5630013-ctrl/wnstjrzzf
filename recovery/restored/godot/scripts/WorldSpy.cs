@@ -42,10 +42,9 @@ public sealed partial class World
         int o = op.O, t = op.T; bool me = o == Player, vs = t == Player; var T = N[t]; string name = Loc.T($"spy.{op.K}");
         if (Rand() * 100 > SpyChance(o, t))
         {
-            // 관계 내역에 누가 붙잡혔는지 남긴다: 우리 첩보원인지, 우리 땅에서 잡힌 그들의 첩보원인지
-            AddRel(o, t, -20, vs ? "relw.spied_on" : "relw.spy"); GainInfamy(o, 3);
+            AddRel(o, t, -20, "relw.spy"); GainInfamy(o, 3);
             if (me) { Toast(Loc.T("spy.fail", name, T.Short)); Log(Loc.T("spy.fail_log", T.Name, name), true); }
-            if (vs) { Toast(Loc.T("spy.caught_toast", N[o].Short, name)); Log(Loc.T("spy.caught", N[o].Name, name)); }
+            if (vs) Log(Loc.T("spy.caught", N[o].Name, name));
             return;
         }
         string res;

@@ -21,7 +21,7 @@ public partial class Hud
 {
     PanelContainer tipBox; Label tipTitle, tipText; double tipHideAt, tipCheck, firstWarDay = -1;
     readonly HashSet<string> tipsSeen = new(); bool tipsLoaded;
-    static readonly string[] TipKeys = { "war", "encircle", "occupy", "unrest", "food", "equip", "sea" };
+    static readonly string[] TipKeys = { "war", "encircle", "occupy", "unrest", "revolt", "shock", "food", "equip", "sea", "trade", "threat" };
 
     bool TipCond(string k, Nation n)
     {
@@ -36,6 +36,10 @@ public partial class Hud
             case "unrest": if (W.RegUnrest == null) return false; for (int r = 0; r < W.RegUnrest.Length; r++) if (W.RegCtrl[r] == W.Player && W.RegUnrest[r] >= 60) return true; return false;
             case "food": return n.FoodImport > 0 || n.Hungry;
             case "equip": return W.EquipRatio(n) < .7f;
+            case "revolt": return W.PlayerRevolts > 0;
+            case "shock": return n.Shock >= 10;
+            case "trade": return n.Ports > 0 && !W.Trades.Exists(t => t.A == W.Player || t.B == W.Player);
+            case "threat": return W.Threat(n) >= .04f;
             case "sea": return W.Day >= 30 && !W.NB[W.Player].Keys.Any(o => o != W.Player);
         }
         return false;
@@ -58,6 +62,14 @@ public partial class Hud
     void ShowTip(string k)
     {
         tipsSeen.Add(k); var cfg = new ConfigFile(); cfg.Load("user://settings.cfg"); cfg.SetValue("tips", k, true); cfg.Save("user://settings.cfg");
+        EnsureTipBox();
+        tipTitle.Text = Loc.T("tip.title", Loc.T($"tip.{k}.t")); tipText.Text = Loc.T($"tip.{k}");
+        tipBox.Visible = true; tipBox.ResetSize(); var vs = GetViewportRect().Size; tipBox.Position = new Vector2((vs.X - tipBox.GetCombinedMinimumSize().X) / 2, 112);
+        tipHideAt = Time.GetTicksMsec() + 25000; Sfx.Play("letter");
+        Log(Loc.T("tip.title", Loc.T($"tip.{k}.t")) + " · " + Loc.T($"tip.{k}"), false);
+    }
+    void EnsureTipBox()
+    {
         if (tipBox == null)
         {
             tipBox = new PanelContainer(); tipBox.AddThemeStyleboxOverride("panel", Ui.Box(new Color(.07f, .09f, .11f, .96f), Ui.Brass, 10, 16, 12, 2));
@@ -67,6 +79,18 @@ public partial class Hud
             tipText = Ui.L("", 13, Ui.Ink); tipText.AutowrapMode = TextServer.AutowrapMode.WordSmart; tipText.CustomMinimumSize = new Vector2(420, 0); v.AddChild(tipText);
             AddChild(tipBox);
         }
+    }
+    /// <summary>패배 보고서: 진 까닭과 다음엔 이렇게 (상황별 안내와 같은 상자, 직접 닫을 때까지 남는다)</summary>
+    public void ShowWarReport(string title, List<(string cause, string tip)> lines)
+    {
+        ShowTipRaw(title, string.Join("\n", lines.Select(l => "▼ " + l.cause + "\n   → " + l.tip)), 0);
+    }
+    void ShowTipRaw(string title, string text, int autoCloseMs)
+    {
+        EnsureTipBox();
+        tipTitle.Text = title; tipText.Text = text;
+        tipBox.Visible = true; tipBox.ResetSize(); var vs = GetViewportRect().Size; tipBox.Position = new Vector2((vs.X - tipBox.GetCombinedMinimumSize().X) / 2, 112);
+        tipHideAt = autoCloseMs > 0 ? Time.GetTicksMsec() + (ulong)autoCloseMs : double.MaxValue; Sfx.Play("letter");
     }
     /// <summary>개발용: 안내 하나를 바로 띄운다</summary>
     public void DevTip(string k) => ShowTip(k);

@@ -71,14 +71,13 @@ public static class RegionBuilder
                 if (n >= 0 && reg[n] < 0 && Land(n)) { reg[n] = reg[p]; q.Enqueue(n); }
         }
         // ---- 너무 작은 지역은 가장 많이 맞닿은 이웃(같은 나라 우선)에 합친다 ----
-        var pix = new Dictionary<int, List<int>>(); for (int p = 0; p < reg.Length; p++) if (reg[p] >= 0) { if (!pix.TryGetValue(reg[p], out var l)) pix[reg[p]] = l = new List<int>(); l.Add(p); }
-        var size = pix.ToDictionary(kv => kv.Key, kv => kv.Value.Count);
+        var size = new Dictionary<int, int>(); foreach (int r in reg) if (r >= 0) size[r] = size.GetValueOrDefault(r) + 1;
         foreach (var small in size.Where(kv => kv.Value < MinPx).OrderBy(kv => kv.Value).Select(kv => kv.Key).ToList())
         {
-            var touch = new Dictionary<int, int>(); var mine = pix[small];
-            foreach (int p in mine)
+            var touch = new Dictionary<int, int>(); var mine = new List<int>();
+            for (int p = 0; p < reg.Length; p++)
             {
-                int x = p % W, y = p / W;
+                if (reg[p] != small) continue; mine.Add(p); int x = p % W, y = p / W;
                 foreach (int n in new[] { y * W + (x + 1) % W, y * W + (x + W - 1) % W, y > 0 ? p - W : -1, y < H - 1 ? p + W : -1 })
                     if (n >= 0 && reg[n] >= 0 && reg[n] != small) touch[reg[n]] = touch.GetValueOrDefault(reg[n]) + (dbf[reg[n]]["adm0_a3"] == dbf[small]["adm0_a3"] ? 4 : 1);
             }

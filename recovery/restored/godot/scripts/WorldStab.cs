@@ -40,7 +40,7 @@ public sealed partial class World
         Array.Fill(adminGrid, (short)-1); float R = AdminR / (float)AG;
         foreach (var b in Buildings)
         {
-            if (b.T != BType.Admin || b.Prog < 1) continue;
+            if ((b.T != BType.Admin && b.T != BType.Colonial) || b.Prog < 1) continue;   // 총독부도 행정 범위
             int o = Owner[b.P]; if (o < 0) continue;
             float bx = b.P % W / (float)AG, by = b.P / W / (float)AG;
             for (int gy = (int)Math.Floor(by - R); gy <= by + R; gy++)
@@ -67,6 +67,9 @@ public sealed partial class World
             w.Add(("stab.base", 60));
             if (n.Town > 0) w.Add(("stab.towns", Math.Min(15, n.Town * 3)));
             if (n.Admins > 0) w.Add(("stab.admin", Math.Min(6, n.Admins * 2)));
+            if (n.Mod.Stab > 0) w.Add(("stab.tech", n.Mod.Stab));
+            if (n.Farms > 0) w.Add(("stab.farms", Math.Min(5, n.Farms)));
+            if (n.Hungry) w.Add(("stab.hunger", -10));
             if (n.Infamy >= 1) w.Add(("stab.infamy", -Math.Min(25, n.Infamy * .25f)));
             foes.Clear();
             foreach (var a in Attacks) { if (a.From == n.Id && a.To >= 0) foes.Add(a.To); else if (a.To == n.Id) foes.Add(a.From); }
@@ -77,7 +80,7 @@ public sealed partial class World
             if (cut > .01f) w.Add(("stab.cut", -20 * cut));
             if (n.UnrestUntil > Day) w.Add(("stab.unrest", -15));
             if (n.G < 30) w.Add(("stab.gauge", -(30 - n.G) * .5f));
-            if (PriceIdx > 1.01f) w.Add(("stab.price", -Math.Min(10, (PriceIdx - 1) * 30)));
+            if (PriceWar > 1.01f) w.Add(("stab.price", -Math.Min(10, (PriceWar - 1) * 30)));   // 전쟁으로 오른 물가만 불만이 된다
             n.StabT = Math.Clamp(w.Sum(x => x.v), 0, 100);
             // 반란: 25 아래에서 낮을수록 자주. 한 번 일어나면 20일은 잠잠하다
             if (n.Stab < RevoltAt && n.OccSample >= 0 && Day >= n.RevoltCd && Rand() < (RevoltAt - n.Stab) / RevoltAt * .08f) Revolt(n);
@@ -93,7 +96,7 @@ public sealed partial class World
         while (h < qt && qt < max)
         {
             int p = queue[h++];
-            foreach (int q in new[] { L(p), R(p), U(p), D(p) })
+            foreach (int q in Nb4(p))
                 if (q >= 0 && seen[q] != epoch && Owner[q] == n.Id && Integ[q] < IntegFull && q != n.Cap && qt < max) { seen[q] = epoch; queue[qt++] = q; }
         }
         int home = Home[seed], to = home >= 0 && home != n.Id && N[home].Alive ? home : -1, cnt = qt;

@@ -25,7 +25,19 @@ public sealed partial class World
         var q = new Queue<int>();
         void Seed(int p, ushort d) { int c = (p / W / SupG) * supW + (p % W) / SupG; if (c < 0 || c >= nc || supOwner[c] != Owner[p] || supOwner[c] < 0) return; if (supDist[c] > d) { supDist[c] = d; q.Enqueue(c); } }
         foreach (var n in N) if (n.Alive && n.Cap >= 0 && Owner[n.Cap] == n.Id) Seed(n.Cap, 0);
-        foreach (var b in Buildings) if (b.Prog >= 1 && b.T is BType.Factory or BType.Base or BType.Admin or BType.Colonial or BType.Port && Owner[b.P] >= 0) Seed(b.P, 0);
+        foreach (var b in Buildings) if (b.Prog >= 1 && b.T is BType.Factory or BType.Base or BType.Admin or BType.Colonial or BType.Port or BType.HQ && Owner[b.P] >= 0) Seed(b.P, 0);
+        RefreshHq();
+        // 해상 보급: 항구가 있는 나라의 해안 땅은 거점에서 3칸(12칸 거리)으로 친다. 상륙한 교두보도 보급을 받는다
+        if (cellCoast == null || cellCoast.Length != nc)
+        {
+            cellCoast = new bool[nc];
+            for (int p = 0; p < NP; p++) if (Coast[p] == 1) cellCoast[(p / W / SupG) * supW + (p % W) / SupG] = true;
+        }
+        for (int c = 0; c < nc; c++)
+        {
+            int o = supOwner[c]; if (o < 0 || !cellCoast[c] || N[o].Ports <= 0) continue;
+            if (supDist[c] > 3) { supDist[c] = 3; q.Enqueue(c); }
+        }
         // 철도: 완공된 철도가 지나는 칸은 거점에서 2칸 (4점마다 하나만 본다)
         foreach (var e in Edges) { if (!e.Rail || e.Build < 1 || e.Dead || e.Pts == null) continue; for (int i = 0; i < e.Pts.Length; i += 4) Seed(e.Pts[i], 2); }
         // 두 단계 너비 우선: 같은 주인 칸으로만 퍼진다 (철도 씨앗은 2에서 시작해 순서가 조금 어긋날 수 있지만 큰 차이는 없다)
@@ -56,6 +68,15 @@ public sealed partial class World
     /// <summary>보급률 0.4~1</summary>
     public float SupplyMul(int o, int p) { float d = SupplyDist(o, p); return d <= SupFull ? 1 : Math.Max(SupMin, 1 - (d - SupFull) / SupStep * .1f); }
 
+    // ---------- 군지휘대: 반경 25칸 안 전선 지휘(공격·방어 +15%) + 포위 작전(포위망이 빨리 무너진다) ----------
+    public const float HqR = 25;
+    List<int>[] hqPos;
+    void RefreshHq() { if (hqPos == null || hqPos.Length != N.Length) hqPos = new List<int>[N.Length]; foreach (var l in hqPos) l?.Clear(); foreach (var b in Buildings) if (b.T == BType.HQ && b.Prog >= 1 && Owner[b.P] >= 0) (hqPos[Owner[b.P]] ??= new()).Add(b.P); }
+    public bool HqNear(int o, int p) { if (o < 0 || hqPos == null || o >= hqPos.Length || hqPos[o] == null) return false; long r2 = (long)(HqR * RS * HqR * RS); foreach (int h in hqPos[o]) if (WrapDist2(h, p) <= r2) return true; return false; }
+    /// <summary>p 둘레에 a가 아닌(=포위한) 나라의 군지휘대가 있나</summary>
+    bool HqNearAny(int p, int a) { if (hqPos == null) return false; for (int o = 0; o < hqPos.Length; o++) if (o != a && hqPos[o] != null && hqPos[o].Count > 0 && HqNear(o, p)) return true; return false; }
+    /// <summary>군지휘대 수 한도: 1 + 가진 지역 10개당 1</summary>
+    public int HqLimit(Nation n) { int r = 0; if (RegCtrl != null) foreach (short o in RegCtrl) if (o == n.Id) r++; return 1 + r / 10; }
     /// <summary>하루 한 번: 점령 주둔 병력이 빠진다 (Encircle2가 센 OccLoad)</summary>
     void OccupationDaily()
     {

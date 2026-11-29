@@ -2,7 +2,10 @@
 name: frontline-backlog-2026-11-26
 description: FRONTLINE tester feedback backlog (2026-11-26) not yet implemented — apply to web prototype and Godot port
 metadata:
+  node_type: memory
   type: project
+  originSessionId: 243f94f6-4a88-414f-b84e-8e16c388334e
+  modified: 2026-11-26T15:12:38.371Z
 ---
 
 Tester/user feedback received 2026-11-26 after Godot pass 2 (buildings/rail/reform) finished. User asked to only remember these (session limit), implement next session. Project: C:\Users\USER\Desktop\frontline (web frontline.html + godot/). Related: [[no-emoji]], [[korean-replies]].
@@ -29,6 +32,9 @@ Second batch (same day), not yet done:
 18. 정치체제 변경을 [개혁] 버튼 대신 국가 중점(HOI처럼 중점 트리 안의 체제 전환 중점)으로 바꾸기 — 테스터 의견. 아직 고치지 말라고 함(설계 먼저 논의).
 19. 정치력(political power) 자원 추가: 외교단 파견 같은 외교 행동에 쓰는 자원 (HOI식).
 20. 체제별 고유 시스템(왕국 귀족 충성도, 제국 위신, 연방 주 자치, 공화국 선거)은 기획서 "다음에 만들 것"에만 있고 미구현 — 지금 체제 차이는 수치 장단점 2~3개뿐. 18·19와 같이 설계할 것.
+21. 배신 시스템 아이디어: 동맹·연합·불가침을 깨고 뒤통수 치기(플레이어·AI 모두). 지금은 friends 공격 시 breakTies로 조용히 끊기만 함. 배신 시 악명·전 세계 관계 하락, AI도 관계 나쁘고 야망 높으면 배신 가능, 배신 전 징후(관계 하락) 등 — 18~20 정치 설계와 같이 논의.
+22. 물가 시스템: 많이 살수록(건물 등) 조금씩 비싸지게. 초강대국(영토·경제 상위)이 세계 경제(물가)를 주도. 설계 논의 필요.
+23. AI 동맹 제안 상대를 납득되게: 국경이 맞닿았거나 가까운 나라, 공동의 적·같은 경계 대상이 있는 나라만 제안. 지금 aiPropose는 관계 점수만 보고 먼 나라도 고름 → 거리/이웃 조건 추가. (Godot 3차 외교 이식 때도 반영)
 24. 수치 표기 통일: 최대치가 있는 값은 모두 "현재 / 최대" (관계 +30 / 100, 공사·중점·개혁·전함 3 / 8일, 동맹·불가침 남은 42 / 180일, 첩보 2 / 5일; 병력·악명은 이미 적용). 최대치 없는 값(자금, 수입, 영토 등)은 "/ ∞" 붙이지 않는다 — 한 번 넣었다가 사용자가 "돈이랑 영토는 그렇게 표시하지 마"라고 해서 v25에서 뺌. 아이콘(15번)으로만 보강. 9번(호감도 0/n)을 포함.
 DONE in web v24 (2026-11-27): 1 (INV_PACE .4 / EXP_PACE .7, Godot too), 2 (front tag pair 우리|상대), 3 (LINK_R 18*RS, Godot too), 4 (proposal card pin button + bobbing map pin + ring flash), 5 (focus tree grows upward with connectors), 8 (player requests answered after 2–5 days via ask()/askTick, pending shown), 10 (frame try/catch), 11+24 (진행 중 queue: 공사·전함·답 기다림 n / d일; relation +x / 100; ally x / 180일; nap x / 90일; money and land "/ ∞"), 12 (AI attack reason in log/toast; opportunism/ambition vs player need rel<10; AI landings now need a reason + grace — that was the main "attack for no reason"), 13 (player landing seaSearch limit NP), 15 (pixel icons in my-nation rows, card relation), 16 (demolish tool, refund 25%/50%, kills roads), 17 (AI reform chance .004, Godot too), 23 (AI proposals need border / capital within 50*RS / same alert / common enemy; reason shown on card).
 Godot (2026-11-27) got: pace, link range, AI reform .004, front tag pair, AI attack reasons/conditions, demolish tool (mode 6, TEdge.Dead), Building.By completion toast fix, HUD row icons, in-progress queue (construction/reform), relation "/ 100". Godot still lacks diplomacy (pass 3) so proposals/pins/answer delay/sensible offers/alliance renew buttons wait for pass 3.

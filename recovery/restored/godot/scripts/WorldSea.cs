@@ -37,11 +37,13 @@ public sealed partial class World
         foreach (var b in Buildings)
             if (b.T == BType.Port && b.Prog >= 1 && Owner[b.P] == from)
                 foreach (int q in new[] { L(b.P), R(b.P), U(b.P), D(b.P) }) if (IsSea(q) && seen[q] != epoch) { seen[q] = epoch; parent[q] = -1; queue[qt++] = q; }
+        // 이웃 넷을 배열 없이 차례로 (예전엔 픽셀마다 배열을 새로 만들어 수십만 번 쓰레기가 쌓였다)
         while (h < qt && qt < limit)
         {
             int p = queue[h++];
-            foreach (int q in new[] { L(p), R(p), U(p), D(p) })
+            for (int k = 0; k < 4; k++)
             {
+                int q = k == 0 ? L(p) : k == 1 ? R(p) : k == 2 ? U(p) : D(p);
                 if (q < 0) continue;
                 if (IsLand(q)) { if (goal(q)) { var pts = new List<int>(); for (int s = p; s != -1; s = parent[s]) pts.Add(s); pts.Reverse(); return (pts.ToArray(), q); } continue; }
                 if (IsSea(q) && seen[q] != epoch) { seen[q] = epoch; parent[q] = p; queue[qt++] = q; }
@@ -80,8 +82,10 @@ public sealed partial class World
     /// <summary>AI 상륙: 이유가 있어야 한다 (빈 땅, 숙적, 사이가 나쁜 약한 나라). 플레이어는 유예 기간 동안 안전</summary>
     void AiNaval()
     {
+        int tries = 0;   // 한 번에 바다 탐색은 두 나라까지 (렉 방지)
         foreach (var A in N)
         {
+            if (tries >= 2) break;
             if (!A.Alive || A.Id == Player || A.Ports == 0 || Rand() > .15f) continue;
             if (A.Troops < .5f * A.CapT || NB[A.Id].ContainsKey(-1) || Ships.Exists(s => s.O == A.Id)) continue;
             string Why(int t) => t < 0 ? "" : A.Rival == t ? Loc.T("why.rival") : RelOf(A.Id, t) < (t == Player ? DiffHostile[Diff] : -10) ? Loc.T("why.hostile") : null;
@@ -89,11 +93,13 @@ public sealed partial class World
             {
                 int t = Owner[q]; if (t == A.Id || Friends(A.Id, t)) return false; if (t < 0) return true;
                 if (N[t].Troops >= A.Troops * .6f || (t == Player && Day < Grace[Diff])) return false; return Why(t) != null;
-            }, 150000);
+            }, 120000); tries++;
             if (r != null) { int t = Owner[r.Value.land]; A.AtkWhy = t >= 0 ? Why(t) : ""; SendShip(A.Id, r.Value, t, .4f); A.AtkWhy = ""; }
         }
     }
 
+    /// <summary>해안 가까이(약 8칸 안)를 눌렀을 때만 상륙 지점, 아니면 −1 (내륙을 누르면 상륙하지 않는다)</summary>
+    public int LandingAimNear(int p) { int q = LandingAim(p); return q >= 0 && WrapDist2(p, q) <= (long)(8 * RS * 8 * RS) ? q : -1; }
     // ---------- landings by the player ----------
     /// <summary>p가 속한 나라의 해안 중 p에서 가장 가까운 곳 (내륙을 누르면 가까운 해안에 상륙)</summary>
     public int NearestCoastOf(int p)
@@ -124,13 +130,13 @@ public sealed partial class World
     {
         var A = N[a]; int amt = (int)(A.Troops * ratio); if (amt < 5) return null;
         if (NB[a].ContainsKey(b)) { A.Troops -= amt; N[b].Troops += amt; if (b == Player || a == Player) AddFloater(N[b].Cap, $"+{amt:N0}", new Color(.62f, .88f, .73f)); return Loc.T("sea.sent_land", amt.ToString("N0")); }
-        var r = SeaSearch(a, q => Owner[q] == b, 500000); if (r == null) return null;
+        var r = SeaSearch(a, q => Owner[q] == b, a == Player ? 500000 : 150000); if (r == null) return null;
         A.Troops -= amt; Ships.Add(new Ship { O = a, To = b, Pool = amt, Pts = r.Value.pts, Land = r.Value.land, Aid = true }); return Loc.T("sea.sent_ship", amt.ToString("N0"));
     }
 
     // ---------- warships ----------
     public int WsCostOf(int o) => (int)Math.Round(WsCost * N[o].Mod.WsCost * PriceIdx);
-    int SeaNear(int p) { foreach (int q in new[] { L(p), R(p), U(p), D(p) }) if (IsSea(q)) return q; return -1; }
+    int SeaNear(int p) { foreach (int q in Nb4(p)) if (IsSea(q)) return q; return -1; }
     int[] SeaPath(int from, int to, int limit = 300000)
     {
         if (from == to) return new[] { from }; epoch++; qt = 0; int h = 0; queue[qt++] = from; seen[from] = epoch; parent[from] = -1;
@@ -138,7 +144,7 @@ public sealed partial class World
         {
             int p = queue[h++];
             if (p == to) { var pts = new List<int>(); for (int s = p; s != -1; s = parent[s]) pts.Add(s); pts.Reverse(); return pts.ToArray(); }
-            foreach (int q in new[] { L(p), R(p), U(p), D(p) }) if (IsSea(q) && seen[q] != epoch) { seen[q] = epoch; parent[q] = p; queue[qt++] = q; }
+            foreach (int q in Nb4(p)) if (IsSea(q) && seen[q] != epoch) { seen[q] = epoch; parent[q] = p; queue[qt++] = q; }
         }
         return null;
     }
@@ -175,7 +181,8 @@ public sealed partial class World
         if (b == null || b.T != BType.Port || b.Prog < 1) return Loc.T("ws.pick_port");
         int have = WsCount(Player), cap = WsCap(Player); if (have >= cap) return Loc.T("ws.cap", have, cap);
         int c = WsCostOf(Player); if (N[Player].Money < c) return Loc.T("build.money", c);
-        N[Player].Money -= c; WsQueue.Add(new WsBuild { O = Player, Port = b.P }); Snd("build"); return Loc.T("ws.started", Math.Max(1, WsDays + N[Player].Mod.WsDays));
+        if (N[Player].Equip < WsEquip) return Loc.T("build.equip", WsEquip, (int)N[Player].Equip);
+        N[Player].Money -= c; N[Player].Equip -= WsEquip; WsQueue.Add(new WsBuild { O = Player, Port = b.P }); Snd("build"); return Loc.T("ws.started", Math.Max(1, WsDays + N[Player].Mod.WsDays));
     }
     void WarshipTick()
     {
@@ -192,7 +199,7 @@ public sealed partial class World
             { int bs = Owner[w.Home] == w.O ? SeaNear(w.Home) : w.P; int t = RandomSeaNear(bs >= 0 ? bs : w.P, 18 * RS); if (t >= 0) OrderMove(w, t, false); }
             if (w.Cd > 0) { w.Cd--; continue; }
             var (ts, tw) = FindTarget(w);
-            if (ts != null || tw != null) { var at = WsXY(w); Bullets.Add(new Bullet { X = at.X, Y = at.Y, O = w.O, TgS = ts, TgW = tw }); w.Cd = WsReload;
+            if (ts != null || tw != null) { var at = WsXY(w); Bullets.Add(new Bullet { X = at.X, Y = at.Y, O = w.O, TgS = ts, TgW = tw }); w.Cd = (int)Math.Round(WsReload * N[w.O].Mod.WsReload);
                 // 함포 소리는 우리가 쏘거나 우리가 맞을 때만 (세계 곳곳의 포격이 계속 울리지 않게)
                 if (w.O == Player || (ts != null && ts.O == Player) || (tw != null && tw.O == Player)) Snd("cannon"); }
         }
@@ -203,7 +210,7 @@ public sealed partial class World
             if (n.Id == Player || !n.Alive || n.Ports == 0 || n.Money < WsCostOf(n.Id) + 40 || Rand() > .002f) continue;
             if (WsCount(n.Id) >= Math.Min(2, WsCap(n.Id))) continue;
             var ps = Buildings.Where(b => b.T == BType.Port && b.Prog >= 1 && Owner[b.P] == n.Id).ToList();
-            if (ps.Count > 0) { n.Money -= WsCostOf(n.Id); WsQueue.Add(new WsBuild { O = n.Id, Port = Pick(ps).P }); }
+            if (ps.Count > 0 && n.Equip >= WsEquip) { n.Money -= WsCostOf(n.Id); n.Equip -= WsEquip; WsQueue.Add(new WsBuild { O = n.Id, Port = Pick(ps).P }); }
         }
     }
     /// <summary>매 프레임: 전함·배·유도탄·상선 이동</summary>
@@ -222,7 +229,7 @@ public sealed partial class World
                 Bullets.RemoveAt(i);
                 if (b.TgW != null)
                 {
-                    var v = b.TgW; v.Hp -= 22; AddFloater(v.P, "-22", new Color(1, .54f, .5f));
+                    var v = b.TgW; float dmg = 22 * N[b.O].Mod.WsDmg / N[v.O].Mod.WsHp; v.Hp -= dmg; AddFloater(v.P, "-" + dmg.ToString("0"), new Color(1, .54f, .5f));
                     if (v.Hp <= 0) { AddFloater(v.P, Loc.T("ws.sunk_fl"), new Color(1, .35f, .3f)); if (v.O == Player) Log(Loc.T("ws.our_sunk"), true); else if (b.O == Player) Log(Loc.T("ws.we_sank", N[v.O].Short)); }
                 }
                 else
@@ -245,7 +252,7 @@ public sealed partial class World
             if (t.Pos >= len)
             {
                 t.Pos = 0; t.Fwd = !t.Fwd; float v = TradeVal(t);
-                foreach (int o in new[] { t.A, t.B }) { float g = v * N[o].Mod.Trade; N[o].Money += g; N[o].Earned += g; if (o == Player) AddFloater(t.Fwd ? t.Pts[0] : t.Pts[len], "+" + g.ToString("0"), new Color(1, .82f, .4f)); }
+                foreach (int o in new[] { t.A, t.B }) { float g = v * N[o].Mod.Trade * (subHunted.Contains(o) ? .4f : 1); /* 잠수함: 싸우는 적이 잠수함을 가졌으면 무역 수입 −60% */ N[o].Money += g; N[o].Earned += g; EarnTrade += g; if (o == Player) AddFloater(t.Fwd ? t.Pts[0] : t.Pts[len], "+" + g.ToString("0"), new Color(1, .82f, .4f)); }
                 AddRel(t.A, t.B, .6f, "relw.trade");
             }
         }
@@ -279,6 +286,6 @@ public sealed partial class World
         // 상대는 가까운 항구 나라 중 사이가 괜찮은 곳 (지구 반대편과는 바닷길이 너무 멀다)
         var a = Pick(ps); if (Trades.Count(t => t.A == a.Id || t.B == a.Id) >= 2) return;
         var near = ps.Where(b => b != a && !Trading(a.Id, b.Id) && RelOf(a.Id, b.Id) > 0).OrderBy(b => WrapDist2(a.Cap, b.Cap)).Take(6).ToList();
-        if (near.Count > 0) StartTrade(a.Id, Pick(near).Id, 400000);
+        if (near.Count > 0) StartTrade(a.Id, Pick(near).Id, 150000);
     }
 }

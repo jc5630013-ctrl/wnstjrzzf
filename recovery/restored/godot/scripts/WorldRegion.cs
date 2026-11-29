@@ -23,6 +23,7 @@ public sealed partial class World
     public const float RegSnap = .75f, RegCut = .6f;
     static readonly string[] LangOrder = { "ko", "en", "ja", "zh", "de", "fr", "es" };
 
+    public event Action<int, Color> OnRegionFlash;   // 지역 점령·항복 때 그 지역을 번쩍 (Overlay)
     void InitRegions()
     {
         if (Map.Region == null) return;
@@ -52,6 +53,7 @@ public sealed partial class World
     void RegionTick()
     {
         if (Reg == null) return;
+        if (TickN % 10 == 0) CountRegions();
         for (int r = (int)(TickN % 10); r < Regions.Length; r += 10) CheckRegion(r);
         // 목표 지역을 다 먹은 플레이어 공격은 멈춘다
         if (TickN % 10 == 5)
@@ -82,8 +84,8 @@ public sealed partial class World
             if (n > 0 && (top == Player || lost == Player))
             {
                 string nm = RegionName(r);
-                if (top == Player) { Log(Loc.T("reg.taken", nm, N[lost].Name)); AddFloater(Regions[r].C, nm, new Color(.62f, .88f, .73f)); }
-                else { Log(Loc.T("reg.lost", nm, N[top].Name), true); Toast(Loc.T("reg.lost", nm, N[top].Short)); }
+                if (top == Player) { Log(Loc.T("reg.taken", nm, N[lost].Name)); AddFloater(Regions[r].C, nm, new Color(.62f, .88f, .73f)); OnRegionFlash?.Invoke(r, new Color("#9fe0bb")); }
+                else { Log(Loc.T("reg.lost", nm, N[top].Name), true); Toast(Loc.T("reg.lost", nm, N[top].Short)); OnRegionFlash?.Invoke(r, new Color("#ff7a6b")); }
             }
         }
         // 지역째 항복: 지역 안 내 땅의 60% 이상이 포위되면 둘러싼 나라에게 넘어간다
@@ -104,11 +106,12 @@ public sealed partial class World
                 if (e == Player || b == Player)
                 {
                     string nm = RegionName(r);
-                    if (e == Player) { Toast(Loc.T("reg.surrender", nm)); Log(Loc.T("reg.surrender_log", nm, N[b].Name)); AddFloater(Regions[r].C, nm, new Color(1, .82f, .4f)); Snd("encircle"); }
-                    else { Log(Loc.T("reg.surrender_lost", nm, N[e].Name), true); Toast(Loc.T("reg.surrender_lost", nm, N[e].Short)); }
+                    if (e == Player) { Toast(Loc.T("reg.surrender", nm)); Log(Loc.T("reg.surrender_log", nm, N[b].Name)); AddFloater(Regions[r].C, nm, new Color(1, .82f, .4f)); Snd("encircle"); OnRegionFlash?.Invoke(r, new Color("#ffd166")); }
+                    else { Log(Loc.T("reg.surrender_lost", nm, N[e].Name), true); Toast(Loc.T("reg.surrender_lost", nm, N[e].Short)); OnRegionFlash?.Invoke(r, new Color("#ff7a6b")); }
                 }
                 break;
             }
         foreach (int k in rcTouched) rcScratch[k] = 0;
+        UnrestStep(r);
     }
 }

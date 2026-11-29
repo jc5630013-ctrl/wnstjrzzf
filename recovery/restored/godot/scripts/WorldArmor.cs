@@ -10,9 +10,9 @@ public sealed class Armor { public int O, Home, P, Front = -1, State; public flo
 public sealed class ArmorBuild { public int O, Factory; public float Prog, Vp = -1; }
 
 /// <summary>
-/// 기갑 부대: 공장에서 편성하고(자금 150, 10일, 공장 2개당 1개 사단), 방면(이웃 나라)만 정하면 우리 땅을 따라 그 국경으로 가서
+/// 기갑 부대: 군사 기지에서 편성하고(자금 150, 10일, 기지 하나당 2개 사단), 방면(이웃 나라)만 정하면 우리 땅을 따라 그 국경으로 가서
 /// 전쟁 중이면 그 전선을 끌고(진격 +50%, 평야 비용 −40%, 사막 −25%, 산·강 그대로, 상대 수도 쪽으로 쐐기), 아니면 국경을 지킨다
-/// (주변 우리 땅 공격 비용 ×1.3). 싸우면 전력이 줄고 25 아래면 공장으로 돌아가 수리한 뒤 다시 나간다. 서 있는 땅을 빼앗기면 격파된다.
+/// (주변 우리 땅 공격 비용 ×1.3). 싸우면 전력이 줄고 25 아래면 기지로 돌아가 수리한 뒤 다시 나간다. 서 있는 땅을 빼앗기면 격파된다.
 /// </summary>
 public sealed partial class World
 {
@@ -24,16 +24,16 @@ public sealed partial class World
     readonly Dictionary<int, List<Armor>> armorBy = new();   // 나라 → 지키는 사단 (방어 보너스용)
     int armorSeq;
 
-    public int ArmorCap(int o) => 1 + N[o].Fac / 2;
+    public int ArmorCap(int o) => 2 * N[o].Bases;   // 군사 기지 하나당 2개 사단
     public int ArmorCount(int o) => Armors.Count(a => a.O == o) + ArmorQueue.Count(q => q.O == o);
     public int ArmorCostOf(int o) => (int)Math.Round(ArmorCost * PriceIdx);
     public int ArmorOn(int a, int b) => armorOn.TryGetValue((long)a * 1024 + b + 1, out var c) ? c : 0;
 
-    /// <summary>플레이어: 완공된 공장을 눌러 기갑 사단을 편성한다</summary>
+    /// <summary>플레이어: 완공된 군사 기지를 눌러 기갑 사단을 편성한다</summary>
     public string PlayerBuildArmor(int p)
     {
         var b = BuildingNear(p, Player, 6);
-        if (b == null || b.T != BType.Factory || b.Prog < 1) return Loc.T("ar.pick_factory");
+        if (b == null || b.T != BType.Base || b.Prog < 1) return Loc.T("ar.pick_factory");
         int have = ArmorCount(Player), cap = ArmorCap(Player);
         if (have >= cap) return Loc.T("ar.cap", have, cap);
         int c = ArmorCostOf(Player); if (N[Player].Money < c) return Loc.T("build.money", c);
@@ -132,10 +132,10 @@ public sealed partial class World
                 if (a.O == Player) { Log(Loc.T("ar.lost", by >= 0 ? N[by].Name : Loc.T("hud.empty_land")), true); Toast(Loc.T("ar.lost", by >= 0 ? N[by].Short : Loc.T("hud.empty_land"))); Snd("loss"); }
                 continue;
             }
-            // 공장을 잃으면 가장 가까운 우리 공장이 새 기지
-            if (Owner[a.Home] != a.O || !Buildings.Exists(b => b.P == a.Home && b.T == BType.Factory))
+            // 기지를 잃으면 가장 가까운 우리 군사 기지가 새 기지
+            if (Owner[a.Home] != a.O || !Buildings.Exists(b => b.P == a.Home && b.T == BType.Base))
             {
-                var nb = Buildings.Where(b => b.T == BType.Factory && b.Prog >= 1 && Owner[b.P] == a.O).OrderBy(b => WrapDist2(b.P, a.P)).FirstOrDefault();
+                var nb = Buildings.Where(b => b.T == BType.Base && b.Prog >= 1 && Owner[b.P] == a.O).OrderBy(b => WrapDist2(b.P, a.P)).FirstOrDefault();
                 if (nb != null) a.Home = nb.P;
             }
             bool fighting = a.State == 2 && a.Front >= 0 && Attacks.Exists(x => x.From == a.O && x.To == a.Front && x.Pool >= 1);
@@ -189,12 +189,14 @@ public sealed partial class World
         return 1 + (f - 1) * Math.Min(1, n * .6f);
     }
 
-    /// <summary>AI: 공장이 셋 이상이면 사단을 두 개까지 만들고, 가장 큰 전쟁 방면에 보낸다</summary>
+    /// <summary>AI: 공장이 셋 이상이면 군사 기지를 하나 짓고, 사단을 두 개까지 만들어 가장 큰 전쟁 방면에 보낸다</summary>
     void AiArmor(Nation n)
     {
-        if (n.Fac >= 3 && ArmorCount(n.Id) < Math.Min(2, ArmorCap(n.Id)) && n.Money > ArmorCostOf(n.Id) + 120 && Rand() < .03f)
+        if (n.Fac >= (n.Gov == 1 ? 2 : 3) && n.Bases == 0   /* 제국은 공장 둘이면 벌써 기지를 짓는다 */ && n.Money > CostOf(BType.Base, n.Id) + 100 && Rand() < .03f && !Buildings.Exists(b => b.T == BType.Base && Owner[b.P] == n.Id))
+        { int sp = AiSpot(n, BType.Factory); if (sp >= 0 && !BaseTownClash(sp, BType.Base)) { n.Money -= CostOf(BType.Base, n.Id); PlaceBuilding(sp, BType.Base); } }
+        if (n.Bases > 0 && ArmorCount(n.Id) < Math.Min(2, ArmorCap(n.Id)) && n.Money > ArmorCostOf(n.Id) + 120 && Rand() < .03f)
         {
-            var fs = Buildings.Where(b => b.T == BType.Factory && b.Prog >= 1 && Owner[b.P] == n.Id).ToList();
+            var fs = Buildings.Where(b => b.T == BType.Base && b.Prog >= 1 && Owner[b.P] == n.Id).ToList();
             if (fs.Count > 0) { n.Money -= ArmorCostOf(n.Id); ArmorQueue.Add(new ArmorBuild { O = n.Id, Factory = Pick(fs).P }); }
         }
         var war = Attacks.Where(x => x.From == n.Id && x.To >= 0).OrderByDescending(x => x.Pool).FirstOrDefault();

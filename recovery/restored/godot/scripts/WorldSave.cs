@@ -63,7 +63,8 @@ public sealed partial class World
                 ["troops"] = n.Troops, ["money"] = n.Money, ["alive"] = n.Alive, ["cap"] = n.Cap, ["gov"] = n.Gov, ["aggr"] = n.Aggr, ["amb"] = n.Amb, ["rival"] = n.Rival,
                 ["inf"] = n.Infamy, ["focus"] = n.Focus, ["fprog"] = n.FProg, ["done"] = new JsonArray(n.Done.Select(d => (JsonNode)d).ToArray()),
                 ["reform"] = n.Reform == null ? null : new JsonArray(n.Reform.To, n.Reform.Prog), ["reformCd"] = n.ReformCdUntil, ["unrest"] = n.UnrestUntil,
-                ["pp"] = n.Pp, ["g"] = n.G, ["elect"] = n.NextElect, ["traitor"] = n.TraitorUntil, ["stab"] = n.Stab, ["revoltCd"] = n.RevoltCd, ["inc"] = n.IncAvg, ["over"] = n.Overlord, ["protSince"] = n.ProtSince, ["pers"] = n.Pers,
+                ["pp"] = n.Pp, ["g"] = n.G, ["elect"] = n.NextElect, ["traitor"] = n.TraitorUntil, ["stab"] = n.Stab, ["revoltCd"] = n.RevoltCd, ["inc"] = n.IncAvg, ["pow"] = n.Pow, ["over"] = n.Overlord, ["protSince"] = n.ProtSince, ["pers"] = n.Pers,
+                ["techs"] = string.Join(",", n.Techs), ["infr"] = n.InfRelief, ["enemy"] = n.Enemy, ["enemySince"] = n.EnemySince, ["sanc"] = string.Join(",", n.Sanction), ["iron"] = n.Iron, ["fuel"] = n.Fuel, ["equip"] = n.Equip, ["food"] = n.Food, ["adminCd"] = n.AdminCd, ["res"] = n.Res, ["resP"] = n.ResP,
             });
         j["nations"] = ns;
         j["buildings"] = new JsonArray(Buildings.Select(b => (JsonNode)new JsonArray(b.P, (int)b.T, b.Prog, b.By)).ToArray());
@@ -76,7 +77,7 @@ public sealed partial class World
         for (int a = 0; a < N.Length; a++) for (int b = a + 1; b < N.Length; b++)
         {
             if (NapT[RI(a, b)] > Day) pacts.Add(new JsonArray(a, b, NapT[RI(a, b)]));
-            if (AllyT[RI(a, b)] > Day) allies.Add(new JsonArray(a, b, AllyT[RI(a, b)]));
+            if (AllyT[RI(a, b)] > Day) allies.Add(new JsonArray(a, b, AllyT[RI(a, b)], Mil(a, b) ? 1 : 0));
         }
         j["pacts"] = pacts; j["allies"] = allies;
         j["coals"] = new JsonArray(Coals.Select(c => (JsonNode)new JsonObject { ["name"] = c.Name, ["m"] = new JsonArray(c.Members.Select(m => (JsonNode)m).ToArray()), ["against"] = c.Against }).ToArray());
@@ -87,6 +88,9 @@ public sealed partial class World
         j["warships"] = new JsonArray(Warships.Select(w => (JsonNode)new JsonArray(w.O, w.P, w.Hp, w.Home)).ToArray());
         var book = new JsonObject(); foreach (var kv in RelBook) { var o = new JsonObject(); foreach (var r in kv.Value) o[r.Key] = r.Value; book[kv.Key.ToString()] = o; }
         j["book"] = book;
+        j["formed"] = new JsonArray(N.Where(n => n.Formed != null).Select(n => (JsonNode)new JsonArray(n.Id, n.Formed)).ToArray());
+        j["rsv"] = new JsonArray(N.Where(n => n.Info.Reserve && n.Info.Short.Length > 0).Select(n => (JsonNode)new JsonArray(n.Id, n.Info.Short, n.Info.En, n.Info.Cap)).ToArray());
+        if (RegUnrest != null) j["unrest"] = string.Join(",", RegUnrest.Select(u => ((int)u).ToString()));
         try
         {
             using var f = Godot.FileAccess.Open(SlotPath(slot), Godot.FileAccess.ModeFlags.Write);
@@ -101,7 +105,7 @@ public sealed partial class World
     {
         JsonNode j;
         try { j = JsonNode.Parse(Godot.FileAccess.GetFileAsString(SlotPath(slot))); } catch { return Loc.T("load.none", slot); }
-        if (j == null || (int)j["v"] != SaveVersion || (int)j["n"] != N.Length) return Loc.T("load.none", slot);
+        if (j == null || (int)j["v"] != SaveVersion || (int)j["n"] > N.Length) return Loc.T("load.none", slot);   // 예비 슬롯이 생기기 전의 저장(나라 수가 적음)도 읽는다
         int player = (int)j["player"], diff = (int)j["diff"];
         NewGame(player, diff);                          // 배열·외교·바다를 비우고
         Day = (double)j["day"]; TickN = (int)j["tick"];
@@ -113,7 +117,9 @@ public sealed partial class World
         for (int p = 0; p < NP; p++) if (own[p] >= 0) SetOwner(p, own[p]);
         if (j["integ"] is JsonNode ig) { var gi = new short[NP]; Unrle((string)ig, gi); for (int p = 0; p < NP; p++) Integ[p] = (ushort)Math.Min(IntegFull, gi[p] * 300); }
         var ns = j["nations"].AsArray();
-        for (int i = 0; i < N.Length; i++)
+        if (j["rsv"] is JsonArray rv2) foreach (var x in rv2) { var R = N[(int)x[0]]; R.Info.Short = (string)x[1]; R.Info.En = (string)x[2]; R.Info.Cap = (int)x[3]; Ui.ResetFlag(R.Id); }
+        RestoreForms(j["formed"] is JsonArray fa ? fa.Select(x => ((int)x[0], (string)x[1])).ToList() : new List<(int, string)>());
+        for (int i = 0; i < N.Length && i < ns.Count; i++)
         {
             var v = ns[i]; var n = N[i];
             n.Troops = (float)(double)v["troops"]; n.Money = (float)(double)v["money"]; n.Alive = (bool)v["alive"]; n.Cap = (int)v["cap"]; n.Gov = (int)v["gov"];
@@ -123,11 +129,19 @@ public sealed partial class World
             n.ReformCdUntil = (double)v["reformCd"]; n.UnrestUntil = (double)v["unrest"]; n.Pp = (float)(double)v["pp"]; n.G = (float)(double)v["g"];
             n.NextElect = (double)v["elect"]; n.TraitorUntil = (double)v["traitor"];
             if (v["stab"] != null) { n.Stab = (float)(double)v["stab"]; n.RevoltCd = (double)v["revoltCd"]; }
-            if (v["inc"] != null) n.IncAvg = (float)(double)v["inc"];
+            if (v["inc"] != null) n.IncAvg = (float)(double)v["inc"]; n.Pow = v["pow"] != null ? (float)(double)v["pow"] : n.Info.Power;
             if (v["over"] != null) { n.Overlord = (int)v["over"]; n.ProtSince = (double)v["protSince"]; }
             if (v["pers"] != null) n.Pers = (int)v["pers"];
             n.EarnedPrev = n.Earned;
-            ReapplyFocus(n);
+            n.Techs.Clear(); if (v["techs"] is JsonNode tv && ((string)tv).Length > 0) foreach (var id in ((string)tv).Split(",")) n.Techs.Add(id);
+            n.InfRelief = v["infr"] != null ? (float)(double)v["infr"] : 0;
+            if (v["enemy"] != null) { n.Enemy = (int)v["enemy"]; n.EnemySince = (double)v["enemySince"]; }
+            n.Sanction.Clear(); if (v["sanc"] is JsonNode sv && ((string)sv).Length > 0) foreach (var x in ((string)sv).Split(",")) n.Sanction.Add(int.Parse(x));
+            if (v["iron"] != null) { n.Iron = (float)(double)v["iron"]; n.Fuel = (float)(double)v["fuel"]; n.Equip = (float)(double)v["equip"]; } else n.Equip = n.Troops / EquipPerTroop;
+            if (v["food"] != null) n.Food = (float)(double)v["food"];
+            n.AdminCd = v["adminCd"] != null ? (double)v["adminCd"] : 0;
+            n.Res = (string)v["res"]; n.ResP = v["resP"] != null ? (float)(double)v["resP"] : 0;
+            ReapplyFocus(n);   // 중점과 연구 효과를 다시 적용하고 시대도 다시 계산한다
         }
         foreach (var b in j["buildings"].AsArray()) { var a = b.AsArray(); var nb = PlaceBuilding((int)a[0], (BType)(int)a[1], false); if (nb != null) { nb.Prog = (float)(double)a[2]; nb.By = (int)a[3]; } }
         foreach (var e in j["edges"].AsArray())
@@ -144,13 +158,15 @@ public sealed partial class World
         Attacks.Clear(); foreach (var at in j["attacks"].AsArray()) Attacks.Add(new Attack { From = (int)at[0], To = (int)at[1], Pool = (float)(double)at[2] });
         var rv = ((string)j["rel"]).Split(','); for (int i = 0; i < rv.Length && i < Rel.Length; i++) Rel[i] = float.Parse(rv[i]);
         foreach (var x in j["pacts"].AsArray()) NapT[RI((int)x[0], (int)x[1])] = NapT[RI((int)x[1], (int)x[0])] = (float)(double)x[2];
-        foreach (var x in j["allies"].AsArray()) AllyT[RI((int)x[0], (int)x[1])] = AllyT[RI((int)x[1], (int)x[0])] = (float)(double)x[2];
+        MilPact = new bool[N.Length * N.Length];
+        foreach (var x in j["allies"].AsArray()) { AllyT[RI((int)x[0], (int)x[1])] = AllyT[RI((int)x[1], (int)x[0])] = (float)(double)x[2]; if (x.AsArray().Count > 3 && (int)x[3] == 1) SetMil((int)x[0], (int)x[1], true); }
         foreach (var c in j["coals"].AsArray()) { var co = new Coalition { Name = (string)c["name"], Against = c["against"] != null ? (int)c["against"] : -1 }; foreach (var m in c["m"].AsArray()) { co.Members.Add((int)m); N[(int)m].Coal = co; } Coals.Add(co); }
         Wars.Clear();
         if (j["wars"] is JsonArray wa) foreach (var x in wa) Wars[WarKey((int)x[0], (int)x[1])] = new War { A = (int)x[0], B = (int)x[1], Start = (double)x[2], TakenA = (int)x[3], TakenB = (int)x[4], PxA0 = (int)x[5], PxB0 = (int)x[6] };
+        if (RegUnrest != null && j["unrest"] is JsonNode un) { var a = ((string)un).Split(","); for (int i = 0; i < a.Length && i < RegUnrest.Length; i++) RegUnrest[i] = int.Parse(a[i]); }
         RelBook.Clear();
         foreach (var kv in j["book"].AsObject()) { var d = new Dictionary<string, float>(); foreach (var r in kv.Value.AsObject()) d[r.Key] = (float)(double)r.Value; RelBook[int.Parse(kv.Key)] = d; }
-        RecomputeAdmin(); ScanBorders(); Economy(); Encircle(); RecomputeGuard();
+        RecomputeAdmin(); ScanBorders(); Economy(); Encircle(); Encircle2(); RecomputeGuard();
         foreach (var t in j["trades"].AsArray()) StartTrade((int)t[0], (int)t[1]);
         // 기갑: 움직이던 사단은 서 있던 자리에서 다시 길을 잡는다 (귀환 중이면 그 자리에서 수리)
         if (j["armors"] is JsonArray aa) foreach (var x in aa) { var a = SpawnArmor((int)x[0], (int)x[1]); a.P = (int)x[2]; a.Front = (int)x[3]; a.State = (int)x[4]; a.Hp = (float)(double)x[5]; a.Hold = x.AsArray().Count > 6 && (int)x[6] == 1; }

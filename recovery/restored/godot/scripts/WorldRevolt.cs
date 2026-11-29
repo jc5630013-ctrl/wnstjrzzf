@@ -19,6 +19,22 @@ namespace Frontline;
 public sealed partial class World
 {
     public const int AppeasePp = 25, QuellCdDays = 60;
+
+    // ---------- 나라별 차이: 약자의 도구 ----------
+    /// <summary>약한 나라(1830년 국력 1 미만)는 점령지를 더 빨리 통합한다 (0.7 → ×1.3)</summary>
+    public float WeakInteg(int o) => o >= 0 && N[o].Info.Power < 1 ? 2 - N[o].Info.Power : 1;
+    /// <summary>나라 고르기 난이도: 0 쉬움, 1 보통, 2 어려움 (국력·본토 크기·이웃 수)</summary>
+    public static int Difficulty(NationInfo i, int k)
+    {
+        float cells = i.HomePx / (float)k, s = i.Power * 2 + (cells > 800 ? 1.2f : cells > 150 ? .6f : 0) - Math.Min(6, i.Nbrs?.Length ?? 0) * .12f;
+        return s >= 3f ? 0 : s >= 2f ? 1 : 2;   // 161개국 중 쉬움 9 · 보통 48 · 어려움 104 (강대국은 쉬움, 한국은 보통, 아프리카 소국은 어려움)
+    }
+    /// <summary>시대별 소총 이름: 강대국은 자기 설계, 나머지는 일반 이름</summary>
+    public static string WeaponName(Nation n)
+    {
+        string code = n.Info.Code; int e = Math.Clamp(n.Era, 0, 2);
+        string key = $"weap.{e}.{code}"; string v = Loc.T(key); return v != key ? v : Loc.T($"weap.{e}");
+    }
     double[] regQuellCd;
 
     /// <summary>하루 한 번 (CrisisDaily 안에서)</summary>

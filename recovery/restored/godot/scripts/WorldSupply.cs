@@ -19,6 +19,7 @@ public sealed partial class World
     public float[] RegIron, RegFuel;           // 지역 매장량 (광산 하나가 하루에 캐는 양, 0이면 없음)
     public const int EquipPerTroop = 10;       // 병력 10명당 장비 1
     public const int TradeAmt = 20;            // 한 번에 사는 자원 양
+    public const int ArmorEquip = 30, WsEquip = 40;   // 기갑 사단·전함을 만들 때 드는 장비
 
     void InitResources()
     {
@@ -45,7 +46,10 @@ public sealed partial class World
         foreach (var b in Buildings)
         {
             if (b.Prog < 1) continue; int o = Owner[b.P]; if (o < 0) continue; var n = N[o];
-            if (b.T == BType.Mine) { int r = RegionAt(b.P); if (r >= 0) { n.Iron += RegIron[r]; n.Fuel += RegFuel[r]; } }
+            float cm = Colony != null && Colony[b.P] == 1 ? 1.5f : 1;   // 식민지 광산은 1.5배
+            if (b.T == BType.Mine) { int r = RegionAt(b.P); if (r >= 0) { n.Iron += RegIron[r] * cm; n.Fuel += RegFuel[r] * cm; } }
+            // 식민지 무역: 본토 항구가 있는 나라의 식민지 항구는 하루 0.8 × 물가
+            if (b.T == BType.Port && cm > 1 && n.Ports > 1) { float g = .8f * PriceIdx; n.Money += g; n.Earned += g; EarnTrade += g; }
         }
         foreach (var n in N)
         {
@@ -61,7 +65,6 @@ public sealed partial class World
             else n.Equip *= .997f;
             float cap = n.Troops / EquipPerTroop * 1.5f + 50; if (n.Equip > cap) n.Equip -= (n.Equip - cap) * .02f;   // 창고에도 한계
             n.Iron = Math.Min(n.Iron, 400); n.Fuel = Math.Min(n.Fuel, 400);
-            FoodDaily(n);
         }
     }
 

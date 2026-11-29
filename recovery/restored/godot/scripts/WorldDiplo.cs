@@ -18,19 +18,19 @@ public sealed class Plot { public int T; public double At; }
 public sealed partial class World
 {
     public const int AllyDays = 180, InfAlert = 30, InfMax = 100, PpMax = 300, ElectDays = 1461, ReformPp = 50, Repar = 100;
-    public static readonly Dictionary<string, int> PPC = new() { ["nap"] = 10, ["coal"] = 20, ["ally"] = 25, ["mil"] = 40, ["mission"] = 30, ["peace"] = 40 };
+    public static readonly Dictionary<string, int> PPC = new() { ["nap"] = 10, ["coal"] = 20, ["ally"] = 25, ["mil"] = 40, ["swap"] = 20, ["mission"] = 30, ["peace"] = 40, ["prot"] = 50 };
     public static readonly float[] AiPincer = { .1f, .35f, .7f };
 
     public float[] NapT, AllyT;
     public readonly List<Coalition> Coals = new();
     public readonly List<Proposal> Proposals = new();
     public readonly List<Ask> Asks = new();
-    public float PriceIdx = 1, PriceTarget = 1;
+    public float PriceIdx = 1, PriceTarget = 1, PriceWar = 1, PriceMoney = 1;
 
     void InitDiplo()
     {
         int c = N.Length; NapT = new float[c * c]; AllyT = new float[c * c]; MilPact = new bool[c * c];
-        Coals.Clear(); Proposals.Clear(); Asks.Clear(); SpyOps.Clear(); ResetSea(); PriceIdx = PriceTarget = 1;
+        Coals.Clear(); Proposals.Clear(); Asks.Clear(); SpyOps.Clear(); ResetSea(); PriceIdx = PriceTarget = 1; if (RegUnrest != null) Array.Clear(RegUnrest);
         foreach (var n in N)
         {
             n.Coal = null; n.Alert = -1; n.Pp = 20; n.G = 60; n.NextElect = ElectDays; n.TraitorUntil = 0; n.Plot = null;
@@ -61,11 +61,13 @@ public sealed partial class World
     /// <summary>a가 b와 전쟁을 시작했다: a의 군사동맹국이 b와 이웃이면 함께 공격한다 (b의 군사동맹국도 b를 도와 a를 친다)</summary>
     void MilJoin(int a, int b)
     {
-        if (MilPact == null) return;
+        if (MilPact == null || a < 0 || b < 0) return;
         foreach (var (side, foe) in new[] { (a, b), (b, a) })
             foreach (var m in N)
             {
-                if (!m.Alive || m.Id == side || m.Id == foe || !Mil(side, m.Id) || Friends(m.Id, foe) || WarOf(m.Id, foe) != null) continue;
+                // 군사동맹은 공격·방어 모두, 보통 동맹(AI끼리)은 공격받은 쪽을 절반 확률로 지킨다
+                bool pact = Mil(side, m.Id) || (side == b && m.Id != Player && side != Player && Allied(side, m.Id) && Rand() < .5f);
+                if (!m.Alive || m.Id == side || m.Id == foe || !pact || Friends(m.Id, foe) || WarOf(m.Id, foe) != null) continue;
                 if (NB[m.Id] == null || !NB[m.Id].ContainsKey(foe)) continue;   // 국경이 닿는 동맹국만 싸운다
                 StartWar(m.Id, foe);
                 // 플레이어도 자동 참전: 병력 25%로 국경에서 함께 친다
@@ -124,7 +126,7 @@ public sealed partial class World
     void Betray(int a, int b, string what)
     {
         var A = N[a]; A.Infamy = Math.Min(InfMax, A.Infamy + 25); A.TraitorUntil = Day + 365;
-        AddRel(a, b, -50); foreach (var n in N) if (n.Alive && n.Id != a && n.Id != b) AddRel(a, n.Id, -10);
+        AddRel(a, b, -50, "relw.betray"); foreach (var n in N) if (n.Alive && n.Id != a && n.Id != b) AddRel(a, n.Id, -10, "relw.traitor");
         if (a == Player) { Log(Loc.T("log.betray_me", N[b].Name, what), true); Toast(Loc.T("toast.betray_me")); }
         else if (b == Player) { Log(Loc.T("log.betray_us", A.Name, what), true); Toast(Loc.T("toast.betray_us", A.Short)); }
         else if (NB[Player].ContainsKey(a) || NB[Player].ContainsKey(b)) Log(Loc.T("log.betray_other", A.Name, N[b].Name));
@@ -133,7 +135,10 @@ public sealed partial class World
     /// <summary>전쟁 시작: 관계·악명, 우리가 공격받으면 기록, 연합은 함께 반격한다</summary>
     void OnWar(int a, int b, bool quiet)
     {
-        AddRel(a, b, -25); GainInfamy(a, N[b].Info.Small > 1.5f ? 9 : 6);
+        // 적국으로 지정해 둔 나라(명분)와의 전쟁은 악명이 절반
+        float inf = N[b].Info.Small > 1.5f ? 9 : 6; if ((N[a].Enemy == b && N[a].EnemySince + 30 <= Day) || N[a].Cores.Contains(b)) inf *= .5f;   // 결성 국가는 남은 회원국에 명분이 있다
+        AddRel(a, b, -25, "relw.war"); GainInfamy(a, inf); StartWar(a, b);
+        MilJoin(a, b);
         if (b == Player)
         {
             Snd("alarm");
@@ -144,7 +149,7 @@ public sealed partial class World
         var c = N[b].Coal; if (c == null || quiet) return;
         foreach (int m in c.Members.ToList())
         {
-            if (m == b || m == a || !N[m].Alive) continue; AddRel(a, m, -10);
+            if (m == b || m == a || !N[m].Alive) continue; AddRel(a, m, -10, "relw.coal_attack");
             if (m == Player) { Log(Loc.T("log.coal_hit", N[b].Name, N[a].Name), true); continue; }
             var M = N[m];
             if (NB[m].ContainsKey(a) && !Friends(m, a) && M.Troops > .4f * M.CapT && (RelOf(m, a) < 0 || Rand() < .4f)) LaunchQuiet(m, a, .25f);
@@ -163,18 +168,18 @@ public sealed partial class World
             if (n.Alert != best) { if (best == Player && n.Id != Player) onMe.Add(n.Short); n.Alert = best; }
         }
         if (onMe.Count > 0) Log(Loc.T("log.alert_on_us", string.Join(", ", onMe)), true);
-        float pi = N[Player].Infamy; if (pi > 20) foreach (var kv in NB[Player]) if (kv.Key >= 0) AddRel(Player, kv.Key, -pi * .02f);
+        float pi = N[Player].Infamy; if (pi > 20) foreach (var kv in NB[Player]) if (kv.Key >= 0) AddRel(Player, kv.Key, -pi * .02f, "relw.infamy");
     }
 
     /// <summary>AI끼리의 외교: 휴전, 관계 표류, 국경 분쟁, 연합·불가침</summary>
     void AiDiplomacy()
     {
-        UpdateAlerts();
+        P("d.alerts", UpdateAlerts);
         for (int i = Attacks.Count - 1; i >= 0; i--)
         {
             var at = Attacks[i]; var A = N[at.From];
             if (at.From == Player || at.To < 0 || A.Troops > .15f * A.CapT || at.Pool > A.Troops * .5f) continue;
-            EndAttack(i); SetNap(at.From, at.To, 30); AddRel(at.From, at.To, 10);
+            EndAttack(i); SetNap(at.From, at.To, 30); AddRel(at.From, at.To, 10, "relw.truce"); if (!AtWar(at.From, at.To)) EndWar(at.From, at.To);
             if (at.To == Player) Log(Loc.T("log.truce", A.Name));
         }
         var alive = N.Where(n => n.Alive && n.Id != Player).ToList();
@@ -187,8 +192,12 @@ public sealed partial class World
                 float bas = (riv ? -30 : A.Gov == N[b].Gov ? 15 : 0) - (A.Infamy + N[b].Infamy) * .4f;
                 AddRel(A.Id, b, (bas - RelOf(A.Id, b)) * .03f - .1f);
             }
-            if (Rand() < .04f) AddRel(A.Id, Pick(ns), -18);
-            int t = Pick(ns); if (Friends(A.Id, t)) continue;
+            if (Rand() < .04f) AddRel(A.Id, Pick(ns), -18, "relw.dispute");
+            int t = Pick(ns);
+            // AI끼리도 동맹을 맺고, 사이가 아주 좋으면 군사동맹으로 올린다. 동맹이 끝나 가면 다시 맺는다
+            if (Allied(A.Id, t)) { if (MilPact != null && !Mil(A.Id, t) && Rand() < .08f && Willing(A.Id, t, "mil") && Willing(t, A.Id, "mil")) { SetMil(A.Id, t, true); if (NB[Player].ContainsKey(A.Id) || NB[Player].ContainsKey(t)) Log(Loc.T("mil.ai_formed", A.Name, N[t].Name)); } else if (AllyLeft(A.Id, t) < 20 && RelOf(A.Id, t) > 20) SetAlly(A.Id, t); continue; }
+            if (Friends(A.Id, t)) continue;
+            if (Rand() < .12f && Willing(A.Id, t, "ally") && Willing(t, A.Id, "ally")) { SetAlly(A.Id, t); if (NB[Player].ContainsKey(A.Id) || NB[Player].ContainsKey(t)) Log(Loc.T("ally.ai_formed", A.Name, N[t].Name)); continue; }
             if (Rand() < .5f)
             {
                 if (!Willing(A.Id, t, "coal") || !Willing(t, A.Id, "coal")) continue;
@@ -199,7 +208,7 @@ public sealed partial class World
             }
             else if (Willing(A.Id, t, "nap") && Willing(t, A.Id, "nap")) SetNap(A.Id, t, 60);
         }
-        AiTrade(); PeaceTick(); CounterTick();
+        P("d.trade", AiTrade); P("d.peace", PeaceTick); P("d.counter", CounterTick);
     }
 
     /// <summary>위험에 처한 플레이어를 AI 동맹이 돕는다: 공격자를 치거나, 육로로 병력을, 아니면 자금을</summary>
@@ -291,6 +300,15 @@ public sealed partial class World
         var foe = Attacks.Find(x => x.To == Player && x.From != n.Id && (n.Rival == x.From || RelOf(n.Id, x.From) < -30));
         return foe != null ? Loc.T("why.common_foe", N[foe.From].Short) : null;
     }
+    /// <summary>제안할 만한 강한 이유: 함께 경계하는 나라나 공동의 적이 있거나, 국경을 맞대고 사이가 아주 좋을 때(+30). 없으면 null</summary>
+    string StrongWhy(Nation n)
+    {
+        if (n.Alert >= 0 && n.Alert == N[Player].Alert) return Loc.T("why.same_alert", N[n.Alert].Short);
+        var foe = Attacks.Find(x => x.To == Player && x.From != n.Id && (n.Rival == x.From || RelOf(n.Id, x.From) < -30));
+        if (foe != null) return Loc.T("why.common_foe", N[foe.From].Short);
+        if (NB[Player].ContainsKey(n.Id) && RelOf(n.Id, Player) > 30) return Loc.T("why.border");
+        return null;
+    }
     void AiPropose()
     {
         foreach (var p in Proposals) if (p.Exp <= Day) N[p.From].PropCd = Day + 45;
@@ -303,7 +321,7 @@ public sealed partial class World
                 Proposals.Add(new Proposal { From = n.Id, Kind = "renew", Exp = Day + 15, Why = SameCoal(n.Id, Player) ? Loc.T("why.same_coal") : NearWhy(n) ?? Loc.T("why.expiring") });
         AiPeaceOffers();
         if (Proposals.Count >= 3 || Rand() > .35f) return;
-        var scored = N.Where(n => n.Alive && n.Id != Player && Ready(n) && !Proposals.Exists(p => p.From == n.Id) && !AtWar(n.Id, Player) && NearWhy(n) != null)
+        var scored = N.Where(n => n.Alive && n.Id != Player && Ready(n) && !Proposals.Exists(p => p.From == n.Id) && !AtWar(n.Id, Player) && StrongWhy(n) != null)
             .Select(n => (n, s: RelOf(n.Id, Player) + (n.Gov == N[Player].Gov ? 10 : 0) + (n.Alert >= 0 && n.Alert == N[Player].Alert ? 20 : 0) + (NB[Player].ContainsKey(n.Id) ? 5 : 0)))
             .Where(x => x.s > 20).OrderByDescending(x => x.s).Take(5).ToList();
         if (scored.Count == 0) return; var (c, s) = Pick(scored);
@@ -313,14 +331,20 @@ public sealed partial class World
         if (!NapActive(c.Id, Player) && !Allied(c.Id, Player)) kind = s > 40 ? "ally" : sameCoal ? null : "nap";
         else if (!Allied(c.Id, Player) && s > 40) kind = "ally";
         else if (c.Coal != null && N[Player].Coal == null && c.Coal.Members.Count < 6 && s > 35) kind = "coal";
-        if (kind != null) { Proposals.Add(new Proposal { From = c.Id, Kind = kind, Exp = Day + 15, Why = NearWhy(c) }); Toast(Loc.T("toast.proposal", c.Short)); Snd("letter"); }
+        if (kind != null) { Proposals.Add(new Proposal { From = c.Id, Kind = kind, Exp = Day + 15, Why = StrongWhy(c) }); Toast(Loc.T("toast.proposal", c.Short)); Snd("letter"); }
     }
     public void AnswerProposal(Proposal p, bool yes)
     {
         if (!Proposals.Remove(p)) return; var n = N[p.From];
-        if (!yes) { n.PropCd = Day + 45; AddRel(p.From, Player, -3); Toast(Loc.T("prop.declined", n.Short)); return; }
-        if (p.Kind == "nap") { SetNap(p.From, Player, 90); AddRel(p.From, Player, 5); }
-        else if (p.Kind == "ally" || p.Kind == "renew") { SetAlly(p.From, Player); AddRel(p.From, Player, 8); }
+        if (!yes) { n.PropCd = Day + 45; AddRel(p.From, Player, -3, "relw.declined"); Toast(Loc.T("prop.declined", n.Short)); return; }
+        if (p.Kind is "peace" or "peace_demand")
+        {
+            if (WarOf(Player, p.From) == null) { Toast(Loc.T("peace.no_war")); return; }
+            foreach (var t in p.Terms) if (t.Give && t.Key == "give_s" && N[Player].Money < Priced(100)) { Toast(Loc.T("build.money", Priced(100))); Proposals.Add(p); return; }
+            ApplyPeace(Player, p.From, p.Terms); return;
+        }
+        if (p.Kind == "nap") { SetNap(p.From, Player, 90); AddRel(p.From, Player, 5, "relw.pact"); }
+        else if (p.Kind == "ally" || p.Kind == "renew") { SetAlly(p.From, Player); AddRel(p.From, Player, 8, "relw.ally"); }
         else if (p.Kind == "coal" && n.Coal != null) JoinCoal(Player, n.Coal);
         Toast(Loc.T("prop.accepted", n.Short)); Log(Loc.T("log.signed", n.Name, Loc.T($"prop.kind.{p.Kind}")));
     }
@@ -341,23 +365,63 @@ public sealed partial class World
             else { Toast(Loc.T("ask.no", n.Short, a.Label) + (a.Hint != null ? $" ({a.Hint})" : "")); Log(Loc.T("ask.no", n.Name, a.Label)); }
         }
     }
+    /// <summary>물가를 적용한 값 (원조·배상금처럼 돈을 주는 행동)</summary>
+    public int Priced(int baseAmt) => (int)Math.Round(baseAmt * PriceIdx);
+    /// <summary>돈·외교로 악명을 줄인다: 최근에 많이 줄였을수록 효과가 작다 (연타로 무한히 줄이지 못하게). 실제로 줄어든 양을 돌려준다</summary>
+    public float CutInfamy(Nation n, float amt)
+    {
+        float d = Math.Min(n.Infamy, amt * Math.Max(.1f, 1 - n.InfRelief / 20f));
+        n.Infamy -= d; n.InfRelief += amt; return d;
+    }
+    /// <summary>
+    /// 괴뢰국 세우기: 우리가 가진 땅 가운데 망한 나라 b의 본토를 b에게 돌려주며 되살리고, 우리 보호국으로 둔다 (공물 10%, 관계 +50).
+    /// 남의 본토라 불만이 높던 지역이 한 번에 풀린다. 정치력 60.
+    /// </summary>
+    /// <summary>제재받는 나라의 무역 수입 배율: 제재하는 살아 있는 나라 하나당 −20% (최대 −60%)</summary>
+    public float SanctionMul(int o) { int c = 0; foreach (var n in N) if (n.Alive && n.Sanction.Contains(o)) c++; return Math.Max(.4f, 1 - .2f * c); }
+    public void SetSanction(int a, int b, bool on)
+    {
+        if (on) { N[a].Sanction.Add(b); StopTrade(a, b); AddRel(b, a, -20, "relw.sanction"); } else { N[a].Sanction.Remove(b); AddRel(b, a, 5, "relw.sanction_off"); }
+    }
+    /// <summary>전쟁 없이 보호국으로 받아 달라고 한다: 우리 국력이 훨씬 크고(땅 3배), 관계 +40, 정치력 50. 받아들이면 보호국(공물 10%)</summary>
+    public const int ProtOfferPp = 50;
+    public string ProtOfferWhy(int a, int b) => N[b].Overlord >= 0 ? Loc.T("prot.has_lord") : N[a].Px < N[b].Px * 3 ? Loc.T("prot.too_strong") : RelOf(b, a) < 40 ? Loc.T("prot.rel") : null;
+    public const int PuppetPp = 60;
+    public string MakePuppet(int a, int b)
+    {
+        var A = N[a]; var B = N[b]; if (B.Alive) return Loc.T("pup.alive", B.Short);
+        int held = HeldHomeland(a, b); if (held < 2 * K) return Loc.T("pup.small");
+        if (!SpendPp(A, PuppetPp)) return Loc.T("pp.short", PuppetPp, (int)A.Pp);
+        int moved = 0, cap = -1; foreach (int q in LandList) if (Home[q] == b && Owner[q] == a) { SetOwner(q, b); moved++; if (cap < 0 || q == B.Info.Cap) cap = q; }
+        B.Alive = true; B.Cap = Owner[B.Info.Cap] == b ? B.Info.Cap : cap; B.Troops = moved / (float)K * 15; B.Money = 50; B.Equip = B.Troops / EquipPerTroop; B.Stab = B.StabT = 60; B.Infamy = 0;
+        B.Overlord = a; B.ProtSince = Day; AddRel(b, a, 50, "relw.puppet"); SetNap(a, b, 3650);
+        if (RegUnrest != null) for (int r = 0; r < Regions.Length; r++) if (Home[Regions[r].C] == b) RegUnrest[r] = 10;
+        return null;
+    }
     public bool SpendPp(Nation n, int c) { if (n.Pp < c) return false; n.Pp -= c; return true; }
 
     // ---------- infamy relief ----------
-    public int HeldHomeland(int a, int b) { int c = 0; for (int q = 0; q < NP; q++) if (Home[q] == b && Owner[q] == a) c++; return c; }
+    public int HeldHomeland(int a, int b) { int c = 0; foreach (int q in LandList) if (Home[q] == b && Owner[q] == a) c++; return c; }   // 육지만 훑는다
     public float ReturnDrop(int px) => Math.Min(30, 5 + px / (float)K * .3f);
-    public (float cells, float drop) ReturnLand(int a, int b)
+    /// <summary>a가 가진 b의 본토를 지역별로 (지역 번호 → 픽셀 수). 지역 없는 땅은 −1</summary>
+    public Dictionary<int, int> HeldHomeByRegion(int a, int b)
     {
-        int c = 0; for (int q = 0; q < NP; q++) if (Home[q] == b && Owner[q] == a) { SetOwner(q, b); c++; }
+        var d = new Dictionary<int, int>(); foreach (int q in LandList) if (Home[q] == b && Owner[q] == a) { int r = RegionAt(q); d[r] = d.GetValueOrDefault(r) + 1; }
+        return d;
+    }
+    /// <summary>점령지 반환: regs가 있으면 그 지역만 (영토 반환에서 고른 지역)</summary>
+    public (float cells, float drop) ReturnLand(int a, int b, HashSet<int> regs = null)
+    {
+        int c = 0; foreach (int q in LandList) if (Home[q] == b && Owner[q] == a && (regs == null || regs.Contains(RegionAt(q)))) { SetOwner(q, b); c++; }
         for (int i = Attacks.Count - 1; i >= 0; i--) { var x = Attacks[i]; if ((x.From == a && x.To == b) || (x.From == b && x.To == a)) EndAttack(i); }
         EndWar(a, b);
-        float d = ReturnDrop(c); N[a].Infamy = Math.Max(0, N[a].Infamy - d); AddRel(a, b, Math.Min(30, 5 + c / (float)K * .2f)); SetNap(a, b, 30);
+        float d = ReturnDrop(c); N[a].Infamy = Math.Max(0, N[a].Infamy - d); AddRel(a, b, Math.Min(30, 5 + c / (float)K * .2f), "relw.returned"); SetNap(a, b, 30);
         return (c / (float)K, d);
     }
     public void MakePeace(int a, int b)
     {
         for (int i = Attacks.Count - 1; i >= 0; i--) { var x = Attacks[i]; if ((x.From == a && x.To == b) || (x.From == b && x.To == a)) EndAttack(i); }
-        SetNap(a, b, 60); AddRel(a, b, 10); N[a].Infamy = Math.Max(0, N[a].Infamy - 5);
+        SetNap(a, b, 60); AddRel(a, b, 10, "relw.peace"); N[a].Infamy = Math.Max(0, N[a].Infamy - 5); EndWar(a, b);
     }
 
     // ---------- political power, government gauges, prices ----------
@@ -371,10 +435,11 @@ public sealed partial class World
         else if (n.Gov == 2) g += (Math.Min(100, 30 + n.Fac * 12) - g) * .01f;
         else
         {
-            g += war ? -.03f : .01f; g -= loss * .2f;
+            g += war ? -.03f : .01f; g -= loss * .2f; if (n.Weary > 50) g -= .02f;   // 전쟁 피로도
             if (Day >= n.NextElect)
             {
                 n.NextElect += ElectDays;
+                if (n.Id == Player) AutoPause("election", Loc.T("autopause.election"));
                 if (g < 40) { n.Pp *= .5f; if (n.Id == Player) { Log(Loc.T("log.elect_lost", (int)g), true); Toast(Loc.T("toast.elect_lost")); } g = 55; }
                 else { n.Pp = Math.Min(PpMax, n.Pp + 50); if (n.Id == Player) { Log(Loc.T("log.elect_won", (int)g)); Toast(Loc.T("toast.elect_won")); } }
             }
@@ -390,7 +455,11 @@ public sealed partial class World
     {
         var top = N.Where(n => n.Alive).OrderByDescending(n => n.Px).Take(5).ToList();
         int wars = top.Count(n => Attacks.Exists(x => (x.From == n.Id && x.To >= 0) || x.To == n.Id));
-        PriceTarget = Math.Clamp(.94f + wars * .07f, .85f, 1.3f);
+        PriceWar = Math.Clamp(.94f + wars * .07f, .85f, 1.3f);
+        // 세계에 돈이 많이 풀릴수록 물가가 오른다 (평균 보유 자금 500 → ×1.35, 5,000 → ×2.1, 30,000 → ×4): 쌓인 돈의 값이 떨어진다
+        float avg = N.Where(n => n.Alive).Select(n => Math.Max(0, n.Money)).DefaultIfEmpty(0).Average();
+        PriceMoney = Math.Clamp(1 + MathF.Sqrt(avg / 500f) * .35f, 1, 4);
+        PriceTarget = Math.Clamp(PriceWar * PriceMoney, .85f, 4.5f);
     }
     public int OwnedOf(BType t, int o) { int c = 0; foreach (var b in Buildings) if (b.T == t && Owner[b.P] == o) c++; return c; }
 
@@ -423,7 +492,7 @@ public sealed partial class World
     public void AimPlayerAttack(int target, int aim, float width)
     {
         var at = Attacks.Find(x => x.From == Player && x.To == target);
-        if (at != null && aim >= 0 && Owner[aim] == target) { at.Aim = aim; at.Width = width; }
+        if (at != null && aim >= 0 && Owner[aim] == target) { at.Aim = aim; at.Width = width; at.GoalReg = RegionAt(aim); }
     }
     public void SetPlayerWidth(float width) { foreach (var at in Attacks) if (at.From == Player && at.Aim >= 0) at.Width = width; }
 }

@@ -41,13 +41,17 @@ public sealed partial class World
     public readonly HashSet<string> FormedIds = new();
     int[][] formMem;   // 회원 나라 번호 (지도에 없는 코드는 빠진다)
     long[] formHome;   // 회원 본토 픽셀 합
+    List<int>[] formOf;   // 나라 → 그 나라가 회원인 묶음들
+    readonly Dictionary<long, (double day, float v)> formCache = new();   // 진행률은 하루에 한 번만 센다 (화면이 자주 묻는다)
 
     void InitForm()
     {
         FormedIds.Clear();
         formMem = Formables.Select(f => f.Members.Select(c => Array.FindIndex(N, n => n.Info.Code == c)).Where(i => i >= 0).ToArray()).ToArray();
-        formHome = new long[Formables.Length];
-        for (int p = 0; p < NP; p++) { int h = Home[p]; if (h < 0) continue; for (int f = 0; f < Formables.Length; f++) if (Array.IndexOf(formMem[f], h) >= 0) formHome[f]++; }
+        formHome = new long[Formables.Length]; formOf = new List<int>[N.Length];
+        for (int f = 0; f < Formables.Length; f++) foreach (int m in formMem[f]) (formOf[m] ??= new()).Add(f);
+        foreach (int p in LandList) { int h = Home[p]; if (h < 0 || h >= N.Length || formOf[h] == null) continue; foreach (int f in formOf[h]) formHome[f]++; }
+        formCache.Clear();
         foreach (var n in N) n.Cores.Clear();
     }
     /// <summary>n이 결성할 수 있는 묶음들 (회원이고 아직 결성되지 않은 것)</summary>
@@ -59,9 +63,10 @@ public sealed partial class World
     /// <summary>묶음 f의 회원 본토 중 n이 가진 비율 0~1</summary>
     public float FormProgress(Nation n, int f)
     {
-        if (formHome[f] <= 0) return 0; long have = 0;
-        foreach (int p in LandList) { int h = Home[p]; if (h >= 0 && Owner[p] == n.Id && Array.IndexOf(formMem[f], h) >= 0) have++; }
-        return have / (float)formHome[f];
+        if (formHome[f] <= 0) return 0; long key = (long)n.Id * 64 + f;
+        if (formCache.TryGetValue(key, out var c) && Day - c.day < 1) return c.v;
+        long have = 0; foreach (int p in LandList) { int h = Home[p]; if (h >= 0 && Owner[p] == n.Id && Array.IndexOf(formMem[f], h) >= 0) have++; }
+        float v = have / (float)formHome[f]; formCache[key] = (Day, v); return v;
     }
     public void FormDirty() => formCache.Clear();
     public string FormWhy(Nation n, int f)
