@@ -1,0 +1,27 @@
+# Godot 4 C# project (put this file in the godot folder and rename it to .gitignore)
+
+# Godot cache and generated data
+.godot/
+.import/
+
+# C# build output
+.mono/
+bin/
+obj/
+*.tmp
+
+# Test builds (large, can be rebuilt)
+build/
+*.zip
+
+# Secrets: never commit these
+export_credentials.cfg
+*.keystore
+*.jks
+.env
+
+# OS and editor files
+Thumbs.db
+.DS_Store
+.vs/
+.idea/
