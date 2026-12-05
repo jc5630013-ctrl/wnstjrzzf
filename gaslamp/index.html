@@ -479,10 +479,12 @@ const USER_BGM=[];
 const AU={bus:null,mus:null,sfx:null,rev:null,nz:null,next:0,bar:0,ph:null,seed:7,mood:'',rep:0,el:null,last:{},rain:null};
 const mtof=m=>440*Math.pow(2,(m-69)/12),SC_MAJ=[0,2,4,5,7,9,11],SC_MIN=[0,2,3,5,7,8,11];
 function auInit(){const a=rac();if(!a)return null;if(AU.bus)return a;
- const comp=a.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;comp.connect(a.destination);
+ const lim=a.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;lim.connect(a.destination);
+ const mk=a.createGain();mk.gain.value=2.6;mk.connect(lim);AU.master=mk;
+ const comp=a.createDynamicsCompressor();comp.threshold.value=-24;comp.ratio.value=4;comp.connect(mk);
  const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=6000;lp.connect(comp);AU.bus=lp;
  AU.mus=a.createGain();AU.mus.gain.value=0;AU.mus.connect(lp);
- AU.sfx=a.createGain();AU.sfx.gain.value=.85;AU.sfx.connect(lp);
+ AU.sfx=a.createGain();AU.sfx.gain.value=1;AU.sfx.connect(lp);
  const len=a.sampleRate*2.4|0,ir=a.createBuffer(2,len,a.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.4)*(i<a.sampleRate*.012?i/(a.sampleRate*.012):1)}
  AU.rev=a.createConvolver();AU.rev.buffer=ir;const rg=a.createGain();rg.gain.value=.5;AU.rev.connect(rg);rg.connect(lp);
  const n=a.sampleRate*2|0,nb=a.createBuffer(1,n,a.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<n;i++)nd[i]=Math.random()*2-1;AU.nz=nb;
@@ -545,7 +547,7 @@ function auTick(){if(S.mute||!RAC||!AU.bus||document.hidden)return;const a=RAC;
  while(AU.next<a.currentTime+.6){const m=auMood();if(m!==AU.mood){AU.mood=m;AU.ph=null}AU.next+=schedBar(AU.next)}}
 function auStart(){if(S.mute)return;const a=auInit();if(!a)return;
  if(USER_BGM.length){if(!AU.el){AU.el=new Audio();AU.el.volume=.5;let i=0;AU.el.src=USER_BGM[0];AU.el.onended=()=>{i=(i+1)%USER_BGM.length;AU.el.src=USER_BGM[i];AU.el.play().catch(()=>{})}}AU.el.play().catch(()=>{});return}
- if(AU.mus.gain.value<.01){AU.next=a.currentTime+.15;AU.mus.gain.setTargetAtTime(.55,a.currentTime,1.5)}}
+ if(AU.mus.gain.value<.01){AU.next=a.currentTime+.15;AU.mus.gain.setTargetAtTime(1.3,a.currentTime,1.5)}}
 function sndSet(m){S.mute=m;save();if(m){if(RAC)RAC.suspend();if(AU.el)AU.el.pause();if(AU.mus&&RAC)AU.mus.gain.value=0}else auStart();const b=$('snd');if(b){b.textContent=m?'♪ 끔':'♪ 켬';b.classList.toggle('off',m)}}
 setInterval(auTick,150);
 addEventListener('pointerdown',()=>{if(!S.mute&&(!AU.bus||RAC.state!=='running'||AU.mus.gain.value<.01))auStart()},true);
@@ -1111,7 +1113,9 @@ function draw(){
  [-2,1,3,7,9,12].forEach(x=>across.push([x,3.45]));[-3,1,6].forEach(y=>along.push([5.45,y]));
  if(yr>=1846)[0,2,4,6.6,8,10].forEach(x=>across.push([x,3.32,'pole']));
  const mover=([tx,ty,i,dir])=>{const[X,Y]=iso(tx,ty);
-  if(i===undefined){const el=S.year>=1881,col=el?'205,235,255':'255,215,114',hh=el?29:22,lk=lampK(),rr=(clock-turnAt<2?24:13)+(el?4:0);if(lk>.03){const gl=g.createRadialGradient(X,Y-hh,0,X,Y-hh,rr);gl.addColorStop(0,`rgba(${col},${.85*lk})`);gl.addColorStop(1,`rgba(${col},0)`);rect(X-rr,Y-hh-rr,rr*2,rr*2,gl);if(nightK()>.02)lightAt(X,Y-hh,rr*1.6)}rect(X-1,Y-hh+2,2,hh-2,'#242a30');dot(X,Y-hh,el?3.6:3,lk>.03?(el?'#f2fbff':'#fff2b8'):'#b9b4a0')}
+  if(i===undefined){const el=S.year>=1881,col=el?'205,235,255':'255,215,114',hh=el?29:22,lk=lampK(),rr=(clock-turnAt<2?24:13)+(el?4:0);if(lk>.03){const gl=g.createRadialGradient(X,Y-hh,0,X,Y-hh,rr);gl.addColorStop(0,`rgba(${col},${.85*lk})`);gl.addColorStop(1,`rgba(${col},0)`);rect(X-rr,Y-hh-rr,rr*2,rr*2,gl);if(nightK()>.02)lightAt(X,Y-hh,rr*1.6)}const on=lk>.03,P='#242a30';rect(X-2.6,Y-3,5.2,3,P);rect(X-1.8,Y-5,3.6,2,P);rect(X-.9,Y-hh+3,1.8,hh-7,P);rect(X-1.5,Y-hh*.55,3,1.6,P);
+   if(el){g.strokeStyle=P;g.lineWidth=1.3;g.beginPath();g.moveTo(X,Y-hh+4);g.quadraticCurveTo(X,Y-hh-1,X+4,Y-hh);g.stroke();dot(X+4,Y-hh+2.6,3.4,on?'#f2fbff':'#dfe4e2');poly([[X+1,Y-hh+.4],[X+7,Y-hh+.4],[X+4,Y-hh-2.4]],P)}
+   else{rect(X-4.5,Y-hh+5,9,1.3,P);poly([[X-2.4,Y-hh+3.2],[X+2.4,Y-hh+3.2],[X+3.6,Y-hh-3.6],[X-3.6,Y-hh-3.6]],on?'#fff2b8':'#d4d6c6');if(!on)poly([[X-1.6,Y-hh+2.4],[X-.4,Y-hh+2.4],[X-.6,Y-hh-2.8],[X-2.4,Y-hh-2.8]],'rgba(255,255,255,.55)');rect(X-.35,Y-hh-3.6,.7,6.8,P);poly([[X-4.6,Y-hh-3.4],[X+4.6,Y-hh-3.4],[X,Y-hh-7.6]],P);dot(X,Y-hh-8.2,1,P)}}
   else if(i==='pole'){rect(X-1,Y-34,2,34,'#4a3320');rect(X-7,Y-32,14,1.5,'#4a3320');rect(X-5,Y-27,10,1.5,'#4a3320')}
   else if(typeof i==='object')folk(X,Y,i);
   else if(typeof i==='string')vehicle(X,Y,i,dir);
@@ -1230,7 +1234,10 @@ const SEASON=['봄','여름','가을','겨울'],WX_NAME={clear:'맑음',rain:'�
 const season=()=>(S.year-1837+1)%4;
 function weather(){const n=rnd(S.year*3.3),q=season();if(q===0)return n<.4?'rain':n<.7?'petal':'clear';if(q===1)return n<.25?'rain':'clear';if(q===2)return n<.35?'fog':n<.6?'rain':'clear';return n<.65?'snow':'fog'}
 const NEWS={1846:'전신주가 길을 따라 세워졌습니다.',1851:'이층 합승마차가 거리를 달립니다.',1855:'바다에 증기선이 늘고 있습니다.',1859:'시계탑이 마침내 완공됐습니다.',1860:'해군이 철갑 증기함으로 바뀝니다.',1875:'노동자 주택이 벽돌 연립으로 높아집니다.',1881:'거리에 전등이 켜지기 시작했습니다.',1885:'자전거가 유행합니다.',1896:'자동차가 처음으로 거리에 나타났습니다.'};
-function vehicle(X,Y,type,dir){const f=dir<0?-1:1;g.save();g.translate(X,Y);g.scale(f,1);g.transform(1,.5*f,0,1,0,0);
+/* 탈것: 움직임을 9장면으로 나눠 윤곽선 그림을 한 번씩만 만든다 */
+function vehicle(X,Y,type,dir){const f=dir<0?-1:1,fr=Math.floor(clock*10)%9;
+ blit(g,sprite(g,'v|'+type+'|'+f+'|'+fr,60,62,30,44,()=>{const oc=clock;clock=fr/10;try{vehicleRaw(0,0,type,dir)}finally{clock=oc}}),X,Y,1,1)}
+function vehicleRaw(X,Y,type,dir){const f=dir<0?-1:1;g.save();g.translate(X,Y);g.scale(f,1);g.transform(1,.5*f,0,1,0,0);
  const wheel=(x,r)=>{dot(x,-r,r,'#241a12');dot(x,-r,r-1.3,'#cbb98f');g.strokeStyle='#241a12';g.lineWidth=.8;g.beginPath();for(let i=0;i<3;i++){const a=clock*6+i*1.047;g.moveTo(x-Math.cos(a)*r,-r-Math.sin(a)*r);g.lineTo(x+Math.cos(a)*r,-r+Math.sin(a)*r*1)}g.stroke();dot(x,-r,1.2,'#241a12')};
  /* 말: 다리 넷이 엇갈려 걷고 끌채로 수레와 이어진다 */
  const horse=x=>{const t=clock*7;g.lineCap='round';g.strokeStyle='#241a12';g.lineWidth=1;g.beginPath();g.moveTo(x-9,-8);g.lineTo(x+4,-9);g.stroke();
@@ -1314,9 +1321,11 @@ function statTick(){{const t=`${seasonBase} · ${dayLabel()}`;if(t!==seasonShown
 const BUILD=5.4;const SHELL={mill:[30,20,30,'#a9533d'],iron:[26,20,24,'#75655a'],engine:[32,22,23,'#b98558'],home:[34,15,17,'#c99a76'],brew:[28,18,20,'#9a5a3e'],press:[24,18,24,'#c8b48c'],rec:[26,18,22,'#b5543e'],house:[30,14,27,'#e0d6be'],port:[23,17,17,'#a8503a'],monu:[20,18,20,'#d9d0bb']};let navyT=-9,railT=-9,badTap=null,justStamp=null,lastTab=null,freshReport=false,artKind=null;
 function sparkle(X,Y,q){for(let i=0;i<10;i++){const a=i*.628,d=12+q*34,x=X+Math.cos(a)*d,y=Y-22+Math.sin(a)*d*.7,k=4*(1-q);poly([[x,y-k],[x+k*.35,y],[x,y+k],[x-k*.35,y]],'#ffd45a')}}
 function word(t,X,Y,sz,col){g.font=`800 ${sz}px "Nanum Myeongjo",serif`;g.textAlign='center';g.lineWidth=3.5;g.strokeStyle='#f6ecd2';g.strokeText(t,X,Y);g.fillStyle=col;g.fillText(t,X,Y);g.textAlign='left'}
-function builder(X,Y,face,ph){const sw=Math.abs(Math.sin(clock*9+ph));rect(X-3,Y-11,6,9,'#2f4a6b');rect(X-3,Y-2,2,4,'#241a12');rect(X+1,Y-2,2,4,'#241a12');dot(X,Y-14,3,'#f1c9a5');rect(X-3.5,Y-18,7,2.5,'#8a5a22');
- g.save();g.translate(X+face*2,Y-9);g.scale(face,1);g.rotate(-1.7+sw*2);g.strokeStyle='#5a3b22';g.lineWidth=1.8;g.beginPath();g.moveTo(0,0);g.lineTo(11,0);g.stroke();rect(9,-4,5,8,'#3c3f46');g.restore();
+function builder(X,Y,face,ph){const sw=Math.abs(Math.sin(clock*9+ph)),q=Math.round(sw*4)/4;
+ blit(g,sprite(g,'b|'+q,40,36,20,27,()=>builderRaw(0,0,1,q)),X,Y,face,1);
  if(sw>.9)for(let i=0;i<4;i++)dot(X+face*(13+i*3),Y-4-rnd(i+ph+Math.floor(clock*6))*9,1.3,'#ffcf3f')}
+function builderRaw(X,Y,face,sw){rect(X-3,Y-11,6,9,'#2f4a6b');rect(X-3,Y-2,2,4,'#241a12');rect(X+1,Y-2,2,4,'#241a12');dot(X,Y-14,3,'#f1c9a5');rect(X-3.5,Y-18,7,2.5,'#8a5a22');
+ g.save();g.translate(X+face*2,Y-9);g.scale(face,1);g.rotate(-1.7+sw*2);g.strokeStyle='#5a3b22';g.lineWidth=1.8;g.beginPath();g.moveTo(0,0);g.lineTo(11,0);g.stroke();rect(9,-4,5,8,'#3c3f46');g.restore()}
 /* 짓는 중이면 아래부터 차오르고, 다 지으면 통통 튄다 */
 function building(k,id,X,Y,seed){
  const f=fxs.find(f=>f.id===id&&f.drop);if(!f)return ART[k](X,Y,seed);
@@ -1342,7 +1351,7 @@ function building(k,id,X,Y,seed){
   /* 일꾼: 걸어와서 망치질하고, 끝나면 걸어 나간다 */
   const c=corners(X,Y,a+7,b+7),spots=[[c.L[0]-2,c.L[1]+3,1,0,-48,18],[c.R[0]+2,c.R[1]+5,-1,1.7,48,20]];
   spots.forEach(([sx,sy,f,ph,ox,oy],i)=>{const come=ease((p-.04-i*.05)/.24),go=ease((m-.8-i*.04)/.16),off=Math.max(1-come,go),x=sx+ox*off,y=sy+oy*off,walking=(come<1)||(go>0);
-   fade(Math.min((p-.04-i*.05)/.07,(1-go)*2),()=>{if(walking||m<=0){const hop=walking?Math.abs(Math.sin(clock*11+ph))*2:0;rect(x-3,y-11-hop,6,9,'#2f4a6b');rect(x-3,y-2,2,4,'#241a12');rect(x+1,y-2-hop,2,4,'#241a12');dot(x,y-14-hop,3,'#f1c9a5');rect(x-3.5,y-18-hop,7,2.5,'#8a5a22');rect(x-9,y-12-hop,18,2,'#8b6238')}else builder(x,y,f,ph)})});
+   fade(Math.min((p-.04-i*.05)/.07,(1-go)*2),()=>{if(walking||m<=0){const hop=walking?Math.round(Math.abs(Math.sin(clock*11+ph))*4)/2:0;blit(g,sprite(g,'wk|'+hop,24,30,12,24,()=>{rect(-3,-11-hop,6,9,'#2f4a6b');rect(-3,-2,2,4,'#241a12');rect(1,-2-hop,2,4,'#241a12');dot(0,-14-hop,3,'#f1c9a5');rect(-3.5,-18-hop,7,2.5,'#8a5a22');rect(-9,-12-hop,18,2,'#8b6238')}),x,y,1,1)}else builder(x,y,f,ph)})});
   if(wall>.3&&done<.5)builder((c.L[0]+c.B[0])/2,(c.L[1]+c.B[1])/2-Math.floor(top/11)*11,1,3.1);
   if(m>0)for(let i=0;i<6;i++){const q=(clock*.8+i/6)%1;puff(X-27+i*11,Y+9-Math.abs(i-2.5)*3-q*10,3+q*7,'232,214,176',.7*(1-q)*(1-done)*ease(m/.15))}return}
  ART[k](X,Y,seed)}
@@ -1659,7 +1668,7 @@ const bat=w=>{const c=w.replace(/[」』\s]+$/,'').slice(-1).charCodeAt(0);retur
 function unlocksAt(y){const L=[];
  for(const k in B)if(B[k].from===y)L.push({t:`${josa(B[k].n,'을','를')} 지을 수 있습니다`,tag:'건설',tab:'ind'});
  {const E=ERAS.find(e=>e.a===y);if(E)L.unshift({t:`새 시대 「${E.n}」: 과제 ${E.g.length}개가 생겼습니다`,tag:'시대',tab:'goal'})}
- UPG.forEach(u=>{if(u.y===y)L.push({t:`${B[u.k].n} 개량 「${u.n}」을 들일 수 있습니다`,tag:'개량',tab:'ind'})});
+ UPG.forEach(u=>{if(u.y===y)L.push({t:`${B[u.k].n} 개량 「${u.n}」을 들일 수 있습니다 (누르면 개량 창)`,tag:'개량',tab:'ind',up:u.k})});
  LAWS.forEach(l=>{if(l.y===y)L.push({t:`${josa('「'+l.n+'」','을','를')} 의회에 올릴 수 있습니다`,tag:'의회',tab:'law'})});
  for(const k in TRADE)if(TRADE[k].from===y)L.push({t:`${josa(natName(k),'과','와')}의 무역로를 열 수 있습니다`,tag:'외교',tab:'dip'});
  XROADS.forEach(r=>{if(r.from===y)L.push({t:`${josa(r.n,'이','가')} 놓이기 시작합니다`,tag:'도시'})});
@@ -1671,8 +1680,9 @@ function unlocksAt(y){const L=[];
  if(y===1854)L.push({t:'광장 펌프 대신 분수가 생깁니다',tag:'도시'}) ;
  PROJ.forEach(pj=>{if(pj.y===y)L.push({t:`대사업 「${pj.n}」에 착수할 수 있습니다`,tag:'대사업',tab:'book'})});
  return L.filter(u=>!(u.t.includes('분수')))}
-function showUnlock(y,un){SND.chime();const el=$('unlock');el.innerHTML=`<b>${un.some(u=>u.tag==='과제')?`${y}년 새 소식`:`${y}년에 열렸습니다`}</b>${un.map(u=>`<button ${u.tab?`data-tab="${u.tab}"`:''}><i>${u.tag}</i>${u.t}</button>`).join('')}`;
+function showUnlock(y,un){SND.chime();const el=$('unlock');el.innerHTML=`<b>${un.some(u=>u.tag==='과제')?`${y}년 새 소식`:`${y}년에 열렸습니다`}</b>${un.map(u=>`<button ${u.up?`data-up="${u.up}"`:u.tab?`data-tab="${u.tab}"`:''}><i>${u.tag}</i>${u.t}</button>`).join('')}`;
  el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),7000);
+ el.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{el.classList.remove('on');upWin(b.dataset.up)});
  el.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{el.classList.remove('on');if(b.dataset.tab==='goal')return goalWin();tab=b.dataset.tab;placing=null;render()})}
 function nextYear(){
  if(S.war&&!S.war.done){openFront();return}
@@ -1799,7 +1809,7 @@ seasonBase=`${SEASON[season()]}, ${WX_NAME[weather()]}`;seasonShown='';
   p.insertAdjacentHTML('beforeend','<p class="adjnote">같은 건물도 <b>어디에 짓느냐</b>에 따라 달라집니다. 지을 자리 위에 <span class="gp">초록 표시</span>는 좋은 점, <span class="rp">붉은 표시</span>는 나쁜 점입니다.</p>');p.insertAdjacentHTML('beforeend',recBoard());{const a=document.getElementById('pull1'),b4=document.getElementById('pull4');if(a)a.onclick=()=>doPull(1);if(b4)b4.onclick=()=>doPull(4)}
   for(const k in B){const x=B[k],n=cityN(k),early=x.from&&S.year<x.from,full=x.max&&n>=x.max,land=!['navy','rail'].includes(k),noRoom=land&&!hasRoom(k),ir=x.iron||0;
    const b=document.createElement('button');b.className='row';b.dataset.k=k;const dis=!affordable(k)||noRoom;b.classList.toggle('dis',dis);b.setAttribute('aria-disabled',dis);
-   b.innerHTML=`<canvas aria-hidden="true"></canvas><span class="t">${{brew:['노동자','맥주','beer','w'],press:['중산층','신문','news','m']}[k]?(()=>{const [who,nm,id,c]={brew:['노동자','맥주','beer','w'],press:['중산층','신문','news','m']}[k],f=needs()[c].find(n=>n.id===id).f;return`<span class="want ${f<.99?'':'ok'}">${who}가 원하는 ${nm} · 지금 ${Math.round(f*100)}%</span>`})():''}<h3>${x.n}<span class="count">${n}곳</span>${UPG.some(u=>u.k===k)?`<span class="upbtn ${UPG.some(u=>u.k===k&&upReady(u))?'ready':''}" role="button" tabindex="0" data-up="${k}">개량 ${'★'.repeat(ul(k))}${'☆'.repeat(UPG.filter(u=>u.k===k).length-ul(k))}</span>`:''}</h3>${early?`<p>${x.d}</p>`:full?'':effects(k)}</span><span class="price fig">${early?x.from+'년부터':full?'이 도시 최대':k==='port'&&!cityHasSea(S.cur)?'바다 없음':noRoom?'땅 없음':`£${cost(k)}${ir?`<small>철 ${ir}</small>`:''}${lackText(cost(k),ir)?`<small class="lack">${lackText(cost(k),ir)}</small>`:''}`}</span>`;
+   b.innerHTML=`<canvas aria-hidden="true"></canvas><span class="t">${{brew:['노동자','맥주','beer','w'],press:['중산층','신문','news','m']}[k]?(()=>{const [who,nm,id,c]={brew:['노동자','맥주','beer','w'],press:['중산층','신문','news','m']}[k],f=needs()[c].find(n=>n.id===id).f;return`<span class="want ${f<.99?'':'ok'}">${who}가 원하는 ${nm} · 지금 ${Math.round(f*100)}%</span>`})():''}<h3>${x.n}<span class="count">${n}곳</span>${UPG.some(u=>u.k===k)?`<span class="upbtn ${UPG.some(u=>u.k===k&&upReady(u))?'ready':''}" role="button" tabindex="0" data-up="${k}">${UPG.some(u=>u.k===k&&upReady(u))?'개량 가능 ':'개량 '}${'★'.repeat(ul(k))}${'☆'.repeat(UPG.filter(u=>u.k===k).length-ul(k))}</span>`:''}</h3>${early?`<p>${x.d}</p>`:full?'':effects(k)}</span><span class="price fig">${early?x.from+'년부터':full?'이 도시 최대':k==='port'&&!cityHasSea(S.cur)?'바다 없음':noRoom?'땅 없음':`£${cost(k)}${ir?`<small>철 ${ir}</small>`:''}${lackText(cost(k),ir)?`<small class="lack">${lackText(cost(k),ir)}</small>`:''}`}</span>`;
    if(k==='navy')b.querySelector('.count').textContent=n+'개';if(k==='rail'){b.querySelector('.count').textContent=n+'구간';const next=[1,4,7].find(v=>v>n);if(next)b.querySelector('.t').insertAdjacentHTML('beforeend',`<span class="eff sub">${next===n+1?'이번에 지으면 새 역이 생김':`${next}구간에서 새 역`}${n<5?', 객차 1량 추가':', 열차가 빨라짐'}</span>`)}
    {const ub=b.querySelector('.upbtn');if(ub)ub.onclick=e=>{e.stopPropagation();upWin(k)}}
    b.onclick=()=>{if(dis)return;if(!land)return build(k);placing=k;tab=null;if(k==='port'){cam.x=-110;cam.y=270}render()};p.appendChild(b);thumb(b.querySelector('canvas'),k)}
@@ -2212,7 +2222,7 @@ const UT={
 };
 const UT0=JSON.parse(JSON.stringify(UT));
 const CMD={volley:{n:'일제 사격',cd:14,d:'누른 곳 근처 아군이 곧바로 세게 쏘고, 맞은 적은 1.5초 멈춘다',tap:1},
- charge:{n:'총검 돌격',cd:20,d:'5초 동안 모든 아군이 1.7배 빨라지고 1.4배 세게 싸운다'},
+ charge:{n:'총검 돌격',cd:20,d:'5초 동안 모든 아군이 1.7배 빨라지고 1.4배 세게 싸운다. 방어전에서는 진지 밖의 적에게 뛰쳐나갔다가 돌아온다'},
  square:{n:'방진',cd:16,d:'누른 곳 근처 보병이 6초 동안 네모로 선다. 기병이 거의 못 뚫는다',tap:1},
  navy:{n:'함포 사격',cd:24,d:'바다의 함대가 누른 곳에 포탄 세 발을 떨군다. 닿는 곳이 정해져 있고 아군도 맞는다',tap:1},
  rally:{n:'집결',cd:12,d:'아군 모두가 누른 곳으로 걸어간다. 걷는 동안은 쏘지 못한다',tap:1}};
@@ -2244,6 +2254,7 @@ const deployOK=(x,y)=>SC.deploy(x,y);
 function bLogical(e){const r=bcv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top,b=BT,z=bk*b.cz;return[(sx-BWc/2)/z+b.ccx,(sy-BHc/2)/z+b.ccy]}
 function bTap(e){if(!BT||BT.over)return;if(BT.intro>0){BT.intro=0;return}const[x,y]=bLogical(e);
  if(BT.cmdSel){const k=BT.cmdSel;if(k==='navy'&&!SC.navy.ok(x,y)){bfx('text',x,y,'함포가 닿지 않음','#9c2a1c');return}useCmd(k,x,y);BT.cmdSel=null;renderBUI();return}
+ if(BT.sel==null){const me=BT.units.filter(u=>u.side==='a'&&u.hp>0).map(u=>[u,Math.hypot(u.x-x,u.y-y)]).sort((p,q)=>p[1]-q[1])[0];if(me&&me[1]<26){const u=me[0];u.ring=2.5;bfx('text',u.x,u.y-30,`${UT[u.k].n} · 사거리 ${UT[u.k].rng}`,'#23455c');return}}
  if(BT.sel!=null){const k=BT.hand[BT.sel],u=UT[k];if(!deployOK(x,y))return bfx('text',x,y,'여기는 못 냄','#9c2a1c');if(BT.sup<u.cost)return bfx('text',x,y,'보급 부족','#9c2a1c');
   BT.sup-=u.cost;let sx=x;if(SC.lanes){const l=nearLane(x,y);sx=laneX(l,y)+(x-laneX(l,y))*.3}spawn(k,'a',sx,y);cardFly(BT.sel,sx,y);const nx=$('bhand').querySelector('.bnext');BENTER={i:BT.sel,from:nx?nx.getBoundingClientRect():null};BT.q.push(k);BT.hand[BT.sel]=BT.q.shift();BT.sel=null;renderBUI()}}
 function useCmd(k,x,y){const b=BT;if(b.cd[k]>0)return;b.cd[k]=CMD[k].cd;
@@ -2352,9 +2363,23 @@ function updateBattle(dt0){const b=BT;if(!b||b.over&&b.over.done)return;
   if(u.sq>0){u.moving=0;continue}
   let sp=s.spd*(me&&b.charge>0?1.7:1);if(inRiver(u.y)&&!(u.lane===180&&Math.abs(u.x-180)<16))sp*=.55;if(me&&inVine(u.x,u.y))sp*=.85;if(elev(u.x,u.y)>1&&elev(u.x,u.y)<15)sp*=.8;
   u.moving=1;
-  if(s.kind==='cav'&&tg&&td<(s.chase||95)){u.x+=(tg.x-u.x)/td*sp*dt;u.y+=(tg.y-u.y)/td*sp*dt;u.face=Math.sign(tg.x-u.x)||1;continue}
+  const post=u.post||[u.x,u.y],pd=Math.hypot(post[0]-u.x,post[1]-u.y),stepTo=(X,Y,k=1)=>{const dx=X-u.x,dy=Y-u.y,d=Math.hypot(dx,dy)||1;u.x+=dx/d*sp*k*dt;u.y+=dy/d*sp*k*dt;u.face=Math.sign(dx)||u.face||1};
+  /* 기병: 가까운 적을 쫓는다. 방어전에서는 진지에서 너무 멀리 가지 않는다 */
+  if(s.kind==='cav'&&tg){const ch=s.chase||(me&&SC.defend?160:95);if(td<ch&&!(me&&SC.defend&&Math.hypot(tg.x-post[0],tg.y-post[1])>200)){stepTo(tg.x,tg.y);continue}}
   if(SC.lanes){const lx=laneX(u.lane,u.y)+u.ox;u.x+=(lx-u.x)*Math.min(1,dt*2)}
-  if(me){if(SC.defend){u.moving=0}else{u.y-=sp*dt;if(!SC.lanes)u.x+=((SC.aimX||180)-u.x)*dt*.1;u.face=1}}
+  if(me&&SC.defend){
+   /* 방어: 사거리 밖에서 쏘는 적에게는 몇 걸음 나가 맞쏘고, 적이 없으면 제자리로 돌아온다 */
+   const chg=b.charge>0&&s.kind!=='art'&&s.kind!=='mg',leash=chg?340:s.kind==='art'||s.kind==='mg'?45:s.kind==='cav'?200:SC.walls?45:125;
+   if(tg&&td>range&&td<range+(chg?300:200)){const dx=tg.x-u.x,dy=tg.y-u.y,d=td||1,nx=u.x+dx/d*sp*dt,ny=u.y+dy/d*sp*dt;if(Math.hypot(nx-post[0],ny-post[1])<=leash||Math.hypot(nx-post[0],ny-post[1])<pd){stepTo(tg.x,tg.y)}else u.moving=0}
+   else if(pd>8&&!(tg&&td<=range+(chg?300:200)))stepTo(post[0],post[1],.8);
+   else u.moving=0}
+  else if(me&&!SC.lanes){
+   /* 공격: 곁에 적이 있으면 그쪽으로, 없으면 가장 가까운 적 보루로 걸어간다 */
+   let T=tg&&td<range+110?tg:null;
+   if(!T){let fd=1e9;for(const f of b.forts){if(f.hp<=0||f.side==='a'||f.inv)continue;const d=Math.hypot(f.x-u.x,f.y-u.y);if(d<fd){fd=d;T=f}}}
+   if(!T&&tg)T=tg;
+   if(T)stepTo(T.x,T.y);else{u.y-=sp*dt;u.face=1}}
+  else if(me){u.y-=sp*dt;u.face=1}
   else if(u.stat){u.moving=0}
   else if(!SC.lanes){const[T,d]=aimOf(u,foes);if(T&&d>s.rng*.8){u.x+=(T.x-u.x)/d*sp*dt;u.y+=(T.y-u.y)/d*sp*dt;u.face=Math.sign(T.x-u.x)||-1}else u.moving=0}
   else{const hold=u.attack?470:s.kind==='art'?172:u.k==='vlad'?206:248;
@@ -2363,7 +2388,7 @@ function updateBattle(dt0){const b=BT;if(!b||b.over&&b.over.done)return;
    else if(u.y<hold-2){u.y+=sp*dt;u.face=-1}else if(u.y>hold+4&&!u.attack){u.y-=sp*.7*dt;u.face=1}else u.moving=0}}
  /* 같은 편끼리 겹치지 않게 살짝 민다 */
  for(let i=0;i<b.units.length;i++)for(let j=i+1;j<b.units.length;j++){const p=b.units[i],q=b.units[j];if(p.side!==q.side)continue;const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);if(d<20&&d>0){const k=(20-d)*.5*dt*4;p.x-=dx/d*k;q.x+=dx/d*k;p.y-=dy/d*k*.5;q.y+=dy/d*k*.5}}
- b.units.forEach(u=>{u.x=Math.max(14,Math.min(BW-14,u.x))});
+ b.units.forEach(u=>{u.x=Math.max(14,Math.min(BW-14,u.x));u.y=Math.max(14,Math.min(BH-8,u.y))});
  b.units=b.units.filter(u=>u.hp>0||u.pend.length);b.units.forEach(u=>{if(u.hp<=0)u.stun=9});
  /* 여울 점령 */
  b.fords.forEach(f=>{const a=b.units.some(u=>u.side==='a'&&u.hp>0&&Math.hypot(u.x-f.x,u.y-f.y)<46),r=b.units.some(u=>u.side==='r'&&u.hp>0&&Math.hypot(u.x-f.x,u.y-f.y)<46);if(a&&!r){f.hold+=dt;if(f.hold>3&&f.own!==1){f.own=1;bfx('text',f.x,f.y-24,'거점 확보','#23455c')}}else if(r&&!a){f.hold=0;if(f.own===1)bfx('text',f.x,f.y-24,'거점 잃음','#9c2a1c');f.own=0}});
@@ -2415,6 +2440,8 @@ function drawBattle(){const now=performance.now(),dt=Math.min(.05,(now-bprev)/10
  /* 포탄 자국: 흙이 튄 얕은 구덩이 */b.craters.forEach(c=>{const[x,y]=P2(c.x,c.y),a=Math.max(.35,1-c.t*.012);G.globalAlpha=a;G.fillStyle='#a89468';G.beginPath();G.ellipse(x,y,c.r*1.3,c.r*.62,0,0,7);G.fill();G.fillStyle='#7d6a48';G.beginPath();G.ellipse(x,y+.5,c.r*.75,c.r*.34,0,0,7);G.fill();G.fillStyle='#5f4f34';for(let i=0;i<5;i++){const a2=i*1.26+c.r;G.fillRect(x+Math.cos(a2)*c.r*1.6,y+Math.sin(a2)*c.r*.8,1.6,1.6)}G.globalAlpha=1});
  /* 출격 구역 */
  if(b.sel!=null)(SC.zone||zoneGeneric)(G,b);
+ /* 사거리: 카드를 고르는 동안엔 모든 아군, 평소엔 누른 부대만 */
+ G.save();G.setLineDash([4,4]);b.units.forEach(u=>{if(u.side!=='a'||u.hp<=0)return;u.ring=Math.max(0,(u.ring||0)-dt);const a=b.sel!=null?.35:Math.min(1,u.ring)*.7;if(a<=0)return;const[X,Y]=P2(u.x,u.y);G.strokeStyle=`rgba(35,69,92,${a})`;G.fillStyle=`rgba(35,69,92,${a*.12})`;G.lineWidth=1.2;G.beginPath();G.ellipse(X,Y,UT[u.k].rng,UT[u.k].rng,0,0,7);G.fill();G.stroke()});G.restore();
  if(b.cmdSel==='navy'&&SC.navy)cmdZone(G,b);
  /* 쓰러진 병사 */b.dead.forEach(c=>drawCorpse(G,c));
  /* 보루, 유닛을 깊이 순서로 */
