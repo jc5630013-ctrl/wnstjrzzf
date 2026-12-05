@@ -1272,11 +1272,19 @@ function westminster(x,y,p){shadow(x,y,34);const c0=corners(x,y,34,15),tx=c0.T[0
   box(tx,ty-full,15,15,4,'#b8935a');const t=[tx,ty-full-34],m=corners(tx,ty-full-4,13,13);poly([m.L,m.B,t],'#2f6f66');poly([m.B,m.R,t],'#469488');dot(t[0],t[1]-3,2.2,'#f1c75c')}
  else{const s=corners(tx,ty,17,17);g.strokeStyle='#5a3b22';g.lineWidth=1.1;g.beginPath();[s.L,s.B,s.R].forEach(q=>{g.moveTo(q[0],q[1]);g.lineTo(q[0],q[1]-h-8)});for(let z=12;z<=h+6;z+=12){g.moveTo(s.L[0],s.L[1]-z);g.lineTo(s.B[0],s.B[1]-z);g.lineTo(s.R[0],s.R[1]-z)}g.stroke();
   g.lineWidth=2.2;g.beginPath();g.moveTo(tx,ty-h);g.lineTo(tx,ty-h-22);g.lineTo(tx+24,ty-h-17);g.stroke();const w=Math.sin(clock*1.4)*3;g.lineWidth=1;g.beginPath();g.moveTo(tx+22,ty-h-17);g.lineTo(tx+22+w,ty-h-3);g.stroke();box(tx+22+w,ty-h+3,6,6,5,'#c99b5c')}
- const c=box(x,y,34,15,15,'#d8c08c');wins(c,15,8,1,3);roof(x,y,34,15,15,7,'#4c5666','#d8c08c');
- for(let i=0;i<=8;i++){const q=i/8,px=c0.L[0]+(c0.B[0]-c0.L[0])*q,py=c0.L[1]+(c0.B[1]-c0.L[1])*q-15;pinn(px,py,i%2?7:9)}
- for(let i=0;i<=3;i++){const q=i/3,px=c0.B[0]+(c0.R[0]-c0.B[0])*q,py=c0.B[1]+(c0.R[1]-c0.B[1])*q-15;pinn(px,py,i%2?7:9)}}
-/* 고딕 첨탑 장식: 네모 기둥 위에 뾰족한 지붕 */
-function pinn(px,py,h){poly([[px-1.3,py+.6],[px+1.3,py+.6],[px+1.3,py-h*.55],[px,py-h],[px-1.3,py-h*.55]],'#dcc48e');poly([[px-1.3,py+.6],[px,py+.6],[px,py-h],[px-1.3,py-h*.55]],'#b99b62');dot(px,py-h-.6,.7,'#8a6b3a')}
+ const c=box(x,y,34,15,15,'#d8c08c');wins(c,15,8,1,3);
+ /* 지붕 둘레의 난간 위에 고딕 첨탑. 뒤쪽 것은 지붕보다 먼저 그려 지붕에 가려지게 한다 */
+ const H=15,PH=2.6,at=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t-H-PH],row=(p,q,n,skip0)=>{for(let i=skip0?1:0;i<=n;i++){const[px,py]=at(p,q,i/n),end=i===0||i===n;pinn(px,py,end?10:6.5,end?1.25:.85)}};
+ row(c.L,c.T,2,false);row(c.T,c.R,4,true);
+ roof(x,y,34,15,15,7,'#4c5666','#d8c08c');
+ parapet(c.L,c.B,8);parapet(c.B,c.R,4);
+ row(c.L,c.B,4,false);row(c.B,c.R,2,true)}
+/* 난간: 벽 위의 얇은 돌 띠와 뚫린 무늬 */
+function parapet(p,q,n){const H=15,PH=2.6,a=[p[0],p[1]-H],b=[q[0],q[1]-H];poly([a,b,[b[0],b[1]-PH],[a[0],a[1]-PH]],'#e6d3a2');
+ for(let i=0;i<n;i++){const t=(i+.5)/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;rect(x-.45,y-PH+.6,.9,1.3,'#8a6b3a')}}
+/* 고딕 첨탑: 네모 기둥 위 뾰족한 지붕, 가는 선으로 */
+function pinn(px,py,h,w=1){const oi=ink;ink=false;const S=[[px-w,py+.4],[px+w,py+.4],[px+w,py-h*.55],[px,py-h],[px-w,py-h*.55]];poly(S,'#dcc48e');poly([[px-w,py+.4],[px,py+.4],[px,py-h],[px-w,py-h*.55]],'#b99b62');
+ if(h>8){rect(px-w-.35,py-h*.55,w*2+.7,.8,'#8a6b3a')}ink=oi;if(ink){g.beginPath();S.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.strokeStyle=INK;g.lineWidth=.5;g.lineJoin='round';g.stroke()}dot(px,py-h-.5,.55,'#8a6b3a')}
 function palace(x,y){shadow(x,y,34);const c=box(x,y,48,22,18,'#bfe0dc');wins(c,18,7,1,5);roof(x,y,48,22,18,14,'#a9d6d6','#cfeae4');roof(x,y-8,18,26,24,17,'#c4e6e4','#dff3ee');[[-30,-18],[30,5]].forEach(([a,b])=>{rect(x+a,y+b-40,1.5,18,'#3a2418');poly([[x+a+1,y+b-40],[x+a+12,y+b-37+Math.sin(clock*5)],[x+a+1,y+b-33]],'#b8321f')})}
 function skyFx(d){{const n=nightK();if(n>0){g.setTransform(1,0,0,1,0,0);const cw=cv.width,ch=cv.height;g.fillStyle=`rgba(8,13,34,${n*.62})`;g.fillRect(0,0,cw,ch);
   g.fillStyle=`rgba(255,214,120,${n*.95})`;NL.w.forEach(P=>{g.beginPath();P.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill()});
