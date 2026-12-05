@@ -427,10 +427,21 @@ function cityPicker(){const el=$('cityPick');if(el.classList.contains('on')){el.
 /* 도시를 상징하는 건물 */
 function landmark(X,Y){const c=S.cur;
  if(c==='london')return(S.year<1859?scaffold:ART.tower)(X,Y);
- if(c==='newcastle'){shadow(X,Y,16);box(X,Y,16,16,10,'#cfc7b2');box(X,Y-10,6,6,70,'#e2dac6');box(X,Y-80,9,9,4,'#cfc7b2');rect(X-2,Y-96,4,12,'#8a8478');dot(X,Y-98,3,'#8a8478');return}
- if(c==='birmingham'){shadow(X,Y,21);const k=box(X,Y,26,18,8,'#d8cfb8');box(X,Y-8,23,16,26,'#e8e0cc');for(let i=0;i<6;i++){const t=(i+.5)/6,px=k.B[0]+(k.R[0]-k.B[0])*t,py=k.B[1]+(k.R[1]-k.B[1])*t;rect(px-1.5,py-33,3,24,'#fff8e6')}roof(X,Y-8,25,17,26,11,'#8d8f98','#e8e0cc');return}
+ if(c==='newcastle'){shadow(X,Y,18);/* 그레이 기념탑: 계단 기단, 사암 기둥, 꼭대기의 그레이 백작 동상 */
+  box(X,Y,22,22,4,'#c9bc9c');box(X,Y-4,16,16,12,'#d6c9a6');{const k=corners(X,Y-4,16,16);[[k.L,k.B],[k.B,k.R]].forEach(([a,b])=>{const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];rect(m[0]-3,m[1]-10,6,6,'#b9aa86');g.strokeStyle='rgba(60,45,30,.5)';g.lineWidth=.6;g.strokeRect(m[0]-3,m[1]-10,6,6)})}
+  box(X,Y-16,10,10,3,'#c4b694');const ch=52,cy=Y-19;box(X,cy,7,7,ch,'#dccfab');{const k=corners(X,cy,7,7);g.strokeStyle='rgba(90,70,45,.35)';g.lineWidth=.6;g.beginPath();[.3,.7].forEach(t=>{g.moveTo(k.L[0]+(k.B[0]-k.L[0])*t,k.L[1]+(k.B[1]-k.L[1])*t);g.lineTo(k.L[0]+(k.B[0]-k.L[0])*t,k.L[1]+(k.B[1]-k.L[1])*t-ch);g.moveTo(k.B[0]+(k.R[0]-k.B[0])*t,k.B[1]+(k.R[1]-k.B[1])*t);g.lineTo(k.B[0]+(k.R[0]-k.B[0])*t,k.B[1]+(k.R[1]-k.B[1])*t-ch)});g.stroke()}
+  box(X,cy-ch,11,11,3,'#c4b694');box(X,cy-ch-3,8,8,4,'#d6c9a6');const sy=cy-ch-7;rect(X-1.8,sy-9,3.6,9,'#5b5a52');poly([[X-2.6,sy-1],[X+2.6,sy-1],[X+1.6,sy-6],[X-1.6,sy-6]],'#4a4a44');dot(X,sy-11,2.1,'#5b5a52');rect(X+1.6,sy-8,2.6,1.2,'#5b5a52');return}
+ if(c==='birmingham'){shadow(X,Y,23);/* 버밍엄 시청: 높은 기단 위 로마 신전. 기둥 사이로 어두운 안벽이 보인다 */
+  box(X,Y,24,34,9,'#b9ab8c');{const k=corners(X,Y,24,34);for(let i=0;i<4;i++){const t=.3+i*.12;rect(k.L[0]+(k.B[0]-k.L[0])*t-2,k.L[1]+(k.B[1]-k.L[1])*t-3-i*1.5,4,1.5,'#d9cdb0')}}
+  const top=Y-9,H_=24;box(X,top,15,25,H_,'#8f846e');const k=corners(X,top,21,31);
+  const cols=(a,b,n)=>{for(let i=0;i<=n;i++){const t=i/n,px=a[0]+(b[0]-a[0])*t,py=a[1]+(b[1]-a[1])*t;rect(px-1.7,py-H_,3.4,H_,'#efe7d3');rect(px+.7,py-H_,1,H_,'rgba(110,95,70,.5)');rect(px-2.4,py-2,4.8,2,'#d9cdb0');rect(px-2.4,py-H_,4.8,2,'#d9cdb0')}};
+  cols(k.L,k.B,4);cols(k.B,k.R,7);box(X,top-H_,22,32,4,'#e3d9c1');roof(X,top-H_-4,22,32,0,9,'#a6a196','#ece3cc');return}
  if(c==='manchester'){shadow(X,Y,21);const k=box(X,Y,26,18,22,'#b9835f');wins(k,22,4,2,4);for(let i=0;i<4;i++){const t=(i+.6)/4.4,px=k.B[0]+(k.R[0]-k.B[0])*t,py=k.B[1]+(k.R[1]-k.B[1])*t;rect(px-1.4,py-20,2.8,18,'#e6d6b8')}roof(X,Y,27,19,22,7,'#4e5862','#b9835f');const t=box(X,Y-25,8,8,24,'#c7956d');dot(t.B[0]+(t.R[0]-t.B[0])*.5,t.B[1]+(t.R[1]-t.B[1])*.5-15,3.2,'#f3ead2');const top=Y-25-24;poly([[X-8,top+1],[X,top-5],[X+8,top+1],[X,top+5]],'#4e5862');poly([[X-6,top-1],[X,top-20],[X+6,top-1]],'#4e5862');rect(X-.6,top-26,1.2,7,'#241a12');return}
- if(c==='glasgow'){shadow(X,Y,20);const k=box(X,Y,24,16,22,'#8a8a86');wins(k,22,4,1,6);roof(X,Y,25,17,22,13,'#4f565c','#8a8a86');box(X-6,Y-30,8,8,26,'#8a8a86');poly([[X-12,Y-58],[X-6,Y-92],[X,Y-58]],'#5a6064');return}}
+ if(c==='glasgow'){shadow(X,Y,22);/* 글래스고 대성당: 긴 고딕 신랑, 교차부 위 사각 탑과 뾰족한 첨탑 */
+  const nave=box(X,Y,16,34,18,'#86827a');wins(nave,18,6,1,6);roof(X,Y,17,35,18,12,'#4a5157','#86827a');
+  const tr=box(X+5,Y+3,12,9,15,'#7d7971');wins(tr,15,2,1,9);roof(X+5,Y+3,13,10,15,9,'#4a5157','#7d7971');
+  const bx=X-1,by=Y-24;box(bx,by,9,9,20,'#8f8b82');{const k=corners(bx,by,9,9);[[k.L,k.B],[k.B,k.R]].forEach(([a,b])=>{const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];poly([[m[0]-1.4,m[1]-6],[m[0]+1.4,m[1]-6],[m[0]+1.4,m[1]-14],[m[0],m[1]-16],[m[0]-1.4,m[1]-14]],'#2c3238')})}
+  const m=corners(bx,by-20,9,9),tp=[bx,by-20-30];poly([m.L,m.B,tp],'#5a6064');poly([m.B,m.R,tp],'#727a80');rect(bx-.5,tp[1]-6,1,6,'#3a2418');rect(bx-2,tp[1]-4.5,4,1,'#3a2418');return}}
 
 /* ───── 발명과 기술: 해가 되면 저절로 효과가 붙는다 ───── */
 const INV=[[1838,'대서양 증기선 횡단','그레이트 웨스턴호가 대서양을 건넙니다','수출 한도 +10'],[1840,'페니 우편','1페니면 어디든 편지가 갑니다','중산층 +3'],[1846,'전신망','전보가 도시와 항구를 잇습니다','무역 수입 +10%'],[1856,'베서머 제강법','값싼 강철의 시대가 열립니다','제철소 개량을 들일 수 있음'],[1863,'런던 지하철','세계 첫 지하철이 개통합니다','노동자 +3'],[1876,'전화','목소리가 전선을 타고 갑니다','세금 +5%'],[1879,'백열전구','공장의 밤이 밝아집니다','모든 생산 +5%'],[1884,'증기 터빈','군함이 더 빠르고 싸집니다','해군 유지비 −20%'],[1885,'안전 자전거','노동자도 자전거를 탑니다','노동자 +2']];
@@ -821,7 +832,7 @@ const iso=(x,y)=>[(x-y)*32,(x+y)*16];
 const isPort=y=>y===RAIL+1;
 const SEA=15.2;
 const PS=.75; /* 부두가 물 쪽으로 나간 거리(칸) */
-function canPlace(k,x,y){const id=x+','+y;if(!inLand(x,y)||S.map[id]||id===TOWER||inZone(x,y))return false;if(k==='port')return isPort(y)&&x<=10&&cityHasSea(S.cur);return y<RAIL}
+function canPlace(k,x,y){const id=x+','+y;if(!inLand(x,y)||S.map[id]||id===TOWER||inZone(x,y)||(S.expo&&id==='1,-2'))return false;if(k==='port')return isPort(y)&&x<=10&&cityHasSea(S.cur);return y<RAIL}
 const LAND=[];for(let y=Y0;y<N;y++)for(let x=X0;x<=X1;x++)LAND.push([x,y]);LAND.sort((a,b)=>Math.hypot(a[0]-5,a[1]-3.5)-Math.hypot(b[0]-5,b[1]-3.5));
 const PREF={mine:['0,0','1,0','0,1','2,0','0,2','1,1','3,0','0,3','2,1','1,2','4,0','0,4'],mill:['6,5','7,5','6,6','8,4','7,6','8,5','9,4','9,5','5,6','8,6','9,6','10,5'],home:['3,5','4,5','3,6','4,6','2,5','2,6','3,4','4,4','1,5','1,6','2,4','1,4'],brew:['1,6','2,6','0,6','1,7','0,5','3,7'],press:['6,1','7,0','5,0','4,1'],rec:['7,1','6,0','4,0','5,1','7,2'],house:['6,3','6,2','5,1','4,2','7,3','5,7','6,7','4,7'],iron:['2,2','3,2','2,3','3,1','1,3','4,1','4,2'],engine:['7,2','8,2','7,1','8,1','9,2','9,1'],port:['7,9','5,9','9,9','6,9','8,9','4,9'],monu:['5,5','5,2','6,3','4,3','6,1','10,0','0,7','10,7']};
 function autoPlace(k){const ys=k==='port'?[9]:[...Array(RAIL).keys()];for(const id of PREF[k]||[]){const[x,y]=id.split(',').map(Number);if(canPlace(k,x,y))return S.map[id]=k}for(const[x,y]of LAND)if(canPlace(k,x,y))return S.map[x+','+y]=k}
@@ -1033,8 +1044,8 @@ function draw(){
    if(x===12)along2.filter(p=>Math.round(p[1])===y).sort((a,b)=>a[1]-b[1]).forEach(mover);
    const id=x+','+y,k=S.map[id],[X,Y]=iso(x,y+(k==='port'?PS:0)),sx=X*cam.z+ox,sy=Y*cam.z+oy;if(sx<-80||sx>W+80||sy<-40||sy>H+140)continue;
    const n=rnd(x*53+y*11),seed=x*7+y*13;
-   if(id===TOWER)landmark(X,Y);
-   else if(x===1&&y===-2&&S.expo){palace(X,Y)}
+   if(id===TOWER){const rs=roadSides(x,y);if(rs.any){const[X2,Y2]=iso(x+rs.dx,y+rs.dy);g.save();g.translate(X2,Y2);g.scale(.82,.82);landmark(0,0);g.restore()}else landmark(X,Y)}
+   else if(x===1&&y===-2&&S.expo&&!k){palace(X,Y)}
    else if(k){const rs=k==='port'?null:roadSides(x,y);if(rs&&rs.any){const[X2,Y2]=iso(x+rs.dx,y+rs.dy);g.save();g.translate(X2,Y2);g.scale(.78,.78);building(k,id,0,0,seed);g.restore()}else building(k,id,X,Y,seed);if(k==='home'&&rnd(seed*3+1)<.5&&!fxs.some(f=>f.drop&&f.id===id))laundry(X,Y,seed);
     if(banners.includes(id)){const w=Math.sin(clock*6+seed)*2;rect(X-24,Y-18,2,24,'#3a2418');poly([[X-22,Y-18],[X-2,Y-15+w],[X-2,Y-5+w],[X-22,Y-8]],'#b8321f');g.fillStyle='#fff';g.font='800 9px "Nanum Myeongjo",serif';g.fillText('파업',X-20,Y-9+w/2)}}
    else if(PLAZA.includes(id))plaza(id,X,Y,Math.abs(seed));
@@ -1123,8 +1134,8 @@ let shownYear=null,turnAt=-9;
 function setYear(y){const el=$('year');if(y===shownYear)return;const a=String(shownYear),b=String(y),roll=shownYear!==null&&y===shownYear+1;shownYear=y;el.setAttribute('aria-label',b+'년');
  el.innerHTML=[...b].map((c,i)=>roll&&a[i]!==c?`<span class="dg turn" aria-hidden="true"><span class="reel"><span>${a[i]}</span><span>${c}</span></span></span>`:`<span class="dg" aria-hidden="true">${c}</span>`).join('')}
 /* ───── 하루: 출근 → 일 → 퇴근 → 저녁. 사람들이 공장에 닿아야 굴뚝에 연기가 오른다 ───── */
-const DAYLEN=48,dayT=()=>(clock/DAYLEN)%1;
-const DAYPH=[[0,'새벽'],[.1,'아침 출근'],[.26,'일하는 중'],[.72,'저녁 퇴근'],[.86,'밤']];
+const DAYLEN=72,dayT=()=>(clock/DAYLEN)%1;
+const DAYPH=[[0,'새벽'],[.05,'아침 출근'],[.26,'일하는 중'],[.72,'저녁 퇴근'],[.86,'밤']];
 const dayLabel=()=>{const t=dayT();let n=DAYPH[0][1];DAYPH.forEach(([a,b])=>{if(t>=a)n=b});return n};
 /* 공장 연기 세기: 첫 출근자가 닿는 때 오르고 마지막 퇴근자가 나서면 꺼진다 */
 const facK=()=>{const t=dayT();return t<.2?0:t<.27?(t-.2)/.07:t<.72?1:t<.78?1-(t-.72)/.06:0};
@@ -1292,7 +1303,7 @@ function plazaGround(){[...PLAZA,...PFRONT].forEach(id=>{if(id!==TOWER&&S.map[id
 function pathClear(p){const m=S.map,a=p.a.join(','),b=p.b.join(',');for(let i=1;i<20;i++){const[x,y]=pathAt(p,i/20),id=Math.round(x)+','+Math.round(y);if(id===a||id===b)continue;if(m[id]||id===TOWER)return false}return true}
 function desirePaths(){const m=S.map,bt=S.built||{},H_=[],W_=[];for(const id in m){if(m[id]==='home')H_.push(id);else if(['mill','mine','iron','engine'].includes(m[id]))W_.push(id)}
  const out=[];H_.forEach(h=>{const[hx,hy]=h.split(',').map(Number);let best=null,bd=7.5;W_.forEach(w=>{const[wx,wy]=w.split(',').map(Number),d=Math.hypot(wx-hx,wy-hy);if(d<bd&&d>1.2){bd=d;best=[wx,wy,w]}});
-  if(best){const age=S.year-Math.max(bt[h]||1837,bt[best[2]]||1837);{const o={a:[hx,hy],b:[best[0],best[1]],w:Math.min(1,(age-1)/6),s:hx*7+hy*3};if(bd>=3){o.r=roadRoute(o.a,o.b);o.w=1;if(pathClear(o))out.push(o)}else if(age>=2){if(pathClear(o))out.push(o);else{o.r=roadRoute(o.a,o.b);if(pathClear(o))out.push(o)}}}}});return out.slice(0,14)}
+  if(best){const age=S.year-Math.max(bt[h]||1837,bt[best[2]]||1837);{const o={a:[hx,hy],b:[best[0],best[1]],w:Math.min(1,(age-1)/6),s:hx*7+hy*3};o.len=()=>{if(o._l)return o._l;let L=0,q=pathAt(o,0);for(let i=1;i<=12;i++){const r=pathAt(o,i/12);L+=Math.hypot(r[0]-q[0],r[1]-q[1]);q=r}return o._l=L};if(bd>=3){o.r=roadRoute(o.a,o.b);o.w=1;if(pathClear(o))out.push(o)}else if(age>=2){if(pathClear(o))out.push(o);else{o.r=roadRoute(o.a,o.b);if(pathClear(o))out.push(o)}}}}});return out.slice(0,14)}
 /* 먼 출근길은 풀밭을 가로지르지 않고 길을 따라간다 */
 function roadRoute(a,b){const xr=XROADS.filter(r=>S.year>r.from),H=[...HR,...xr.filter(r=>r.a[1]===r.b[1]).map(r=>r.a[1])],V=[...VR,...xr.filter(r=>r.a[0]===r.b[0]).map(r=>r.a[0])];
  const near=p=>{const h=H.reduce((m,v)=>Math.abs(p[1]-v)<Math.abs(p[1]-m)?v:m,H[0]),v=V.reduce((m,x)=>Math.abs(p[0]-x)<Math.abs(p[0]-m)?x:m,V[0]);return Math.abs(p[1]-h)<=Math.abs(p[0]-v)?['H',h]:['V',v]};
@@ -1364,8 +1375,8 @@ function lamplighter(){if(S.year>=1881)return null;const L=[-2,1,3,7,9,12],T=6,t
  return{tx:x,ty:3.45,fn:()=>{const[X,Y]=iso(x,3.45),stop=u>=.65;folk(X,Y,{c:'#3a3f4a',hat:'cap',walk:!stop});g.strokeStyle='#6b4a2a';g.lineWidth=1.2;g.beginPath();if(stop){g.moveTo(X+3,Y);g.lineTo(X+5,Y-20);g.moveTo(X+5.5,Y);g.lineTo(X+7.5,Y-20)}else{g.moveTo(X-6,Y-10);g.lineTo(X+8,Y-15)}g.stroke()}}}
 /* 길 위와 지름길의 사람들 */
 function lifeMovers(P){const L=[],cs=COATS();
- {const d=dayT();P.forEach((p,i)=>{if(p.w<.3)return;for(let j=0;j<3;j++){const off=rnd(p.s+j*7)*.05+j*.018;let t=null,f=1;
-   if(d>=.1+off&&d<.26+off){t=Math.min(1,(d-.1-off)/.12);f=1}else if(d>=.72+off&&d<.86+off){t=1-Math.min(1,(d-.72-off)/.12);f=-1}
+ {const d=dayT();P.forEach((p,i)=>{if(p.w<.3)return;for(let j=0;j<3;j++){const off=rnd(p.s+j*7)*.05+j*.018;let t=null,f=1;const dur=Math.min(.28,(p.len?p.len():4)/.5/DAYLEN),go=Math.max(.01,.25+off-dur),back=.72+off;
+   if(d>=go&&d<go+dur){t=Math.min(1,(d-go)/dur);f=1}else if(d>=back&&d<back+dur){t=1-Math.min(1,(d-back)/dur);f=-1}
    if(t===null||t>=1&&f===1||t<=0&&f===-1)continue;const[x,y]=pathAt(p,t);L.push({tx:x,ty:y,fn:()=>{const[X,Y]=iso(x,y);folk(X,Y,{c:cs[(i+j)%5],hat:'cap',walk:1,arm:j===1?'pail':'',f,ph:i+j})}})}})}
  XROADS.forEach((r,j)=>{if(S.year<=r.from)return;for(let i=0;i<3;i++){const Q=(clock*(.02+rnd(j*9+i)*.02)+rnd(i+j*5)*2)%2,q=.02+.96*(Q<1?Q:2-Q),side=Q<1?.12:-.12,x=r.a[0]+(r.b[0]-r.a[0])*q+(r.a[1]===r.b[1]?0:side),y=r.a[1]+(r.b[1]-r.a[1])*q+(r.a[1]===r.b[1]?side:0);
   L.push({tx:x,ty:y,fn:()=>{const[X,Y]=iso(x,y);folk(X,Y,{c:cs[(i+j)%5],skirt:i===1,hat:i===1?'bonnet':'top',walk:1,arm:i===2?'basket':'',ph:i+j})}})}});
