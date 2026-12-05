@@ -1140,14 +1140,14 @@ function draw(){
  const pp=(sp,ph)=>{const Q=(clock*sp+ph*2)%2;return[Q<1?Q:2-Q,Q<1?-.17:.17]};
  const crowd=cam.z<.8?.35:cam.z<1.15?.65:1;
  streetFolk({across,along,across2,along2},Math.min(70,Math.round((22+S.b.home*3+(S.b.house||0)*2)*crowd)));
- [-2,1,4,8,12].forEach(x=>across2.push([x,-1.55]));[-3,1,5].forEach(y=>along2.push([11.45,y]));
+ [-2,1,4,8,12].forEach(x=>across2.push([x,-1.8]));[-3,1,5].forEach(y=>along2.push([11.2,y]));
  ['cart',...(S.year>=1851?['bus']:[]),...(S.year>=1896?['car']:[])].forEach((type,i)=>{const speed={cart:.3,bus:.4,car:.9}[type],dir=i%2?1:-1,q=((clock*speed+i*6.1)%18);across2.push([dir>0?q-4:14-q,-1.5+(dir>0?.055:-.055),type,dir])});
  const yr=S.year,rides=['cart','cart'];if(yr>=1851)rides.push('bus');if(yr>=1870)rides.push('bus');if(yr>=1885)rides.push('bike','bike');if(yr>=1896)rides.push('car','car');
  rides.forEach((type,i)=>{const speed={cart:.35,bus:.45,bike:.7,car:1.05}[type],dir=i%2?-1:1,q=((clock*speed+i*4.7)%14);across.push([dir>0?q-1.5:12.5-q,3.5+(dir>0?.055:-.055),type,dir])});
- [-2,1,3,7,9,12].forEach(x=>across.push([x,3.45]));[-3,1,6].forEach(y=>along.push([5.45,y]));
- if(yr>=1846)[0,2,4,6.6,8,10].forEach(x=>across.push([x,3.32,'pole']));
+ LAMPX.forEach(x=>across.push([x,LAMPY]));[-3,1,6].forEach(y=>along.push([5.2,y]));
+ if(yr>=1846)[0,2,4,6.6,8,10].forEach(x=>across.push([x,3.8,'pole']));
  const mover=([tx,ty,i,dir])=>{const[X,Y]=iso(tx,ty);
-  if(i===undefined){const el=S.year>=1881,col=el?'205,235,255':'255,215,114',hh=el?29:22,lk=lampK(),rr=(clock-turnAt<2?24:13)+(el?4:0);if(lk>.03){const gl=g.createRadialGradient(X,Y-hh,0,X,Y-hh,rr);gl.addColorStop(0,`rgba(${col},${.85*lk})`);gl.addColorStop(1,`rgba(${col},0)`);rect(X-rr,Y-hh-rr,rr*2,rr*2,gl);if(nightK()>.02)lightAt(X,Y-hh,rr*1.6)}const on=lk>.03,P='#242a30';rect(X-2.6,Y-3,5.2,3,P);rect(X-1.8,Y-5,3.6,2,P);rect(X-.9,Y-hh+3,1.8,hh-7,P);rect(X-1.5,Y-hh*.55,3,1.6,P);
+  if(i===undefined){const el=S.year>=1881,col=el?'205,235,255':'255,215,114',hh=el?29:22,lit=lampLit(tx,ty),lk=lit?Math.max(lampK(),.4):0,rr=(clock-turnAt<2?24:13)+(el?4:0);if(lk>.03){const gl=g.createRadialGradient(X,Y-hh,0,X,Y-hh,rr);gl.addColorStop(0,`rgba(${col},${.85*lk})`);gl.addColorStop(1,`rgba(${col},0)`);rect(X-rr,Y-hh-rr,rr*2,rr*2,gl);if(nightK()>.02)lightAt(X,Y-hh,rr*1.6)}const on=lit,P='#242a30';rect(X-2.6,Y-3,5.2,3,P);rect(X-1.8,Y-5,3.6,2,P);rect(X-.9,Y-hh+3,1.8,hh-7,P);rect(X-1.5,Y-hh*.55,3,1.6,P);
    if(el){g.strokeStyle=P;g.lineWidth=1.3;g.beginPath();g.moveTo(X,Y-hh+4);g.quadraticCurveTo(X,Y-hh-1,X+4,Y-hh);g.stroke();dot(X+4,Y-hh+2.6,3.4,on?'#f2fbff':'#dfe4e2');poly([[X+1,Y-hh+.4],[X+7,Y-hh+.4],[X+4,Y-hh-2.4]],P)}
    else{rect(X-4.5,Y-hh+5,9,1.3,P);poly([[X-2.4,Y-hh+3.2],[X+2.4,Y-hh+3.2],[X+3.6,Y-hh-3.6],[X-3.6,Y-hh-3.6]],on?'#fff2b8':'#d4d6c6');if(!on)poly([[X-1.6,Y-hh+2.4],[X-.4,Y-hh+2.4],[X-.6,Y-hh-2.8],[X-2.4,Y-hh-2.8]],'rgba(255,255,255,.55)');rect(X-.35,Y-hh-3.6,.7,6.8,P);poly([[X-4.6,Y-hh-3.4],[X+4.6,Y-hh-3.4],[X,Y-hh-7.6]],P);dot(X,Y-hh-8.2,1,P)}}
   else if(i==='pole'){rect(X-1,Y-34,2,34,'#4a3320');rect(X-7,Y-32,14,1.5,'#4a3320');rect(X-5,Y-27,10,1.5,'#4a3320')}
@@ -1545,8 +1545,19 @@ function laundry(X,Y,seed){const wd=wind();const A=[X-27,Y+1],Bp=[X-6,Y+11],h=12
   if(t==='shirt')poly([[-.5,0],[5,0],[5.6,1.6],[4.4,1.8],[4.4+w,6],[.6+w,6],[.6,1.8],[-.8,1.6]],c);else if(t==='pants')poly([[0,0],[4,0],[4+w,6.5],[2.6+w,6.5],[2,2.6],[1.4+w,6.5],[w,6.5]],c);else poly([[0,0],[5,0],[5+w,7],[w,7]],c);
   g.strokeStyle='rgba(36,26,18,.5)';g.lineWidth=.5;g.stroke();g.restore()})}
 /* 가로등 켜는 사람 (전등이 들어오기 전) */
-function lamplighter(){if(S.year>=1881)return null;const L=[-2,1,3,7,9,12],T=6,t=clock%(T*L.length),i=Math.floor(t/T),u=(t%T)/T,x=u<.65?L[i]+(L[(i+1)%L.length]-L[i])*(u/.65)*(i===L.length-1?0:1):L[(i+1)%L.length];
- return{tx:x,ty:3.45,fn:()=>{const[X,Y]=iso(x,3.45),stop=u>=.65;folk(X,Y,{c:'#3a3f4a',hat:'cap',walk:!stop});g.strokeStyle='#6b4a2a';g.lineWidth=1.2;g.beginPath();if(stop){g.moveTo(X+3,Y);g.lineTo(X+5,Y-20);g.moveTo(X+5.5,Y);g.lineTo(X+7.5,Y-20)}else{g.moveTo(X-6,Y-10);g.lineTo(X+8,Y-15)}g.stroke()}}}
+/* 가스등: 해가 지면 점등원 둘이 큰길 양 끝에서 걸어와 하나씩 켠다. 다른 길의 등은 저마다 조금씩 다른 때에 켜진다. 새벽엔 하나씩 꺼진다 */
+const LAMPX=[-2,1,3,7,9,12],LAMPY=3.2,LV=1.1,LSTOP=1.4,LT0=.74,LIGHTERS=[{from:-4.5,lamps:[-2,1,3]},{from:14.5,lamps:[12,9,7]}];
+const LPLAN=LIGHTERS.map(P=>{let t=LT0*DAYLEN,x=P.from;const ev=[];for(const lx of P.lamps){const w=Math.abs(lx-x)/LV;ev.push({a:x,b:lx,t0:t,t1:t+w});t+=w;ev.push({stop:lx,t0:t,t1:t+LSTOP});t+=LSTOP;x=lx}ev.push({a:x,b:x+(P.from<0?3:-3),t0:t,t1:t+3/LV,away:1});return ev});
+function lampLit(x,y){const t=dayT();if(clock-turnAt<2)return true;
+ if(S.year>=1881)return t>=.8||t<.06;
+ const off=.05+rnd(x*3.1+y*7.7)*.04;if(t<off)return true;
+ if(Math.abs(y-LAMPY)<.01){for(const ev of LPLAN)for(const e of ev)if(e.stop===x)return t*DAYLEN>=e.t0+LSTOP*.55;}
+ return t>=.8+rnd(x*5.3+y*2.9)*.1}
+function lamplighter(){if(S.year>=1881)return[];const s=dayT()*DAYLEN,out=[];
+ LPLAN.forEach((ev,j)=>{const e=ev.find(e=>s>=e.t0&&s<e.t1);if(!e)return;const stop=e.stop!==undefined,x=stop?e.stop:e.a+(e.b-e.a)*(s-e.t0)/(e.t1-e.t0),f=stop?(j?-1:1):(e.b>e.a?1:-1),ty=LAMPY+.08;
+  out.push({tx:x,ty,fn:()=>{const[X,Y]=iso(x-(stop?.18*f:0),ty);folk(X,Y,{c:'#3a3f4a',hat:'cap',walk:!stop,f,ph:j*3});g.strokeStyle='#6b4a2a';g.lineWidth=1.2;g.beginPath();
+   if(stop){const r=Math.min(1,(s-e.t0)/(LSTOP*.5));g.moveTo(X+3*f,Y-6);g.lineTo(X+(3+3*r)*f,Y-6-15*r)}else{g.moveTo(X-6*f,Y-10);g.lineTo(X+8*f,Y-15)}g.stroke();
+   if(stop&&s-e.t0>LSTOP*.4&&s-e.t0<LSTOP*.75){const[lx,ly]=iso(e.stop,LAMPY);dot(lx,ly-22,2.2,'rgba(255,220,120,.9)')}}})});return out}
 /* ───── 거리의 사람들: 저마다 나서는 때와 걸음이 다르다 ───── */
 const WALKERS=[{n:'노동자',p:.3,win:[[.02,.2],[.73,.86]],o:i=>({c:COATS()[i%5],hat:'cap',arm:i%3?'':'pail'})},
  {n:'부인',p:.2,win:[[.28,.64]],o:i=>({skirt:1,c:['#6b2f38','#3f5566','#5a4a6a','#7a5a3a'][i%4],c2:'#e6dcc6',hat:'bonnet',arm:i%2?'basket':''})},
@@ -1573,7 +1584,7 @@ function lifeMovers(P){const L=[],cs=COATS();
  XROADS.forEach((r,j)=>{if(S.year<=r.from)return;for(let i=0;i<3;i++){const Q=(clock*(.02+rnd(j*9+i)*.02)+rnd(i+j*5)*2)%2,q=.02+.96*(Q<1?Q:2-Q),side=Q<1?.12:-.12,x=r.a[0]+(r.b[0]-r.a[0])*q+(r.a[1]===r.b[1]?0:side),y=r.a[1]+(r.b[1]-r.a[1])*q+(r.a[1]===r.b[1]?side:0);
   L.push({tx:x,ty:y,fn:()=>{const[X,Y]=iso(x,y);folk(X,Y,{c:cs[(i+j)%5],skirt:i===1,hat:i===1?'bonnet':'top',walk:1,arm:i===2?'basket':'',ph:i+j})}})}});
  XROADS.forEach(r=>{if(S.year!==r.from)return;[.3,.5].forEach((f,i)=>{const x=r.a[0]+(r.b[0]-r.a[0])*(f+.25),y=r.a[1]+(r.b[1]-r.a[1])*(f+.25);L.push({tx:x,ty:y,fn:()=>{const[X,Y]=iso(x,y);builder(X,Y,i?-1:1,i)}})})});
- const ll=lamplighter();if(ll)L.push(ll);
+ L.push(...lamplighter());
  cityLife(L);
  if(S.war&&!S.war.done){for(let i=0;i<10;i++){const x=((clock*.35)%22)-5-i*.42,y=3.4+(i%2)*.08;L.push({tx:x,ty:y,fn:()=>{const[X,Y]=iso(x,y);soldier(g,X,Y,'gb',.62,clock*8+i)}})}const spot=[[4.5,3.15],[3.5,3.15],[7.5,3.15],[1.5,3.15]].find(([a,b_])=>!S.map[Math.round(a)+','+Math.round(b_)])||[4.5,3.15],[mx,my]=spot;L.push({tx:mx,ty:my,fn:()=>{const[X,Y]=iso(mx,my);soldier(g,X,Y,'gb',.62,0);dot(X+8,Y-7,4,'#d8ad48');rect(X+12,Y-24,13,18,'#efe6cc');rect(X+12,Y-24,13,4,'#9c2a1c');g.strokeStyle=INK;g.lineWidth=.6;g.strokeRect(X+12,Y-24,13,18);rect(X+18,Y-6,1.2,6,'#4a3320')}})}
  return L}
