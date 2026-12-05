@@ -30,6 +30,7 @@ header{padding:calc(env(safe-area-inset-top) + 6px) 12px 0;border-bottom:4px dou
 #map{flex:1;position:relative;min-height:0}
 #city{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;filter:sepia(.28) saturate(.82)}
 #map::after{content:'';position:absolute;inset:0;pointer-events:none;background-image:var(--grain);mix-blend-mode:multiply;box-shadow:inset 0 0 50px rgba(70,45,20,.35)}
+.gbar.pend i{opacity:.45;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.4) 0 4px,transparent 4px 8px)}
 #snd{align-self:flex-start;font:inherit;font-size:12px;background:none;border:1px solid var(--ink);color:var(--ink);padding:2px 7px;cursor:pointer;white-space:nowrap;border-radius:0}#snd.off{opacity:.5;text-decoration:line-through}
 #walert{display:flex;width:100%;align-items:center;gap:8px;margin-top:6px;padding:6px 10px;font:inherit;font-size:13px;text-align:left;background:#241a12;color:#efe4c8;border:0;border-left:5px solid #9c2a1c;line-height:1.35}#walert[hidden]{display:none}#walert b{color:#f0c96a;white-space:nowrap}#walert span{flex:1}#walert i{font-style:normal;opacity:.7;font-size:12px;white-space:nowrap}
 #zoom{position:absolute;right:8px;top:8px;z-index:1;border:1px solid var(--ink)}
@@ -745,7 +746,7 @@ function goalYear(f,y){S.goal=S.goal||{};S.gfl=S.gfl||{};if(y>=1873&&y<=1879&&f.
 function goalWin(){let w=$('goalwin');if(!w){w=document.createElement('div');w.id='goalwin';document.body.appendChild(w)}const E=eraNow(),G=S.goal||{},all=ERAS.flatMap(e=>e.g),dn=all.filter(g=>G[g.id]==='done').length;
  w.innerHTML=`<div class="uw paper"><div class="uh"><div><small>${E.a}–${E.b}년의 시대</small><b>${E.n}</b><small>${E.d}</small></div><button class="ux" aria-label="닫기">×</button></div>
   ${E.g.map(g=>{const st=G[g.id],[c,n]=g.prog(),q=Math.max(0,Math.min(1,c/n)),dl=g.until||E.b;return`<div class="gr ${st||''}"><div class="gt"><b>${g.n}</b><span>${st==='done'?'달성':st==='fail'?'실패':`${dl}년${g.at?' 결산 때':'까지'}`}</span></div><p>${g.d}</p>
-   <div class="gbar"><i style="width:${(st==='done'?1:q)*100}%"></i><span>${st==='done'?'완료':`${c} / ${n}`}</span></div><p class="gw">상: ${rewTxt(g.rew)}${g.pen?` · 실패하면 ${rewTxt(g.pen)}`:''}</p></div>`}).join('')}
+   <div class="gbar ${g.at&&!st?'pend':''}"><i style="width:${(st==='done'?1:q)*100}%"></i><span>${st==='done'?'완료':g.at&&!st?`지금 ${c} / ${n} · ${q>=1?'이대로면 달성':'아직 모자람'}`:`${c} / ${n}`}</span></div>${g.at&&!st?`<p class="gw" style="color:var(--soft)">${dl}년 결산 때 판정합니다. 그때까지 유지해야 합니다.</p>`:''}<p class="gw">상: ${rewTxt(g.rew)}${g.pen?` · 실패하면 ${rewTxt(g.pen)}`:''}</p></div>`}).join('')}
   <p class="uf">지금까지 달성한 과제 ${dn}개 / 전체 ${all.length}개. 달성한 과제는 마지막 국력에 더해집니다.</p></div>`;
  w.classList.add('on');w.querySelector('.ux').onclick=()=>w.classList.remove('on');w.onclick=e=>{if(e.target===w)w.classList.remove('on')};if(S.fresh&&S.fresh.goal){delete S.fresh.goal;save();renderNotes()}}
 /* ───── 개량: 발명이 나오면 돈을 내고 그 종류 건물 전부를 고친다 ───── */
