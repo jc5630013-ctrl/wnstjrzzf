@@ -16,6 +16,18 @@ h1,h2,h3{font-weight:800}.fig{font-family:'IM Fell English','Nanum Myeongjo',ser
 </style>
 </head>
 <body>
+<div id="boot" class="paper" aria-label="불러오는 중"><div class="bt"><small class="fig">Anno Domini MDCCCXXXVII</small><h1>가스등의 제국</h1><p>석탄과 증기, 그리고 세 계층의 민심<br><span class="fig">1837 – 1901</span></p><canvas id="bootc" aria-hidden="true"></canvas><em id="bootm">점등원이 거리의 등을 켜고 있습니다</em><small class="imp">가스등 신보사 발행 · 런던 플리트 가</small></div></div>
+<style>
+#boot{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background-color:var(--paper);transition:opacity .7s ease}#boot.out{opacity:0;pointer-events:none}
+#boot::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(70,45,20,.4)}
+#boot .bt{width:min(440px,calc(100% - 40px));text-align:center;border-top:4px double var(--ink);border-bottom:4px double var(--ink);padding:14px 0 12px}
+#boot small.fig{display:block;font-size:14px;letter-spacing:.18em;color:var(--soft)}
+#boot h1{font-size:46px;line-height:1.15;margin:4px 0 8px;letter-spacing:.06em}
+#boot p{font-size:14px;color:var(--soft);padding-top:8px;border-top:1px solid var(--ink)}#boot p .fig{font-size:17px;letter-spacing:.1em;color:var(--ink)}
+#boot canvas{display:block;width:100%;height:150px;margin:10px 0 4px}
+#boot em{display:block;font-style:normal;font-size:13px;color:var(--soft);min-height:1.5em}
+#boot .imp{display:block;margin-top:10px;padding-top:6px;border-top:1px solid var(--ink);font-size:11px;color:var(--soft);letter-spacing:.12em}
+</style>
 <style>
 #app{max-width:520px;height:100%;height:100dvh;margin:0 auto;overflow:hidden;display:flex;flex-direction:column}
 header{padding:calc(env(safe-area-inset-top) + 6px) 12px 0;border-bottom:4px double var(--ink);position:relative;z-index:2}
@@ -3328,6 +3340,41 @@ new ResizeObserver(()=>{if(atlasOpen)atlasSize()}).observe($('atlas'));
 addEventListener('resize',size);new ResizeObserver(()=>{size();if(S)draw()}).observe($('map'));
 S=load()||fresh();ensureMap();if(clearZone())save();size();render();requestAnimationFrame(loop);showPending();
 $('snd').onclick=()=>sndSet(!S.mute);{const b=$('snd');b.textContent=S.mute?'♪ 끔':'♪ 켬';b.classList.toggle('off',!!S.mute)}
+/* ───── 여는 화면: 점등원이 거리의 등을 하나씩 켜고, 다 켜지면 막이 오른다 ───── */
+(function(){const el=$('boot'),c=$('bootc'),msg=$('bootm');if(!el||!c)return;
+ const N=5,T0=performance.now(),MIN=2700;let ready=false,done=false;
+ const fin=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>el.remove(),800)};
+ Promise.race([document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve(),new Promise(r=>setTimeout(r,3500))]).then(()=>{ready=true});
+ el.addEventListener('pointerdown',fin);
+ const P='#242a30',lamp=(on,fl)=>{const hh=22;rect(-2.6,-3,5.2,3,P);rect(-1.8,-5,3.6,2,P);rect(-.9,-hh+3,1.8,hh-7,P);rect(-1.5,-hh*.55,3,1.6,P);rect(-4.5,-hh+5,9,1.3,P);
+  poly([[-2.4,-hh+3.2],[2.4,-hh+3.2],[3.6,-hh-3.6],[-3.6,-hh-3.6]],on?'#fff2b8':'#d4d6c6');if(on)dot(0,-hh-.4,1.3+fl*.5,'#ffb23a');else poly([[-1.6,-hh+2.4],[-.4,-hh+2.4],[-.6,-hh-2.8],[-2.4,-hh-2.8]],'rgba(255,255,255,.55)');
+  rect(-.35,-hh-3.6,.7,6.8,P);poly([[-4.6,-hh-3.4],[4.6,-hh-3.4],[0,-hh-7.6]],P);dot(0,-hh-8.2,1,P)};
+ /* 뒤편 집들: 자리마다 모양이 정해져 있다 */
+ const HS=[[0,46,36],[44,30,52],[76,40,40],[118,28,60],[148,44,38],[194,34,48],[230,48,34],[280,30,56],[312,42,42],[356,36,50],[394,46,38],[442,40,46]];
+ function draw(W,H,p){const k=H/72,gy=H-20,xs=[...Array(N)].map((_,i)=>W*(.14+.72*i/(N-1)));
+  const seg=Math.min(N-1,Math.floor(p*N)),u=p*N-seg,lit=i=>i<seg||(i===seg&&u>=.78)||p>=1;
+  const nl=xs.filter((_,i)=>lit(i)).length;
+  /* 집과 창 */
+  const sc=W/470;HS.forEach(([x,w,h],i)=>{const X=x*sc,ww=w*sc,hh=h*k*.42,top=gy-hh;g.lineWidth=.8;
+   poly([[X,gy],[X,top],[X+ww/2,top-ww*.28],[X+ww,top],[X+ww,gy]],i%3===1?'#d9caa6':'#e2d4b2');rect(X+ww*.68,top-ww*.3,ww*.12,ww*.2,'#b9a47c');
+   for(let r=0;r<2;r++)for(let q=0;q<2;q++){const on=((i*3+r*2+q)%N)<nl;rect(X+ww*(.22+q*.36),top+hh*(.2+r*.36),ww*.18,hh*.2,on?'#ffd98a':'#c9b991')}});
+  /* 길 */
+  g.strokeStyle=INK;g.lineWidth=1.2;g.beginPath();g.moveTo(0,gy);g.lineTo(W,gy);g.stroke();
+  g.strokeStyle='rgba(36,26,18,.35)';g.lineWidth=.8;g.beginPath();for(let i=0;i<46;i++){const x=(i*37.3)%W,y=gy+5+(i*7)%13;g.moveTo(x,y);g.lineTo(x+7,y)}g.stroke();
+  /* 불빛 */
+  xs.forEach((x,i)=>{if(!lit(i))return;const fl=Math.sin(performance.now()/90+i*2)*.5+.5,y=gy-22.4*k,gr=g.createRadialGradient(x,y,0,x,y,30*k/2.4);gr.addColorStop(0,`rgba(255,214,120,${.55+fl*.1})`);gr.addColorStop(1,'rgba(255,214,120,0)');g.fillStyle=gr;g.fillRect(x-40*k,y-40*k,80*k,80*k)});
+  xs.forEach((x,i)=>{g.save();g.translate(x,gy);g.scale(k,k);lamp(lit(i),Math.sin(performance.now()/90+i*2)*.5+.5);g.restore()});
+  /* 점등원: 걸어와서 장대를 올린다 */
+  let lx,walk,raise;if(p>=1){lx=xs[N-1]+(p-1)*W*1.6;walk=true;raise=false}else{const from=seg?xs[seg-1]:-20;walk=u<.55;raise=!walk;lx=walk?from+(xs[seg]-from)*(u/.55)-10:xs[seg]-10}
+  g.save();g.translate(lx,gy);g.scale(k*.95,k*.95);folk(0,0,{c:'#3a3f4a',hat:'cap',walk});g.strokeStyle='#6b4a2a';g.lineWidth=1.1;g.beginPath();if(raise){g.moveTo(3,-11);g.lineTo(9.6,-22)}else{g.moveTo(-6,-10);g.lineTo(9,-16)}g.stroke();
+  if(raise&&u>.7&&u<.9){dot(9.8,-22.3,1.4,'#ffcf3f')}g.restore()}
+ function frame(){if(done)return;const now=performance.now(),t=(now-T0)/MIN,p=Math.min(t,ready?9:.93);
+  const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),Wd=Math.round(r.width*d),Hd=Math.round(r.height*d);if(c.width!==Wd||c.height!==Hd){c.width=Wd;c.height=Hd}
+  const X=c.getContext('2d');X.setTransform(d,0,0,d,0,0);X.clearRect(0,0,r.width,r.height);
+  const og=g,oi=ink;g=X;ink=true;try{draw(r.width,r.height,p)}catch(e){console.error(e);fin()}finally{g=og;ink=oi}
+  if(p>=1&&msg&&!msg.dataset.d){msg.dataset.d=1;msg.textContent='거리의 등이 모두 켜졌습니다'}
+  if(p>=1.35)fin();else requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)})();
 if(S.pending!=='intro'&&S.tut===null&&!S.tutV){S.tutV=2;save();setTimeout(()=>sheet('새 기능이 늘었습니다','도시 여러 곳 경영, 외교와 무역로, 세계 지도, 발명, 실시간 전투가 생겼습니다. 1분짜리 안내를 볼까요?',[{t:'안내를 본다',go(){close();startTut(TUT.findIndex(t=>t.newer))}},{t:'괜찮다',go:close}]),600)}
 else if(S.pending!=='intro'&&S.tut===undefined)sheet('튜토리얼이 생겼습니다','처음부터 차근차근 안내합니다. 새 게임을 시작하면 지금까지의 진행은 지워집니다.',[{t:'하던 게임을 계속한다',go(){S.tut=null;save();close()}},{t:'새 게임으로 배운다',go(){S=fresh();ensureMap();for(const k in tw)delete tw[k];S.report=null;tab=null;placing=null;save();render();showPending()}}]);
 </script>
