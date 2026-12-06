@@ -1867,6 +1867,14 @@ function startTut(i){S.tut=i||0;S.tutV=3;S.tutMine=S.b.mine;S.tutYear=S.year;tab
 function endTut(){S.tut=null;save();tutShown=-1;$('ring').style.display=$('coach').style.display='none'}
 function tutNext(){if(S.tut>=TUT.length-1)return endTut();S.tut++;if(TUT[S.tut-1].at==='#panel'){tab=null}save();render()}
 let tutShown=-1;
+/* 튜토리얼 중에는 안내하는 곳(과 안내 쪽지, 그것이 여는 창)만 눌린다. 스크롤은 막지 않는다 */
+const TUT_OK='#coach,#veil,#snd,#atlas,#insp,#drawer,#whywin,#needwin,#cityPick,#report,#front,#battle';
+function tutBlocks(e){if(S.tut==null||S.over||$('veil').classList.contains('open'))return false;const st=TUT[S.tut];if(!st)return false;
+ const el=document.querySelector(st.at),t=e.target;if(!el||!t.closest)return false;
+ if(el.contains(t)||t.closest(TUT_OK))return false;if(st.at==='#map'&&t.closest('#zoom'))return false;return true}
+['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click','dblclick','contextmenu'].forEach(ev=>addEventListener(ev,e=>{if(!tutBlocks(e))return;
+ e.stopPropagation();e.stopImmediatePropagation();if(ev==='click'||ev==='contextmenu'||ev==='dblclick')e.preventDefault();
+ if(ev==='pointerdown'){const r=$('ring');if(r.animate)r.animate([{outlineColor:'rgba(198,58,36,0)',outline:'0 solid'},{outline:'6px solid rgba(198,58,36,.7)'},{outline:'0 solid'}],{duration:450});const c=$('coach');if(c.animate)c.animate([{transform:'translateX(-50%)'},{transform:'translateX(calc(-50% - 6px))'},{transform:'translateX(calc(-50% + 6px))'},{transform:'translateX(-50%)'}],{duration:300})}},{capture:true}));
 function tutTick(){if(S.kQ&&!S.pending&&!S.over&&!$('veil').classList.contains('open')){S.pending='k'+S.kQ;S.kQ=null;save();setTimeout(showPending,500)}else if(S.crisisQ&&!S.pending&&!S.over&&!$('veil').classList.contains('open')){S.pending='c'+S.crisisQ;S.crisisQ=null;save();setTimeout(showPending,500)}
  const ring=$('ring'),box_=$('coach');
  if(S.tut==null||$('veil').classList.contains('open')){ring.style.display=box_.style.display='none';return}
