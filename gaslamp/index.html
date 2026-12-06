@@ -97,7 +97,7 @@ body.wide #cityPick{right:auto;width:440px}
 #dclose{padding:2px 4px;font-size:14px;text-decoration:underline}
 #panel{max-height:42dvh;overflow-y:auto;padding:0 14px 12px;touch-action:pan-y}
 .row,.item{display:flex;gap:11px;align-items:center;width:100%;text-align:left;padding:9px 0;border-bottom:1px dotted rgba(36,26,18,.55)}
-.row canvas{width:66px;height:52px;flex:none}.biz{border-bottom:1px solid rgba(36,26,18,.25);padding:9px 0;display:grid;gap:3px}.biz b{font-size:15px}.biz span,.biz small{font-size:12.5px;opacity:.85}.biz .bz{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}.biz button{font:inherit;font-weight:800;padding:7px 12px;border:1.5px solid #241a12;background:#efe4c8;border-radius:3px}.biz button:disabled{opacity:.45}.row.dis{opacity:.6}.row.dis canvas{opacity:.8}.row.dis .price{color:var(--soft);font-size:13px}
+.row canvas{width:66px;height:52px;flex:none}.biz{border-bottom:1px solid rgba(36,26,18,.25);padding:9px 0;display:grid;gap:3px}.biz b{font-size:15px}.recwhy{display:block;border-left:3px solid var(--ink);padding-left:6px;margin:3px 0}.biz span,.biz small{font-size:12.5px;opacity:.85}.biz .bz{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}.biz button{font:inherit;font-weight:800;padding:7px 12px;border:1.5px solid #241a12;background:#efe4c8;border-radius:3px}.biz button:disabled{opacity:.45}.row.dis{opacity:.6}.row.dis canvas{opacity:.8}.row.dis .price{color:var(--soft);font-size:13px}
 .row .t,.item .t{flex:1;min-width:0}.row h3,.item h3{display:block;font-size:16.5px;line-height:1.35}.row p,.item p{display:block;font-size:13px;font-weight:400;color:var(--soft);line-height:1.5}
 .row .count{font-weight:400;font-size:14px;margin-left:6px}
 .price{flex:none;min-width:62px;text-align:right;font-size:19px;line-height:1.25}.price small{display:block;font-size:13px}
@@ -284,6 +284,7 @@ header{border-bottom:2px solid var(--ink)}#top{border-bottom:0;align-items:cente
 #bcmd{display:flex;gap:6px;margin-bottom:6px}#bcmd button{flex:1;position:relative;overflow:hidden;font:inherit;font-size:14px;font-weight:700;padding:8px 4px;border:1.5px solid var(--ink);background:#f3ead2}#bcmd button.on{background:var(--red);color:#f6ecd2}#bcmd button.cool{color:var(--soft)}#bcmd .cdv{position:absolute;left:0;right:0;bottom:0;background:rgba(36,26,18,.18);pointer-events:none}
 #bsup{display:flex;align-items:center;gap:6px;margin-bottom:6px}#bsup .bar{flex:1;height:12px;border:1px solid var(--ink);position:relative;background:rgba(255,250,235,.6)}#bsup .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--blue)}#bsup .bar span{position:absolute;top:0;bottom:0;width:1px;background:rgba(36,26,18,.35)}#bsup b{font-size:18px;min-width:16px;text-align:right}#bsup small{font-size:11px;color:var(--soft)}
 #bhand{display:grid;grid-template-columns:repeat(4,1fr) 40px;gap:6px;align-items:end}.bnext{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px dashed var(--soft);padding:3px 2px;background:rgba(243,234,210,.5)}.bnext small{font-size:10px;color:var(--soft)}.bnext canvas{width:34px;height:28px}#bmini{display:block;margin:0 auto;border:1px solid var(--ink)}.bcard{position:relative;font:inherit;border:1.5px solid var(--ink);background:#f3ead2;padding:3px 3px 4px;display:flex;flex-direction:column;align-items:center;gap:2px}.bcard canvas{width:100%;max-width:88px;aspect-ratio:44/36}.bcard b{font-size:12px}.bcard i{position:absolute;top:-7px;left:-7px;width:20px;height:20px;border-radius:50%;background:var(--blue);color:#f6ecd2;font-style:normal;font-size:12px;display:grid;place-items:center;border:1px solid var(--ink)}.bcard.on{outline:3px solid var(--red);transform:translateY(-4px)}.bcard.poor{opacity:.5}
+#bprep .bpstat{display:flex;flex-wrap:wrap;gap:4px 14px;border:1.5px solid var(--ink);background:#f3ead2;padding:6px 10px;margin:6px 0 10px;font-size:13px}#bprep .bpstat b{font-size:16px}
 #bcoach{position:absolute;left:10px;right:10px;top:56px;z-index:2;display:none;background:#f6eed8;border:1.5px solid var(--ink);box-shadow:3px 4px 0 rgba(36,26,18,.3);padding:10px 12px}#bcoach.low{top:auto;bottom:230px}#bcoach b{font-size:16px}#bcoach p{margin:4px 0 8px;font-size:14px;line-height:1.5}#bcoach div{display:flex;justify-content:space-between;gap:8px}#bcoach button{font:inherit;font-size:13px;padding:6px 12px;border:1.5px solid var(--ink);background:transparent}#bcoach .go{background:var(--red);color:#f6ecd2}#bcoach .skip{border-color:transparent;color:var(--soft)}
 #battle .bfocus{outline:3px solid var(--red);outline-offset:2px;animation:bpulse 1s ease-in-out infinite}@keyframes bpulse{50%{outline-color:rgba(156,42,28,.25)}}
 #bprep{position:absolute;inset:0;display:none;align-items:flex-start;justify-content:center;overflow:auto;background:rgba(238,228,204,.97);padding:14px}.bpc{max-width:460px;width:100%}.bpc h2{font-size:24px;margin:4px 0}.bpc h3{font-size:15px;margin:14px 0 6px;border-bottom:1px solid var(--ink)}.bpc .sub{font-size:13px;color:var(--soft);line-height:1.5}
@@ -302,7 +303,7 @@ body.wide #battle{max-width:620px;box-shadow:0 0 0 100vmax rgba(36,26,18,.55);bo
 #fnext{display:flex;align-items:baseline;justify-content:center;gap:10px;background:#241a12;color:#f6ecd2;padding:10px calc(env(safe-area-inset-bottom) + 10px);font-size:15px}#fnext b{font-size:20px}
 .fcard{border:1px solid var(--ink);padding:8px 10px;margin-bottom:8px;background:rgba(255,250,235,.55)}.fcard b{font-size:16px;display:flex;align-items:center;gap:6px}
 .fcard i,.frow i{width:15px;height:11px;display:inline-block;border:1px solid var(--ink);flex:none}.fcard p{font-size:14px;color:var(--soft)}.fcard .small{font-size:12.5px}.fcard .verdict{font-size:22px!important}
-.fcard dl{display:grid;grid-template-columns:1fr auto;font-size:14px;margin-top:4px}.fcard dd{text-align:right}.fcard .verdict{font-weight:800;font-size:14px;margin-top:3px}.fcard .verdict.pos{color:var(--blue)}.fcard .verdict.neg{color:var(--red)}
+.fdest{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0}.fdest small{width:34px;font-weight:800}.fdest button{font:inherit;font-size:13px;padding:5px 8px;border:1.5px solid var(--ink);background:#f3ead2}.fdest button.atk{border-color:var(--red);color:var(--red);font-weight:800}.fdest button.join{background:#e5edd8}.fcard dl{display:grid;grid-template-columns:1fr auto;font-size:14px;margin-top:4px}.fcard dd{text-align:right}.fcard .verdict{font-weight:800;font-size:14px;margin-top:3px}.fcard .verdict.pos{color:var(--blue)}.fcard .verdict.neg{color:var(--red)}
 .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.btns button{border:1px solid var(--ink);padding:6px 10px;font-size:13.5px}.btns .go{background:#9c2a1c;color:#f6ecd2}.btns button:disabled{opacity:.4}
 .tele{border-left:3px solid var(--ink);padding-left:8px;margin-bottom:4px}.tele p{font-size:14px;color:var(--soft);margin-bottom:2px}.tele .lead{color:var(--ink);font-weight:800}
 #fpanel h3{font-size:14px;margin:8px 0 0;border-bottom:1px solid var(--ink)}#fpanel h3 small{font-weight:400;color:var(--soft);font-size:12px;margin-left:6px}
@@ -385,7 +386,7 @@ const B={
  port:{n:'항구',cost:400,iron:5,max:6,up:10,job:3,d:'제값에 팔 수 있는 수출량 +30'},
  home:{n:'노동자 주택',cost:220,max:20,up:8,work:8,d:'일손 +8. 노동자 만족, 매연 피해 완화'},
  brew:{n:'양조장',cost:240,max:6,up:8,job:3,d:'맥주. 노동자 주택 4채의 맥주를 댄다'},
- rec:{n:'모병소',cost:350,max:3,up:0,job:2,from:1837,d:'지원병을 모아 예비대를 꾸린다. 하나당 해마다 모병 뽑기 4번'},
+ rec:{n:'모병소',cost:350,max:3,up:0,job:2,from:1837,d:'지원병을 모아 예비대를 꾸린다. 예비대는 직접 지휘 전투에 공짜로 나서고 전쟁 전력을 올린다. 하나당 해마다 뽑기 4번'},
  press:{n:'신문사',cost:300,max:4,up:8,job:3,from:1840,d:'신문. 일반 주택 4채의 신문을 댄다'},
  house:{n:'일반 주택',cost:260,max:16,up:6,work:3,d:'중산층의 연립주택. 일손 +3, 세금 +£12, 중산층 만족'},
  navy:{n:'군함 전대',cost:350,iron:12,max:15,up:22,coal:1,d:'전쟁과 외교에 힘. 유지비 큼, 귀족 만족. 증기선이 석탄 1을 씀'},
@@ -527,9 +528,9 @@ const SND={
  bugle(){const T=this.ok('bugle',2000);if(T==null)return;[[67,.18],[72,.18],[76,.18],[79,.5]].reduce((t,[m,d])=>{tone(mtof(m),T+t,d+.1,.06,{ty:'sawtooth',lp:1800,att:.03,hold:d*.7,rev:.4});return t+d},0)}
 };
 /* 배경음악: 왈츠(낮), 단조 녹턴(밤), 행진곡(전시). 여덟 마디 악절을 두 번씩 되풀이한다 */
-const PROG={day:[[0,3,4,0,5,1,4,0],[0,5,3,4,0,3,4,0],[0,0,3,3,1,4,4,0]],night:[[0,5,3,4,0,2,3,4],[0,3,0,4,5,3,4,0]],war:[[0,0,3,4,0,5,4,0],[0,3,4,0,5,3,4,0]]};
+const PROG={day:[[0,3,4,0,5,1,4,0],[0,5,3,4,0,3,4,0],[0,0,3,3,1,4,4,0]],night:[[0,5,3,4,0,2,3,4],[0,3,0,4,5,3,4,0]],war:[[0,0,3,4,0,5,4,0],[0,3,4,0,5,3,4,0]],battle:[[0,0,5,5,3,3,4,4],[0,4,0,4,5,3,4,0],[0,6,5,4,3,4,4,0]]};
 function genPhrase(prog,seed,mood){let s=seed*9301+49297;const r=()=>(s=(s*16807)%2147483647)/2147483647;
- const RH=mood==='night'?[[2,1],[3],[1,2],[3]]:mood==='war'?[[1,.5,.5,1],[1,1,1],[1.5,.5,1],[2,1]]:[[1,1,1],[2,1],[1,.5,.5,1],[3],[1.5,.5,1],[2,1]];
+ const RH=mood==='battle'?[[.5,.5,.5,.5,1],[1,.5,.5,1],[.5,.5,1,1],[1.5,.5,1],[.5,.5,.5,.5,.5,.5]]:mood==='night'?[[2,1],[3],[1,2],[3]]:mood==='war'?[[1,.5,.5,1],[1,1,1],[1.5,.5,1],[2,1]]:[[1,1,1],[2,1],[1,.5,.5,1],[3],[1.5,.5,1],[2,1]];
  const near=(c,p)=>{let best=c+7,bd=99;for(let o=-7;o<=14;o+=7)for(const t of[0,2,4]){const d=c+t+o;if(d<2||d>13)continue;const dd=Math.abs(d-p)+(t===0?-.3:0);if(dd<bd){bd=dd;best=d}}return best};
  const bars=[];let prev=7;
  for(let b=0;b<8;b++){
@@ -538,20 +539,25 @@ function genPhrase(prog,seed,mood){let s=seed*9301+49297;const r=()=>(s=(s*16807
   const rh=RH[r()*RH.length|0],notes=[];let t=0;
   rh.forEach((du,i)=>{let d=i===0?near(prog[b],prev):prev+[-2,-1,-1,1,1,2][r()*6|0];if(d<2)d+=2;if(d>13)d-=2;notes.push([t,du,d]);prev=d;t+=du});bars.push(notes)}
  return bars}
-function auMood(){return battleOpen||(S.war&&!S.war.done)?'war':nightK()>.45?'night':'day'}
+function auMood(){return battleOpen?'battle':(S.war&&!S.war.done)?'war':nightK()>.45?'night':'day'}
 function schedBar(T){const a=RAC,mood=AU.mood;
  if(!AU.ph||AU.bar>=8){AU.bar=0;AU.rep++;if(AU.rep>=2||!AU.ph){AU.rep=0;AU.seed++}const L=PROG[mood];AU.prog=L[AU.seed%L.length];AU.ph=genPhrase(AU.prog,AU.seed,mood)}
  const minor=mood!=='day',sc=minor?SC_MIN:SC_MAJ,key=[67,69,65,63][season()]-(minor?3:0)-(mood==='war'?0:0);
- const bpm=mood==='night'?66:mood==='war'?104:88,bt=60/bpm,c=AU.prog[AU.bar],note=d=>key+Math.floor(d/7)*12+sc[((d%7)+7)%7],M=AU.mus;
+ const bpm=mood==='battle'?132:mood==='night'?66:mood==='war'?104:88,bt=60/bpm,c=AU.prog[AU.bar],note=d=>key+Math.floor(d/7)*12+sc[((d%7)+7)%7],M=AU.mus;
  const ch=[c,c+2,c+4];
  /* 반주 */
- tone(mtof(note(c)-24),T,bt*2.6,.11,{ty:'triangle',lp:520,bus:M,rev:.15});
- if(mood==='day'){for(const k of[1,2])ch.forEach((d,i)=>{const f=mtof(note(d)-12);tone(f,T+k*bt,bt*.9,.028,{ty:'triangle',lp:1500,bus:M,rev:.25,det:(i-1)*4})})}
+ if(mood==='battle'){/* 전투: 팀파니, 작은북 연타, 낮은 금관 */[0,1,2].forEach(k=>tone(mtof(note(c)-24),T+k*bt,bt*.55,k?.07:.13,{ty:'triangle',lp:300,bus:M,rev:.15}));
+  for(let i=0;i<6;i++)burst(T+i*bt/2,.07,i%2?.035:.06,{f:2300,q:.8,bus:M,rev:.15});if(AU.bar%2===1)for(let i=0;i<4;i++)burst(T+bt*2+i*bt/8,.05,.03+i*.008,{f:2500,q:.8,bus:M});
+  ch.forEach(d=>tone(mtof(note(d)-12),T,bt*.9,.022,{ty:'sawtooth',lp:900,att:.04,bus:M,rev:.2}))}
+ else tone(mtof(note(c)-24),T,bt*2.6,.11,{ty:'triangle',lp:520,bus:M,rev:.15});
+ if(mood==='battle'){}
+ else if(mood==='day'){for(const k of[1,2])ch.forEach((d,i)=>{const f=mtof(note(d)-12);tone(f,T+k*bt,bt*.9,.028,{ty:'triangle',lp:1500,bus:M,rev:.25,det:(i-1)*4})})}
  else if(mood==='night'){ch.forEach((d,i)=>{const f=mtof(note(d)-12);for(const dt of[-6,6])tone(f,T,bt*3.1,.012,{ty:'sawtooth',lp:850,att:.5,hold:bt*2,bus:M,rev:.5,det:dt})})}
  else{tone(mtof(note(c+4)-24),T+bt*2,bt*.8,.08,{ty:'triangle',lp:520,bus:M});ch.forEach(d=>tone(mtof(note(d)-12),T+bt,bt*.5,.03,{ty:'square',lp:1100,bus:M,rev:.2}));burst(T,.18,.07,{f:1900,q:.9,bus:M,rev:.2});burst(T+bt*2,.08,.05,{f:2100,q:.9,bus:M});burst(T+bt*2.5,.08,.05,{f:2100,q:.9,bus:M})}
  /* 선율: 낮은 오르골, 밤은 더 여리게, 전시는 피리 */
  if(!(mood==='night'&&AU.bar%2===1&&AU.rep===0))AU.ph[AU.bar].forEach(([t,du,d])=>{const f=mtof(note(d)),t0=T+t*bt;
-  if(mood==='war'){tone(f,t0,du*bt*.95,.045,{ty:'triangle',att:.02,hold:du*bt*.6,lp:3000,bus:M,rev:.3});tone(f*2,t0,du*bt*.6,.008,{bus:M})}
+  if(mood==='battle'){tone(f*2,t0,du*bt*.9,.04,{ty:'square',att:.01,hold:du*bt*.5,lp:3400,bus:M,rev:.25});tone(f,t0,du*bt*.9,.02,{ty:'triangle',bus:M})}
+  else if(mood==='war'){tone(f,t0,du*bt*.95,.045,{ty:'triangle',att:.02,hold:du*bt*.6,lp:3000,bus:M,rev:.3});tone(f*2,t0,du*bt*.6,.008,{bus:M})}
   else{const v=mood==='night'?.06:.075;tone(f,t0,Math.max(1.2,du*bt*1.6),v,{bus:M,rev:mood==='night'?.6:.4});tone(f*3.0,t0,.3,v*.16,{bus:M,rev:.3});tone(f*5.4,t0,.12,v*.05,{bus:M})}});
  AU.bar++;return bt*3}
 function auTick(){if(S.mute||!RAC||!AU.bus||document.hidden)return;const a=RAC;
@@ -598,7 +604,7 @@ function showRecruit(got){let v=$('recv');if(!v){v=document.createElement('div')
  v.onclick=e=>{if(!phase&&!e.target.closest('.rmute'))deal();if(e.target.id==='rall'){const o=ord.filter(x=>!v.querySelector(`.rc[data-i="${x.i}"]`).classList.contains('open')).sort((a,b)=>a.r-b.r);o.forEach((x,n)=>setTimeout(()=>flip(x.i),n*(x.r===2?700:330)+(x.r===2&&n?400:0)))}};
  T(deal,1500)}
 function reserveKinds(){const o=[];for(const k of Object.keys(rosterOf()).sort((a,b)=>RR[b]-RR[a]))for(let i=0;i<rosterOf()[k];i++)o.push(k);return o.slice(0,4)}
-function recBoard(){const n=S.b.rec||0;if(!n)return`<div class="biz"><b>모병소</b><span>모병소를 지으면 해마다 지원병을 뽑아 예비대를 꾸릴 수 있습니다. 영국은 1916년까지 지원병만 받았습니다.</span></div>`;const R=rosterOf(),left=pullsLeft(),room=RCAP()-rosterTotal();return`<div class="biz"><b>모병소 · 올해 뽑기 ${left}번</b><span>예비대 ${rosterTotal()}/${RCAP()}: ${Object.keys(R).filter(k=>R[k]).map(k=>`${RN[k]} ${R[k]}`).join(', ')||'아직 없음'}. 한 번에 £${PULLC}, 해마다 유지비 병사당 £4.</span><small>${S.year<1871&&!(S.laws&&S.laws.cardwell)?'장교 계급을 돈으로 사던 시대라 정예가 드뭅니다. 1871년 카드웰 개혁 뒤 정예 확률이 오릅니다.':'카드웰 개혁 이후로 정예 병사가 더 자주 나옵니다.'} 정예(★★★)까지 최대 ${Math.max(1,12-(S.pity||0))}번 남았습니다.</small><div class="bz"><button id="pull1" ${left<1||room<1||S.money<PULLC?'disabled':''}>1번 뽑기 £${PULLC}</button><button id="pull4" ${left<4||room<4||S.money<PULLC*4?'disabled':''}>4번 뽑기 £${PULLC*4}</button></div></div>`}
+function recBoard(){const n=S.b.rec||0;if(!n)return`<div class="biz"><b>모병소</b><span>모병소를 지으면 해마다 지원병을 뽑아 예비대를 꾸릴 수 있습니다. 영국은 1916년까지 지원병만 받았습니다.</span></div>`;const R=rosterOf(),left=pullsLeft(),room=RCAP()-rosterTotal();return`<div class="biz"><b>모병소 · 올해 뽑기 ${left}번</b><span>예비대 ${rosterTotal()}/${RCAP()}: ${Object.keys(R).filter(k=>R[k]).map(k=>`${RN[k]} ${R[k]}`).join(', ')||'아직 없음'}. 한 번에 £${PULLC}, 해마다 유지비 병사당 £4.</span><span class="recwhy"><b>예비대가 하는 일</b> ① 직접 지휘하는 전투에서 가장 좋은 병사 넷이 처음부터 공짜로 전장에 나섭니다(지금: ${reserveKinds().map(k=>RN[k]).join(', ')||'없음'}). ② 선전포고한 전쟁의 전력에 병사 하나당 +1.5 (지금 +${Math.round(rosterTotal()*1.5)}). 전쟁에 지면 예비대의 30%를 잃습니다.</span><small>${S.year<1871&&!(S.laws&&S.laws.cardwell)?'장교 계급을 돈으로 사던 시대라 정예가 드뭅니다. 1871년 카드웰 개혁 뒤 정예 확률이 오릅니다.':'카드웰 개혁 이후로 정예 병사가 더 자주 나옵니다.'} 정예(★★★)까지 최대 ${Math.max(1,12-(S.pity||0))}번 남았습니다.</small><div class="bz"><button id="pull1" ${left<1||room<1||S.money<PULLC?'disabled':''}>1번 뽑기 £${PULLC}</button><button id="pull4" ${left<4||room<4||S.money<PULLC*4?'disabled':''}>4번 뽑기 £${PULLC*4}</button></div></div>`}
 const projOf=()=>(S.proj=S.proj||{}),pdoneOf=()=>(S.pdone=S.pdone||{}),invOf=()=>(S.inv=S.inv||{});
 const projCost=()=>Math.round(PROJ.reduce((t,p)=>t+(projOf()[p.id]?p.cost/p.yrs:0),0));
 const projTax=()=>PROJ.reduce((t,p)=>t+(pdoneOf()[p.id]&&p.tax?p.tax:0),0);
@@ -757,6 +763,10 @@ function goalYear(f,y){S.goal=S.goal||{};S.gfl=S.gfl||{};if(y>=1873&&y<=1879&&f.
   if(ok&&(!g.at||y===dl)){S.goal[g.id]='done';fx(g.rew);out.push({t:`「${g.n}」 달성! ${rewTxt(g.rew)}`,tag:'과제',tab:'goal'})}
   else if(y===dl){S.goal[g.id]='fail';if(g.pen)fx(g.pen);out.push({t:`「${g.n}」 실패${g.pen?`: ${rewTxt(g.pen)}`:''}`,tag:'과제',tab:'goal'})}});
  return out}
+/* 기한이 아니라 '해내면 바로' 끝나는 과제는 조건을 채우는 순간 완료 */
+function goalNow(){if(!S||S.over)return;S.goal=S.goal||{};const E=ERAS.find(e=>S.year>=e.a&&S.year<=e.b);if(!E)return;const out=[];
+ E.g.forEach(g=>{if(S.goal[g.id]||g.at)return;if(S.year>(g.until||E.b))return;let ok=false;try{ok=g.test()}catch(e){}if(ok){S.goal[g.id]='done';fx(g.rew);out.push({t:`「${g.n}」 달성! ${rewTxt(g.rew)}`,tag:'과제',tab:'goal'});S.log.unshift(`${S.year} 시대 과제 「${g.n}」 달성`)}});
+ if(out.length){save();setTimeout(()=>{showUnlock(S.year,out);render()},300)}}
 function goalWin(){let w=$('goalwin');if(!w){w=document.createElement('div');w.id='goalwin';document.body.appendChild(w)}const E=eraNow(),G=S.goal||{},all=ERAS.flatMap(e=>e.g),dn=all.filter(g=>G[g.id]==='done').length;
  w.innerHTML=`<div class="uw paper"><div class="uh"><div><small>${E.a}–${E.b}년의 시대</small><b>${E.n}</b><small>${E.d}</small></div><button class="ux" aria-label="닫기">×</button></div>
   ${E.g.map(g=>{const st=G[g.id],[c,n]=g.prog(),q=Math.max(0,Math.min(1,c/n)),dl=g.until||E.b;return`<div class="gr ${st||''}"><div class="gt"><b>${g.n}</b><span>${st==='done'?'달성':st==='fail'?'실패':`${dl}년${g.at?' 결산 때':'까지'}`}</span></div><p>${g.d}</p>
@@ -785,7 +795,7 @@ function upWin(k){let w=$('upwin');if(!w){w=document.createElement('div');w.id='
   <p class="uf">개량한 건물은 하나마다 해마다 유지비 £2가 더 붙습니다.</p></div>`;
  thumb(w.querySelector('canvas'),k);w.classList.add('on');w.querySelector('.ux').onclick=()=>w.classList.remove('on');w.onclick=e=>{if(e.target===w)w.classList.remove('on')};
  w.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const u=L.find(x=>x.lv===+b.dataset.lv);buyUp(u);if(tab!=='ind'&&!insp){}upWin(k);if(insp)showInsp()})}
-function laborOf(b){const workers=Math.round(14+(S.year-1837)*.35+b.home*(8+2*ul('home'))+(b.house||0)*3),jobs=b.mine*(4-(ul('mine')>=2?1:0))+b.mill*(5-(ul('mill')>=1?1:0))+b.iron*5+b.engine*5+b.port*3+b.rail*2+(b.brew||0)*3+(b.press||0)*3;return{workers:workers+(S.grown&&S.grown.w?b.home*2:0),jobs}}
+function laborOf(b){const workers=Math.round(14+(S.year-1837)*.7+b.home*(8+2*ul('home'))+(b.house||0)*3),jobs=b.mine*(4-(ul('mine')>=2?1:0))+b.mill*(5-(ul('mill')>=1?1:0))+b.iron*5+b.engine*5+b.port*3+b.rail*2+(b.brew||0)*3+(b.press||0)*3;return{workers:workers+(S.grown&&S.grown.w?b.home*2:0),jobs}}
 /* ───── 시장: 물건마다 값이 해마다 출렁인다. 많이 팔면 값이 내려가고, 역사의 사건이 값을 흔든다 ───── */
 const GOODS=[['cloth','직물',22],['iron','철',23],['mach','기계',66],['coal','석탄',8]];
 const DEMAND=(g,y)=>{const t=y-1837;return{cloth:70+t*1.6,iron:16+t*.55,mach:8+t*.45,coal:28+t*.35}[g]};
@@ -873,7 +883,7 @@ function war(base,cost_,iron,ally,win,lose){
 const c=(t,d,e,r)=>({t,d,e,r});
 const EV={
  1839:()=>['인민헌장 청원','백만 명이 넘는 서명을 담은 청원서가 의회에 도착했습니다. 남성 보통선거를 요구합니다.',[c('청원을 정중히 심의한다','노동자 +10, 귀족 −10',{w:10,a:-10}),c('청원을 부결한다','노동자 −10, 귀족 +6',{w:-10,a:6})]],
- 1840:()=>['청나라와의 아편 분쟁','청이 아편을 몰수하자 상인들이 군함을 보내라고 압박합니다. 부도덕한 전쟁이라는 비판도 거셉니다.',[c('함대를 파견한다','전쟁. 이기면 돈과 위신, 중산층은 갈림',null,war(.55,200,0,null,{money:650,pr:6,w:-3},{pr:-6,m:-8})),c('밀무역을 지지하지 않는다','상인 반발: 중산층 −9, 노동자 +4, £−80',{m:-9,w:4,money:-80})]],
+ 1840:()=>['청나라와의 아편 분쟁','청이 아편을 몰수하자 상인들이 군함을 보내라고 압박합니다. 부도덕한 전쟁이라는 비판도 거셉니다.',[{t:'원정군을 직접 지휘한다',d:'광저우 북쪽 고지의 포대를 친다. 파병비 £200. 이기면 £650, 위신 +6',r:{need:{money:200,iron:0},label:'승패는 지휘에 달림',run(){S.money-=200;runBats(['can'],{can:[{money:650,pr:6,w:-3},{pr:-6,m:-8}]});return''}}},c('함대에 맡긴다','전력으로 겨룬다. 이기면 돈과 위신, 중산층은 갈림',null,war(.55,200,0,null,{money:650,pr:6,w:-3},{pr:-6,m:-8})),c('밀무역을 지지하지 않는다','상인 반발: 중산층 −9, 노동자 +4, £−80',{m:-9,w:4,money:-80})]],
  1845:()=>['아일랜드 대기근','감자 역병으로 아일랜드에서 굶주림이 번지고 있습니다. 정부의 대응에 수많은 목숨이 달려 있습니다.',[c('대규모 구호에 나선다','£−450, 노동자 +10, 위신 +4',{money:-450,w:10,pr:4}),c('제한적으로 돕는다','£−150, 노동자 −6',{money:-150,w:-6}),c('시장에 맡긴다','노동자 −18, 위신 −8',{w:-18,pr:-8})]],
  1848:()=>['유럽을 휩쓰는 혁명','파리에서 왕정이 무너졌습니다. 런던에서도 대규모 차티스트 집회가 예고됐습니다.',[c('개혁을 약속한다','정치력 +2, 노동자 +9, 귀족 −7',{pol:2,w:9,a:-7}),c('특별 치안대를 모집한다','£−120, 중산층 +5, 귀족 +5, 노동자 −9',{money:-120,m:5,a:5,w:-9})]],
  1851:()=>['런던 만국박람회','수정궁에 세계의 산물을 모을 기회입니다. 영국의 산업을 뽐낼 수 있습니다.',[c('성대하게 개최한다','£−400, 위신 +10, 중산층 +12, 2년간 생산 +10%',{money:-400,pr:10,m:12,expo:1,mod:{all:1.1,t:2}}),c('조촐하게 치른다','£−120, 위신 +3',{money:-120,pr:3})]],
@@ -921,7 +931,7 @@ const EV={
 };
 
 /* ───── 지도 ───── */
-const N=11,RAIL=8,TOWER='5,3',X0=-3,X1=13,Y0=-4,HR=[3.5,-1.5],VR=[5.5,11.5];
+let LMS=1.35,LMSH=2.4;const N=11,RAIL=8,TOWER='5,3',X0=-3,X1=13,Y0=-4,HR=[3.5,-1.5],VR=[5.5,11.5];
 const inLand=(x,y)=>x>=X0&&x<=X1&&y>=Y0&&y<N;
 const cv=$('city');let g=cv.getContext('2d'),W=0,H=0,cam={x:0,y:0,z:1},placing=null,fxs=[],clock=0;
 const rnd=n=>{const x=Math.sin(n*127.1+3.7)*43758.5453;return x-Math.floor(x)};
@@ -956,12 +966,13 @@ const up=(p,h)=>[p[0],p[1]-h];
 /* GRIME: 그리는 중인 건물의 그을음(0~1). 벽과 지붕 색을 검댕 쪽으로 섞는다 */
 let GRIME=0;const dirty=h=>{if(!GRIME||h[0]!=='#'||h.length!==7)return h;const n=parseInt(h.slice(1),16),k=GRIME*.38;return'#'+[n>>16,n>>8&255,n&255].map((v,i)=>Math.round(v*(1-k)+[58,48,40][i]*k).toString(16).padStart(2,'0')).join('')};
 function box(cx,cy,a,b,h,col){col=dirty(col);const c=corners(cx,cy,a,b);poly([c.L,c.B,up(c.B,h),up(c.L,h)],shade(col,.82));if(ink&&h>6)hatch([c.L,c.B,up(c.B,h),up(c.L,h)]);poly([c.B,c.R,up(c.R,h),up(c.B,h)],shade(col,1.08));poly([up(c.L,h),up(c.B,h),up(c.R,h),up(c.T,h)],shade(col,1.25));return c}
-function roof(cx,cy,a,b,h,rh,col,wall){col=dirty(col);wall=wall&&dirty(wall);const c=corners(cx,cy,a,b),L=up(c.L,h),B=up(c.B,h),R=up(c.R,h),T=up(c.T,h),m=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2-rh],r1=m(L,B),r2=m(T,R);
- poly([L,T,r2,r1],shade(col,1.2));poly([B,R,r2,r1],shade(col,.9));poly([L,B,r1],shade(wall,.82));poly([T,R,r2],shade(wall,1))}
+function roof(cx,cy,a,b,h,rh,col,wall,glaze){col=dirty(col);wall=wall&&dirty(wall);const c=corners(cx,cy,a,b),L=up(c.L,h),B=up(c.B,h),R=up(c.R,h),T=up(c.T,h),m=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2-rh],r1=m(L,B),r2=m(T,R);
+ poly([T,R,r2],shade(wall,1));poly([L,T,r2,r1],shade(col,1.2));poly([B,R,r2,r1],shade(col,.9));poly([L,B,r1],shade(wall,.82));
+ if(glaze){const l=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];poly([l(B,r1,.12),l(R,r2,.12),l(R,r2,.8),l(B,r1,.8)],FON>0?'#e9d48c':'#a9c3c8');g.strokeStyle='rgba(40,50,55,.55)';g.lineWidth=.6;g.beginPath();for(let i=1;i<6;i++){const t=i/6;g.moveTo(...l(l(B,R,t),l(r1,r2,t),.12));g.lineTo(...l(l(B,R,t),l(r1,r2,t),.8))}g.stroke()}}
 /* FON: 그리는 중인 공장이 돌아가는 정도(0~1). 공장이 아니면 null */
 let FON=null;
 function wins(c,h,cols,rows,seed){[[c.L,c.B],[c.B,c.R]].forEach(([p,q],f)=>{for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const u=(i+.28)/cols,v=u+.42/cols,y=5+j*(h-6)/rows,hh=Math.min(7,(h-6)/rows-3),at=(t,o)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t-o];
- const nk=nightK(),dusk=clock-turnAt<2?.75:Math.max(season()===3?.45:.14,.62*nk),lit=rnd(seed+f*9+i*3+j*7)<(FON==null?dusk:FON>0?Math.max(.55*FON+.15,dusk*.6):.04),wp=[at(u,y),at(v,y),at(v,y+hh),at(u,y+hh)];poly(wp,lit?'#f4cd72':'#3b4850');if(lit&&nk>.02&&g===GMAIN){const m=g.getTransform();NL.w.push(wp.map(p=>{const q=m.transformPoint({x:p[0],y:p[1]});return[q.x,q.y]}))}poly([at(u-.015,y-1.8),at(v+.015,y-1.8),at(v+.015,y),at(u-.015,y)],'#d9c9a6')}})}
+ const nk=nightK(),dusk=clock-turnAt<2?.75:Math.max(season()===3?.45:.14,.62*nk),lit=rnd(seed+f*9+i*3+j*7)<(FON==null?dusk:FON>0?Math.max(.55*FON+.15,dusk*.6):.04),wp=[at(u,y),at(v,y),at(v,y+hh),at(u,y+hh)];poly(wp,lit?'#f4cd72':nk>.45?'#2f3b44':nk>.15?'#4a5c66':'#6a8593');if(!lit&&nk<.45)poly([at(u,y+hh*.15),at(u+(v-u)*.45,y+hh*.15),at(u+(v-u)*.2,y+hh*.85),at(u,y+hh*.85)],'rgba(225,238,240,.35)');if(lit&&nk>.02&&g===GMAIN){const m=g.getTransform();NL.w.push(wp.map(p=>{const q=m.transformPoint({x:p[0],y:p[1]});return[q.x,q.y]}))}poly([at(u-.015,y-1.8),at(v+.015,y-1.8),at(v+.015,y),at(u-.015,y)],'#d9c9a6')}})}
 function puff(x,y,r,c,a){const p=g.createRadialGradient(x,y,0,x,y,r);p.addColorStop(0,`rgba(${c},${a})`);p.addColorStop(.6,`rgba(${c},${a*.7})`);p.addColorStop(1,`rgba(${c},0)`);g.fillStyle=p;g.fillRect(x-r,y-r,r*2,r*2)}
 const FACT=['mill','iron','engine'];
 /* 개량하면 모양도 바뀐다: 양수기 기관실, 착암기 압축기, 두 번째 굴뚝, 베서머 전로 */
@@ -996,13 +1007,13 @@ const ART={
   poly([[x-15,y+8],[x-9,y-4],[x-1,y+11]],'#161110');dot(x+13,y+8,5,'#1d1a1a');dot(x+19,y+6,4,'#2c2828')},
  mill(x,y,s){const v=Math.floor(rnd(s+3)*3),brick=['#a9533d','#935043','#b5694a'][Math.floor(rnd(s+11)*3)],slate=['#545c68','#4a4a52','#665a52'][v],dk=S.laws.health?0:1;lot(x,y,'#c3ad88');
   if(v===0){shadow(x,y,25);const h=36;chimney(x+22,y-6,66,s,dk);const c=box(x-3,y,27,20,h,brick);wins(c,h,4,3,s);door(c,.4);roof(x-3,y,28,21,h,11,slate,brick);barrel(x+22,y+8);barrel(x+16,y+11)}
-  else if(v===1){shadow(x,y,26);chimney(x-20,y-9,56,s,dk);const c=box(x,y,32,20,19,brick);wins(c,19,5,1,s);door(c,.08);for(let i=-1;i<2;i++)roof(x+i*10.7,y+i*5.35,10.7,20,19,9,slate,'#c9d6d2');crate(x+21,y+8);crate(x+14,y+12);crate(x+21,y+3)}
+  else if(v===1){shadow(x,y,26);chimney(x-20,y-9,56,s,dk);const c=box(x,y,32,20,19,brick);wins(c,19,5,1,s);door(c,.08);for(let i=-1;i<2;i++)roof(x+i*10.7,y+i*5.35,10.7,20,19,9,slate,brick,1);crate(x+21,y+8);crate(x+14,y+12);crate(x+21,y+3)}
   else{shadow(x,y,25);chimney(x+3,y-13,60,s,dk);const a=box(x-9,y-4,15,22,30,brick);wins(a,30,2,3,s+2);roof(x-9,y-4,15,22,30,10,slate,brick);const c=box(x+9,y+5,22,13,18,brick);wins(c,18,3,2,s+5);door(c,.55);roof(x+9,y+5,22,13,18,8,slate,brick);barrel(x-20,y+7)}},
  iron(x,y,s){lot(x,y,'#9d8c74');shadow(x,y,25);const m=rnd(s+5)<.5;const c=box(x-7,y+1,24,19,17,m?'#6b6460':'#755a4c');roof(x-7,y+1,24,19,17,10,'#3e3a3c',m?'#6b6460':'#755a4c');const u=(t,o)=>[c.L[0]+(c.B[0]-c.L[0])*t,c.L[1]+(c.B[1]-c.L[1])*t-o];poly([u(.3,0),u(.62,0),u(.62,9),u(.46,12),u(.3,9)],'#f08a30');
   const fx_=x+15,fy=y-2;poly([[fx_-9,fy],[fx_-6,fy-38],[fx_+6,fy-38],[fx_+9,fy],[fx_,fy+4]],'#5f544c');g.strokeStyle='#2b221d';g.lineWidth=1.4;g.beginPath();[10,22,32].forEach(z=>{const w=9-z*.08;g.moveTo(fx_-w,fy-z);g.quadraticCurveTo(fx_,fy-z+4,fx_+w,fy-z)});g.stroke();box(fx_,fy-38,11,11,4,'#332a26');
   const f=Math.sin(clock*7+s),gl=g.createRadialGradient(fx_,fy-48,0,fx_,fy-48,17);gl.addColorStop(0,'rgba(255,165,60,.75)');gl.addColorStop(1,'rgba(255,90,20,0)');rect(fx_-17,fy-65,34,34,gl);g.fillStyle='#f3a036';g.beginPath();g.moveTo(fx_-4,fy-42);g.quadraticCurveTo(fx_-6,fy-51,fx_+f*2,fy-57-f*3);g.quadraticCurveTo(fx_+6,fy-49,fx_+4,fy-42);g.fill();smoke(fx_+1,fy-58,s,1);
   poly([[x-4,y+14],[x+5,y+4],[x+13,y+12],[x+4,y+16]],'#453a35');for(let i=0;i<3;i++)poly([[x+14+i*3,y+8-i*2],[x+24+i*3,y+3-i*2],[x+23+i*3,y+1-i*2],[x+13+i*3,y+6-i*2]],'#8e8f93')},
- engine(x,y,s){lot(x,y,'#bba985');shadow(x,y,27);chimney(x-18,y-10,55,s,1);const wall=rnd(s)<.5?'#b98558':'#a8735a';const c=box(x,y,33,22,23,wall);wins(c,23,4,1,s);door(c,.04);for(let i=-1;i<2;i++){roof(x+i*11,y+i*5.5,11,22,23,10,'#486259','#c9d6d2')}chimney(x+22,y-4,43,s+3,1);
+ engine(x,y,s){lot(x,y,'#bba985');shadow(x,y,27);chimney(x-18,y-10,55,s,1);const wall=rnd(s)<.5?'#b98558':'#a8735a';const c=box(x,y,33,22,23,wall);wins(c,23,4,1,s);door(c,.04);for(let i=-1;i<2;i++){roof(x+i*11,y+i*5.5,11,22,23,10,'#486259',wall,1)}chimney(x+22,y-4,43,s+3,1);
   const gx=(c.B[0]+c.R[0])/2,gy=(c.B[1]+c.R[1])/2-11,a=clock*1.5;g.save();g.transform(1,-.5,0,1,gx,gy);g.strokeStyle='#3a2a18';g.lineWidth=2;g.beginPath();g.arc(0,0,5,0,7);for(let i=0;i<6;i++){const t=a+i*1.047;g.moveTo(Math.cos(t)*5,Math.sin(t)*5);g.lineTo(Math.cos(t)*8,Math.sin(t)*8)}g.stroke();g.restore();crate(x-9,y+14);barrel(x+25,y+8)},
  home(x,y,s){const v=Math.floor(rnd(s+8)*3),late=S.year>=1875||!!(S.grown&&S.grown.w),wall=late?['#a85a44','#9a6250','#b07458'][v]:['#d9b483','#c9826a','#ddd0ac'][v],top=['#6e443a','#4d566c','#7a6248'][((v+Math.floor(s))%3+3)%3];
   lot(x,y,'#b6bd86');
@@ -1122,7 +1133,7 @@ function draw(){
  const[ox,oy]=origin();g.setTransform(d*cam.z,0,0,d*cam.z,d*ox,d*oy);
  /* 바깥 풍경, 길, 철도는 바뀔 때만 따로 그려 두고 매 프레임 그림 한 장으로 붙인다 */
  const PATHS=desirePathsC();
- const gk=[S.cur,season(),sm>.6,S.year,S.b.rail,ul('rail'),Object.keys(S.map).length,S.b.home,S.b.port].join('|'),gs=Math.min(2.2,Math.ceil(d*cam.z*4)/4);
+ const gk=[S.cur,season(),sm>.6,S.year,S.b.rail,ul('rail'),Object.keys(S.map).length,S.b.home,S.b.port,XROADS.map(r=>Math.round(roadProg(r)*24)).join()].join('|'),gs=Math.min(2.2,Math.ceil(d*cam.z*4)/4);
  if(!GC||GC.k!==gk||GC.s!==gs){GC=GC||{c:document.createElement('canvas')};const[x0,y0]=[iso(-13,N+15)[0]-40,iso(-13,-10)[1]-40],[x1,y1]=[iso(21,-10)[0]+40,iso(21,N+15)[1]+40];
   GC.c.width=Math.ceil((x1-x0)*gs);GC.c.height=Math.ceil((y1-y0)*gs);GC.k=gk;GC.s=gs;GC.x0=x0;GC.y0=y0;GC.w=x1-x0;GC.h=y1-y0;
   const og=g;g=GC.c.getContext('2d');g.setTransform(gs,0,0,gs,-x0*gs,-y0*gs);groundPaint(sm,PATHS);g=og;g.setTransform(d*cam.z,0,0,d*cam.z,d*ox,d*oy)}
@@ -1156,13 +1167,15 @@ function draw(){
   else{const hop=Math.abs(Math.sin(clock*(6+rnd(i)*5)+i)),late=S.year>=1870;rect(X-2,Y-8-hop,4,7,(late?['#2f3440','#4a4038','#23455c','#6b2f38']:['#8d2f26','#2f4a6b','#4c3b2a','#5b2f5e'])[i%4]);dot(X,Y-10-hop,2.4,'#f1c9a5');if(i%3===0)rect(X-3,Y-14-hop,6,3,'#1d1712');if(i%6===2){const dx=6,hp=Math.abs(Math.sin(clock*14+i))*1.2;rect(X+dx-3,Y-4-hp,6,3,'#7a5a3a');dot(X+dx+3,Y-5-hp,1.6,'#7a5a3a');rect(X+dx-3,Y-1-hp,1,1.5,'#4a3320');rect(X+dx+1.5,Y-1-hp,1,1.5,'#4a3320');g.strokeStyle='rgba(36,26,18,.5)';g.lineWidth=.5;g.beginPath();g.moveTo(X+2,Y-7-hop);g.lineTo(X+dx+2,Y-5-hp);g.stroke()}if(weather()==='rain'){g.fillStyle=i%2?'#241a12':'#6b2f38';g.beginPath();g.arc(X,Y-14-hop,6,Math.PI,0);g.fill()}}};
  const LIFE=lifeMovers(PATHS),KIDS=kidTiles();
  const banners=S.s.w<30?Object.keys(S.map).filter(i=>S.map[i]==='mill'||S.map[i]==='mine').slice(0,6):[];
- for(let y=-7;y<N+7;y++){
+ const LROW={};LIFE.forEach(o=>{const r=Math.round(o.ty);(LROW[r]=LROW[r]||[]).push(o)});for(const r in LROW)LROW[r].sort((a,b)=>a.tx-b.tx);
+ for(let y=-7;y<N+7;y++){const LR=LROW[y]||[];let li=0;
   for(let x=-7;x<N+7;x++){
+   while(li<LR.length&&LR[li].tx<x-.5)LR[li++].fn(); /* 사람은 자기 칸 바로 다음에 그려야 앞 건물에 가려진다 */
    if(x===6)along.filter(p=>Math.round(p[1])===y).sort((a,b)=>a[1]-b[1]).forEach(mover);
    if(x===12)along2.filter(p=>Math.round(p[1])===y).sort((a,b)=>a[1]-b[1]).forEach(mover);
    const id=x+','+y,k=S.map[id],[X,Y]=iso(x,y+(k==='port'?PS:0)),sx=X*cam.z+ox,sy=Y*cam.z+oy;if(sx<-80||sx>W+80||sy<-40||sy>H+140)continue;
    const n=rnd(x*53+y*11),seed=x*7+y*13;
-   if(id===TOWER){const rs=roadSides(x,y);if(rs.any){const[X2,Y2]=iso(x+rs.dx,y+rs.dy);g.save();g.translate(X2,Y2);g.scale(.82,.82);landmark(0,0);g.restore()}else landmark(X,Y)}
+   if(id===TOWER){const rs=roadSides(x,y),big=S.cur==='london'&&S.year>=1859,sc=big?LMS:.82,sh=big?LMSH:1;if(rs.any){const[X2,Y2]=iso(x+rs.dx*sh,y+rs.dy*sh);g.save();g.translate(X2,Y2);g.scale(sc,sc);landmark(0,0);g.restore()}else landmark(X,Y)}
    else if(x===1&&y===-2&&S.expo&&!k){palace(X,Y)}
    else if(k){const fon=FACT.includes(k)?(banners.includes(id)?0:facK()):-1;FON=fon<0?null:fon;const age=S.built&&S.built[id]!=null?S.year-S.built[id]:S.year-1830,gr=Math.min(1,Math.max(0,(age-6)/40))*(S.laws.health?.55:1)*(k==='monu'||k==='port'?.4:1);GRIME=gr>.02?gr:0;const rs=k==='port'?null:roadSides(x,y);if(rs&&rs.any){const[X2,Y2]=iso(x+rs.dx,y+rs.dy);g.save();g.translate(X2,Y2);g.scale(.78,.78);building(k,id,0,0,seed);g.restore()}else building(k,id,X,Y,seed);FON=null;GRIME=0;if(fon>0)steam(k,X,Y,seed,fon);if(k==='home'&&rnd(seed*3+1)<.5&&!fxs.some(f=>f.drop&&f.id===id))laundry(X,Y,seed);
     if(banners.includes(id)){const w=Math.sin(clock*6+seed)*2;rect(X-24,Y-18,2,24,'#3a2418');poly([[X-22,Y-18],[X-2,Y-15+w],[X-2,Y-5+w],[X-22,Y-8]],'#b8321f');g.fillStyle='#fff';g.font='800 9px "Nanum Myeongjo",serif';g.fillText('파업',X-20,Y-9+w/2)}}
@@ -1176,7 +1189,7 @@ function draw(){
    else if(y<RAIL&&!inLand(x,y)&&suburb(x,y))ART.home(X,Y,Math.abs(seed)+101);
    else if(y<RAIL){const inside=inLand(x,y);{if(placing&&inside)g.globalAlpha=.4;if(n>(inside?.7:.45)){tree(X-7+n*5,Y+1,5+n*3,sm);if(n>.82)tree(X+10,Y-2,5,sm)}else if(n<.08){[[-9,0,0],[10,5,2]].forEach(([a,b,p])=>sheep(X+a+Math.sin(clock*.35+seed+p)*5,Y+b,seed+p))}g.globalAlpha=1}}
   }
-  LIFE.filter(o=>Math.round(o.ty)===y).sort((a,b)=>a.tx-b.tx).forEach(o=>o.fn());
+  while(li<LR.length)LR[li++].fn();
   if(y===3)across.sort((a,b)=>a[0]-b[0]).forEach(mover);
   if(y===-2)across2.sort((a,b)=>a[0]-b[0]).forEach(mover);
   if(y===RAIL&&S.b.rail){stations().forEach(x=>{platform(x);passengers(x,tr)});if(tr){const[X,Y]=iso(tr.x,RAIL);train(X,Y,Math.min(S.b.rail,5),tr.speed===0)}}
@@ -1222,7 +1235,7 @@ function showInsp(){const el=$('insp');if(insp===TOWER){const[n,d]=LMK[S.cur](S.
  if(!insp||!S.map[insp]){insp=null;el.classList.remove('on');return}const k=S.map[insp],f=forecast(),x=B[k],P=mkt().p,bo=CITIES[S.cur].bonus[k];
  const run=Math.round(Math.min(f.fuel,f.lab)*100),why=f.lab<f.fuel&&f.lab<1?'일손 부족':f.fuel<1?'석탄 부족':'';
  const um=ul(k),L={mine:[`석탄 +${10+(um>=1?3:0)+(um>=2?4:0)}`,`일손 ${x.job}`],mill:[`석탄 4 → 직물 ${6+(um>=1?2:0)+(um>=2?2:0)} (한 단위 £${Math.round(22*P.cloth)})`,`일손 ${x.job}`],iron:[`석탄 ${um>=1?4:6} → 철 ${um>=2?7:5} (한 단위 £${Math.round(23*P.iron)})`,`일손 ${x.job}`],engine:[`석탄 4 + 철 4 → 기계 ${um>=1?4:3} (한 단위 £${Math.round(66*P.mach)})`,`일손 ${x.job}`],
-  rec:['해마다 뽑기 4번으로 예비대를 모음',`일손 ${x.job}`],port:['제값에 팔 수 있는 수출량 +30, 무역로 1개',`일손 ${x.job}`],home:['일손 +8, 노동자 만족','매연 피해를 덜어 줌'],house:['일손 +3, 세금 +£12','중산층 만족'],brew:['맥주: 노동자 주택 4채분',`일손 ${3}`],press:['신문: 일반 주택 4채분',`일손 ${3}`],monu:['위신과 모든 계층 만족','']}[k]||['',''];
+  rec:['해마다 뽑기 4번으로 예비대를 모음. 예비대 넷은 직접 전투에 공짜로 나서고, 병사 하나당 전쟁 전력 +1.5',`일손 ${x.job}`],port:['제값에 팔 수 있는 수출량 +30, 무역로 1개',`일손 ${x.job}`],home:['일손 +8, 노동자 만족','매연 피해를 덜어 줌'],house:['일손 +3, 세금 +£12','중산층 만족'],brew:['맥주: 노동자 주택 4채분',`일손 ${3}`],press:['신문: 일반 주택 4채분',`일손 ${3}`],monu:['위신과 모든 계층 만족','']}[k]||['',''];
  const ind=['mine','mill','iron','engine'].includes(k);{const[ix,iy]=insp.split(',').map(Number),A=adjOf(k,S.map,ix,iy),n=nbTypes(S.map,ix,iy);var nbl=A.map(([t,v])=>`<p class="pos">이웃: ${t} (+${Math.round(v*100)}%)</p>`).join('');if(k==='home'){const ii=[...new Set(n.filter(v=>IND.includes(v)))],ss=[...new Set(smokeNb(n))];if(ii.length)nbl+=`<p class="pos">이웃: ${ii.map(v=>BN[v]).join(', ')}에 일꾼을 바로 대 줌 (+10%)</p>`;if(ss.length)nbl+=`<p class="neg">이웃: ${ss.map(v=>BN[v]).join(', ')} 매연으로 노동자 불만</p>`;else if(ii.length)nbl+='<p class="sub">탄광 옆 광산촌이라 매연 피해는 없음</p>'}if(k==='house'){const tx=houseTaxAt(S.map,ix,iy);nbl+=tx!==12?`<p class="${tx>12?'pos':'neg'}">이웃: ${tx>12?'명소 옆이라':'탄광이나 공장 옆이라'} 세금 £${tx}</p>`:''}if(!nbl&&ind)nbl='<p class="sub">이웃 효과 없음</p>'}
  const nx=upNext(k);el.innerHTML=`<canvas aria-hidden="true"></canvas><div><b>${x.n}${um?` <span class="ulv">개량 ${'★'.repeat(um)}</span>`:''}</b><p>${L[0]}</p><p class="sub">${L[1]}${L[1]?' · ':''}유지비 해마다 £${x.up||0}${bo?` · ${CITIES[S.cur].n} 보너스 +${Math.round(bo*100)}%`:''}</p>${nbl}${ind?`<p class="${run<100?'neg':'pos'}">가동률 ${run}%${why?` (${why})`:''}</p>`:''}${UPG.some(u=>u.k===k)?`<p class="sub"><button class="upgo ${nx&&upReady(nx)?'ready':''}">개량 보기</button>${nx&&upReady(nx)?' 새 개량을 들일 수 있음':''}</p>`:''}<p class="sub"><button class="demo">철거 +£${refundOf(k)}</button></p></div><button aria-label="닫기">×</button>`;
  {const[ix,iy]=insp.split(',').map(Number);thumb(el.querySelector('canvas'),k,ix*7+iy*13)}el.querySelector('button[aria-label]').onclick=()=>{insp=null;showInsp()};const ug=el.querySelector('.upgo');if(ug)ug.onclick=()=>upWin(k);{const dm=el.querySelector('.demo'),id=insp;dm.onclick=()=>{if(dm.dataset.sure){demolish(id);return}dm.dataset.sure=1;dm.classList.add('sure');dm.textContent=`정말 헐까요? 다시 누르면 철거 (+£${refundOf(k)})`}}el.classList.add('on')}
@@ -1451,7 +1464,9 @@ const roadCols=()=>S.year<1850?[['#b49c70',13],['#d9c59b',10]]:S.year<1880?[[INK
 function roadLine(a,b,cols,cut=1){cols.forEach(([c,w])=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(...iso(...a));g.lineTo(...iso(a[0]+(b[0]-a[0])*cut,a[1]+(b[1]-a[1])*cut));g.stroke()});
  if(S.year<1850){g.strokeStyle='rgba(110,85,50,.35)';g.lineWidth=1;const h=a[1]===b[1];[-.07,.07].forEach(o=>{g.beginPath();g.moveTo(...iso(a[0]+(h?0:o),a[1]+(h?o:0)));g.lineTo(...iso(a[0]+(b[0]-a[0])*cut+(h?0:o),a[1]+(b[1]-a[1])*cut+(h?o:0)));g.stroke()})}}
 /* 새 길: 개통하는 해에는 공사 중 */
-function extraRoads(){XROADS.forEach(r=>{if(S.year<r.from)return;const cols=roadCols().map(([c,w])=>[c,w-2.5]),building=S.year===r.from,cut=building?.55+.15*Math.sin(clock*.2):1;
+/* 새 길은 그해 처음 이틀 동안 인부들이 깔아 나간다 */
+const roadProg=r=>S.year!==r.from?1:Math.max(.04,Math.min(1,(clock-turnAt)/(DAYLEN*2)));
+function extraRoads(){XROADS.forEach(r=>{if(S.year<r.from)return;const cols=roadCols().map(([c,w])=>[c,w-2.5]),cut=roadProg(r),building=cut<1;
  if(building){g.setLineDash([2,3]);g.strokeStyle='rgba(120,90,55,.6)';g.lineWidth=7;g.beginPath();g.moveTo(...iso(...r.a));g.lineTo(...iso(...r.b));g.stroke();g.setLineDash([])}
  roadLine(r.a,r.b,cols,cut)})}
 function plazaGround(){[...PLAZA,...PFRONT].forEach(id=>{if(id!==TOWER&&S.map[id])return;const[x,y]=id.split(',').map(Number),[X,Y]=iso(x,y);
@@ -1583,7 +1598,7 @@ function lifeMovers(P){const L=[],cs=COATS();
    if(t===null)continue;const[x,y]=pathAt(p,t);L.push({tx:x,ty:y,fn:()=>{const[X,Y]=iso(x,y);folk(X,Y,{c:cs[(i+j)%5],hat:'cap',walk:1,arm:j===1?'pail':'',f,ph:i+j,umb:weather()==='rain'&&j!==1?1:0})}})}})}
  XROADS.forEach((r,j)=>{if(S.year<=r.from)return;for(let i=0;i<3;i++){const Q=(clock*(.02+rnd(j*9+i)*.02)+rnd(i+j*5)*2)%2,q=.02+.96*(Q<1?Q:2-Q),side=Q<1?.12:-.12,x=r.a[0]+(r.b[0]-r.a[0])*q+(r.a[1]===r.b[1]?0:side),y=r.a[1]+(r.b[1]-r.a[1])*q+(r.a[1]===r.b[1]?side:0);
   L.push({tx:x,ty:y,fn:()=>{const[X,Y]=iso(x,y);folk(X,Y,{c:cs[(i+j)%5],skirt:i===1,hat:i===1?'bonnet':'top',walk:1,arm:i===2?'basket':'',ph:i+j})}})}});
- XROADS.forEach(r=>{if(S.year!==r.from)return;[.3,.5].forEach((f,i)=>{const x=r.a[0]+(r.b[0]-r.a[0])*(f+.25),y=r.a[1]+(r.b[1]-r.a[1])*(f+.25);L.push({tx:x,ty:y,fn:()=>{const[X,Y]=iso(x,y);builder(X,Y,i?-1:1,i)}})})});
+ XROADS.forEach(r=>{const pg=roadProg(r);if(pg>=1)return;[-.02,.03].forEach((f,i)=>{const q=Math.max(0,pg+f),x=r.a[0]+(r.b[0]-r.a[0])*q,y=r.a[1]+(r.b[1]-r.a[1])*q;L.push({tx:x,ty:y,fn:()=>{const[X,Y]=iso(x,y);builder(X,Y,i?-1:1,i)}})})});
  L.push(...lamplighter());
  cityLife(L);
  if(S.war&&!S.war.done){for(let i=0;i<10;i++){const x=((clock*.35)%22)-5-i*.42,y=3.4+(i%2)*.08;L.push({tx:x,ty:y,fn:()=>{const[X,Y]=iso(x,y);soldier(g,X,Y,'gb',.62,clock*8+i)}})}const spot=[[4.5,3.15],[3.5,3.15],[7.5,3.15],[1.5,3.15]].find(([a,b_])=>!S.map[Math.round(a)+','+Math.round(b_)])||[4.5,3.15],[mx,my]=spot;L.push({tx:mx,ty:my,fn:()=>{const[X,Y]=iso(mx,my);soldier(g,X,Y,'gb',.62,0);dot(X+8,Y-7,4,'#d8ad48');rect(X+12,Y-24,13,18,'#efe6cc');rect(X+12,Y-24,13,4,'#9c2a1c');g.strokeStyle=INK;g.lineWidth=.6;g.strokeRect(X+12,Y-24,13,18);rect(X+18,Y-6,1.2,6,'#4a3320')}})}
@@ -1934,8 +1949,8 @@ function winterAlert(){const el=$('walert');if(!el)return;const y=S.year,s0=winS
  else if(s1){t=`<b>내년 겨울 ${WNAME[s1]}</b><span>남는 석탄을 비축해 두세요. 창고 ${st}/60${S.keep?'':' · 지금은 비축 안 함'}</span><i>의회 ›</i>`;el.style.borderLeftColor='#b8862a'}
  el.hidden=!t;el.innerHTML=t;el.onclick=()=>{tab='law';render()}}
 function render(){try{winterAlert()}catch(e){}if(tab||placing){insp=null;const ie=$('insp');if(ie)ie.classList.remove('on')}
- const f=forecast(),p=$('panel'),y=p.scrollTop;
- setYear(S.year);$('cityBtn').textContent=CITIES[S.cur].n;$('frontBtn').classList.toggle('on',!!(S.war&&!S.war.done));const nb=document.querySelector('#next b');if(nb)nb.textContent=Math.min(1901,S.year+1);
+ goalNow();const f=forecast(),p=$('panel'),y=p.scrollTop;
+ setYear(S.year);$('cityBtn').textContent=CITIES[S.cur].n;$('frontBtn').classList.toggle('on',!!(S.war&&!S.war.done));const nb=document.querySelector('#next b'),inWar=!!(S.war&&!S.war.done);if(nb)nb.textContent=inWar?'전선으로':Math.min(1901,S.year+1);{const ns=document.querySelector('#next .pg>span');if(ns)ns.textContent=inWar?'전쟁 중에는 해가 넘어가지 않습니다':'다음 해로 넘기기'}
 seasonBase=`${SEASON[season()]}, ${WX_NAME[weather()]}`;seasonShown='';
  updateStats(f);
  renderNotes();
@@ -2134,9 +2149,11 @@ const atkOne=(a,sea)=>a.men*NAT[a.nat].q*(ally(a)?fsup(a.node):.9)*(sea?.75:1);
 function defPow(n,side){const own=armiesAt(n,side).reduce((s,a)=>s+a.men*NAT[a.nat].q*(a.ent?1.15:1)*(side==='a'?.8+.2*fsup(n):1),0);if(!own)return 0;return(own+supPow(n,side))*terr(n)}
 /* 바로 옆 고장의 같은 편은 절반의 힘으로 방어를 돕는다 */
 function supPow(n,side){return fnb(n,side==='r').filter(x=>!FN[x].off).reduce((s,x)=>s+armiesAt(x,side).filter(a=>!a.gar||side==='r').reduce((t,a)=>t+a.men*NAT[a.nat].q*.5*(side==='a'?fsup(x):1),0),0)}
-function fcalc(atk,n,side){const A=atk.reduce((s,[a,sea])=>s+atkOne(a,sea),0),D=defPow(n,side==='a'?'r':'a'),r=A/Math.max(1,D),win=r>=1;
+/* 수적 우위: 공격측 병사가 방어측의 1.5배를 넘으면 넘는 만큼 힘이 붙는다 (최대 +20%) */
+const numEdge=(mA,mD)=>mD>0?1+Math.min(.2,Math.max(0,mA/mD-1.5)*.1):1;
+function fcalc(atk,n,side){const mA0=atk.reduce((s,[a])=>s+a.men,0),mD0=armiesAt(n,side==='a'?'r':'a').reduce((s,a)=>s+a.men,0),edge=numEdge(mA0,mD0),A=atk.reduce((s,[a,sea])=>s+atkOne(a,sea),0)*edge,D=defPow(n,side==='a'?'r':'a'),r=A/Math.max(1,D),win=r>=1;
  const La=Math.min(.4,.09*Math.pow(1/r,.7)*(n==='sevastopol'?1.5:1)),Ld=Math.min(.6,.11*Math.pow(r,.7)*(win?1.4:1));
- const mA=atk.reduce((s,[a])=>s+a.men,0),mD=armiesAt(n,side==='a'?'r':'a').reduce((s,a)=>s+a.men,0);return{A,D,r,win,lossA:Math.round(mA*La),lossD:Math.round(mD*Ld),La,Ld,mA,mD}}
+ const mA=atk.reduce((s,[a])=>s+a.men,0),mD=armiesAt(n,side==='a'?'r':'a').reduce((s,a)=>s+a.men,0);return{A,D,r,win,lossA:Math.round(mA*La),lossD:Math.round(mD*Ld),La,Ld,mA,mD,edge}}
 function retreatTo(a){const w=W_(),side=ally(a)?'a':'r',opts=fnb(a.node,side==='r').filter(x=>!(side==='a'?hasRu(x):hasAl(x))&&!FN[x].off);
  const score=x=>(w.ctrl[x]===side?2:0)+(armiesAt(x,side).length?1:0)+(FN[x].port&&side==='a'?1:0);opts.sort((p,q)=>score(q)-score(p));return opts[0]}
 function battle(atk,n,side,name){const w=W_(),c=fcalc(atk,n,side),defs=armiesAt(n,side==='a'?'r':'a');
@@ -2157,6 +2174,8 @@ function freach(a){const w=W_(),mv={},at={};if(a.men<=0)return{mv,at};
 const canBomb=a=>['sapun','inkerman'].includes(a.node)&&fsup(a.node)>=.6;
 function orderText(a){const o=W_().orders[a.id];if(!o)return'명령 없음';return o.t==='move'?`${FN[o.to].n}(으)로 ${o.sea?'항해':'이동'}`:o.t==='atk'?`${FN[o.to].n} 공격`:o.t==='bomb'?'세바스토폴 포격':'참호를 파고 대기'}
 /* ───── 한 달 진행 ───── */
+/* 같은 곳에 모인 같은 나라 부대는 하나로 합친다 */
+function fmerge(log){const w=W_(),seen={};w.armies.filter(a=>ally(a)&&a.men>0).forEach(a=>{const k=a.node+'|'+a.nat,f=seen[k];if(f){f.men+=a.men;a.men=0;delete w.orders[a.id];if(log)log.push(`${FN[a.node].n}의 ${NAT[a.nat].n}이 한 부대(${fmen(f.men)})로 합쳐졌습니다.`)}else seen[k]=a});w.armies=w.armies.filter(a=>a.men>0||!ally(a))}
 function fturn(){const w=W_(),m=w.m,log=[];w.n++;
  const al=w.armies.filter(a=>ally(a)&&a.men>0);
  /* 1. 이동 */
@@ -2165,6 +2184,7 @@ function fturn(){const w=W_(),m=w.m,log=[];w.n++;
  const tg={};al.forEach(a=>{const o=w.orders[a.id];if(o&&o.t==='atk')(tg[o.to]=tg[o.to]||[]).push([a,o.sea])});
  for(const n in tg){if(!hasRu(n)){tg[n].forEach(([a])=>{a.node=n;w.ctrl[n]='a'});continue}
   const nm=n==='sevastopol'?'세바스토폴 총공격':n==='kerch'?'케르치 상륙전':n==='alma'&&m===0?'알마 전투':null;BOVR=tg[n].map(([a])=>w.orders[a.id]&&w.orders[a.id].live).find(x=>x)||null;log.push(battle(tg[n],n,'a',nm));BOVR=null}
+ fmerge(log);
  /* 3. 포격 */
  let hit=0;al.forEach(a=>{const o=w.orders[a.id];if(o&&o.t==='bomb'&&canBomb(a)&&S.iron>=3){S.iron-=3;w.spent+=30;S.money-=30;const e=.22*Math.min(2,a.men/15000)*fsup(a.node)*(w.buy.rail&&w.railT<=0?1.5:1);hit+=e;ffx.push({n:'sevastopol',t:clock,bomb:1})}});
  if(hit){w.fort=Math.max(.4,w.fort-hit);armiesAt('sevastopol','r').forEach(g_=>{const l=Math.round(g_.men*.03);g_.men-=l;w.lost.ru+=l});log.push(`세바스토폴 포격: 방비가 ${w.fort.toFixed(1)}(으)로 내려앉았습니다.`)}
@@ -2196,6 +2216,7 @@ function fturn(){const w=W_(),m=w.m,log=[];w.n++;
   if(ally(a)){const sp=fsup(a.node);rate=(fwinter(m)?.055:m===0?.04:.02)*(sp<.6?1.8:sp<.85?1.3:1)*NAT[a.nat].ill;if(a.nat==='gb'){if(w.buy.nurse)rate*=.6;if(w.buy.coat&&fwinter(m))rate*=.55}}
   else rate=a.gar?.008:fwinter(m)?.05:.03;
   const l=Math.round(a.men*rate);a.men-=l;w.lost[a.nat]+=l;if(a.nat==='gb')sick+=l});
+ fmerge(log);
  if(sick)log.push(`영국군 ${fmen(sick)}이 ${fwinter(m)?'추위와 병으로':'콜레라와 풍토병으로'} 쓰러졌습니다.`);
  /* 7. 요새와 수비대 */
  if(!hit)w.fort=Math.min(3,w.fort+(cut?0:.25));else if(!cut)w.fort=Math.min(3,w.fort+.06);
@@ -2294,11 +2315,11 @@ function renderFront(){const w=W_();if(!w)return;
  const sup=n=>Math.round(fsup(n)*100);
  if(fpend){const a=w.armies.find(x=>x.id===fpend.a),others=w.armies.filter(x=>ally(x)&&x.id!==a.id&&w.orders[x.id]&&w.orders[x.id].t==='atk'&&w.orders[x.id].to===fpend.to).map(x=>[x,w.orders[x.id].sea]),c=fcalc([[a,fpend.sea],...others],fpend.to,'a');
   h=`<div class="fcard"><b>${FN[fpend.to].n} ${fpend.sea?'상륙 ':''}공격</b>${others.length?`<p>함께 공격: ${others.map(([x])=>NAT[x.nat].n).join(', ')}</p>`:''}
-   <canvas class="duel"></canvas><p class="verdict ${c.win?'pos':'neg'}">${c.win?'이긴다':'진다'}</p><p>아군의 힘 ${fmen(c.A)} 대 적의 힘 ${fmen(c.D)} (${c.r.toFixed(2)}배)</p><p>예상 손실: 아군 ${fmen(c.lossA)}, 적 ${fmen(c.lossD)}</p>
+   <canvas class="duel"></canvas><p class="verdict ${c.win?'pos':'neg'}">${c.win?'이긴다':'진다'}</p><p>아군의 힘 ${fmen(c.A)} 대 적의 힘 ${fmen(c.D)} (${c.r.toFixed(2)}배)</p><p>예상 손실: 아군 ${fmen(c.lossA)}, 적 ${fmen(c.lossD)}</p>${c.edge>1?`<p class="pos">수적 우위: 병사 ${fmen(c.mA)} 대 ${fmen(c.mD)}, 힘 +${Math.round((c.edge-1)*100)}%</p>`:''}
    <p class="small">적 ${fmen(c.mD)} × 지형 ${terr(fpend.to).toFixed(2)}${fpend.to==='sevastopol'?' (방비 포함)':''} · 아군은 병력 × 질 × 보급 ${sup(a.node)}%${fpend.sea?' × 상륙 0.75':''} · 바로 옆 고장의 적은 절반의 힘으로 거든다</p>
    <div class="btns"><button class="go" data-f="live">직접 지휘한다</button><button data-f="atk">명령만 내린다 (위 계산대로)</button><button data-f="back">취소</button></div><p class="small">직접 지휘하면 실시간 전투의 결과가 이번 달 이 공격의 승패와 손실이 됩니다.</p></div>`}
  else if(sel){const s_=sup(sel.node);
-  h=`<div class="fcard"><div class="who"><canvas class="uart" data-nat="${sel.nat}"></canvas><div><b>${NAT[sel.nat].n}</b><p>${leader(sel.nat,w.m)}</p></div></div><p>${FN[sel.node].n}, 병력 ${sel.men.toLocaleString()}명, 보급 ${s_}%${s_<60?' <span class="neg">(굶주림: 병사율 증가)</span>':''}</p><p class="small">점선 원은 이동(땅으로 두 칸, 항구끼리는 배로), 붉은 원은 공격할 수 있는 곳입니다.</p>
+  h=`<div class="fcard"><div class="who"><canvas class="uart" data-nat="${sel.nat}"></canvas><div><b>${NAT[sel.nat].n}</b><p>${leader(sel.nat,w.m)}</p></div></div><p>${FN[sel.node].n}, 병력 ${sel.men.toLocaleString()}명, 보급 ${s_}%${s_<60?' <span class="neg">(굶주림: 병사율 증가)</span>':''}</p><p class="small">지도에서 점선 원(이동)이나 붉은 원(공격)을 누르거나, 아래 버튼을 누르세요. 같은 곳에 모인 같은 나라 부대는 다음 달에 하나로 합쳐집니다.</p>${(()=>{const{mv,at}=freach(sel),mvK=Object.keys(mv),atK=Object.keys(at);return`${atK.length?`<div class="fdest"><small>공격</small>${atK.map(n=>`<button class="atk" data-to="${n}">${FN[n].n}${at[n]==='sea'?' ⚓':''}</button>`).join('')}</div>`:''}${mvK.length?`<div class="fdest"><small>이동</small>${mvK.map(n=>`<button data-mv="${n}" class="${armiesAt(n,'a').some(x=>x.nat===sel.nat)?'join':''}">${FN[n].n}${mv[n]==='sea'?' ⚓':''}${armiesAt(n,'a').some(x=>x.nat===sel.nat)?' (합류)':''}</button>`).join('')}</div>`:''}`})()}
    <div class="btns"><button data-f="hold">참호 파고 대기</button>${canBomb(sel)?`<button data-f="bomb" ${S.iron<3?'disabled':''}>세바스토폴 포격 (철 3, £30)</button>`:''}${w.orders[sel.id]?'<button data-f="clear">명령 취소</button>':''}<button data-f="back">닫기</button></div></div>`}
  else{
   if(fnode){const rs=armiesAt(fnode,'r'),as=armiesAt(fnode,'a');h+=`<div class="fcard"><b>${FN[fnode].n}</b><p>${rs.length?rs.map(a=>`${a.name} ${a.men.toLocaleString()}명`).join(', '):as.length?'연합군 주둔':'비어 있음'} · 지형 ×${terr(fnode).toFixed(2)}${FN[fnode].port?` · 항구 (보급 ${Math.round(FN[fnode].q*100)}%)`:''}</p></div>`}
@@ -2312,6 +2333,7 @@ function renderFront(){const w=W_();if(!w)return;
  P.querySelectorAll('.uart').forEach(c=>unitArt(c,c.dataset.nat));P.querySelectorAll('.bart').forEach(c=>buyArt(c,c.dataset.k));const sc=P.querySelector('.scn');if(sc)scene(sc,'war');
  const du=P.querySelector('.duel');if(du&&fpend){const a=w.armies.find(x=>x.id===fpend.a),os=w.armies.filter(x=>ally(x)&&w.orders[x.id]&&w.orders[x.id].t==='atk'&&w.orders[x.id].to===fpend.to&&x.id!==a.id),c=fcalc([[a,fpend.sea],...os.map(x=>[x,0])],fpend.to,'a');duelArt(du,c.A,c.D,[a.nat,...os.map(x=>x.nat)],fpend.to==='sevastopol'||FN[fpend.to].fort?'fort':FN[fpend.to].hill?'hill':'')}
  P.querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{fsel=b.dataset.sel;fnode=null;renderFront()});
+ if(sel){const{mv,at}=freach(sel);P.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{const n=b.dataset.to;fpend={a:sel.id,to:n,sea:at[n]==='sea'};renderFront()});P.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const n=b.dataset.mv;w.orders[sel.id]={t:'move',to:n,sea:mv[n]==='sea'};fsel=null;fpend=null;save();renderFront()})}
  P.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const k=b.dataset.buy,x=BUY[k];S.money-=x.cost;w.spent+=x.cost;if(x.iron)S.iron-=x.iron;if(k==='reinf'){w.buy.reinfDue=(w.buy.reinfDue||0)+1;S.s.w=clamp(S.s.w-1)}else w.buy[k]=1;if(k==='rail')w.railT=S.b.rail>=3?1:2;w.buy[k]=w.buy[k]||1;save();renderFront();updateStats(forecast())});
  P.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const f=b.dataset.f;
   if(f==='live'){const pd=fpend,c=fcalc([[w.armies.find(x=>x.id===pd.a),pd.sea]],pd.to,'a'),nm=FN[pd.to].n;
@@ -2374,7 +2396,7 @@ function newBattle(opt){const hk=Math.min(1.5,Math.max(.65,1/(opt.ratio||1)));co
 function openBattle(opt){SC=SCN[opt.sc||'alma'];for(const k in UT0)Object.assign(UT[k],UT0[k]);if(SC.ud)for(const k in SC.ud)Object.assign(UT[k],SC.ud[k]);bterr=null;battleOpen=true;BT=null;$('battle').classList.add('open');document.querySelector('#bhead .goal small').textContent=SC.bar.label;bsize();battleSetup(opt)}
 function tutSeen(){return SC.id==='alma'?S.btut:(S.btuts||{})[SC.id]}
 function battleSetup(opt){const p=$('bprep');p.style.display='flex';let cmds=SC.cmds.slice(0,2);const kinds=[...new Set(SC.deck)];
- const draw_=()=>{p.innerHTML=`<div class="bpc"><h2>${opt.title}</h2><p class="sub">${opt.sub}</p>
+ const draw_=()=>{const rs=opt.reserve||[];p.innerHTML=`<div class="bpc"><h2>${opt.title}</h2><p class="sub">${opt.sub}</p><div class="bpstat"><span>자금 <b>£${Math.round(S.money).toLocaleString()}</b></span><span>철 <b>${Math.round(S.iron)}</b></span><span>예비대 <b>${rosterTotal()}</b>명${rs.length?` · 처음부터 나서는 부대: ${rs.map(k=>UT[k]?UT[k].n:k).join(', ')}`:''}</span></div>
   ${SC.prep(opt)}
   <h3>명령 두 개를 고르세요</h3>${SC.cmds.map(k=>`<button class="chip ${cmds.includes(k)?'on':''}" data-c="${k}"><b>${CMD[k].n} <small>${CMD[k].cd}초마다</small></b><small>${(SC.cmdd&&SC.cmdd[k])||CMD[k].d}</small></button>`).join('')}
   <h3>덱과 훈련 <small class="muted">자금 £${Math.round(S.money).toLocaleString()}</small></h3><div class="deckrow">${kinds.map(k=>{const lv=blv(k),c=BLV_COST[lv];return`<div class="dk"><canvas data-u="${k}"></canvas><b>${UT[k].n}</b><small>보급 ${UT[k].cost} · ${'★'.repeat(lv)}${'☆'.repeat(3-lv)}</small>${lv<3?`<button data-up="${k}" ${S.money<c?'disabled':''}>훈련 £${c}</button>`:'<em>최고 등급</em>'}</div>`}).join('')}</div><p class="sub">훈련 한 번마다 그 병과의 체력과 화력이 15%씩 오릅니다. 그림을 누르면 설명이 나옵니다.</p><p class="sub" id="udesc"></p>
@@ -2393,11 +2415,13 @@ function spawn(k,side,x,y,attack){const u=UT[k],m=side==='a'?blvMul(k):(SC.emul|
  BT.units.push(U);if(side==='a')BT.stats.men+=u.men;else BT.stats.emen+=u.men;
  for(let i=0;i<5;i++)bpart('dust',x+(Math.random()-.5)*24,y,0);return U}
 const deployOK=(x,y)=>SC.deploy(x,y);
-function bLogical(e){const r=bcv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top,b=BT,z=bk*b.cz;return[(sx-BWc/2)/z+b.ccx,(sy-BHc/2)/z+b.ccy]}
-function bTap(e){if(!BT||BT.over)return;if(BT.intro>0){BT.intro=0;return}const[x,y]=bLogical(e);
+function bLogical(e){const r=bcv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top,b=BT,z=bk*b.cz,x=(sx-BWc/2)/z+b.ccx,y0=(sy-BHc/2)/z+b.ccy;let y=y0;for(let i=0;i<3;i++)y=y0+elev(x,y);return[x,y]}
+/* 배치 구역 바로 밖을 눌렀으면 가장 가까운 안쪽 자리로 당겨 준다 */
+function deploySnap(x,y){if(deployOK(x,y))return[x,y];for(let r=8;r<=44;r+=6)for(let a=0;a<6.28;a+=.4){const p=[x+Math.cos(a)*r,y+Math.sin(a)*r];if(deployOK(...p))return p}return null}
+function bTap(e){if(!BT||BT.over)return;if(BT.intro>0){BT.intro=0;if(BT.sel==null)return}let[x,y]=bLogical(e);
  if(BT.cmdSel){const k=BT.cmdSel;if(k==='navy'&&!SC.navy.ok(x,y)){bfx('text',x,y,'함포가 닿지 않음','#9c2a1c');return}useCmd(k,x,y);BT.cmdSel=null;renderBUI();return}
  if(BT.sel==null){const me=BT.units.filter(u=>u.side==='a'&&u.hp>0).map(u=>[u,Math.hypot(u.x-x,u.y-y)]).sort((p,q)=>p[1]-q[1])[0];if(me&&me[1]<26){const u=me[0];u.ring=2.5;bfx('text',u.x,u.y-30,`${UT[u.k].n} · 사거리 ${UT[u.k].rng}`,'#23455c');return}}
- if(BT.sel!=null){const k=BT.hand[BT.sel],u=UT[k];if(!deployOK(x,y))return bfx('text',x,y,'여기는 못 냄','#9c2a1c');if(BT.sup<u.cost)return bfx('text',x,y,'보급 부족','#9c2a1c');
+ if(BT.sel!=null){const k=BT.hand[BT.sel],u=UT[k],sn=deploySnap(x,y);if(!sn){BT.showZone=BT.t+1.6;return bfx('text',x,y,'여기는 못 냄 · 표시된 구역에 내세요','#9c2a1c')}[x,y]=sn;if(BT.sup<u.cost)return bfx('text',x,y,'보급 부족','#9c2a1c');
   BT.sup-=u.cost;let sx=x;if(SC.lanes){const l=nearLane(x,y);sx=laneX(l,y)+(x-laneX(l,y))*.3}spawn(k,'a',sx,y);cardFly(BT.sel,sx,y);const nx=$('bhand').querySelector('.bnext');BENTER={i:BT.sel,from:nx?nx.getBoundingClientRect():null};BT.q.push(k);BT.hand[BT.sel]=BT.q.shift();BT.sel=null;renderBUI()}}
 function useCmd(k,x,y){const b=BT;if(b.cd[k]>0)return;b.cd[k]=CMD[k].cd;
  if(k==='volley'){b.units.filter(u=>u.side==='a'&&Math.hypot(u.x-x,u.y-y)<125).forEach(u=>{u.rl=0;u.volley=1});b.units.filter(u=>u.side==='r'&&Math.hypot(u.x-x,u.y-y)<95).forEach(u=>u.stun=1.5);bfx('ring',x,y,'','#9c2a1c');banner('일제 사격!','',1.1)}
@@ -2655,7 +2679,12 @@ function drawBUnit(G,u,tt){const s=UT[u.k],nat=BNAT(s.nat),me=u.side==='a',f=u.f
   if(s.kind==='cav'){const bob=u.moving?Math.abs(Math.sin(tt*12+i))*2:0;G.save();G.translate(x,y-bob);G.scale(f,1);G.fillStyle=nat==='gb'?'#6b4a2a':'#3e3328';G.strokeStyle='rgba(30,20,12,.8)';G.lineWidth=.7;G.beginPath();G.ellipse(0,-8,8.5,4,0,0,7);G.fill();G.stroke();G.beginPath();G.moveTo(6,-10);G.lineTo(10.5,-16);G.lineTo(12.5,-14.5);G.lineTo(9,-8);G.fill();
    const ph=tt*14+i;for(let k=0;k<4;k++){const sw=u.moving?Math.sin(ph+k*1.6)*1.6:0;G.fillRect(-6+k*4+sw,-5,1.4,6)}G.fillRect(-10,-9.5,2.2,5);soldier(G,-1,-7.5,nat,.45,0);G.restore()}
   else{const idle=u.moving?0:Math.sin(tt*1.3+i*1.7+u.seed)*.6;G.save();G.translate(x+idle*.5,y);G.scale(f,1);soldier(G,0,0,nat,.55,u.moving?tt*8+i*1.3:idle);G.restore()}});
- if(s.officer){G.save();G.translate(u.x+(me?18:-18),u.y-e);flag(G,0,0,nat,.6,tt);G.restore()}
+ if(s.officer){G.save();G.strokeStyle=me?'rgba(200,150,40,.35)':'rgba(90,100,60,.3)';G.setLineDash([2,5]);G.lineWidth=1.2;G.beginPath();G.ellipse(u.x,u.y-e+2,85,30,0,0,7);G.stroke();G.setLineDash([]);G.restore();
+  G.save();G.translate(u.x+(me?18:-18),u.y-e);flag(G,0,0,nat,.6,tt);G.restore();
+  /* 말 탄 지휘관: 흰 말, 깃털 모자, 치켜든 칼 */
+  {const ox=u.x-(me?16:-16),oy=u.y-e-2,ff=me?1:-1,bob=u.moving?Math.abs(Math.sin(tt*9))*1.5:0;G.save();G.translate(ox,oy-bob);G.scale(ff,1);G.fillStyle=nat==='gb'?'#e8e0cc':'#cfc6b4';G.strokeStyle=INK;G.lineWidth=.8;G.beginPath();G.ellipse(0,-9,9,4.4,0,0,7);G.fill();G.stroke();G.beginPath();G.moveTo(6,-11);G.lineTo(11,-18);G.lineTo(13.5,-16.5);G.lineTo(9.5,-8.5);G.closePath();G.fill();G.stroke();
+   for(let k=0;k<4;k++){const sw=u.moving?Math.sin(tt*13+k*1.6)*1.6:0;G.fillStyle='#8a7f6a';G.fillRect(-6.5+k*4+sw,-5.5,1.5,6.5)}G.fillStyle='#8a7f6a';G.fillRect(-10.5,-10,2.2,5.5);
+   soldier(G,-1,-8.5,nat,.5,0);G.strokeStyle='#d8dde0';G.lineWidth=1.3;const sw2=Math.sin(tt*2.2)*.3;G.beginPath();G.moveTo(2,-24);G.lineTo(8+sw2*4,-34);G.stroke();G.fillStyle=me?'#f3ead2':'#3d4a31';G.beginPath();G.moveTo(-1,-27.5);G.quadraticCurveTo(-5,-31,-2,-34);G.quadraticCurveTo(1,-31,0,-27.5);G.fill();G.restore()}}
  if(u.sq>0){G.strokeStyle='#23455c';G.lineWidth=1.6;G.setLineDash([3,2]);G.strokeRect(u.x-15,u.y-e-22,30,34);G.setLineDash([])}
  /* 상처 입은 부대만 얇은 체력 막대 */if(u.hp<u.max){const w=26,y=u.y-e-(s.kind==='cav'?30:26);G.fillStyle='rgba(243,234,210,.85)';G.fillRect(u.x-w/2-1,y-1,w+2,4.5);G.fillStyle=me?'#b8321f':'#3d4a31';G.fillRect(u.x-w/2,y,w*Math.max(0,u.hp)/u.max,2.5)}
  if(SC.ammo&&me&&s.kind!=='cav'&&!s.eng){const w=26,yy=u.y-e+9;G.fillStyle='rgba(243,234,210,.85)';G.fillRect(u.x-w/2-1,yy-1,w+2,4.5);G.fillStyle=u.am<AMMO*.3?'#9c2a1c':'#b8862a';G.fillRect(u.x-w/2,yy,w*Math.max(0,u.am)/AMMO,2.5)}
@@ -2691,12 +2720,14 @@ function btutRing(G){const T=BT.tut,st=T&&TUTS()[T.i];if(!st||T.shown!==T.i||!st
  if(st.at==='deploy'){const Z=SC.zr||[18,480,BW-21,BH-483];G.setLineDash([6,4]);G.strokeRect(...Z);G.setLineDash([]);G.fillStyle=`rgba(35,69,92,${.12+.08*Math.sin(p*6.28)})`;G.fillRect(...Z);return}
  const mf=BT.forts.find(f=>f.main),pts=Array.isArray(st.at)?[P2(st.at[0],st.at[1])]:st.at==='fort'||st.at==='main'?[P2(mf.x,mf.y)]:BT.fords.map(f=>[f.x,f.y]);pts.forEach(([x,y])=>{G.beginPath();G.arc(x,y,26+p*22,0,7);G.stroke()})}
 /* 아래 손패와 명령 */
+/* 전투 중 버튼은 손가락이 닿는 순간 반응한다 (click은 손이 조금만 미끄러져도 취소된다) */
+let tapT=0;function tapBtn(bt,fn){bt.onpointerdown=e=>{if(e.button>0)return;e.preventDefault();tapT=performance.now();fn()};bt.onclick=e=>{if(performance.now()-tapT<800)return;fn()}}
 function renderBUI(){const b=BT;if(!b)return;const h=$('bhand');
  $('btime').textContent=`${Math.max(0,Math.ceil(b.limit-b.t))}초`;$('bgoal').style.width=Math.max(0,Math.min(100,SC.bar.fn(b)*100))+'%';
  $('bsup').innerHTML=`<div class="bar"><i style="width:${b.sup*10}%"></i>${Array.from({length:9},(_,i)=>`<span style="left:${(i+1)*10}%"></span>`).join('')}</div><b class="fig">${Math.floor(b.sup)}</b><small>보급</small>`;
- if(h.dataset.sig!==b.hand.join()+b.sel+b.q[0]){h.dataset.sig=b.hand.join()+b.sel+b.q[0];h.innerHTML=b.hand.map((k,i)=>`<button class="bcard ${b.sel===i?'on':''}" data-i="${i}" data-k="${k}"><canvas data-u="${k}"></canvas><b>${UT[k].n}${blv(k)>1?` <small>${'★'.repeat(blv(k)-1)}</small>`:''}</b><i class="fig">${UT[k].cost}</i></button>`).join('')+`<div class="bnext"><small>다음</small><canvas data-u="${b.q[0]}"></canvas></div>`;h.querySelectorAll('canvas').forEach(c=>unitCardArt(c,c.dataset.u));cardEnter();if(b.tut)setTimeout(btutFocus,0);h.querySelectorAll('.bcard').forEach(bt=>bt.onclick=()=>{if(b.intro>0)return;b.sel=b.sel===+bt.dataset.i?null:+bt.dataset.i;b.cmdSel=null;renderBUI()})}
+ if(h.dataset.sig!==b.hand.join()+b.sel+b.q[0]){h.dataset.sig=b.hand.join()+b.sel+b.q[0];h.innerHTML=b.hand.map((k,i)=>`<button class="bcard ${b.sel===i?'on':''}" data-i="${i}" data-k="${k}"><canvas data-u="${k}"></canvas><b>${UT[k].n}${blv(k)>1?` <small>${'★'.repeat(blv(k)-1)}</small>`:''}</b><i class="fig">${UT[k].cost}</i></button>`).join('')+`<div class="bnext"><small>다음</small><canvas data-u="${b.q[0]}"></canvas></div>`;h.querySelectorAll('canvas').forEach(c=>unitCardArt(c,c.dataset.u));cardEnter();if(b.tut)setTimeout(btutFocus,0);h.querySelectorAll('.bcard').forEach(bt=>tapBtn(bt,()=>{if(b.intro>0)b.intro=0;b.sel=b.sel===+bt.dataset.i?null:+bt.dataset.i;b.cmdSel=null;renderBUI()}))}
  h.querySelectorAll('.bcard').forEach(bt=>bt.classList.toggle('poor',b.sup<UT[b.hand[+bt.dataset.i]].cost));
- const c=$('bcmd');if(c.dataset.sig!==b.cmds.join()){c.dataset.sig=b.cmds.join();c.innerHTML=b.cmds.map(k=>`<button data-c="${k}"><b>${CMD[k].n}</b><span class="cdv"></span></button>`).join('');if(b.tut)setTimeout(btutFocus,0);c.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{const k=bt.dataset.c;if(b.cd[k]>0||b.intro>0)return;if(CMD[k].tap){b.cmdSel=b.cmdSel===k?null:k;b.sel=null}else useCmd(k);renderBUI()})}
+ const c=$('bcmd');if(c.dataset.sig!==b.cmds.join()){c.dataset.sig=b.cmds.join();c.innerHTML=b.cmds.map(k=>`<button data-c="${k}"><b>${CMD[k].n}</b><span class="cdv"></span></button>`).join('');if(b.tut)setTimeout(btutFocus,0);c.querySelectorAll('button').forEach(bt=>tapBtn(bt,()=>{const k=bt.dataset.c;if(b.intro>0)b.intro=0;if(b.cd[k]>0)return;if(CMD[k].tap){b.cmdSel=b.cmdSel===k?null:k;b.sel=null}else useCmd(k);renderBUI()}))}
  c.querySelectorAll('button').forEach(bt=>{const k=bt.dataset.c,q=b.cd[k]/CMD[k].cd;bt.classList.toggle('on',b.cmdSel===k);bt.classList.toggle('cool',q>0);bt.querySelector('.cdv').style.height=(q*100)+'%';bt.querySelector('b').textContent=q>0?`${CMD[k].n} ${Math.ceil(b.cd[k])}`:CMD[k].n})}
 /* 카드 연출: 쓴 카드는 전장으로 날아가고, 다음 카드가 대기 칸에서 미끄러져 들어온다 */
 let BENTER=null;
@@ -3083,6 +3114,25 @@ SCN.chk=mkAtk({id:'chk',tip:'<b>성루</b>: 양쪽 성루의 포대를 먼저 �
   trees(G,[[330,220],[340,300],[326,380]]);tents(G,[[60,500],[120,512],[300,506]]);labels(G,[['진장 성',140,128],['양쯔강',2,330],['대운하',300,90]])},
  winB:['서문이 무너졌다','영국군이 진장 성안으로 들어선다'],loseB:['공격 실패','해가 지고 영국군이 물러난다'],
  end:{win:['진장 함락','영국군은 성을 빼앗았지만 팔기병은 끝까지 맞섰고, 많은 이들이 가족과 함께 스스로 목숨을 끊었다고 전해집니다. 이 승리로 영국은 대운하를 막아 난징으로 길을 열었고, 한 달 뒤 난징 조약이 맺어졌습니다.'],lose:['공격 실패','실제로는 영국군이 이틀 만에 성을 차지했습니다.']}});
+
+/* ───── 광저우 북쪽 고지(1841.5): 아편전쟁. 성 뒤 언덕의 네 포대 가운데 셋을 친다 ───── */
+SCN.can=mkAtk({id:'can',emul:1.25,title:'광저우 북쪽 고지',date:'1841년 5월 25일',tag:'언덕 포대 공략 · 성벽을 내려다본다',nat:{gb:'gb'},
+ tip:'<b>언덕</b>: 위로 오를수록 포대가 더 잘 맞힙니다. 소총수를 먼저 보내 포병을 쏘고, 양쪽 포대를 깬 뒤 사방포대로 모이세요.',
+ deck:['line','rifle','art','guard','cav'],limit:180,sup0:8,mainName:'사방포대',
+ introLine:'1841년 5월 25일 · 광저우 성 뒤 언덕의 포대를 친다',
+ sub:'1841년 5월 25일. 고프 장군의 영국군 2,400명이 광저우 북쪽 언덕에 올랐다. 언덕마다 청군 포대가 성을 지키고, 성벽 너머에는 수만의 군사가 모여 있다.',
+ goal:'180초 안에 사방포대를 무너뜨린다. 양쪽 고지 포대를 먼저 깨면 사방포대의 포격이 약해진다.',
+ elev:(x,y)=>y<330?Math.min(22,(330-y)*.11):0,
+ forts:b=>{const fw=Fg(80,240,240,'서쪽 고지 포대',{rel:2.4,guns:2,rng:160,draw:drawBldg,col:'#c2ad86',roof:'#4a3a2a'}),fe=Fg(280,236,240,'동쪽 고지 포대',{rel:2.4,guns:2,rng:160,draw:drawBldg,col:'#c2ad86',roof:'#4a3a2a'}),m=Fg(180,176,460,'사방포대',{main:1,rel:1.3,guns:3,rng:176,draw:drawBldg,col:'#cdb48a',roof:'#6b3a2a'});m.flank=fw;return[m,fw,fe]},
+ garr:[['cnb',70,262],['cnb',120,256],['cnb',240,256],['cnb',290,262],['cna',150,190],['cna',210,190],['cnb',180,214]],
+ waves:b=>[{t:55,n:'성에서 나온 증원',s:'광저우 성문이 열리고 녹영병이 언덕으로 올라온다',g:[['cnb',100,150],['cnb',260,150]]},{t:110,n:'마지막 역습',s:'청군이 사방포대 앞으로 모여 든다',g:[['cnb',140,168],['cnb',180,160],['cnb',220,168]]}],
+ terrain(G){tiles(G,(cx,cy)=>cy<120?'#cbbf98':cy<330?'#c4c08e':'#c9c79a');
+  G.fillStyle='#b9a888';G.fillRect(20,64,320,14);G.strokeStyle=INK;G.lineWidth=1.1;G.strokeRect(20,64,320,14);for(let i=0;i<32;i++){G.fillStyle='#b9a888';G.fillRect(22+i*10,59,6,6);G.strokeRect(22+i*10,59,6,6)}
+  G.fillStyle='#7a5a3a';for(let i=0;i<14;i++){const x=34+(i%7)*44,y=22+Math.floor(i/7)*20;G.fillRect(x,y,26,10);G.fillStyle='#5a3a28';G.fillRect(x-2,y-4,30,5);G.fillStyle='#7a5a3a'}
+  [[180,190,120,60],[80,250,70,36],[280,246,70,36]].forEach(([x,y,rx,ry])=>{G.fillStyle='rgba(150,130,80,.22)';G.beginPath();G.ellipse(x,y,rx,ry,0,0,7);G.fill();hatchE(G,x,y+ry*.2,rx*.9,ry*.8,9)});
+  hriver(G,520,26,4,'#a9c0b8');trees(G,[[30,300],[340,310],[24,380],[336,400],[60,440]]);tents(G,[[90,490],[150,500],[270,494]]);labels(G,[['광저우 성',150,52],['주강',8,544],['사방포대 언덕',130,128]])},
+ winB:['사방포대 함락','영국군 대포가 광저우 성벽을 내려다본다'],loseB:['공격 실패','영국군이 언덕 아래로 물러난다'],
+ end:{win:['광저우 몸값','언덕을 빼앗긴 광저우는 600만 달러의 「몸값」을 내고 포격을 면했습니다. 다만 이 싸움 뒤 산위안리 마을 사람들이 영국군을 에워싸며, 아래로부터의 저항이 시작됐습니다.'],lose:['공격 실패','실제로는 영국군이 하루 만에 언덕 포대를 모두 차지했습니다.']}});
 
 /* ───── 소브라온(1846.2): 수틀레지 강변의 요새화된 시크 진지 ───── */
 SCN.sob=mkAtk({id:'sob',tip:'<b>포대</b>: 시크 포는 사거리가 깁니다. 포병으로 포대를 눌러 놓고 보병은 한꺼번에 달려드세요. 중간에 시크 기병이 오른쪽에서 돌아 나옵니다.',emul:.75,title:'소브라온',date:'1846년 2월 10일',tag:'참호 진지 돌격 · 포격 뒤 총검',nat:{gb:'gb'},
