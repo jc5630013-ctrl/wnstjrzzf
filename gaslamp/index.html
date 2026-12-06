@@ -120,6 +120,7 @@ body.wide #cityPick{right:auto;width:440px}
 .vbar{position:relative;height:14px;border:1px solid var(--ink);display:flex;background:repeating-linear-gradient(90deg,#efe5cf 0 6px,#e6dabf 6px 7px)}.vbar i{background:#3c6b3a}.vbar s{background:repeating-linear-gradient(135deg,#3c6b3a 0 3px,#cfe0c4 3px 6px)}.vbar u{position:absolute;top:-4px;bottom:-4px;border-left:2px solid #241a12}
 .vote p{font-size:13.5px;margin:4px 0}
 .blocs{display:grid;gap:5px;margin:6px 0}.bl{display:grid;grid-template-columns:10px 1fr auto auto;gap:7px;align-items:center;font-size:13px}.bl small{display:block;color:var(--soft);font-size:11.5px}.bl button{border:1px solid var(--ink);padding:3px 6px;font-size:12px;font-weight:700;line-height:1.2}.bl button small{font-weight:400;font-size:10.5px;color:inherit;opacity:.75}.bl button:disabled{border-style:dashed;opacity:.45}
+.ask{display:flex;gap:10px;align-items:center;border:1px solid rgba(36,26,18,.5);border-left:5px solid;padding:7px 9px;margin:8px 0 2px;background:rgba(255,250,236,.5)}.ask>div:first-child{flex:1}.ask b{display:block;font-size:13px}.ask span{font-size:14.5px;font-weight:700}.ask em{font-style:normal;font-weight:800;color:var(--soft)}.abtn{display:grid;gap:4px}.abtn button{border:1px solid var(--ink);padding:5px 8px;font-weight:700;font-size:13px}.abtn button:disabled{border-style:dashed;opacity:.45}
 .bgo{display:flex;gap:14px;align-items:center;margin-top:6px}.bgo .buy{width:auto;padding:0 14px}
 .item.law1{align-items:center}.law1 p{font-size:12.5px}
 .tax{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--ink)}.tax button{padding:8px}.tax button+button{border-left:1px solid var(--ink)}.tax button.on{background:var(--ink);color:var(--paper)}
@@ -435,6 +436,18 @@ const B={
 };
 const ONLY=k=>B[k]&&B[k].city;
 const LAWS=[
+ {id:'poor',n:'신빈민법 집행',y:1837,by:'m',d:'구빈원으로 빈민 구호비를 줄인다. 구호비를 내는 중산층은 반기고 노동자는 두려워한다',w:-6,m:6,a:3,tx:.06,pain:.6,
+  cl:[{n:'구빈원',o:[{n:'가족을 갈라 놓는 엄한 구빈원',h:1},{n:'노인과 병자는 집에서 구호',w:5,m:-2,tx:-.04}]}]},
+ {id:'police',n:'지방 경찰법',y:1839,by:'a',d:'시골에도 경찰을 둔다. 노동자 폭동을 누르기 쉬워진다 (폭동 기준 −3)',w:-4,m:3,a:5,fee:30,
+  cl:[{n:'경찰 지휘',o:[{n:'주 치안판사(지주)가 지휘',h:1},{n:'내무부가 지휘',m:2,a:-4}]}]},
+ {id:'charter',n:'인민헌장',y:1839,by:'w',alt:1,gone:()=>S.laws.reform2,d:'노동자에게 투표권을 달라는 청원. 실제 역사에서는 1839·1842·1848년 세 번 모두 부결됐다',w:16,m:-7,a:-16,pr:-2,pain:.5,
+  cl:[{n:'받아들일 조항',o:[{n:'여섯 조항 모두',h:1,fr:.3},{n:'남자 보통선거만',w:-4,m:4,a:6,fr:.3},{n:'의원 재산 자격 폐지만',w:-10,m:5,a:6}]}]},
+ {id:'mines',n:'광산법',y:1842,by:'w',d:'여자와 아이의 갱내 노동을 금지한다',w:8,m:-3,a:-1,out:.98,
+  cl:[{n:'금지 범위',o:[{n:'여자와 10세 미만 소년',h:1},{n:'여자만',w:-4,m:2,out:1.02}]}]},
+ {id:'income',n:'소득세 부활',y:1842,by:'m',d:'전쟁 때만 걷던 소득세를 평시에 다시 걷고, 그 돈으로 관세를 내린다',w:3,m:-6,a:-4,tx:.12,
+  cl:[{n:'세율',o:[{n:'파운드당 7펜스',h:1},{n:'파운드당 3펜스',m:3,a:2,tx:-.06}]}]},
+ {id:'railreg',n:'철도 규제법',y:1844,by:'w',d:'철도 회사마다 하루 한 번 값싼 3등 열차를 굴리게 한다',w:5,m:-3,a:0,
+  cl:[{n:'3등 열차',o:[{n:'1마일에 1페니, 하루 한 번',h:1},{n:'회사 자율',w:-4,m:3}]}]},
  {id:'factory',n:'공장법',y:1844,by:'w',d:'공장에서 일하는 아이와 여성의 노동시간을 묶는다',w:10,m:-4,a:2,out:.95,
   cl:[{n:'아이 노동',o:[{n:'8~13세는 하루 6시간 반',h:1},{n:'13세 미만은 고용 금지',w:5,m:-7,out:.95},{n:'하루 10시간까지 허용',w:-6,m:5,out:1.04}]},
       {n:'공장 감독관',o:[{n:'감독관 4명과 보조',h:1},{n:'감독관을 세 배로',w:3,m:-3,fee:30},{n:'감독관 없이 공장주 자율',w:-5,m:3}]}]},
@@ -481,15 +494,15 @@ const CLN={w:'노동자',m:'중산층',a:'귀족'};
 function PA(){if(!S.parl)S.parl={seats:{a:314,m:290,w:54},conf:60,fails:0,dr:null,anim:null};return S.parl}
 const histOpt=l=>(l.cl||[]).map(c=>Math.max(0,c.o.findIndex(x=>x.h)));
 const lawOpt=l=>S.lawOpt&&S.lawOpt[l.id]||histOpt(l);
-function lawFx(l,o){o=o||lawOpt(l);const e={w:l.w,m:l.m,a:l.a,out:l.out||1,fee:l.fee||0,pr:l.pr||0,cost:0,fr:0};
- (l.cl||[]).forEach((c,i)=>{const x=c.o[o[i]]||c.o[0];['w','m','a','fee','pr','cost','fr'].forEach(k=>{if(x[k])e[k]+=x[k]});if(x.out)e.out*=x.out});return e}
-function lawY(l){S.lawShift=S.lawShift||{};if(S.lawShift[l.id]==null)S.lawShift[l.id]=l.id==='factory'?Math.floor(Math.random()*3)-1:Math.floor(Math.random()*5)-2;return l.y+S.lawShift[l.id]}
-const lawOpen=l=>!S.laws[l.id]&&S.year>=lawY(l);
+function lawFx(l,o){o=o||lawOpt(l);const e={w:l.w,m:l.m,a:l.a,out:l.out||1,fee:l.fee||0,pr:l.pr||0,cost:0,fr:0,tx:l.tx||0};
+ (l.cl||[]).forEach((c,i)=>{const x=c.o[o[i]]||c.o[0];['w','m','a','fee','pr','cost','fr','tx'].forEach(k=>{if(x[k])e[k]+=x[k]});if(x.out)e.out*=x.out});return e}
+function lawY(l){S.lawShift=S.lawShift||{};if(S.lawShift[l.id]==null)S.lawShift[l.id]=l.id==='poor'?0:l.y<1845?Math.floor(Math.random()*3)-1:Math.floor(Math.random()*5)-2;return l.y+S.lawShift[l.id]}
+const lawGone=l=>!!(l.gone&&l.gone()),lawOpen=l=>!S.laws[l.id]&&!lawGone(l)&&S.year>=lawY(l);
 /* 노동자 표의 무게: 선거법 개정으로 커진다 */
-const frW=()=>.08+(S.laws.reform2?lawFx(LAWS.find(l=>l.id==='reform2')).fr:0)+(S.laws.reform3?lawFx(LAWS.find(l=>l.id==='reform3')).fr:0);
-const wThr=()=>S.laws.reform2?20:25;
+const frW=()=>.08+(S.laws.charter?lawFx(LAWS.find(l=>l.id==='charter')).fr:0)+(S.laws.reform2?lawFx(LAWS.find(l=>l.id==='reform2')).fr:0)+(S.laws.reform3?lawFx(LAWS.find(l=>l.id==='reform3')).fr:0);
+const wThr=()=>(S.laws.reform2||S.laws.charter?20:25)-(S.laws.police?3:0);
 /* 진영의 찬성 비율 */
-function support(k,e,p){const P=PA();return clamp(.5+e[k]*.03+(P.conf-50)*.002+(S.s[k]-50)*.002+(p&&p[k]||0),.02,.98)}
+function support(k,e,p){const P=PA();return clamp(.5+e[k]*.03+(P.conf-50)*.002+(S.s[k]-50)*.002+(P.fav&&P.fav[k]||0)*.01+(p&&p[k]||0),.02,.98)}
 function mul32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const gauss=r=>{let u=0;for(let i=0;i<4;i++)u+=r();return(u-2)*.87};
 function castVotes(e,p,r){const P=PA(),ay={};let t=0;BK.forEach(k=>{const n=P.seats[k];ay[k]=Math.round(n*clamp(support(k,e,p)+gauss(r)*.05,0,1));t+=ay[k]});return{ay,aye:t,no:SEATS-t}}
@@ -514,9 +527,20 @@ function election(){const P=PA(),W={a:.5*(S.laws.ballot?.88:1),m:.42,w:frW()},T=
  const sg=v=>v>0?'+'+v:v<0?'−'+(-v):'±0';
  S.log.unshift(`${S.year} 총선: ${BK.map(k=>`${BLOC[k].n} ${nw[k]}`).join(', ')}`);
  return{t:`총선: ${BK.map(k=>`${BLOC[k].n} ${nw[k]}석(${sg(nw[k]-old[k])})`).join(', ')}. 불만이 큰 계층일수록 그 편 진영이 늘어납니다`,tag:'총선',tab:'law'}}
-function parlYear(){const P=PA();if(P.dr)P.dr.p={a:0,m:0,w:0};P.anim=null;P.conf=clamp(P.conf+(58-P.conf)*.15)}
+/* 진영의 부탁: 해마다 한 진영이 작은 부탁을 한다. 들어주면 그 진영의 호감이 오르고(표결 때 찬성 +1%씩), 거절하거나 넘기면 내려간다 */
+const ASKS={a:[{n:'사냥터 보호법을 밀어 달라',pol:1,fx:{a:3,w:-2}},{n:'지방 판사 자리를 나눠 달라',pol:1,fx:{a:2}},{n:'시골 교회 수리비를 대 달라',money:120,fx:{a:2}},{n:'곡물 관세를 지켜 준다고 약속해 달라',fx:{a:3,m:-2,w:-1}}],
+ m:[{n:'새 철도 회사를 인가해 달라',pol:1,fx:{m:3}},{n:'항구를 준설해 달라',money:150,fx:{m:3}},{n:'공장 감독을 늦춰 달라',fx:{m:3,w:-3}},{n:'상공회의소에 칙허장을 달라',pol:1,fx:{m:2}}],
+ w:[{n:'빵값 구호금을 풀어 달라',money:100,fx:{w:4}},{n:'탄광 안전 점검을 해 달라',money:80,fx:{w:3}},{n:'집회를 허가해 달라',fx:{w:3,a:-3}},{n:'토요일 반휴일을 정해 달라',fx:{w:3,m:-2}}]};
+function askFor(y){S.salt=S.salt??Math.floor(Math.random()*1000);const k=BK[Math.floor(rnd(y*31+S.salt)*3)],L=ASKS[k],i=Math.floor(rnd(y*17+S.salt*3)*L.length);return{k,i,...L[i]}}
+function curAsk(){const P=PA();if(!P.ask||P.ask.y!==S.year)P.ask={y:S.year,...askFor(S.year),done:null};return P.ask}
+const askCost=a=>[a.pol?`정치력 ${a.pol}`:'',a.money?`£${a.money}`:''].filter(Boolean).join(', ')||'비용 없음';
+function askDo(yes){const P=PA(),a=curAsk();if(a.done)return;P.fav=P.fav||{a:0,m:0,w:0};
+ if(yes){if((a.pol||0)>S.pol||(a.money||0)>S.money)return;S.pol-=a.pol||0;S.money-=a.money||0;for(const k in a.fx)S.s[k]=clamp(S.s[k]+a.fx[k]);P.fav[a.k]=clamp(P.fav[a.k]+5,-10,10);a.done='yes';S.log.unshift(`${S.year} ${BLOC[a.k].n}의 부탁을 들어줌: ${a.n}`)}
+ else{P.fav[a.k]=clamp(P.fav[a.k]-3,-10,10);a.done='no'}}
+function askYear(){const P=PA();P.fav=P.fav||{a:0,m:0,w:0};if(P.ask&&P.ask.y===S.year&&!P.ask.done)P.fav[P.ask.k]=clamp(P.fav[P.ask.k]-2,-10,10);BK.forEach(k=>P.fav[k]=Math.round(P.fav[k]*.8))}
+function parlYear(){const P=PA();askYear();if(P.dr)P.dr.p={a:0,m:0,w:0};P.anim=null;P.conf=clamp(P.conf+(58-P.conf)*.15)}
 /* 미룬 요구: 요구한 계층의 목표 만족도가 내려간다 */
-function demandPain(){const o={w:0,m:0,a:0},n={w:0,m:0,a:0};LAWS.forEach(l=>{if(S.laws[l.id])return;const y=S.year-lawY(l);if(y>=2){o[l.by]+=Math.min(5,y-1);n[l.by]++}});BK.forEach(k=>o[k]=Math.min(10,o[k]));return{o,n}}
+function demandPain(){const o={w:0,m:0,a:0},n={w:0,m:0,a:0};LAWS.forEach(l=>{if(S.laws[l.id]||lawGone(l))return;const y=S.year-lawY(l);if(y>=2){o[l.by]+=Math.min(4,y-1)*(l.pain||1);n[l.by]++}});BK.forEach(k=>o[k]=Math.round(Math.min(8,o[k])));return{o,n}}
 function noConf(){const P=PA();sheet('내각 불신임',`하원이 내각을 믿지 않습니다 (신임 ${Math.round(P.conf)}${P.fails>=2?', 표결에서 두 번 연속 짐':''}).\n게임은 끝나지 않습니다. 물러나 새 내각을 세우거나, 의회를 해산하고 총선으로 국민에게 묻습니다.\n총선은 세 계층의 평균 만족도가 45를 넘으면 이깁니다. 지금 ${Math.round((S.s.w+S.s.m+S.s.a)/3)}.`,[
   {t:'물러나고 새 내각을 세운다',d:'정치력 0, 위신 −3. 신임 55에서 다시 시작',go(){S.pol=0;S.prestige-=3;P.conf=55;P.fails=0;S.pending=null;S.log.unshift(`${S.year} 내각 사임, 새 내각`);save();render();close()}},
   {t:'의회를 해산하고 총선',d:'이기면 신임 70, 정치력 +2. 지면 사임과 같고 위신 −2 더',go(){const r=election(),avg=(S.s.w+S.s.m+S.s.a)/3,win=avg>=45;
@@ -565,22 +589,23 @@ function drawChamber(c){const d=Math.min(2,devicePixelRatio||1),W=c.clientWidth|
 }
 function renderLaw(p,f){const P=PA(),sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(Math.round(v)),chip=(n,v)=>`<span class="chip ${v>0?'up':v<0?'down':''}">${n} ${sg(v)}</span>`;
  const ne=ELEC.find(y=>y>=S.year),fr=frW(),pain=demandPain();
- const econ=e=>[e.out!==1?`생산 ${e.out>1?'+':'−'}${Math.round(Math.abs(e.out-1)*100)}%`:'',e.fee?`해마다 £${e.fee}`:'',e.cost?`한 번 £${e.cost}`:'',e.pr?`위신 +${e.pr}`:''].filter(Boolean).join(' · ');
- const dchip=(o)=>[...BK.map(k=>o[k]?chip(CLN[k],o[k]):''),o.out?`<span class="chip">생산 ${o.out>1?'+':'−'}${Math.round(Math.abs(o.out-1)*100)}%</span>`:'',o.fee?`<span class="chip">해마다 £${o.fee>0?'':'−'}${Math.abs(o.fee)}</span>`:'',o.cost?`<span class="chip">한 번 £${o.cost}</span>`:'',o.fr?`<span class="chip">노동자 표 +${Math.round(o.fr*100)}</span>`:''].join('')||'<span class="chip">기준</span>';
+ const econ=e=>[e.tx?`세금 ${e.tx>0?'+':'−'}${Math.round(Math.abs(e.tx)*100)}%`:'',e.out!==1?`생산 ${e.out>1?'+':'−'}${Math.round(Math.abs(e.out-1)*100)}%`:'',e.fee?`해마다 £${e.fee}`:'',e.cost?`한 번 £${e.cost}`:'',e.pr?`위신 ${e.pr>0?'+':'−'}${Math.abs(e.pr)}`:''].filter(Boolean).join(' · ');
+ const dchip=(o)=>[...BK.map(k=>o[k]?chip(CLN[k],o[k]):''),o.out?`<span class="chip">생산 ${o.out>1?'+':'−'}${Math.round(Math.abs(o.out-1)*100)}%</span>`:'',o.fee?`<span class="chip">해마다 £${o.fee>0?'':'−'}${Math.abs(o.fee)}</span>`:'',o.cost?`<span class="chip">한 번 £${o.cost}</span>`:'',o.fr?`<span class="chip">노동자 표 +${Math.round(o.fr*100)}</span>`:'',o.tx?`<span class="chip">세금 ${o.tx>0?'+':'−'}${Math.round(Math.abs(o.tx)*100)}%</span>`:''].join('')||'<span class="chip">기준</span>';
  let h=`<div class="lawp"><div class="parl"><div class="ph"><b>하원</b><span>${SEATS}석 · 과반 ${MAJ}</span><span>${ne?`다음 총선 ${ne}`:'마지막 총선 1900'}</span></div>
  <canvas id="pchamber" aria-label="하원 의석"></canvas>
- <div class="pleg">${BK.map(k=>`<span><i style="background:${BLOC[k].c}"></i><b>${BLOC[k].n} ${P.seats[k]}</b><small>${BLOC[k].s}${P.last&&P.last.y===S.year&&P.last.d[k]?` · 총선 ${sg(P.last.d[k])}`:''}</small></span>`).join('')}</div>
+ <div class="pleg">${BK.map(k=>`<span><i style="background:${BLOC[k].c}"></i><b>${BLOC[k].n} ${P.seats[k]}</b><small>${BLOC[k].s}${P.fav&&P.fav[k]?` · 호감 ${sg(P.fav[k])}`:''}${P.last&&P.last.y===S.year&&P.last.d[k]?` · 총선 ${sg(P.last.d[k])}`:''}</small></span>`).join('')}</div>
  <div class="conf"><span>내각 신임</span><div class="cbar"><i style="width:${P.conf}%;background:${P.conf<35?'#9c2a1c':P.conf<50?'#b8862a':'#3c6b3a'}"></i><u style="left:25%"></u></div><b>${Math.round(P.conf)}</b></div>
  <p class="pnote">표결에서 지면 신임 −14. 두 번 연속 지거나 25 아래면 불신임.${P.fails?` <b class="neg">지금 ${P.fails}번 연속 짐</b>`:''}</p>
  <p class="pnote">${S.laws.reform2?`노동자 표 ${Math.round(fr*100)} · 노동자 불만이 거리 대신 총선의 급진파 의석으로 갑니다.`:`노동자 표 ${Math.round(fr*100)} · 투표권이 거의 없어 노동자 불만이 거리로 갑니다. 노동자 만족 ${wThr()} 아래가 3년이면 폭동.`}</p></div>`;
- const open=LAWS.filter(lawOpen),soon=LAWS.filter(l=>!S.laws[l.id]&&!lawOpen(l)).sort((a,b)=>lawY(a)-lawY(b)).slice(0,2);
+ {const a=curAsk(),fx=Object.entries(a.fx).map(([k,v])=>chip(CLN[k],v)).join('');h+=`<div class="ask" style="border-left-color:${BLOC[a.k].c}"><div><b>${BLOC[a.k].n}의 부탁</b><span>${a.n}</span><p class="chips">${fx} <small>${askCost(a)} · 들어주면 ${BLOC[a.k].n} 호감 +5, 거절하면 −3, 넘기면 −2</small></p></div>${a.done?`<em>${a.done==='yes'?'들어줌':'거절함'}</em>`:`<div class="abtn"><button data-ask="1" ${(a.pol||0)>S.pol||(a.money||0)>S.money?'disabled':''}>들어준다</button><button data-ask="0">거절</button></div>`}</div>`}
+ const open=LAWS.filter(lawOpen),soon=LAWS.filter(l=>!S.laws[l.id]&&!lawOpen(l)&&!lawGone(l)).sort((a,b)=>lawY(a)-lawY(b)).slice(0,2);
  h+=`<h2>올라온 법안 <small>표결에 정치력 ${lawCost()}, 지금 ${S.pol}</small></h2>`;
  if(!open.length)h+=`<p class="pnote">지금 올라온 법안이 없습니다.${soon.length?` 곧: ${soon.map(l=>`${l.n} (${lawY(l)}년 무렵)`).join(', ')}`:''}</p>`;
  open.forEach(l=>{const yrs=S.year-lawY(l),dm=`<span class="dem">${CLN[l.by]}가 요구 · ${yrs?yrs+1+'년째':'올해부터'}${yrs>=2?` (${CLN[l.by]} 만족 −${Math.min(5,yrs-1)})`:''}</span>`;
   if(P.dr&&P.dr.id===l.id){const d=P.dr,e=lawFx(l,d.o),pj=project(e,d.p),isH=d.o.join()===histOpt(l).join(),pc=pushCost();
    h+=`<div class="bill"><div class="bh"><h3>${l.n}</h3>${dm}</div><p class="bd">${l.d}</p>
-   ${(l.cl||[]).map((c,i)=>`<div class="cl"><b>${c.n}</b><div class="tax">${c.o.map((o,j)=>`<button data-cl="${i}" data-o="${j}" class="${d.o[i]===j?'on':''}">${o.n}${o.h?'<small>역사</small>':''}</button>`).join('')}</div><p class="chips">${dchip(c.o[d.o[i]])}</p></div>`).join('')}
-   <p class="hist"><button class="plain" id="bhist" ${isH?'disabled':''}>역사대로</button><span>통과하면: ${BK.map(k=>chip(CLN[k],e[k])).join('')}${econ(e)?` <small>${econ(e)}</small>`:''}</span></p>
+   ${(l.cl||[]).map((c,i)=>`<div class="cl"><b>${c.n}</b><div class="tax">${c.o.map((o,j)=>`<button data-cl="${i}" data-o="${j}" class="${d.o[i]===j?'on':''}">${o.n}${o.h?`<small>${l.alt?'원안':'역사'}</small>`:''}</button>`).join('')}</div><p class="chips">${dchip(c.o[d.o[i]])}</p></div>`).join('')}
+   <p class="hist"><button class="plain" id="bhist" ${isH?'disabled':''}>${l.alt?'원안대로':'역사대로'}</button><span>통과하면: ${BK.map(k=>chip(CLN[k],e[k])).join('')}${econ(e)?` <small>${econ(e)}</small>`:''}</span></p>
    <div class="vote"><div class="vbar"><i style="width:${Math.max(0,pj.aye-pj.band)/SEATS*100}%"></i><s style="width:${Math.min(pj.band*2,SEATS)/SEATS*100}%"></s><u style="left:${MAJ/SEATS*100}%"></u></div>
    <p><b class="${pj.chance>=60?'pos':pj.chance<35?'neg':''}">찬성 예상 ${pj.aye}석 (±${pj.band}) · 통과 가능성 ${pj.chance}%</b>${pj.aye<MAJ?` · ${MAJ-pj.aye}석 모자람`:''}</p></div>
    <div class="blocs">${BK.map(k=>{const n=P.seats[k],g=Math.round(n*.05),cap=(d.p[k]||0)>=.15;return`<div class="bl"><i style="background:${BLOC[k].c}"></i><div><b>${BLOC[k].n}</b><small>찬성 약 ${pj.ex[k]}/${n}${d.p[k]?` · 설득 +${Math.round(d.p[k]*100)}%`:''}</small></div>
@@ -596,6 +621,7 @@ function renderLaw(p,f){const P=PA(),sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(Math.
  p.innerHTML=h+'</div>';
  p.querySelectorAll('[data-t]').forEach(b=>b.onclick=act(()=>S.tax=+b.dataset.t));
  p.querySelectorAll('[data-k]').forEach(b=>b.onclick=act(()=>S.keep=+b.dataset.k));
+ p.querySelectorAll('[data-ask]').forEach(b=>b.onclick=act(()=>askDo(b.dataset.ask==='1')));
  p.querySelectorAll('[data-draft]').forEach(b=>b.onclick=act(()=>draft(b.dataset.draft)));
  p.querySelectorAll('[data-cl]').forEach(b=>b.onclick=act(()=>{P.dr.o[+b.dataset.cl]=+b.dataset.o}));
  p.querySelectorAll('[data-ps]').forEach(b=>b.onclick=act(()=>{if(persuade(b.dataset.ps,b.dataset.h))SND.coin&&SND.coin(true)}));
@@ -1141,7 +1167,7 @@ function forecast_(){
  const sales=units>cap?gross*(cap+(units-cap)*.35)/units:gross;
  const industry=b.mine+b.mill+b.iron+b.engine;
  let tax=(130+industry*9+(S.year-1837)*1.5)*[.65,1,1.4][S.tax];
- tax+=projTax();tax+=(S.cities?houseTax():(b.house||0)*12)+(S.grown&&S.grown.m?(b.house||0)*6:0);if(S.s.m<30)tax*=.7;if(has(1876))tax*=1.05;tax*=1.1;if(S.cab==='dizzy')tax*=.92;
+ tax+=projTax();tax+=(S.cities?houseTax():(b.house||0)*12)+(S.grown&&S.grown.m?(b.house||0)*6:0);if(S.s.m<30)tax*=.7;if(has(1876))tax*=1.05;tax*=1.1;if(S.cab==='dizzy')tax*=.92;{let tx=0;LAWS.forEach(l=>{if(S.laws[l.id])tx+=lawFx(l).tx||0});tax*=1+tx}
  const navyUp=22*(has(1884)?.8:1)*(b.yard?.8:1),feeParts=[['행정',100+(S.year-1837)*3],['공장과 탄광',industry*13],['개량 설비',['mine','mill','iron','engine','port','rail','home'].reduce((s,k)=>s+ul(k)*2*(b[k]||0),0)],['철도',b.rail*12],['항구',b.port*10],['주택',b.home*8+(b.house||0)*6],['양조장과 신문사',((b.brew||0)+(b.press||0))*8],['도시의 명물',['exch','gun','yard','bank'].reduce((s,k)=>s+(b[k]||0)*B[k].up,0)],['해군',b.navy*navyUp]];
  if(projCost())feeParts.push(['대사업 공사',projCost()]);
  if(rosterTotal())feeParts.push(['예비대 유지',rosterTotal()*4]);
@@ -2360,6 +2386,7 @@ function unlocksAt(y){const L=[];
  for(const k in B)if(B[k].from===y)L.push({t:`${josa(B[k].n,'을','를')} 지을 수 있습니다`,tag:'건설',tab:'ind'});
  {const E=ERAS.find(e=>e.a===y);if(E)L.unshift({t:`새 시대 「${E.n}」: 과제 ${E.g.length}개가 생겼습니다`,tag:'시대',tab:'goal'})}
  UPG.forEach(u=>{if(u.y===y)L.push({t:`${B[u.k].n} 개량 「${u.n}」을 들일 수 있습니다 (누르면 개량 창)`,tag:'개량',tab:'ind',up:u.k})});
+ {const a=askFor(y);L.push({t:`${BLOC[a.k].n}의 부탁: ${a.n}`,tag:'의회',tab:'law'})}
  LAWS.forEach(l=>{if(!S.laws[l.id]&&lawY(l)===y)L.push({t:`${CLN[l.by]}가 ${josa('「'+l.n+'」','을','를')} 요구합니다. 조항을 골라 하원 표결에 부치세요`,tag:'의회',tab:'law'})});
  for(const k in TRADE)if(TRADE[k].from===y)L.push({t:`${josa(natName(k),'과','와')}의 무역로를 열 수 있습니다`,tag:'외교',tab:'dip'});
  XROADS.forEach(r=>{if(r.from===y)L.push({t:`${josa(r.n,'이','가')} 놓이기 시작합니다`,tag:'도시'})});
