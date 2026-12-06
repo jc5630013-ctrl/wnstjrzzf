@@ -294,7 +294,7 @@ header{border-bottom:2px solid var(--ink)}#top{border-bottom:0;align-items:cente
 .lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.lanes div{border:1px solid var(--ink);padding:6px;background:#f3ead2}.lanes b{display:block;font-size:13px}.lanes small{font-size:11px;color:var(--soft);line-height:1.4;display:block}.chip b small{font-weight:400;font-size:11px;color:inherit;opacity:.7}
 .deckrow{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;text-align:center}.deckrow canvas{width:100%}.deckrow b{display:block;font-size:11px}.deckrow small{font-size:10px;color:var(--soft)}
 .bpc .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.bpc .btns button{font:inherit;padding:9px 12px;border:1.5px solid var(--ink);background:transparent}.bpc .btns .go{background:var(--red);color:#f6ecd2}
-body.wide #battle{max-width:620px;box-shadow:0 0 0 100vmax rgba(36,26,18,.55);border-left:1px solid var(--ink);border-right:1px solid var(--ink)}
+body.wide #battle{max-width:none}body.wide #bhead,body.wide #bfoot{padding-left:max(10px,calc(50% - 300px));padding-right:max(10px,calc(50% - 300px))}body.wide #bcoach{left:max(10px,calc(50% - 300px));right:max(10px,calc(50% - 300px))}
 #front{position:fixed;inset:0;z-index:4;display:none;flex-direction:column;max-width:520px;margin:0 auto}#front.open{display:flex;animation:fadein .25s ease-out}
 #fhead{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;border-bottom:4px double var(--ink)}
 #fhead>div:first-child{display:flex;flex-direction:column;line-height:1.15}#fdate{font-size:21px}#fhead>div:first-child span{font-size:12px;color:var(--soft)}
@@ -3072,7 +3072,7 @@ function tiles(G,colFn){const k=2,w=Math.ceil(BW/k)+1,h=Math.ceil(BH/k)+1,cc=doc
   G.beginPath();pts.forEach((p,i)=>i?G.lineTo(...p):G.moveTo(...p));G.closePath();G.fillStyle=f<1?`rgba(30,25,10,${(1-f).toFixed(3)})`:`rgba(255,250,230,${((f-1)*1.6).toFixed(3)})`;G.fill();
   if(slope>1.5){G.strokeStyle='rgba(60,45,25,.35)';G.lineWidth=.7;for(let k=0;k<3;k++){const x=cx-9+k*9,[a,b2]=P2(x,cy-4);G.beginPath();G.moveTo(a,b2);G.lineTo(a+1.5,b2+7);G.stroke()}}
   else if(n>.62){G.fillStyle='rgba(60,60,30,.4)';for(let i=0;i<3;i++){const[a,b2]=P2(cx-10+rnd(q+r*3+i)*20,cy-4+rnd(q*3+r+i)*8);G.fillRect(a,b2,1,2.5)}}}slopeLayer(G)}
-function makeTerrain(scale){const c=document.createElement('canvas');c.width=Math.ceil(BW*scale);c.height=Math.ceil(BH*scale);const G=c.getContext('2d');G.scale(scale,scale);
+function makeTerrain(scale,ghost){const c=document.createElement('canvas');c.width=Math.ceil(BW*scale);c.height=Math.ceil(BH*scale);const G=c.getContext('2d');G.scale(scale,scale);if(ghost){G.fillText=G.strokeText=()=>{}}
  const og=g,oi=ink,oz=cam.z;g=G;ink=false;cam.z=scale/(cv._d||1);
  SC.terrain(G);
  g=og;ink=oi;cam.z=oz;return c}
@@ -3082,13 +3082,18 @@ function zoneGeneric(G,b){G.fillStyle='rgba(35,69,92,.16)';for(let y=0;y<BH;y+=1
 function cmdZone(G,b){G.fillStyle='rgba(35,69,92,.13)';for(let y=0;y<BH;y+=12)for(let x=0;x<BW;x+=12)if(SC.navy.ok(x+6,y+6))G.fillRect(x,y,12,12)}
 function drawBattle(){const now=performance.now(),dt=Math.min(.05,(now-bprev)/1000);bprev=now;if(BT)updateBattle(dt);
  const d=bcv._d||1,G=bg;G.setTransform(d,0,0,d,0,0);G.fillStyle='#b9bd84';G.fillRect(0,0,BWc,BHc);
- const ts=Math.min(3,Math.ceil(bk*d*1.25*4)/4);if(!bterr||bterr.s!==ts){bterr={s:ts,c:makeTerrain(ts)}}
+ const ts=Math.min(3,Math.ceil(bk*d*1.25*4)/4);if(!bterr||bterr.s!==ts){bterr={s:ts,c:makeTerrain(ts)}}if(BWc>BW*bk*1.01&&!bterr.g)bterr.g=makeTerrain(Math.min(ts,1.5),1);
  const b=BT;let z=1,cx=BW/2,cy=BH/2;
  if(b){if(b.intro>0){const q=Math.min(1,Math.max(0,(3.4-b.intro-1.1)/1.8)),e=q*q*(3-2*q),c0=SC.cam0||[180,120];z=1.75+(1-1.75)*e;cx=c0[0]+(180-c0[0])*e;cy=c0[1]+(300-c0[1])*e}
   b.cz=z;b.ccx=cx;b.ccy=cy}
  const sk=b&&b.shake?b.shake:0,shx=(Math.random()-.5)*sk,shy=(Math.random()-.5)*sk;
  const S_=bk*z;G.setTransform(d*S_,0,0,d*S_,d*(BWc/2-cx*S_+shx),d*(BHc/2-cy*S_+shy));
  G.drawImage(bterr.c,0,0,BW,BH);
+ /* 유령땅: 전장 밖은 지형을 거울처럼 이어 붙이고 흐리게 */
+ if(bterr.g){const vis=(BWc/2)/S_+BW;for(let k=1;k*BW-BW<vis-BW/2;k++)[-k,k].forEach(q=>{const x0=q*BW;if(q<0&&SC.ghostL){G.fillStyle=SC.ghostL;G.fillRect(x0,-40,BW,BH+80);G.strokeStyle='rgba(35,69,92,.35)';G.lineWidth=.8;for(let i=0;i<40;i++){const x=x0+rnd(i*5+k)*BW,y=rnd(i*11+k)*BH;G.beginPath();G.moveTo(x,y);G.lineTo(x+10,y);G.stroke()}return}G.save();if(q%2){G.translate(x0+BW,0);G.scale(-1,1)}else G.translate(x0,0);G.drawImage(bterr.g,0,0,BW,BH);G.restore()});
+  const L=-BW*4,Rr=BW*5;G.fillStyle='rgba(236,228,206,.58)';G.fillRect(L,-40,-L,BH+80);G.fillRect(BW,-40,Rr-BW,BH+80);
+  [[0,-1],[BW,1]].forEach(([x,dir])=>{const gr=G.createLinearGradient(x,0,x+dir*26,0);gr.addColorStop(0,'rgba(36,26,18,.22)');gr.addColorStop(1,'rgba(36,26,18,0)');G.fillStyle=gr;G.fillRect(Math.min(x,x+dir*26),-40,26,BH+80)});
+  G.strokeStyle='rgba(36,26,18,.55)';G.lineWidth=1.2/S_*1.4;G.setLineDash([6/S_,4/S_]);G.beginPath();G.moveTo(0,-40);G.lineTo(0,BH+40);G.moveTo(BW,-40);G.lineTo(BW,BH+40);G.stroke();G.setLineDash([])}
  const og=g,oi=ink,oz=cam.z;g=G;ink=true;cam.z=S_*d/(cv._d||1);
  const tt=b?b.t+(3.4-Math.max(0,b.intro)):now/1000;
  if(SC.deco)SC.deco(G,tt,b);
@@ -3258,7 +3263,7 @@ function practiceBattle(){const ids=Object.keys(SCN);if(ids.length<2)return prac
 
 /* ───── 전장 목록: 지형과 규칙이 전투마다 다르다 ───── */
 const SCN={};
-SCN.alma={id:'alma',title:'알마 강 전투',date:'1854년 9월 20일',tag:'강을 건너 고지를 공격',lanes:1,defend:0,
+SCN.alma={id:'alma',ghostL:'#a9c0b8',title:'알마 강 전투',date:'1854년 9월 20일',tag:'강을 건너 고지를 공격',lanes:1,defend:0,
  deck:['line','rifle','cav','art','guard'],cmds:['volley','charge','square','navy'],limit:180,supT:2.05,mini:[60,480],cam0:[180,120],
  introLine:'1854년 9월 20일 · 러시아군이 강 건너 고지에서 기다린다',
  sub:'1854년 9월 20일. 러시아군이 강 건너 고지에 대보루를 쌓고 기다린다.',goal:'3분 안에 대보루를 무너뜨린다. 강 건너 여울을 지키면 그곳에서도 병력을 낼 수 있다.',
