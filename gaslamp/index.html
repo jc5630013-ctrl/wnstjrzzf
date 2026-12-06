@@ -109,7 +109,7 @@ body.wide #cityPick{right:auto;width:440px}
 #panel h2{font-size:15px;margin:10px 0 4px}
 .lawp .chip{display:inline;width:auto;border:0;background:none;padding:0;margin:0 9px 0 0;font-weight:700}.lawp .chips{display:block;gap:0;font-size:13px;margin:3px 0 0}.lawp .chips small,.lawp .hist small{font-weight:400;color:var(--soft)}
 .parl{margin:8px 0 4px}.parl .ph{display:flex;gap:10px;align-items:baseline;font-size:13px;margin-bottom:4px}.parl .ph b{font-size:16px}.parl .ph span{color:var(--soft)}.parl .ph span:last-child{margin-left:auto}
-#pchamber{display:block;width:100%;height:178px;border:1px solid var(--ink)}
+#pchamber{display:block;width:100%;height:160px;border:1px solid var(--ink)}
 .pleg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:5px 0 3px;font-size:12.5px}.pleg span{display:grid;grid-template-columns:10px 1fr;column-gap:5px;align-items:center}.pleg i,.bl>i{width:10px;height:10px;border-radius:50%;border:1px solid rgba(20,12,6,.6)}.pleg small{grid-column:2;color:var(--soft);font-size:11.5px}
 .conf{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0 2px}.conf span{font-weight:700}.cbar{flex:1;height:9px;border:1px solid var(--ink);position:relative;background:#efe5cf}.cbar i{display:block;height:100%}.cbar u{position:absolute;top:-3px;bottom:-3px;border-left:1.5px dashed #9c2a1c}
 .pnote{font-size:12.5px;color:var(--soft);line-height:1.5;margin:3px 0}.pnote b.neg,.vote b.neg{color:var(--red)}.vote b.pos{color:#1d5a2c}
@@ -121,6 +121,10 @@ body.wide #cityPick{right:auto;width:440px}
 .vote p{font-size:13.5px;margin:4px 0}
 .blocs{display:grid;gap:5px;margin:6px 0}.bl{display:grid;grid-template-columns:10px 1fr auto auto;gap:7px;align-items:center;font-size:13px}.bl small{display:block;color:var(--soft);font-size:11.5px}.bl button{border:1px solid var(--ink);padding:3px 6px;font-size:12px;font-weight:700;line-height:1.2}.bl button small{font-weight:400;font-size:10.5px;color:inherit;opacity:.75}.bl button:disabled{border-style:dashed;opacity:.45}
 .ask{display:flex;gap:10px;align-items:center;border:1px solid rgba(36,26,18,.5);border-left:5px solid;padding:7px 9px;margin:8px 0 2px;background:rgba(255,250,236,.5)}.ask>div:first-child{flex:1}.ask b{display:block;font-size:13px}.ask span{font-size:14.5px;font-weight:700}.ask em{font-style:normal;font-weight:800;color:var(--soft)}.abtn{display:grid;gap:4px}.abtn button{border:1px solid var(--ink);padding:5px 8px;font-weight:700;font-size:13px}.abtn button:disabled{border-style:dashed;opacity:.45}
+.pcap{font-size:11.5px;color:var(--soft);margin:0 0 4px}.rules{font-size:12.5px;margin:4px 0}.rules summary{cursor:pointer;font-weight:700;color:var(--soft)}.rules ul{margin:4px 0 0 16px;padding:0;line-height:1.5;color:var(--soft)}
+.bill h4{font-size:14px;margin:10px 0 3px;display:flex;align-items:center;gap:10px}.bill h4 .plain{padding:0;font-size:12.5px;font-weight:400}.bill h4 .plain:disabled{color:var(--soft);text-decoration:none}
+.vbig{font-size:14px;margin:2px 0 4px}.vbig b{font-size:19px}.vbig em{font-style:normal;font-weight:800;margin-left:6px;padding:1px 6px;border:1.5px solid}.vbig em.pos{color:#1d5a2c}.vbig em.mid{color:#8a5a00}.vbig em.neg{color:var(--red)}
+.bl{grid-template-columns:10px 1fr auto!important}
 .bgo{display:flex;gap:14px;align-items:center;margin-top:6px}.bgo .buy{width:auto;padding:0 14px}
 .item.law1{align-items:center}.law1 p{font-size:12.5px}
 .tax{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--ink)}.tax button{padding:8px}.tax button+button{border-left:1px solid var(--ink)}.tax button.on{background:var(--ink);color:var(--paper)}
@@ -201,7 +205,8 @@ table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px dot
 <style>
 #ring{position:fixed;display:none;pointer-events:none;z-index:3;border:3px solid #c63a24;box-shadow:0 0 0 2000px rgba(25,17,10,.55);animation:beat 1.2s ease-in-out infinite}
 @keyframes beat{50%{border-color:#ffd772}}
-#coach{position:fixed;display:none;z-index:4;width:min(340px,calc(100vw - 24px));left:50%;transform:translateX(-50%);padding:11px 14px;border:1px solid var(--ink);outline:3px double var(--ink);outline-offset:2px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#coach{position:fixed;display:none;z-index:45;width:min(340px,calc(100vw - 24px));left:50%;transform:translateX(-50%);padding:11px 14px;border:1px solid var(--ink);outline:3px double var(--ink);outline-offset:2px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#coach .cstep{float:right;font-size:11px;opacity:.6;font-weight:700}#coach .cdo{font-size:12px;font-weight:800;color:#9c2a1c;align-self:center}
 #coach b{display:block;font-size:17px;margin-bottom:3px}#coach p{font-weight:400;font-size:14px}
 #coach div{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:13px}
 #coach .skip{text-decoration:underline;color:var(--soft);padding:5px 0}#coach .go{background:var(--ink);color:var(--paper);padding:6px 18px}
@@ -489,7 +494,7 @@ const cost=k=>Math.round(B[k].cost*(1+.22*(S.b[k]||0))*(k==='navy'&&S.b.yard?.7:
 const lawCost=()=>S.s.a<30?3:2;
 /* ───── 의회: 하원 658석, 세 진영, 조항을 고르는 법안, 설득, 분열 표결 ───── */
 const SEATS=658,MAJ=330,ELEC=[1841,1847,1852,1857,1859,1865,1868,1874,1880,1885,1886,1892,1895,1900];
-const BLOC={a:{n:'토리',s:'지주·귀족',c:'#9a6b00'},m:{n:'휘그·자유당',s:'공장주·상인',c:'#1f6aa0'},w:{n:'급진파',s:'노동자 편',c:'#b23a1e'}},BK=['a','m','w'];
+const BLOC={a:{n:'귀족 편',p:'토리',c:'#9a6b00'},m:{n:'중산층 편',p:'휘그·자유당',c:'#1f6aa0'},w:{n:'노동자 편',p:'급진파',c:'#b23a1e'}},BK=['a','m','w'];
 const CLN={w:'노동자',m:'중산층',a:'귀족'};
 function PA(){if(!S.parl)S.parl={seats:{a:314,m:290,w:54},conf:60,fails:0,dr:null,anim:null};return S.parl}
 const histOpt=l=>(l.cl||[]).map(c=>Math.max(0,c.o.findIndex(x=>x.h)));
@@ -571,47 +576,55 @@ function drawChamber(c){const d=Math.min(2,devicePixelRatio||1),W=c.clientWidth|
  while(top.length>165)bot.push(top.pop());while(bot.length>165)top.push(bot.pop());
  const idx={a:0,m:0,w:0};top.forEach((k,i)=>dots.push({k,i:idx[k]++,p:C.top[i]}));bot.forEach((k,i)=>dots.push({k,i:idx[k]++,p:C.bot[i]}));
  const dr=P.dr,l=dr&&LAWS.find(l=>l.id===dr.id),e=l&&lawFx(l,dr.o),A=P.anim;
- let pr=null;if(e&&!A){pr={};BK.forEach(k=>{const n=S_[k],s=support(k,e,dr.p);pr[k]=[n*(s-.06)/2,n*(s+.06)/2]})}
+ let pr=null;if(e&&!A){pr={};BK.forEach(k=>{const n=S_[k],s=support(k,e,dr.p);pr[k]=n*s/2})}
  const t=A?(now-A.t0)/1000:0;
  /* 로비 자리: 3줄 */
  const lob=(j,aye)=>{const cols=Math.ceil(Math.max(A.aye,A.no)/6),sx=(W-C.L-C.R)/cols;return[C.L+sx*(Math.floor(j/3)+.5),aye?H-11+(j%3)*3.3-1:3+(j%3)*3.3]};
  let ja=0,jn=0;const blink=.55+.45*Math.sin(now/180);
  dots.forEach(o=>{const col=BLOC[o.k].c;let [px,py]=o.p,rad=3,mode='fill';
   if(A){const aye=o.i<Math.round(A.ay[o.k]/2),j=aye?ja++:jn++,q=lob(j,aye),del=((o.p[0]*7+o.p[1]*13)%100)/100*.9,u=clamp((t-.3-del)/1.1,0,1),eu=u*u*(3-2*u);px=px+(q[0]-px)*eu;py=py+(q[1]-py)*eu;rad=3-1.6*eu}
-  else if(pr){const[lo,hi]=pr[o.k];mode=o.i<lo?'fill':o.i<hi?'blink':'ring'}
+  else if(pr){mode=o.i<pr[o.k]?'fill':'ring'}
   x.globalAlpha=mode==='blink'?blink:1;x.beginPath();x.arc(px,py,rad,0,7);
   if(mode==='ring'){x.fillStyle='#e6d8b8';x.fill();x.strokeStyle=col;x.lineWidth=1.1;x.stroke()}else{x.fillStyle=col;x.fill();x.strokeStyle='rgba(20,12,6,.55)';x.lineWidth=.5;x.stroke()}});
  x.globalAlpha=1;
  if(A&&t>1.9){const k=clamp((t-1.9)/.4,0,1);x.globalAlpha=k;x.fillStyle='rgba(246,239,224,.9)';x.beginPath();x.roundRect(W/2-92,cy-19,184,38,4);x.fill();x.strokeStyle='#241a12';x.lineWidth=1;x.stroke();
   x.fillStyle='#241a12';x.font='700 12px "Nanum Myeongjo",serif';x.textAlign='center';x.fillText(`찬성 ${A.aye}  :  반대 ${A.no}`,W/2,cy-3);
   x.fillStyle=A.ok?'#1d5a2c':'#9c2a1c';x.font='800 13px "Nanum Myeongjo",serif';x.fillText(A.ok?`${A.n} 가결`:`${A.n} 부결`,W/2,cy+13);x.globalAlpha=1}
- if(!A&&pr){x.fillStyle='rgba(36,26,18,.7)';x.font='700 8.5px "Nanum Myeongjo",serif';x.textAlign='right';x.fillText('● 찬성  ◌ 흔들림  ○ 반대',W-6,cy+3)}
+ if(!A&&pr){x.fillStyle='rgba(36,26,18,.7)';x.font='700 8.5px "Nanum Myeongjo",serif';x.textAlign='right';x.fillText('● 찬성  ○ 반대',W-6,cy+3)}
 }
 function renderLaw(p,f){const P=PA(),sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(Math.round(v)),chip=(n,v)=>`<span class="chip ${v>0?'up':v<0?'down':''}">${n} ${sg(v)}</span>`;
- const ne=ELEC.find(y=>y>=S.year),fr=frW(),pain=demandPain();
+ const ne=ELEC.find(y=>y>=S.year),fr=frW();
  const econ=e=>[e.tx?`세금 ${e.tx>0?'+':'−'}${Math.round(Math.abs(e.tx)*100)}%`:'',e.out!==1?`생산 ${e.out>1?'+':'−'}${Math.round(Math.abs(e.out-1)*100)}%`:'',e.fee?`해마다 £${e.fee}`:'',e.cost?`한 번 £${e.cost}`:'',e.pr?`위신 ${e.pr>0?'+':'−'}${Math.abs(e.pr)}`:''].filter(Boolean).join(' · ');
- const dchip=(o)=>[...BK.map(k=>o[k]?chip(CLN[k],o[k]):''),o.out?`<span class="chip">생산 ${o.out>1?'+':'−'}${Math.round(Math.abs(o.out-1)*100)}%</span>`:'',o.fee?`<span class="chip">해마다 £${o.fee>0?'':'−'}${Math.abs(o.fee)}</span>`:'',o.cost?`<span class="chip">한 번 £${o.cost}</span>`:'',o.fr?`<span class="chip">노동자 표 +${Math.round(o.fr*100)}</span>`:'',o.tx?`<span class="chip">세금 ${o.tx>0?'+':'−'}${Math.round(Math.abs(o.tx)*100)}%</span>`:''].join('')||'<span class="chip">기준</span>';
- let h=`<div class="lawp"><div class="parl"><div class="ph"><b>하원</b><span>${SEATS}석 · 과반 ${MAJ}</span><span>${ne?`다음 총선 ${ne}`:'마지막 총선 1900'}</span></div>
+ const dchip=o=>[...BK.map(k=>o[k]?chip(CLN[k],o[k]):''),o.out?`<span class="chip">생산 ${o.out>1?'+':'−'}${Math.round(Math.abs(o.out-1)*100)}%</span>`:'',o.fee?`<span class="chip">해마다 £${o.fee>0?'':'−'}${Math.abs(o.fee)}</span>`:'',o.cost?`<span class="chip">한 번 £${o.cost}</span>`:'',o.fr?`<span class="chip">노동자 표 +${Math.round(o.fr*100)}</span>`:'',o.tx?`<span class="chip">세금 ${o.tx>0?'+':'−'}${Math.round(Math.abs(o.tx)*100)}%</span>`:''].join('')||'<span class="chip">더하고 빼는 것 없음</span>';
+ let h=`<div class="lawp"><div class="parl"><div class="ph"><b>하원</b><span>의원 ${SEATS}명 · 법을 통과시키려면 찬성 ${MAJ}표</span></div>
  <canvas id="pchamber" aria-label="하원 의석"></canvas>
- <div class="pleg">${BK.map(k=>`<span><i style="background:${BLOC[k].c}"></i><b>${BLOC[k].n} ${P.seats[k]}</b><small>${BLOC[k].s}${P.fav&&P.fav[k]?` · 호감 ${sg(P.fav[k])}`:''}${P.last&&P.last.y===S.year&&P.last.d[k]?` · 총선 ${sg(P.last.d[k])}`:''}</small></span>`).join('')}</div>
+ <div class="pleg">${BK.map(k=>`<span><i style="background:${BLOC[k].c}"></i><b>${BLOC[k].n} ${P.seats[k]}</b><small>${BLOC[k].p}${P.fav&&P.fav[k]?` · 호감 ${sg(P.fav[k])}`:''}${P.last&&P.last.y===S.year&&P.last.d[k]?` · 총선 ${sg(P.last.d[k])}`:''}</small></span>`).join('')}</div>
+ <p class="pcap">점 하나가 의원 2명입니다. 색은 어느 계층 편인지를 뜻합니다.</p>
  <div class="conf"><span>내각 신임</span><div class="cbar"><i style="width:${P.conf}%;background:${P.conf<35?'#9c2a1c':P.conf<50?'#b8862a':'#3c6b3a'}"></i><u style="left:25%"></u></div><b>${Math.round(P.conf)}</b></div>
- <p class="pnote">표결에서 지면 신임 −14. 두 번 연속 지거나 25 아래면 불신임.${P.fails?` <b class="neg">지금 ${P.fails}번 연속 짐</b>`:''}</p>
- <p class="pnote">${S.laws.reform2?`노동자 표 ${Math.round(fr*100)} · 노동자 불만이 거리 대신 총선의 급진파 의석으로 갑니다.`:`노동자 표 ${Math.round(fr*100)} · 투표권이 거의 없어 노동자 불만이 거리로 갑니다. 노동자 만족 ${wThr()} 아래가 3년이면 폭동.`}</p></div>`;
- {const a=curAsk(),fx=Object.entries(a.fx).map(([k,v])=>chip(CLN[k],v)).join('');h+=`<div class="ask" style="border-left-color:${BLOC[a.k].c}"><div><b>${BLOC[a.k].n}의 부탁</b><span>${a.n}</span><p class="chips">${fx} <small>${askCost(a)} · 들어주면 ${BLOC[a.k].n} 호감 +5, 거절하면 −3, 넘기면 −2</small></p></div>${a.done?`<em>${a.done==='yes'?'들어줌':'거절함'}</em>`:`<div class="abtn"><button data-ask="1" ${(a.pol||0)>S.pol||(a.money||0)>S.money?'disabled':''}>들어준다</button><button data-ask="0">거절</button></div>`}</div>`}
- const open=LAWS.filter(lawOpen),soon=LAWS.filter(l=>!S.laws[l.id]&&!lawOpen(l)&&!lawGone(l)).sort((a,b)=>lawY(a)-lawY(b)).slice(0,2);
- h+=`<h2>올라온 법안 <small>표결에 정치력 ${lawCost()}, 지금 ${S.pol}</small></h2>`;
+ ${P.fails?`<p class="pnote"><b class="neg">표결에서 ${P.fails}번 연속 졌습니다. 한 번 더 지면 불신임.</b></p>`:''}
+ <details class="rules"><summary>의회 규칙 ⓘ</summary><ul>
+  <li>각 편은 자기 계층에 좋은 법에 찬성합니다. 그 계층이 만족할수록, 내각 신임이 높을수록 찬성이 늘어납니다.</li>
+  <li>표결에서 지면 내각 신임 −14. 두 번 연속 지거나 신임이 25 아래면 불신임: 물러나거나 총선을 치릅니다.</li>
+  <li>총선(${ne?`다음 ${ne}년`:'끝남'})마다 불만이 큰 계층 편의 의석이 늘어납니다.</li>
+  <li>${S.laws.reform2||S.laws.charter?`노동자 표 ${Math.round(fr*100)}: 노동자 불만은 거리 대신 총선의 노동자 편 의석으로 갑니다.`:`노동자는 아직 투표권이 거의 없어 불만이 거리로 갑니다. 노동자 만족 ${wThr()} 아래가 3년이면 폭동 (다른 계층은 20).`}</li>
+  <li>해마다 한 편이 부탁을 합니다. 들어주면 그 편의 호감이 올라 표결 때 찬성이 늘어납니다.</li></ul></details></div>`;
+ {const a=curAsk(),fx=Object.entries(a.fx).map(([k,v])=>chip(CLN[k],v)).join('');h+=`<div class="ask" style="border-left-color:${BLOC[a.k].c}"><div><b>올해 ${BLOC[a.k].n}의 부탁</b><span>${a.n}</span><p class="chips">${fx} <small>${askCost(a)} · 들어주면 호감 +5, 거절하면 −3</small></p></div>${a.done?`<em>${a.done==='yes'?'들어줌':'거절함'}</em>`:`<div class="abtn"><button data-ask="1" ${(a.pol||0)>S.pol||(a.money||0)>S.money?'disabled':''}>들어준다</button><button data-ask="0">거절</button></div>`}</div>`}
+ const open=LAWS.filter(lawOpen).sort((a,b)=>(P.dr&&b.id===P.dr.id)-(P.dr&&a.id===P.dr.id)),soon=LAWS.filter(l=>!S.laws[l.id]&&!lawOpen(l)&&!lawGone(l)).sort((a,b)=>lawY(a)-lawY(b)).slice(0,2);
+ h+=`<h2>올라온 법안 <small>정치력 ${S.pol}</small></h2>`;
  if(!open.length)h+=`<p class="pnote">지금 올라온 법안이 없습니다.${soon.length?` 곧: ${soon.map(l=>`${l.n} (${lawY(l)}년 무렵)`).join(', ')}`:''}</p>`;
- open.forEach(l=>{const yrs=S.year-lawY(l),dm=`<span class="dem">${josa(CLN[l.by],'이','가')} 요구 · ${yrs?yrs+1+'년째':'올해부터'}${yrs>=2?` (${CLN[l.by]} 만족 −${Math.min(5,yrs-1)})`:''}</span>`;
-  if(P.dr&&P.dr.id===l.id){const d=P.dr,e=lawFx(l,d.o),pj=project(e,d.p),isH=d.o.join()===histOpt(l).join(),pc=pushCost();
+ open.forEach(l=>{const yrs=S.year-lawY(l),dm=`<span class="dem">${josa(CLN[l.by],'이','가')} 요구 · ${yrs?yrs+1+'년째':'올해부터'}${yrs>=2?` (${CLN[l.by]} 만족 −${Math.min(4,yrs-1)})`:''}</span>`;
+  if(P.dr&&P.dr.id===l.id){const d=P.dr,e=lawFx(l,d.o),pj=project(e,d.p),isH=d.o.join()===histOpt(l).join(),pc=pushCost(),lack=MAJ-pj.aye,vd=pj.chance>=90?['통과 확실','pos']:pj.chance>=40?['아슬아슬 · 질 수도 있음','mid']:[`${Math.max(1,lack)}표 모자람`,'neg'];
    h+=`<div class="bill"><div class="bh"><h3>${l.n}</h3>${dm}</div><p class="bd">${l.d}</p>
+   <h4>① 조항 고르기 <button class="plain" id="bhist" ${isH?'disabled':''}>${l.alt?'원안대로':'역사대로'}</button></h4>
    ${(l.cl||[]).map((c,i)=>`<div class="cl"><b>${c.n}</b><div class="tax">${c.o.map((o,j)=>`<button data-cl="${i}" data-o="${j}" class="${d.o[i]===j?'on':''}">${o.n}${o.h?`<small>${l.alt?'원안':'역사'}</small>`:''}</button>`).join('')}</div><p class="chips">${dchip(c.o[d.o[i]])}</p></div>`).join('')}
-   <p class="hist"><button class="plain" id="bhist" ${isH?'disabled':''}>${l.alt?'원안대로':'역사대로'}</button><span>통과하면: ${BK.map(k=>chip(CLN[k],e[k])).join('')}${econ(e)?` <small>${econ(e)}</small>`:''}</span></p>
-   <div class="vote"><div class="vbar"><i style="width:${Math.max(0,pj.aye-pj.band)/SEATS*100}%"></i><s style="width:${Math.min(pj.band*2,SEATS)/SEATS*100}%"></s><u style="left:${MAJ/SEATS*100}%"></u></div>
-   <p><b class="${pj.chance>=60?'pos':pj.chance<35?'neg':''}">찬성 예상 ${pj.aye}석 (±${pj.band}) · 통과 가능성 ${pj.chance}%</b>${pj.aye<MAJ?` · ${MAJ-pj.aye}석 모자람`:''}</p></div>
-   <div class="blocs">${BK.map(k=>{const n=P.seats[k],g=Math.round(n*.05),cap=(d.p[k]||0)>=.15;return`<div class="bl"><i style="background:${BLOC[k].c}"></i><div><b>${BLOC[k].n}</b><small>찬성 약 ${pj.ex[k]}/${n}${d.p[k]?` · 설득 +${Math.round(d.p[k]*100)}%`:''}</small></div>
-    <button data-ps="${k}" data-h="pol" ${cap||S.pol<1?'disabled':''}>설득 +${g}석<small>정치력 1</small></button><button data-ps="${k}" data-h="money" ${cap||S.money<pc?'disabled':''}>후원 +${g}석<small>£${pc}</small></button></div>`}).join('')}</div>
-   <p class="pnote">설득과 후원은 올해 안에 표결해야 남습니다. 한 진영에 최대 +15%.</p>
-   <div class="bgo"><button class="buy" id="bvote" ${S.pol<lawCost()?'disabled':''}>표결에 부치기<small>정치력 ${lawCost()}${S.pol<lawCost()?' 부족':''}</small></button><button class="plain" id="bfold">접기</button></div></div>`}
+   <h4>② 표 모으기</h4>
+   <div class="vote"><p class="vbig"><b>찬성 ${pj.aye}</b> / 필요 ${MAJ} <em class="${vd[1]}">${vd[0]}</em></p><div class="vbar"><i style="width:${Math.min(100,pj.aye/SEATS*100)}%"></i><u style="left:${MAJ/SEATS*100}%"></u></div></div>
+   <div class="blocs">${BK.map(k=>{const n=P.seats[k],g=Math.round(n*.05),cap=(d.p[k]||0)>=.15,usePol=S.pol>=1,dis=cap||(usePol?false:S.money<pc);return`<div class="bl"><i style="background:${BLOC[k].c}"></i><div><b>${BLOC[k].n}</b><small>찬성 ${pj.ex[k]} / ${n}명${d.p[k]?` · 설득함 +${Math.round(d.p[k]/.05)}`:''}</small></div>
+    <button data-ps="${k}" data-h="${usePol?'pol':'money'}" ${dis?'disabled':''}>${cap?'더 못 함':`설득 +${g}표`}<small>${cap?'최대 3번':usePol?'정치력 1':`£${pc}`}</small></button></div>`}).join('')}</div>
+   <h4>③ 표결</h4>
+   <p class="hist"><span>통과하면: ${BK.map(k=>chip(CLN[k],e[k])).join('')}${econ(e)?` <small>${econ(e)}</small>`:''}</span></p>
+   <div class="bgo"><button class="buy" id="bvote" ${S.pol<lawCost()?'disabled':''}>표결에 부치기<small>정치력 ${lawCost()}${S.pol<lawCost()?' 부족':''}</small></button><button class="plain" id="bfold">접기</button></div>
+   <p class="pnote">설득은 올해 안에 표결해야 남습니다.</p></div>`}
   else h+=`<div class="item bill0"><div class="t"><h3>${l.n}</h3><p>${l.d}</p>${dm}</div><button class="buy" data-draft="${l.id}">법안 짜기<small>조항 고르기</small></button></div>`});
  if(open.length&&soon.length)h+=`<p class="pnote">곧 올라올 법안: ${soon.map(l=>`${l.n} (${lawY(l)}년 무렵)`).join(', ')}</p>`;
  const done=LAWS.filter(l=>S.laws[l.id]);
@@ -2252,57 +2265,79 @@ function passengers(x,st){
   for(let j=0;j<n;j++){const a=DWELL+span*(.05+.78*rnd((k+1)*11+j*17+x*3));if(u<a)continue;const q=c((u-a)/2.8),p=lerp(ent,spot(j),q);g.globalAlpha=Math.min(1,q*6);person(p[0],p[1],col(k+1,j),q<1);g.globalAlpha=1}}}
 /* ───── 튜토리얼 ───── */
 const TUT=[
- {at:'#res',t:'나라의 살림',p:'자금 옆 숫자는 올해 벌 돈입니다. 「석탄」 숫자는 생산에서 공장·철도·군함이 쓰는 양을 뺀 여유분이고, 남으면 팔립니다. 「일손」 숫자는 주택이 만든 일손에서 일자리를 뺀 여유분입니다. 일손이 모자라면 공장이 덜 돌아가니 주택을 지으세요. 철은 건설 재료, 정치력은 법과 외교에 씁니다. 숫자를 누르면 어떻게 나왔는지 내역이 나옵니다.'},
- {at:'#classes',t:'세 계층의 민심',p:'노동자, 중산층, 귀족의 만족도입니다. 20 아래가 3년 이어지면 혁명이 일어납니다. 누르면 민심이 어디서 오르고 내리는지 나옵니다.'},
- {at:'.tab[data-k=ind]',t:'건설 열기',p:'공장은 석탄으로 돌아갑니다. 아래의 「건설」을 누르세요.',done:()=>tab==='ind'||placing==='mine'},
- {at:'.row[data-k=mine]',t:'탄광 고르기',p:'공장마다 본고장이 있어서 거기 지으면 생산 +30%입니다. 탄광의 본고장은 뉴캐슬입니다. 다른 도시에도 지을 수 있지만, 런던에 탄광이나 제철소를 지으면 매연 때문에 중산층과 귀족이 싫어합니다. 지금은 「탄광」을 누르면 뉴캐슬로 데려다 줍니다. 이름 아래에는 지었을 때 달라지는 것이 적혀 있습니다.',done:()=>placing==='mine',back:()=>tab!=='ind'&&!placing},
- {at:'#map',t:'땅 고르기',p:'빈 칸을 누르면 탄광이 세워집니다. 가장 좋은 자리 세 곳에는 해마다 얼마를 더 버는지 숫자가 붙습니다. 지도는 끌어서 움직입니다.',done:()=>S.b.mine>S.tutMine,back:()=>placing!=='mine'&&S.b.mine<=S.tutMine,top:1},
- {at:'#map',t:'건물 살펴보기',p:'지도 위 건물을 누르면 빛나면서, 무엇을 만들고 무엇을 쓰는지와 가동률이 나옵니다. 방금 지은 탄광을 눌러 보세요.',done:()=>insp!=null,top:1},
- {at:'#next',t:'한 해 보내기',p:'「다음 해」를 누르면 상품이 팔리고 세금이 들어옵니다.',done:()=>S.year>S.tutYear},
- {at:'.tab[data-k=law]',t:'의회 가기',p:'「의회」를 누르세요.',done:()=>tab==='law'},
- {at:'#panel',t:'세율과 법안',p:'위는 하원 658석입니다. 계층이 법을 요구하면 「법안 짜기」로 조항을 고르고, 모자란 표는 설득해서 과반 330석을 넘기세요. 아래쪽 세율을 올리면 돈은 늘고 민심은 나빠집니다.',top:1},
- {at:'#cityBtn',t:'네 도시의 역할',p:'위의 도시 이름을 누르면 다른 도시로 갑니다. 네 도시가 처음부터 열려 있습니다. 뉴캐슬은 탄광, 맨체스터는 방직공장, 버밍엄은 제철소와 기계공장의 본고장입니다. 본고장에 지은 공장은 생산 +30%입니다. 런던에 탄광이나 제철소를 지으면 중산층과 귀족이 싫어합니다. 도시마다 그 도시에만 있는 건물도 하나씩 있습니다. 건설 탭의 「~이면 +30% ›」를 누르면 본고장으로 데려다 줍니다.',newer:3},
- {at:'#numBtn',t:'수치 보기',p:'「수치」를 켜면 건물마다 무엇을 얼마나 내는지 지도 위에 뜹니다. 석탄이나 일손이 모자라 멈춘 공장에는 「멈춤」 팻말이 서고, 해를 넘기면 건물마다 번 돈이 떠오릅니다.',newer:3},
- {at:'#year',t:'위기의 해',p:'1848 차티스트, 1854 콜레라, 1861 면화 기근, 1873 대불황, 1879 농업 대불황, 1890 은행 위기가 옵니다. 위에 붉은 띠가 생기고, 해결책을 고르지 않거나 이루지 못하면 해마다 벌을 받습니다.',newer:3},
- {at:'.tab[data-k=ind]',t:'이웃 효과',p:'건물은 어디에 짓느냐가 중요합니다. 제철소는 탄광 옆, 기계공장은 제철소 옆이 좋고, 노동자 주택을 일터 옆에 두면 출퇴근이 짧아 생산이 늘지만, 방직·제철·기계공장 옆이면 매연에 시달립니다. 지을 때 자리 위에 초록과 붉은 표시가 나옵니다.',newer:1},
- {at:'#classes',t:'계층이 원하는 것',p:'계층 이름 옆 작은 그림은 그 계층이 원하는 물건입니다. 진하면 채워졌고 흐리면 모자랍니다. 누르면 무엇을 어떻게 채우는지 나옵니다. 노동자와 중산층의 필요를 3분의 2 넘게 채우면 집이 자랍니다.',newer:1},
- {at:'.tab[data-k=dip]',t:'외교 가기',p:'「외교」를 누르세요.',done:()=>tab==='dip'},
- {at:'#panel',t:'열강과 무역',p:'나라마다 관계 게이지가 있습니다. 사절을 보내 관계를 올리고, 항구가 있으면 무역로를 열어 해마다 돈을 법니다. 관계가 높으면 조약과 동맹을 맺고, 명분을 만들면 직접 전쟁을 일으킬 수도 있습니다.',top:1},
- {at:'.tab[data-k=book]',t:'장부 가기',p:'「장부」를 누르세요.',done:()=>tab==='book'},
- {at:'#panel',t:'시세와 장부',p:'맨 위 「런던 시세」에 물건 값이 나옵니다. 같은 물건을 많이 팔면 내년 값이 내려가고, 공황이나 면화 기근 같은 사건이 값을 흔듭니다. 아래에는 올해 예상 수입, 발명, 연대기가 있습니다. 맨 아래 「전투 연습」에서 실시간 전투를 미리 해볼 수 있습니다.',top:1},
- {at:'#atlasBtn',t:'세계 지도',p:'영국과 바깥 세계입니다. 무역로, 식민지, 전쟁이 이 지도에 나타납니다.'},
- {at:'.goalbtn',t:'시대 과제',p:'시대마다 과제 세 개가 주어집니다. 기한 안에 해내면 돈이나 민심 같은 상을 받고, 몇몇은 못 하면 벌이 있습니다. 왼쪽 아래 「시대 과제」를 눌러 확인하세요.',newer:0},
- {at:'#year',t:'해마다 열리는 것',p:'새 건물, 법, 무역로가 생기면 「~가 열렸습니다」 쪽지가 뜨고 그 탭에 붉은 점이 찍힙니다. 전쟁이 나면 왼쪽 위에 붉은 전선 버튼이 생깁니다.'},
- {at:'#year',t:'이제 당신의 내각입니다',p:'1901년까지 나라를 이끄세요. 막히면 비서의 쪽지를 읽으세요.',last:1}
+ /* 읽기보다 직접 해보기. 한 단계에 한 가지 행동. at·p는 함수일 수 있다(지금 상태에 맞춰 바뀐다) */
+ {id:'money',at:()=>isOn('whywin')?'#whywin .uw':'#res [data-v=money]',t:'돈이 어디서 오나',p:()=>isOn('whywin')?'올해 들어오고 나가는 돈의 내역입니다. 다 봤으면 창을 닫으세요.':'위쪽 숫자는 누르면 내역이 나옵니다. 「자금」을 눌러 보세요.',enter:()=>{S.tutSaw=0},done:()=>sawWin('whywin')},
+ {id:'class',at:()=>isOn('whywin')?'#whywin .uw':isOn('needwin')?'#needwin .uw':'#classes',t:'세 계층의 민심',p:()=>isOn('whywin')||isOn('needwin')?'무엇이 민심을 올리고 내리는지 나옵니다. 다 봤으면 창을 닫으세요.':'노동자·중산층·귀족의 만족도입니다. 20 아래로 3년 이어지면 혁명이 일어납니다. 「노동자」를 눌러 보세요.',enter:()=>{offWin();S.tutSaw=0},done:()=>sawWin('whywin','needwin')},
+ {id:'mine',at:()=>placing==='mine'?'#map':tab==='ind'?'.row[data-k=mine]':'.tab[data-k=ind]',t:'탄광 짓기',
+  p:()=>placing==='mine'?'빈 칸을 누르면 탄광이 섭니다. 숫자가 붙은 칸이 가장 좋은 자리입니다. 지도는 끌어서 움직입니다.':tab==='ind'?'「탄광」을 누르세요. 탄광의 본고장 뉴캐슬로 데려다 줍니다 (생산 +30%).':'공장은 석탄으로 돌아갑니다. 「건설」을 누르세요.',
+  top:()=>placing==='mine',enter:()=>{S.tutMine=S.b.mine},done:()=>S.b.mine>S.tutMine},
+ {id:'insp',at:'#map',t:'건물 살펴보기',p:'방금 지은 탄광을 눌러 보세요. 무엇을 만들고 무엇을 쓰는지 나옵니다.',top:1,focus:()=>lastOf('mine'),done:()=>insp!=null&&S.map[insp]==='mine'},
+ {id:'home',at:()=>placing==='home'?'#map':tab==='ind'?'.row[data-k=home]':'.tab[data-k=ind]',t:'일꾼 집 짓기',
+  p:()=>placing==='home'?'탄광 바로 옆 칸을 누르세요. 일터 옆이면 출퇴근이 짧아 생산이 늘어납니다. 자리 위에 뜨는 초록·붉은 표시를 보세요.':tab==='ind'?'일손이 모자라면 공장이 덜 돕니다. 「노동자 주택」을 누르세요.':'이제 일할 사람이 필요합니다. 「건설」을 누르세요.',
+  top:()=>placing==='home',focus:()=>placing==='home'&&lastOf('mine'),enter:()=>{S.tutHome=S.b.home;offInsp()},done:()=>S.b.home>S.tutHome},
+ {id:'year',at:'#next',t:'한 해 보내기',p:'「다음 해」를 누르면 석탄이 팔리고 세금이 들어옵니다. 신문과 결산이 뜨면 읽고 닫으세요.',enter:()=>{S.tutYear=S.year;offInsp()},done:()=>S.year>S.tutYear},
+ {id:'ask',at:()=>tab==='law'?'.ask':'.tab[data-k=law]',t:'의회의 부탁',p:()=>tab==='law'?`해마다 한 편이 부탁을 합니다. 들어주면 그 편이 법안에 더 찬성합니다. 「들어준다」나 「거절」을 눌러 보세요.`:'법은 의회에서 만듭니다. 「의회」를 누르세요.',done:()=>!!curAsk().done},
+ {id:'draft',at:'[data-draft]',t:'법안 짜기',p:'계층이 요구하는 법이 올라와 있습니다. 「법안 짜기」를 누르세요.',can:()=>LAWS.some(lawOpen)||!!PA().dr,done:()=>!!PA().dr},
+ {id:'persuade',at:'.bill .blocs',ok:'.bill',t:'표 모으기',p:()=>`찬성 ${MAJ}표가 넘어야 통과합니다. 한 편을 「설득」해 표를 더해 보세요. 위의 조항을 바꿔도 표가 달라집니다.`,can:()=>!!PA().dr,done:()=>!PA().dr||BK.some(k=>PA().dr.p[k]>0)},
+ {id:'vote',at:'#bvote',ok:'.bill',t:'표결',p:'「표결에 부치기」를 누르세요. 지면 내각 신임이 떨어지니, 「아슬아슬」이면 조항을 바꾸거나 한 번 더 설득해도 됩니다.',can:()=>!!PA().dr&&S.pol>=lawCost(),done:()=>!PA().dr},
+ {id:'watch',at:'#pchamber',t:'의원들의 걸음',p:'의원들이 찬성·반대 로비로 걸어가 머릿수를 셉니다. 통과한 법은 거리에서도 보입니다.',can:()=>!!PA().anim},
+ {id:'envoy',at:()=>tab==='dip'?'.nat [data-a=envoy]:not([disabled])':'.tab[data-k=dip]',t:'사절 보내기',p:()=>tab==='dip'?'관계가 오르면 무역로·조약·동맹을 맺을 수 있습니다. 한 나라에 「사절 파견」을 눌러 보세요.':'바깥 나라도 상대해야 합니다. 「외교」를 누르세요.',
+  can:()=>S.pol>=1&&S.money>=120,enter:()=>{S.tutRel=Object.values(S.rel).reduce((a,b)=>a+b,0)},done:()=>Object.values(S.rel).reduce((a,b)=>a+b,0)>S.tutRel},
+ {id:'nums',at:'#numBtn',t:'수치 켜기',p:()=>showNums?'켜져 있습니다. 한 번 눌러 껐다가 다시 켜 보세요. 건물마다 무엇을 얼마나 내는지, 멈춘 공장엔 「멈춤」 팻말이 뜹니다.':'「수치」를 눌러 보세요. 건물마다 무엇을 얼마나 내는지 지도에 뜹니다.',enter:()=>{tab=null;S.tutNums=showNums?0:1},done:()=>showNums&&S.tutNums,newer:3},
+ {id:'city',at:()=>isOn('cityPick')?'#cityPick':'#cityBtn',t:'다른 도시로',p:'공장마다 본고장이 있습니다. 맨체스터는 방직, 버밍엄은 제철·기계. 도시 이름을 눌러 다른 도시로 가 보세요.',enter:()=>{S.tutCity=S.cur},done:()=>S.cur!==S.tutCity},
+ {id:'goal',at:()=>isOn('goalwin')?'#goalwin .uw':'.goalbtn',t:'시대 과제',p:()=>isOn('goalwin')?'기한과 상이 적혀 있습니다. 다 봤으면 창을 닫으세요.':'기한 안에 해내면 상을 받는 과제가 있습니다. 「시대 과제」를 눌러 보세요.',enter:()=>{S.tutSaw=0},done:()=>sawWin('goalwin'),newer:0},
+ {id:'end',at:'#year',t:'이제 당신의 내각입니다',p:'장부에는 시세와 연대기, 「본국 지도」에는 무역로와 전쟁이 나옵니다. 1848년 같은 위기의 해에는 위에 붉은 띠가 뜹니다. 막히면 비서의 쪽지를 읽으세요.',enter:()=>offWin(),last:1}
 ];
-function startTut(i){S.tut=i||0;S.tutV=3;S.tutMine=S.b.mine;S.tutYear=S.year;tab=null;placing=null;save();render()}
-function endTut(){S.tut=null;save();tutShown=-1;$('ring').style.display=$('coach').style.display='none'}
-function tutNext(){if(S.tut>=TUT.length-1)return endTut();S.tut++;if(TUT[S.tut-1].at==='#panel'){tab=null}save();render()}
-let tutShown=-1;
+const isOn=id=>{const e=$(id);return!!(e&&e.classList.contains('on'))};
+/* 창을 열어 보고 닫으면 끝 (열자마자 넘어가면 읽을 틈이 없다) */
+function sawWin(...ids){const o=ids.some(isOn);if(o)S.tutSaw=1;return!!S.tutSaw&&!o}
+const tv=v=>typeof v==='function'?v():v;
+function offWin(){['whywin','needwin','goalwin'].forEach(id=>{const e=$(id);if(e)e.classList.remove('on')})}
+function offInsp(){if(insp!=null){insp=null;showInsp()}}
+function startTut(i){S.tut=i||0;S.tutV=3;tab=null;placing=null;tutEnter();save();render()}
+function endTut(){S.tut=null;save();tutShown='';$('ring').style.display=$('coach').style.display='none'}
+/* 할 수 없는 단계(정치력 부족 등)는 건너뛴다 */
+function tutEnter(){while(S.tut<TUT.length-1&&TUT[S.tut].can&&!TUT[S.tut].can())S.tut++;const st=TUT[S.tut];S.tutE=S.tut;$('unlock').classList.remove('on');if(st.enter)st.enter()}
+function tutNext(){if(S.tut>=TUT.length-1)return endTut();S.tut++;tutEnter();save();render()}
+let tutShown='',tutScrolled='';
 /* 튜토리얼 중에는 안내하는 곳(과 안내 쪽지, 그것이 여는 창)만 눌린다. 스크롤은 막지 않는다 */
-const TUT_OK='#coach,#veil,#snd,#atlas,#insp,#drawer,#whywin,#needwin,#cityPick,#report,#front,#battle';
+const TUT_OK='#coach,#veil,#snd,#atlas,#insp,#drawer,#whywin,#needwin,#goalwin,#cityPick,#report,#front,#battle,#unlock';
 function tutBlocks(e){if(S.tut==null||S.over||$('veil').classList.contains('open'))return false;const st=TUT[S.tut];if(!st)return false;
- const el=document.querySelector(st.at),t=e.target;if(!el||!t.closest)return false;
- if(el.contains(t)||t.closest(TUT_OK))return false;if(st.at==='#map'&&t.closest('#zoom'))return false;return true}
+ const el=document.querySelector(tv(st.at)),t=e.target;if(!el||!t.closest)return false;
+ if(el.contains(t)||t.closest(TUT_OK)||(st.ok&&t.closest(st.ok)))return false;if(tv(st.at)==='#map'&&t.closest('#zoom'))return false;return true}
 ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click','dblclick','contextmenu'].forEach(ev=>addEventListener(ev,e=>{if(!tutBlocks(e))return;
  e.stopPropagation();e.stopImmediatePropagation();if(ev==='click'||ev==='contextmenu'||ev==='dblclick')e.preventDefault();
  if(ev==='pointerdown'){const r=$('ring');if(r.animate)r.animate([{outlineColor:'rgba(198,58,36,0)',outline:'0 solid'},{outline:'6px solid rgba(198,58,36,.7)'},{outline:'0 solid'}],{duration:450});const c=$('coach');if(c.animate)c.animate([{transform:'translateX(-50%)'},{transform:'translateX(calc(-50% - 6px))'},{transform:'translateX(calc(-50% + 6px))'},{transform:'translateX(-50%)'}],{duration:300})}},{capture:true}));
 function tutTick(){if(S.kQ&&!S.pending&&!S.over&&!$('veil').classList.contains('open')){S.pending='k'+S.kQ;S.kQ=null;save();setTimeout(showPending,500)}else if(S.crisisQ&&!S.pending&&!S.over&&!$('veil').classList.contains('open')){S.pending='c'+S.crisisQ;S.crisisQ=null;save();setTimeout(showPending,500)}
  const ring=$('ring'),box_=$('coach');
- if(S.tut==null||$('veil').classList.contains('open')){ring.style.display=box_.style.display='none';return}
+ if(S.tut==null||$('veil').classList.contains('open')||S.pending){ring.style.display=box_.style.display='none';return}
+ if(!TUT[S.tut]){endTut();return}if(S.tutE!==S.tut){tutEnter();save()}
  let st=TUT[S.tut];
  if(st.done&&st.done()){tutNext();return}
- if(st.back&&st.back()){S.tut=2;st=TUT[2]}
- const el=document.querySelector(st.at);if(!el)return;const r=el.getBoundingClientRect();
- if(tutShown!==S.tut){tutShown=S.tut;box_.innerHTML=`<b>${st.t}</b><p>${st.p}</p><div>${st.last?'<span></span>':'<button class="skip">튜토리얼 건너뛰기</button>'}${st.done?'<span></span>':`<button class="go">${st.last?'시작하기':'다음'}</button>`}</div>`;
+ if(st.can&&!st.can()&&!st.last){tutNext();return}
+ const sel=tv(st.at),el=document.querySelector(sel);if(!el){ring.style.display='none';return}
+ /* 의회·외교 창 안쪽 대상은 보이도록 굴려 준다 */
+ const pn=el.closest('#panel'),key=S.tut+'|'+sel;
+ if(pn&&tutScrolled!==key){tutScrolled=key;const pr=pn.getBoundingClientRect(),er=el.getBoundingClientRect();if(er.top<pr.top+40||er.bottom>pr.bottom-20)pn.scrollTop+=er.top-pr.top-Math.max(40,(pr.height-er.height)/2)}
+ const r=el.getBoundingClientRect(),txt=tv(st.p),k2=S.tut+'|'+txt;
+ /* 새 소식 쪽지가 안내 대상을 가리면 걷는다 (소식은 신문에 이미 실렸다) */
+ {const u=$('unlock');if(u.classList.contains('on')){const ur=u.getBoundingClientRect();if(ur.bottom>r.top-4&&ur.top<r.bottom+4)u.classList.remove('on')}}
+ if(tutShown!==k2){tutShown=k2;box_.innerHTML=`<small class="cstep">${S.tut+1} / ${TUT.length}</small><b>${st.t}</b><p>${txt}</p><div>${st.last?'<span></span>':'<button class="skip">튜토리얼 건너뛰기</button>'}${st.done?'<span class="cdo">직접 해 보세요</span>':`<button class="go">${st.last?'시작하기':'다음'}</button>`}</div>`;
   const k=box_.querySelector('.skip'),n=box_.querySelector('.go');if(k)k.onclick=endTut;if(n)n.onclick=tutNext}
  ring.style.display=box_.style.display='block';
- const o=['#res','#year','#classes'].includes(st.at)?5:-2;
- Object.assign(ring.style,{left:r.left-o+'px',top:r.top-o+'px',width:r.width+2*o+'px',height:r.height+2*o+'px',boxShadow:st.at==='#map'?'none':''});
+ const o=['#res','#year','#classes'].includes(sel)?5:-2;
+ Object.assign(ring.style,{left:r.left-o+'px',top:r.top-o+'px',width:r.width+2*o+'px',height:r.height+2*o+'px',boxShadow:sel==='#map'?'none':''});
  const h=box_.offsetHeight;let y;
- if(st.top)y=8;else if(r.top+r.height/2<innerHeight/2)y=r.bottom+14;else y=r.top-h-14;
+ if(tv(st.top))y=8;else if(r.top+r.height/2<innerHeight/2)y=r.bottom+14;else y=r.top-h-14;
+ /* 대상이 화면 대부분을 덮으면 위나 아래 끝에 붙인다 */
+ if(!tv(st.top)&&(y<8||y+h>innerHeight-8))y=r.top>innerHeight-r.bottom?8:innerHeight-h-8;
  box_.style.top=Math.max(8,Math.min(innerHeight-h-8,y))+'px';
+ /* 지도 단계: 쪽지와 아래 창 사이 보이는 띠 한가운데로 그 건물을 데려온다 */
+ if(sel==='#map'&&st.focus&&tutFocused!==k2){const t=st.focus();if(t){tutFocused=k2;const cr=cv.getBoundingClientRect(),pn2=$('panel'),top=box_.getBoundingClientRect().bottom,pb=pn2&&pn2.offsetHeight?pn2.getBoundingClientRect().top:innerHeight,ty=(top+Math.min(pb,innerHeight))/2,[X,Y]=iso(t[0],t[1]);
+  cam.x=(cr.left+W/2-liftX+X*cam.z-innerWidth/2)/cam.z;cam.y=(cr.top+H*.5-lift+(Y-8)*cam.z-ty)/cam.z}}
 }
+let tutFocused='';
+const lastOf=k=>{const id=Object.keys(S.map).filter(i=>S.map[i]===k).pop();return id&&id.split(',').map(Number)};
 /* ───── 사건 삽화 ───── */
 /* ───── 신문 삽화용 정면 그림: 지평선이 있는 그림에는 비스듬한 등각 대신 정면으로 ───── */
 function bricks(x,y,w,h,col){rect(x,y,w,h,col);g.strokeStyle='rgba(40,20,12,.25)';g.lineWidth=.6;g.beginPath();for(let j=y+4;j<y+h;j+=4){g.moveTo(x,j);g.lineTo(x+w,j)}g.stroke();g.strokeStyle=INK;g.lineWidth=1.2;g.strokeRect(x,y,w,h)}
