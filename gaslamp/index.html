@@ -601,7 +601,7 @@ function renderLaw(p,f){const P=PA(),sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(Math.
  const open=LAWS.filter(lawOpen),soon=LAWS.filter(l=>!S.laws[l.id]&&!lawOpen(l)&&!lawGone(l)).sort((a,b)=>lawY(a)-lawY(b)).slice(0,2);
  h+=`<h2>올라온 법안 <small>표결에 정치력 ${lawCost()}, 지금 ${S.pol}</small></h2>`;
  if(!open.length)h+=`<p class="pnote">지금 올라온 법안이 없습니다.${soon.length?` 곧: ${soon.map(l=>`${l.n} (${lawY(l)}년 무렵)`).join(', ')}`:''}</p>`;
- open.forEach(l=>{const yrs=S.year-lawY(l),dm=`<span class="dem">${CLN[l.by]}가 요구 · ${yrs?yrs+1+'년째':'올해부터'}${yrs>=2?` (${CLN[l.by]} 만족 −${Math.min(5,yrs-1)})`:''}</span>`;
+ open.forEach(l=>{const yrs=S.year-lawY(l),dm=`<span class="dem">${josa(CLN[l.by],'이','가')} 요구 · ${yrs?yrs+1+'년째':'올해부터'}${yrs>=2?` (${CLN[l.by]} 만족 −${Math.min(5,yrs-1)})`:''}</span>`;
   if(P.dr&&P.dr.id===l.id){const d=P.dr,e=lawFx(l,d.o),pj=project(e,d.p),isH=d.o.join()===histOpt(l).join(),pc=pushCost();
    h+=`<div class="bill"><div class="bh"><h3>${l.n}</h3>${dm}</div><p class="bd">${l.d}</p>
    ${(l.cl||[]).map((c,i)=>`<div class="cl"><b>${c.n}</b><div class="tax">${c.o.map((o,j)=>`<button data-cl="${i}" data-o="${j}" class="${d.o[i]===j?'on':''}">${o.n}${o.h?`<small>${l.alt?'원안':'역사'}</small>`:''}</button>`).join('')}</div><p class="chips">${dchip(c.o[d.o[i]])}</p></div>`).join('')}
@@ -2387,7 +2387,7 @@ function unlocksAt(y){const L=[];
  {const E=ERAS.find(e=>e.a===y);if(E)L.unshift({t:`새 시대 「${E.n}」: 과제 ${E.g.length}개가 생겼습니다`,tag:'시대',tab:'goal'})}
  UPG.forEach(u=>{if(u.y===y)L.push({t:`${B[u.k].n} 개량 「${u.n}」을 들일 수 있습니다 (누르면 개량 창)`,tag:'개량',tab:'ind',up:u.k})});
  {const a=askFor(y);L.push({t:`${BLOC[a.k].n}의 부탁: ${a.n}`,tag:'의회',tab:'law'})}
- LAWS.forEach(l=>{if(!S.laws[l.id]&&lawY(l)===y)L.push({t:`${CLN[l.by]}가 ${josa('「'+l.n+'」','을','를')} 요구합니다. 조항을 골라 하원 표결에 부치세요`,tag:'의회',tab:'law'})});
+ LAWS.forEach(l=>{if(!S.laws[l.id]&&lawY(l)===y)L.push({t:`${josa(CLN[l.by],'이','가')} ${josa('「'+l.n+'」','을','를')} 요구합니다. 조항을 골라 하원 표결에 부치세요`,tag:'의회',tab:'law'})});
  for(const k in TRADE)if(TRADE[k].from===y)L.push({t:`${josa(natName(k),'과','와')}의 무역로를 열 수 있습니다`,tag:'외교',tab:'dip'});
  XROADS.forEach(r=>{if(r.from===y)L.push({t:`${josa(r.n,'이','가')} 놓이기 시작합니다`,tag:'도시'})});
  INV.forEach(([iy,n,d,e])=>{if(iy===y)L.push({t:`${n}: ${d}. ${e}`,tag:'발명'})});
@@ -2398,7 +2398,9 @@ function unlocksAt(y){const L=[];
  if(y===1854)L.push({t:'광장 펌프 대신 분수가 생깁니다',tag:'도시'}) ;
  PROJ.forEach(pj=>{if(pj.y===y)L.push({t:`${CITIES[pj.c].n}에 「${pj.n}」 부지가 잡혔습니다`,tag:'대사업',pj:pj.id})});
  return L.filter(u=>!(u.t.includes('분수')))}
-function showUnlock(y,un){SND.chime();const el=$('unlock');el.innerHTML=`<b>${un.every(u=>['건설','의회','외교','개량','시대','발명','도시','세계','대사업'].includes(u.tag))?`${y}년에 열렸습니다`:`${y}년 새 소식`}</b>${un.map(u=>`<button ${u.up?`data-up="${u.up}"`:u.pj?`data-pj="${u.pj}"`:u.tab?`data-tab="${u.tab}"`:''}><i>${u.tag}</i>${u.t}</button>`).join('')}`;
+/* 신문(호외)이 떠 있으면 새 소식은 신문을 닫은 뒤에 보여 준다 */
+let UQ=null;function flushUnlock(){if(!UQ)return;if($('veil').classList.contains('open')||S.pending||S.over){setTimeout(flushUnlock,400);return}const q=UQ;UQ=null;setTimeout(()=>showUnlock(...q),350)}
+function showUnlock(y,un){if($('veil').classList.contains('open')||S.pending||S.over){UQ=[y,un];setTimeout(flushUnlock,400);return}SND.chime();const el=$('unlock');el.innerHTML=`<b>${un.every(u=>['건설','의회','외교','개량','시대','발명','도시','세계','대사업'].includes(u.tag))?`${y}년에 열렸습니다`:`${y}년 새 소식`}</b>${un.map(u=>`<button ${u.up?`data-up="${u.up}"`:u.pj?`data-pj="${u.pj}"`:u.tab?`data-tab="${u.tab}"`:''}><i>${u.tag}</i>${u.t}</button>`).join('')}`;
  el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),7000);
  el.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{el.classList.remove('on');upWin(b.dataset.up)});
  el.querySelectorAll('[data-pj]').forEach(b=>b.onclick=()=>{el.classList.remove('on');pjGo(b.dataset.pj)});
