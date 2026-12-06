@@ -361,7 +361,7 @@ header [data-v].gain b{animation:gain .35s}@keyframes gain{50%{transform:scale(1
 .ur button{font:inherit;font-size:14px;border:1.5px solid var(--ink);background:var(--red);color:#f6ecd2;padding:7px 10px;white-space:nowrap}.ur button small{display:block;font-size:11px}.ur button:disabled{background:#d8ccb0;color:var(--soft)}.uf{font-size:12px;color:var(--soft);margin:8px 0 0}
 .upbtn{font-size:12px;font-weight:700;color:#b8862a;border:1px solid #b8862a;padding:1px 6px;margin-left:8px;pointer-events:auto;cursor:pointer;white-space:nowrap}.upbtn.ready{background:#b8862a;color:#fff8e6}.row.dis .upbtn{opacity:1}#insp .upgo.ready{background:#b8862a;color:#fff8e6;border-color:#b8862a}
 .upg{border:1.5px solid var(--ink);padding:6px 8px;margin-bottom:10px;background:rgba(216,173,72,.12)}.upg h3{margin:0 0 4px;font-size:16px}.upg h3 small{font-weight:400;font-size:11px;color:var(--soft)}.uprow{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;font:inherit;border:0;border-top:1px dotted rgba(36,26,18,.35);background:none;padding:6px 0}.uprow b{display:block;font-size:15px}.uprow small{display:block;font-size:12px;color:var(--soft)}.uprow em{display:block;font-style:normal;font-size:13px;color:#23455c;font-weight:700}.uprow.off{opacity:.5}.uprow:disabled{opacity:.6}.uprow .price{white-space:nowrap;text-align:right}.ulv{font-size:12px;color:#b8862a;margin-left:6px;font-weight:700}#insp .upgo{font:inherit;font-size:12px;border:1px solid var(--ink);background:#f3ead2;padding:2px 6px;margin-left:4px}
-.lg{font-size:11.5px;line-height:1.45;margin:4px 0 0;font-weight:400;color:var(--soft)}.adjnote{font-size:13px;line-height:1.5;margin:0 0 8px;color:var(--soft)}.adjnote .gp{background:#3c6b3a;color:#fff8e6;padding:0 4px}.adjnote .rp{background:#9c2a1c;color:#fff8e6;padding:0 4px}
+.lg{font-size:11.5px;line-height:1.45;margin:4px 0 0;font-weight:400;color:var(--soft)}.adjnote{font-size:13px;line-height:1.5;margin:0 0 8px;color:var(--soft)}.demobtn{display:block;width:100%;margin:0 0 10px;padding:8px 10px;border:1.5px dashed #9c2a1c;color:#9c2a1c;background:transparent;font:800 14px 'Nanum Myeongjo',serif;text-align:left}.demobtn small{display:block;font-weight:400;font-size:11.5px;color:var(--soft)}.adjnote .gp{background:#3c6b3a;color:#fff8e6;padding:0 4px}.adjnote .rp{background:#9c2a1c;color:#fff8e6;padding:0 4px}
 .mboard{border:1.5px solid var(--ink);padding:8px 10px;margin-bottom:12px;background:rgba(255,250,235,.5)}.mh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px double var(--ink);padding-bottom:3px;margin-bottom:4px}.mh b{font-size:18px}.mh span{font-size:12px;color:var(--soft)}.mnews{font-size:13px;margin:4px 0 6px;padding:4px 6px;background:rgba(156,42,28,.1);border-left:3px solid var(--red)}
 .mrow{display:grid;grid-template-columns:44px 1fr 46px 46px;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dotted rgba(36,26,18,.3)}.mrow .mn{font-weight:800}.mrow canvas{width:100%;height:20px}.mrow b{font-size:17px;text-align:right}.mrow small{font-size:12px;text-align:right}.mrow em{grid-column:2/5;font-style:normal;font-size:11px;color:var(--soft);margin-top:-3px}.mrow em:empty{display:none}.mfoot{font-size:11px;color:var(--soft);margin:5px 0 0}#report p.mk i{font-style:normal;color:var(--soft);margin-right:4px}
 body.wide #insp{left:auto;right:24px;top:130px;width:400px}
@@ -397,8 +397,14 @@ const B={
  press:{n:'신문사',cost:300,max:4,up:8,job:3,from:1840,d:'신문. 일반 주택 4채의 신문을 댄다'},
  house:{n:'일반 주택',cost:260,max:16,up:6,work:3,d:'중산층의 연립주택. 일손 +3, 세금 +£12, 중산층 만족'},
  navy:{n:'군함 전대',cost:350,iron:12,max:15,up:22,coal:1,d:'전쟁과 외교에 힘. 유지비 큼, 귀족 만족. 증기선이 석탄 1을 씀'},
- monu:{n:'공공 기념물',cost:900,iron:10,from:1850,up:0,d:'공원, 박물관, 시계탑. 위신 +6, 모든 계층 만족'}
+ monu:{n:'공공 기념물',cost:900,iron:10,from:1850,up:0,d:'공원, 박물관, 시계탑. 위신 +6, 모든 계층 만족'},
+ /* 도시마다 하나뿐인 명물. 그 도시에만, 나라에 하나만 */
+ exch:{n:'면화 거래소',city:'manchester',cost:600,max:1,from:1840,up:10,job:3,d:'면화와 실을 사고파는 거래소. 직물 값 +15%, 중산층 +3'},
+ gun:{n:'총포 공방',city:'birmingham',cost:500,iron:6,max:1,up:8,job:3,d:'건 쿼터의 총포 장인들. 전쟁 전력 +10, 귀족 +2'},
+ yard:{n:'조선소',city:'newcastle',cost:700,iron:10,max:1,from:1850,up:12,job:4,d:'타인강의 철선 조선소. 군함 값 −30%, 군함 유지비 −20%, 노동자 +2'},
+ bank:{n:'은행',city:'london',cost:800,max:1,up:10,job:2,d:'시티의 은행. 해마다 국고의 3%를 이자로 받음(최대 £150), 중산층 +3'}
 };
+const ONLY=k=>B[k]&&B[k].city;
 const LAWS=[
  {id:'factory',n:'공장법',y:1844,d:'노동시간 제한. 공장 생산 −5%',w:12,m:-5,a:0,out:.95},
  {id:'corn',n:'곡물법 폐지',y:1846,d:'값싼 곡물 수입. 지주는 크게 반발',w:10,m:8,a:-18},
@@ -421,30 +427,30 @@ function fresh(){return{year:1837,money:900,iron:15,pol:4,prestige:10,tax:1,
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S,function(k,v){return this===S&&(k==='map'||k==='built')?undefined:v}))}catch(e){}}
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.b&&v.s){v.b.monu=v.b.monu||0;v.b.rec=v.b.rec||0;v.b.house=v.b.house||0;v.b.brew=v.b.brew||0;v.b.press=v.b.press||0;v.rel.us=v.rel.us??50;v.rel.qi=v.rel.qi??30;v.routes=v.routes||{};v.ally=v.ally||{};v.gun=v.gun||{};return v}}catch(e){}return null}
 const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
-const cost=k=>Math.round(B[k].cost*(1+.22*S.b[k])/10)*10;
+const cost=k=>Math.round(B[k].cost*(1+.22*(S.b[k]||0))*(k==='navy'&&S.b.yard?.7:1)/10)*10;
 const lawCost=()=>S.s.a<30?6:4;
 
 /* 한 해의 경제 계산. 상태를 바꾸지 않는다 */
 /* ───── 도시마다 따로 경영 ───── */
 const CITIES={
- london:{n:'런던',d:'수도. 의회와 금융, 주택과 항구. 공장도 지을 수 있지만 생산이 절반이고 중산층·귀족이 싫어함',sea:1,bonus:{},atlas:'런던'},
- manchester:{n:'맨체스터',d:'면직의 도시. 방직공장의 본고장 (생산 +30%, 다른 도시는 절반). 1894년 운하가 열리면 항구를 지을 수 있음',sea:0,bonus:{mill:.3},atlas:'맨체스터'},
- birmingham:{n:'버밍엄',d:'천 가지 기술의 도시. 제철소와 기계공장의 본고장 (다른 도시는 생산 절반)',sea:0,bonus:{},atlas:'버밍엄'},
- newcastle:{n:'뉴캐슬',d:'타인강의 석탄. 탄광의 본고장 (다른 도시는 생산 절반)',sea:1,bonus:{},atlas:'뉴캐슬'}
+ london:{n:'런던',d:'수도. 의회와 금융, 주택과 항구. 공장도 지을 수 있지만, 매연 나는 탄광·제철소는 중산층·귀족이 싫어함',sea:1,bonus:{},atlas:'런던'},
+ manchester:{n:'맨체스터',d:'면직의 도시. 방직공장의 본고장 (생산 +30%). 1894년 운하가 열리면 항구를 지을 수 있음',sea:0,bonus:{mill:.3},atlas:'맨체스터'},
+ birmingham:{n:'버밍엄',d:'천 가지 기술의 도시. 제철소와 기계공장의 본고장 (생산 +30%)',sea:0,bonus:{iron:.3,engine:.3},atlas:'버밍엄'},
+ newcastle:{n:'뉴캐슬',d:'타인강의 석탄. 탄광의 본고장 (생산 +30%)',sea:1,bonus:{mine:.3},atlas:'뉴캐슬'}
 };
 const cityHasSea=c=>CITIES[c].sea||(c==='manchester'&&S.year>=1894);
 const cityOpen=c=>!!(S.cities&&S.cities[c]);
-/* 공장마다 본고장이 있다. 다른 도시에도 지을 수 있지만 생산이 절반 */
+/* 공장마다 본고장이 있다. 거기 지으면 생산 +30%, 다른 도시에도 지을 수 있다 */
 const HOMEC={mine:'newcastle',mill:'manchester',iron:'birmingham',engine:'birmingham'};
 const hereOK=k=>!HOMEC[k]||HOMEC[k]===S.cur;
-/* 본고장이 아닌 도시의 공장은 생산이 절반 */
-const AWAYK=.5;
-const londonInd=()=>S.cities&&S.cities.london?Object.values(S.cities.london.map).filter(v=>HOMEC[v]).length+(PV&&HOMEC[PV]&&S.cur==='london'?1:0):0;
+/* 본고장의 공장은 생산 +30%. 런던에 매연 나는 탄광·제철소를 지으면 중산층·귀족이 싫어한다 */
+const LSMOKE=['mine','iron'];
+const londonInd=()=>S.cities&&S.cities.london?Object.values(S.cities.london.map).filter(v=>LSMOKE.includes(v)).length+(PV&&LSMOKE.includes(PV)&&S.cur==='london'?1:0):0;
 function useCity(c){S.cur=c;S.map=S.cities[c].map;S.built=S.cities[c].built}
 const cityCount=(c,k)=>Object.values(S.cities[c].map).filter(v=>v===k).length;
 /* 도시 특화를 더한 실질 건물 수 */
 let PV=null;
-function eff(k){let e=S.b[k]||0;if(!S.cities)return e;const h=HOMEC[k];for(const c in S.cities){const n=cityCount(c,k);if(!n)continue;const bo=CITIES[c].bonus[k];if(bo)e+=n*bo;if(h&&c!==h)e-=n*(1-AWAYK)}if(PV===k){if(CITIES[S.cur].bonus[k])e+=CITIES[S.cur].bonus[k];if(h&&S.cur!==h)e-=1-AWAYK}return Math.max(0,e)}
+function eff(k){let e=S.b[k]||0;if(!S.cities)return e;for(const c in S.cities){const bo=CITIES[c].bonus[k];if(bo)e+=cityCount(c,k)*bo}if(PV===k&&CITIES[S.cur].bonus[k])e+=CITIES[S.cur].bonus[k];return e}
 function openCity(c){goCity(c)}
 function goCity(c){if(!cityOpen(c))return;useCity(c);clearZone();placing=null;tab=null;cam.x=-40;cam.y=162;hover=null;$('cityPick').classList.remove('on');save();render()}
 function cityPicker(){const el=$('cityPick');if(el.classList.contains('on')){el.classList.remove('on');return}
@@ -651,7 +657,7 @@ function needIcon(c,id,x,y,a){c.save();c.translate(x,y);c.globalAlpha=a;c.lineWi
  c.restore()}
 function drawNeedRow(cv,k){const d=Math.min(2,devicePixelRatio||1),L=needs()[k];cv.width=46*d;cv.height=13*d;const c=cv.getContext('2d');c.scale(d,d);L.forEach((n,i)=>{const x=7+i*15;needIcon(c,n.id,x,6.5,n.f>=.99?1:n.f>=.5?.55:.18);if(n.f<.99&&n.f>0){c.fillStyle='rgba(156,42,28,.8)';c.fillRect(x-5,11.5,10*n.f,1.5)}})}
 /* 계층 막대 아래 한 줄: 민심이 어디로, 왜 움직이는지 */
-const WHYN=n=>n.startsWith('런던 공장')?'런던 공장':n.startsWith('원하는 것')?'필요':n.includes('세율')?n.replace(' 세율','')+' 세율':n.includes('매연')?'매연':n.includes('주택')?'주택':n.startsWith('군함')?'군함':n.startsWith('위신')?'위신':n.includes('일자리 없는')?'실업':n.startsWith('항구')?'항구':n.startsWith('철도')?'철도':n.startsWith('통상조약')?'조약':n.endsWith('미룸')?'법 미룸':n.replace(/\s.*$/,'');
+const WHYN=n=>n.startsWith('런던 탄광')?'런던 매연':n.startsWith('원하는 것')?'필요':n.includes('세율')?n.replace(' 세율','')+' 세율':n.includes('매연')?'매연':n.includes('주택')?'주택':n.startsWith('군함')?'군함':n.startsWith('위신')?'위신':n.includes('일자리 없는')?'실업':n.startsWith('항구')?'항구':n.startsWith('철도')?'철도':n.startsWith('통상조약')?'조약':n.endsWith('미룸')?'법 미룸':n.replace(/\s.*$/,'');
 function clsWhy(k,T,d){const t=Math.round(T);if(Math.abs(d)<=2)return'그대로';const P=(targets._parts||{})[k]||[],c=P.filter(([n,v])=>n!=='기본'&&!n.startsWith('해가')&&Math.sign(v)===Math.sign(d)&&Math.abs(v)>=1).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0];
  return c?`${WHYN(c[0])} ${c[1]>0?'+':'−'}${Math.abs(Math.round(c[1]))}`:`${t}로 ${d<0?'내려감':'오름'}`}
 /* 머리글 숫자를 누르면 그 숫자가 어떻게 나왔는지 항목별로 보여 준다 */
@@ -909,7 +915,7 @@ function upWin(k){let w=$('upwin');if(!w){w=document.createElement('div');w.id='
   <p class="uf">개량한 건물은 하나마다 해마다 유지비 £2가 더 붙습니다.</p></div>`;
  thumb(w.querySelector('canvas'),k);w.classList.add('on');w.querySelector('.ux').onclick=()=>w.classList.remove('on');w.onclick=e=>{if(e.target===w)w.classList.remove('on')};
  w.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const u=L.find(x=>x.lv===+b.dataset.lv);buyUp(u);if(tab!=='ind'&&!insp){}upWin(k);if(insp)showInsp()})}
-function laborOf(b){const workers=Math.round(14+(S.year-1837)*.7+b.home*(8+2*ul('home'))+(b.house||0)*3),jobs=b.mine*(4-(ul('mine')>=2?1:0))+b.mill*(5-(ul('mill')>=1?1:0))+b.iron*5+b.engine*5+b.port*3+b.rail*2+(b.brew||0)*3+(b.press||0)*3;return{workers:workers+(S.grown&&S.grown.w?b.home*2:0),jobs}}
+function laborOf(b){const workers=Math.round(14+(S.year-1837)*.7+b.home*(8+2*ul('home'))+(b.house||0)*3),jobs=b.mine*(4-(ul('mine')>=2?1:0))+b.mill*(5-(ul('mill')>=1?1:0))+b.iron*5+b.engine*5+b.port*3+b.rail*2+(b.brew||0)*3+(b.press||0)*3+(b.exch||0)*3+(b.gun||0)*3+(b.yard||0)*4+(b.bank||0)*2;return{workers:workers+(S.grown&&S.grown.w?b.home*2:0),jobs}}
 /* ───── 시장: 물건마다 값이 해마다 출렁인다. 많이 팔면 값이 내려가고, 역사의 사건이 값을 흔든다 ───── */
 const GOODS=[['cloth','직물',22],['iron','철',23],['mach','기계',66],['coal','석탄',8]];
 const DEMAND=(g,y)=>{const t=y-1837;return{cloth:70+t*1.6,iron:16+t*.55,mach:8+t*.45,coal:28+t*.35}[g]};
@@ -951,19 +957,19 @@ function forecast_(){
  const cap=projCap()+40+(30+(ul('port')>=1?10:0))*b.port+25*Object.keys(S.treaty).length+(has(1838)?10:0)+10;
  const units=cloth+ironSell+mach+coalSell;
  const price=1-(S.year-1837)*.005; /* 후발국의 추격 */
- const P=M.p,gross=(cloth*22*P.cloth+ironSell*23*P.iron+mach*66*P.mach+coalSell*8*P.coal)*price;
+ const P=M.p,xc=b.exch?1.15:1,gross=(cloth*22*P.cloth*xc+ironSell*23*P.iron+mach*66*P.mach+coalSell*8*P.coal)*price;
  const sales=units>cap?gross*(cap+(units-cap)*.35)/units:gross;
  const industry=b.mine+b.mill+b.iron+b.engine;
  let tax=(130+industry*9+(S.year-1837)*1.5)*[.65,1,1.4][S.tax];
  tax+=projTax();tax+=(S.cities?houseTax():(b.house||0)*12)+(S.grown&&S.grown.m?(b.house||0)*6:0);if(S.s.m<30)tax*=.7;if(has(1876))tax*=1.05;tax*=1.1;
- const navyUp=22*(has(1884)?.8:1),feeParts=[['행정',100+(S.year-1837)*3],['공장과 탄광',industry*13],['개량 설비',['mine','mill','iron','engine','port','rail','home'].reduce((s,k)=>s+ul(k)*2*(b[k]||0),0)],['철도',b.rail*12],['항구',b.port*10],['주택',b.home*8+(b.house||0)*6],['양조장과 신문사',((b.brew||0)+(b.press||0))*8],['해군',b.navy*navyUp]];
+ const navyUp=22*(has(1884)?.8:1)*(b.yard?.8:1),feeParts=[['행정',100+(S.year-1837)*3],['공장과 탄광',industry*13],['개량 설비',['mine','mill','iron','engine','port','rail','home'].reduce((s,k)=>s+ul(k)*2*(b[k]||0),0)],['철도',b.rail*12],['항구',b.port*10],['주택',b.home*8+(b.house||0)*6],['양조장과 신문사',((b.brew||0)+(b.press||0))*8],['도시의 명물',['exch','gun','yard','bank'].reduce((s,k)=>s+(b[k]||0)*B[k].up,0)],['해군',b.navy*navyUp]];
  if(projCost())feeParts.push(['대사업 공사',projCost()]);
  if(rosterTotal())feeParts.push(['예비대 유지',rosterTotal()*4]);
  let fee=feeParts.reduce((s,p)=>s+p[1],0);
  LAWS.forEach(l=>{if(S.laws[l.id]&&l.fee){fee+=l.fee;feeParts.push([l.n,l.fee])}});
  const interest=S.money<0?-S.money*.07:0;
- const k=units?sales/gross:0,parts=[['직물',cloth*22*P.cloth],['철',ironSell*23*P.iron],['기계',mach*66*P.mach],['석탄',coalSell*8*P.coal]].map(([n,v])=>[n,Math.round(v*price*k)]).filter(p=>p[1]>0);if(trade)parts.push(['무역',trade]);const colInc=(S.colonies||[]).length*60;if(invInc())parts.push(['해외 투자 배당',Math.round(invInc())]);if(colInc)parts.push(['식민지',colInc]);
- return{parts,sales:Math.round(sales),tax:Math.round(tax),fee:Math.round(fee),interest:Math.round(interest),net:Math.round(sales+trade+colInc+invInc()+tax-fee-interest),trade,iron:Math.round(ironKeep),units:Math.round(units),cap,fuel,strike,coalOut:Math.round(coalOut*lab),need,industry,workers,jobs,lab,sold:{cloth,iron:ironSell,mach,coal:coalSell},cotton,heat,heatNeed,fromStock,fromProd,keepAmt,sev,mult,ironOut:Math.round(ironOut),ironUse:Math.round(ironNeed*ef),coalParts:[['방직공장',b.mill*4],['제철소',b.iron*(6-(ul('iron')>=1?2:0))],['기계공장',b.engine*4],['철도',b.rail*(2-(ul('rail')>=1?1:0))],['군함',b.navy]].filter(p=>p[1]>0),feeParts:feeParts.map(([n,v])=>[n,Math.round(v)]).filter(p=>p[1]>0)}
+ const k=units?sales/gross:0,parts=[['직물',cloth*22*P.cloth*xc],['철',ironSell*23*P.iron],['기계',mach*66*P.mach],['석탄',coalSell*8*P.coal]].map(([n,v])=>[n,Math.round(v*price*k)]).filter(p=>p[1]>0);if(trade)parts.push(['무역',trade]);const colInc=(S.colonies||[]).length*60;if(invInc())parts.push(['해외 투자 배당',Math.round(invInc())]);if(colInc)parts.push(['식민지',colInc]);const bankInc=b.bank?Math.round(Math.min(150,Math.max(0,S.money)*.03)):0;if(bankInc)parts.push(['은행 이자',bankInc]);
+ return{parts,sales:Math.round(sales),tax:Math.round(tax),fee:Math.round(fee),interest:Math.round(interest),net:Math.round(sales+trade+colInc+bankInc+invInc()+tax-fee-interest),trade,iron:Math.round(ironKeep),units:Math.round(units),cap,fuel,strike,coalOut:Math.round(coalOut*lab),need,industry,workers,jobs,lab,sold:{cloth,iron:ironSell,mach,coal:coalSell},cotton,heat,heatNeed,fromStock,fromProd,keepAmt,sev,mult,ironOut:Math.round(ironOut),ironUse:Math.round(ironNeed*ef),coalParts:[['방직공장',b.mill*4],['제철소',b.iron*(6-(ul('iron')>=1?2:0))],['기계공장',b.engine*4],['철도',b.rail*(2-(ul('rail')>=1?1:0))],['군함',b.navy]].filter(p=>p[1]>0),feeParts:feeParts.map(([n,v])=>[n,Math.round(v)]).filter(p=>p[1]>0)}
 }
 /* 계층 민심의 목표치. 항목별로 쌓아 두어 화면에서 그대로 보여 준다 */
 function targets(){
@@ -971,7 +977,7 @@ function targets(){
  const smog=Math.max(0,b.mine+b.mill+b.iron+b.engine-4)*1.6*(S.laws.health?.5:1),TX=['낮은 세율','','높은 세율'][t];
  A('w','기본',50);A('w','해가 갈수록 커지는 기대',-(S.year-1837)*.12);if(TX)A('w',TX,[7,0,-11][t]);A('w',`노동자 주택 ${b.home}채`,b.home*4.5);A('w','공장 매연'+(S.laws.health?' (공중보건법으로 절반)':''),-smog);A('w','매연 낀 노동자 주택',-Math.min(8,smogHomes()*.8));if(has(1863))A('w',inv(1863),3);if(has(1885))A('w',inv(1885),2);
  A('m','기본',50);if(has(1840))A('m',inv(1840),3);if(TX)A('m',TX,[10,0,-13][t]);A('m',`항구 ${b.port}곳`,b.port*2);A('m',`철도 ${b.rail}구간`,b.rail*2);A('m',`일반 주택 ${b.house||0}채`,Math.min(12,(b.house||0)*2.5));A('m',`통상조약 ${Object.keys(S.treaty).length}개`,Object.keys(S.treaty).length*3);
- A('a','기본',55);if(TX)A('a',TX,[8,0,-9][t]);{const lf=londonInd();if(lf){A('m',`런던 공장 ${lf}곳`,-Math.min(15,lf*3));A('a',`런던 공장 ${lf}곳`,-Math.min(20,lf*4))}}A('a',`군함 ${b.navy}척 (3척 기준)`,(b.navy-3)*2.5);A('a',`위신 ${Math.round(S.prestige)}`,S.prestige*.2);
+ A('a','기본',55);if(TX)A('a',TX,[8,0,-9][t]);if(b.exch)A('m','면화 거래소',3);if(b.bank)A('m','은행',3);if(b.gun)A('a','총포 공방',2);if(b.yard)A('w','조선소 일자리',2);{const lf=londonInd();if(lf){A('m',`런던 탄광·제철소 ${lf}곳`,-Math.min(15,lf*3));A('a',`런던 탄광·제철소 ${lf}곳`,-Math.min(20,lf*4))}}A('a',`군함 ${b.navy}척 (3척 기준)`,(b.navy-3)*2.5);A('a',`위신 ${Math.round(S.prestige)}`,S.prestige*.2);
  if(forecast._last)CL.forEach(([k])=>A(k,`원하는 것 ${Math.round(needAvg(k)*100)}% 채움`,needAvg(k)*12-4));
  {const{workers:wk,jobs:jb}=laborOf(b);if(wk-jb>10)A('w','일자리 없는 사람',-Math.min(15,(wk-jb-10)*.5))} /* 일자리 없는 사람이 많으면 노동자 불만 */
  LAWS.forEach(l=>{if(S.laws[l.id]){A('w',l.n,l.w);A('m',l.n,l.m);A('a',l.n,l.a)}
@@ -990,7 +996,7 @@ function fx(e){
  if(e.law)S.laws[e.law]=true;
 }
 /* 작은 전쟁은 확률이 아니라 공개된 전력으로 정한다: 해군, 위신, 철, 동맹 */
-const warPow=ally=>Math.round(25+S.b.navy*7+S.prestige*.3+Math.min(15,S.iron/4)+(ally?(S.rel[ally]-50)/3+(S.ally&&S.ally[ally]?15:0):0));
+const warPow=ally=>Math.round(25+(S.b.gun?10:0)+S.b.navy*7+S.prestige*.3+Math.min(15,S.iron/4)+(ally?(S.rel[ally]-50)/3+(S.ally&&S.ally[ally]?15:0):0));
 function war(base,cost_,iron,ally,win,lose){
  const need=Math.round((1-base)*100),p=warPow(ally);
  return{label:`${p>=need?'이길 수 있음':'이길 수 없음'}: 필요 전력 ${need}, 지금 ${p} (해군 ${S.b.navy}척·위신·철)`,need:{money:cost_,iron},run(){
@@ -1065,6 +1071,7 @@ const ALLC=['london','manchester','birmingham','newcastle'];
 function homeMig(){if(S.homeMig)return;S.homeMig=1;const mv=[];for(const c of ALLC){const m=S.cities[c].map;for(const id in m){const k=m[id];if(HOMEC[k]&&HOMEC[k]!==c){delete m[id];mv.push(k)}}}
  mv.forEach(k=>{useCity(HOMEC[k]);if(!autoPlace(k)){S.b[k]=Math.max(0,(S.b[k]||0)-1);S.money+=B[k].cost}})}
 function ensureMap(){
+ for(const k in B)if(S.b&&S.b[k]==null)S.b[k]=0;
  if(S.cities){/* 예전 저장: 없는 도시를 열고, 글래스고 건물은 뉴캐슬로 옮긴다 */
   ALLC.forEach(c=>{if(!S.cities[c])S.cities[c]={map:{},built:{}}});
   if(S.cities.glasgow){const old=S.cities.glasgow.map;delete S.cities.glasgow;useCity('newcastle');for(const id in old){const k=old[id];if(!autoPlace(k)){S.b[k]=Math.max(0,(S.b[k]||0)-1);S.money+=B[k]?B[k].cost:0}}}
@@ -1131,6 +1138,10 @@ function lot(x,y,col){
  const was=ink;ink=false;poly([[x-30,y],[x,y+15],[x+30,y],[x,y-15]],col);ink=was;g.fillStyle='rgba(70,50,30,.35)';for(let i=0;i<16;i++){const a=rnd(i+x)-.5,b=rnd(i+y+7)-.5;g.fillRect(x+(a+b)*28,y+(a-b)*13,2,1)}}
 function barrel(x,y){rect(x-3,y-7,6,7,'#8b6238');g.fillStyle='#b58a55';g.beginPath();g.ellipse(x,y-7,3,1.4,0,0,7);g.fill();rect(x-3,y-4.5,6,1,'#3a2a1c')}
 function crate(x,y){box(x,y,6,6,5,'#b8945f')}
+/* 열주 현관: 왼쪽 벽 앞에 기둥을 세우고, 위에 처마와 박공을 얹는다 */
+function portico(c,h,n,col,ped){const[p,q]=[c.L,c.B],at=(u,o)=>[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u-o];poly([at(.06,0),at(.94,0),at(.94,h),at(.06,h)],'rgba(40,30,20,.28)');
+ for(let i=0;i<n;i++){const u=.1+i*(.8/(n-1)),a=at(u,0);rect(a[0]-1.3,a[1]-h,2.6,h,col);rect(a[0]-.2,a[1]-h,.8,h,'rgba(0,0,0,.12)')}
+ poly([at(.03,h),at(.97,h),at(.97,h+3.5),at(.03,h+3.5)],col);if(ped)poly([at(.03,h+3.5),at(.97,h+3.5),at(.5,h+11)],col);g.strokeStyle=INK;g.lineWidth=.6;g.beginPath();g.moveTo(...at(.03,h+3.5));if(ped)g.lineTo(...at(.5,h+11));g.lineTo(...at(.97,h+3.5));g.stroke()}
 function door(c,t){const[p,q]=[c.L,c.B],at=(u,o)=>[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u-o];poly([at(t,0),at(t+.17,0),at(t+.17,8),at(t+.085,11),at(t,8)],'#3a2519')}
 
 function shadow(x,y,a){poly([[x-a,y],[x,y+a/2],[x+a+12,y-1],[x+10,y-a/2]],'rgba(30,25,15,.22)')}
@@ -1178,6 +1189,31 @@ const ART={
  press(x,y,s){lot(x,y,'#b6bd86');shadow(x,y,20);const c=box(x,y-1,24,18,24,'#c8b48c');wins(c,24,3,2,s);roof(x,y-1,25,19,24,8,'#4c5666','#c8b48c');/* 간판: 왼쪽 벽 윗부분에 벽 기울기 그대로 붙인다 */{const m=[(c.L[0]+c.B[0])/2,(c.L[1]+c.B[1])/2-22];g.save();g.transform(1,.5,0,1,m[0],m[1]);rect(-9,-1.9,18,4.4,'#241a12');g.fillStyle='#f3ead2';g.font='800 3.6px serif';g.textAlign='center';g.fillText('TIMES',0,1.6);g.textAlign='left';g.restore()}
   for(let i=0;i<3;i++){const q=(clock*.5+i/3)%1;rect(x+14+q*8,y-4-q*6,4,3,`rgba(243,234,210,${1-q})`)}},
  tower(x,y){westminster(x,y,1)},
+ /* 면화 거래소: 열주 현관과 구리 돔, 마당의 면화 꾸러미 */
+ exch(x,y,s){lot(x,y,'#c3b48e');shadow(x,y,26);const h=24,c=box(x,y-1,30,20,h,'#d6c7a0');wins(c,h,4,2,s);box(x,y-1-h,31,21,3,'#b9a882');portico(c,18,6,'#efe6cc');
+  const tc=[(c.L[0]+c.R[0])/2,(c.L[1]+c.R[1])/2-h-3];rect(tc[0]-6,tc[1]-8,12,8,'#d6c7a0');g.fillStyle='#5f8a78';g.beginPath();g.arc(tc[0],tc[1]-8,6.5,Math.PI,0);g.fill();g.strokeStyle=INK;g.lineWidth=.7;g.stroke();rect(tc[0]-.6,tc[1]-21,1.2,7,'#241a12');rect(tc[0]+.6,tc[1]-21,5,3,'#b8321f');dot(tc[0],tc[1]-4,2.4,'#f3ead2');dot(tc[0],tc[1]-4,.8,'#241a12');
+  [[x+17,y+8],[x+22,y+5],[x+19,y+2]].forEach(([u,v])=>{box(u,v,5,4,4,'#efe9dc');g.strokeStyle='#8b6a45';g.lineWidth=.5;g.beginPath();g.moveTo(u-3,v-2);g.lineTo(u+2,v-4.5);g.stroke()})},
+ /* 총포 공방: 붉은 벽돌 공방 둘과 시험 사격장의 화약 연기 */
+ gun(x,y,s){lot(x,y,'#b3a585');shadow(x,y,24);const a=box(x-6,y-2,16,18,20,'#9a4a36');wins(a,20,2,2,s);roof(x-6,y-2,17,19,20,8,'#3d3b3a','#9a4a36');const c=box(x+10,y+5,18,12,14,'#a8573f');wins(c,14,3,1,s+3);door(c,.4);roof(x+10,y+5,19,13,14,6,'#45403c','#a8573f');
+  {const m=[(c.L[0]+c.B[0])/2,(c.L[1]+c.B[1])/2-12];g.save();g.transform(1,.5,0,1,m[0],m[1]);rect(-6,-2,12,4.2,'#241a12');g.strokeStyle='#c9a14a';g.lineWidth=.8;g.beginPath();g.moveTo(-3,-1.4);g.lineTo(3,1.6);g.moveTo(3,-1.4);g.lineTo(-3,1.6);g.stroke();g.restore()}
+  chimney(x-10,y-12,40,s,1);const q=(clock*.4+s*.1)%1;if(q<.5){const r=q*2;puff(x+26-r*4,y-6-r*10,2+r*7,'235,232,225',.8*(1-r));if(r<.12)dot(x+27,y-5,2.2,'#ffcf3f')}},
+ /* 조선소: 비스듬한 선대 위에 짓다 만 철선, 문형 기중기 */
+ yard(x,y,s){lot(x,y,'#a99c82');shadow(x,y,28);poly([[x-30,y+2],[x+4,y+19],[x+30,y+6],[x-4,y-11]],'#8c7a5e');
+  /* 선대 위 받침목 */for(let i=0;i<6;i++){const u=i/5;rect(x-22+u*38-1.5,y-5+u*19-4,3,4,'#5a4630')}
+  /* 선체: 고물에서 이물로 갈수록 높아지고, 앞쪽 40%는 아직 늑골만 */
+  const at=(u,o)=>[x-24+u*44,y-9+u*22-o],keel=u=>4+u*2,top=u=>18+u*u*8;
+  const P=[];for(let i=0;i<=10;i++){const u=i/10*.62;P.push(at(u,top(u)))}for(let i=10;i>=0;i--){const u=i/10*.62;P.push(at(u,keel(u)))}poly(P,'#3e4147');
+  g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=.6;g.beginPath();for(let j=1;j<4;j++){for(let i=0;i<=10;i++){const u=i/10*.62,o=keel(u)+(top(u)-keel(u))*j/4,[X,Y]=at(u,o);i?g.lineTo(X,Y):g.moveTo(X,Y)}}g.stroke();
+  g.strokeStyle='#2b2d31';g.lineWidth=1.1;g.beginPath();for(let i=0;i<=7;i++){const u=.62+i/7*.38,[a,b]=at(u,keel(u)),[c,d]=at(u,top(u));g.moveTo(a,b);g.lineTo(c,d)}
+  for(const f of[keel,top]){for(let i=0;i<=8;i++){const u=.6+i/8*.4,[X,Y]=at(u,f(u));i?g.lineTo(X,Y):g.moveTo(X,Y)}}g.stroke();
+  {const[a,b]=at(1,keel(1)),[c,d]=at(1.05,top(1)+2);g.lineWidth=1.6;g.beginPath();g.moveTo(a,b);g.quadraticCurveTo(a+5,b-6,c,d);g.stroke()}
+  {const[X,Y]=at(.03,top(.03));rect(X-1,Y-10,1.4,10,'#3a2418')}
+  rect(x+25,y-42,2,44,'#3a3230');rect(x-12,y-54,2,44,'#3a3230');g.strokeStyle='#3a3230';g.lineWidth=2;g.beginPath();g.moveTo(x-12,y-54);g.lineTo(x+27,y-42);g.stroke();const hx=x-4+Math.sin(clock*.4+s)*12,hy=y-51+((hx-x+12)/39)*12;g.lineWidth=.8;g.beginPath();g.moveTo(hx,hy);g.lineTo(hx,y-30);g.stroke();box(hx,y-27,5,3,2,'#55595e');
+  if(seePeople())for(let i=0;i<2;i++){const[X,Y]=at(.68+i*.18,top(.68+i*.18)+1),ph=Math.sin(clock*8+i*2);rect(X-1.5,Y-5,3,5,'#2f4a6b');dot(X,Y-6.5,1.6,'#f1c9a5');if(ph>.8)dot(X+2.5,Y-3,1.5,'#ffcf3f')}},
+ /* 은행: 흰 돌의 신전 같은 정면, 박공과 기둥 넷 */
+ bank(x,y,s){lot(x,y,'#bfb593');shadow(x,y,24);const h=26,c=box(x,y-1,26,20,h,'#e4dbc6');wins(c,h,3,2,s);box(x,y-1-h,27,21,3,'#cfc4aa');portico(c,21,4,'#f3eddd',1);
+  {const p=c.L,q=c.B,at=(u,o)=>[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u-o];g.save();g.translate(...at(.5,17.5));g.transform(1,.5,0,1,0,0);g.fillStyle='#241a12';g.font='800 3.4px serif';g.textAlign='center';g.fillText('BANK',0,0);g.textAlign='left';g.restore()}
+  rect(x+15,y-4,1.2,8,'#241a12');dot(x+15.6,y-5,2,'#f3c35a')},
  navy(x,y,s){ship(x,y+4,true,s)},rail(x,y){for(let i=-1;i<2;i++)poly([[x-30+i*9,y-4+i*4.5],[x-8+i*9,y+7+i*4.5],[x-5+i*9,y+5+i*4.5],[x-27+i*9,y-6+i*4.5]],'#7a5b3d');train(x+2,y-2,0)}
 };
 /* 길가의 교외: 인구가 늘수록 바깥으로 번진다 */
@@ -1239,7 +1275,7 @@ function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio
 let lift=0,liftX=0;
 const wide=()=>innerWidth>=900&&innerWidth>innerHeight*1.05;
 const origin=()=>[W/2-liftX-cam.x*cam.z,H*.5-lift-cam.y*cam.z];
-function liftTick(dt){const wd=wide(),tx=wd&&tab?$('drawer').offsetWidth/2:0;liftX+=(tx-liftX)*Math.min(1,dt*9);if(Math.abs(tx-liftX)<.3)liftX=tx;const t=wd?(placing?$('placing').offsetHeight/2:0):tab?$('drawer').offsetHeight/2:placing?$('placing').offsetHeight/2:0;lift+=(t-lift)*Math.min(1,dt*9);if(Math.abs(t-lift)<.3)lift=t}
+function liftTick(dt){const wd=wide(),tx=wd&&tab?$('drawer').offsetWidth/2:0;liftX+=(tx-liftX)*Math.min(1,dt*9);if(Math.abs(tx-liftX)<.3)liftX=tx;const t=wd?(placing||demoMode?$('placing').offsetHeight/2:0):tab?$('drawer').offsetHeight/2:placing||demoMode?$('placing').offsetHeight/2:0;lift+=(t-lift)*Math.min(1,dt*9);if(Math.abs(t-lift)<.3)lift=t}
 let GC=null,DPC=null;
 function desirePathsC(){const k=[S.cur,S.year,Object.keys(S.map).length,JSON.stringify(S.built||{}).length].join('|');if(!DPC||DPC.k!==k)DPC={k,v:desirePaths()};return DPC.v}
 function groundPaint(sm,PATHS){
@@ -1313,6 +1349,7 @@ function draw(){
    else if(x===1&&y===-2&&S.expo&&!k){palace(X,Y)}
    else if(k){const idle=IDL[id],fon=FACT.includes(k)?(banners.includes(id)||idle?0:facK()):-1;FON=fon<0?null:fon;IDLE=!!idle;const age=S.built&&S.built[id]!=null?S.year-S.built[id]:S.year-1830,gr=Math.min(1,Math.max(0,(age-6)/40))*(S.laws.health?.55:1)*(k==='monu'||k==='port'?.4:1);GRIME=gr>.02?gr:0;const rs=k==='port'?null:roadSides(x,y);if(rs&&rs.any){const[X2,Y2]=iso(x+rs.dx,y+rs.dy);g.save();g.translate(X2,Y2);g.scale(.78,.78);building(k,id,0,0,seed);g.restore()}else building(k,id,X,Y,seed);FON=null;GRIME=0;IDLE=false;if(idle&&!banners.includes(id))idleSign(X,Y,idle);if(fon>0)steam(k,X,Y,seed,fon);if(k==='home'&&rnd(seed*3+1)<.5&&!fxs.some(f=>f.drop&&f.id===id))laundry(X,Y,seed);
     if(banners.includes(id)){const w=Math.sin(clock*6+seed)*2;rect(X-24,Y-18,2,24,'#3a2418');poly([[X-22,Y-18],[X-2,Y-15+w],[X-2,Y-5+w],[X-22,Y-8]],'#b8321f');g.fillStyle='#fff';g.font='800 9px "Nanum Myeongjo",serif';g.fillText('파업',X-20,Y-9+w/2)}}
+   else if(WRECK[S.cur+'|'+id]){const rs=roadSides(x,y);if(rs.any){const[X2,Y2]=iso(x+rs.dx,y+rs.dy);g.save();g.translate(X2,Y2);g.scale(.78,.78);wreckDraw(id,0,0);g.restore()}else wreckDraw(id,X,Y)}
    else if(PLAZA.includes(id))plaza(id,X,Y,Math.abs(seed));
    else if(PFRONT.includes(id))boulevard(X,Y,Math.abs(seed));
    else if(inZone(x,y)&&!k)lawn(X,Y,Math.abs(seed));
@@ -1329,7 +1366,7 @@ function draw(){
   if(y===RAIL&&S.b.rail){stations().forEach(x=>{platform(x);passengers(x,tr)});if(tr){const[X,Y]=iso(tr.x,RAIL);train(X,Y,Math.min(S.b.rail,5),tr.speed===0)}}
  }
  if(CITIES[S.cur].sea)lighthouse();
- smogOver();if(placing){placeBadges();try{pvTags()}catch(e){}}else if(showNums)numTags();
+ smogOver();if(demoMode)demoTags();if(placing){placeBadges();try{pvTags()}catch(e){}}else if(showNums)numTags();
  ghost();
  /* 새 선로를 놓는 장면 */
  {const q=(clock-railT)/2.4;if(q>=0&&q<1){for(let j=0;j<4;j++){const[X,Y]=iso(1.5+j*2,RAIL+.45);builder(X,Y,j%2?-1:1,j*1.3)}const[X,Y]=iso(-1+q*12,RAIL);sparkle(X,Y+16,(clock*2.5)%1)}}
@@ -1370,8 +1407,8 @@ function showInsp(){const el=$('insp');if(insp===TOWER){const[n,d]=LMK[S.cur](S.
  if(!insp||!S.map[insp]){insp=null;el.classList.remove('on');return}const k=S.map[insp],f=forecast(),x=B[k],P=mkt().p,bo=CITIES[S.cur].bonus[k];
  const run=Math.round(Math.min(f.fuel,f.lab)*100),why=f.lab<f.fuel&&f.lab<1?'일손 부족':f.fuel<1?'석탄 부족':'';
  const um=ul(k),L={mine:[`석탄 +${10+(um>=1?3:0)+(um>=2?4:0)}`,`일손 ${x.job}`],mill:[`석탄 4 → 직물 ${6+(um>=1?2:0)+(um>=2?2:0)} (한 단위 £${Math.round(22*P.cloth)})`,`일손 ${x.job}`],iron:[`석탄 ${um>=1?4:6} → 철 ${um>=2?7:5} (한 단위 £${Math.round(23*P.iron)})`,`일손 ${x.job}`],engine:[`석탄 4 + 철 4 → 기계 ${um>=1?4:3} (한 단위 £${Math.round(66*P.mach)})`,`일손 ${x.job}`],
-  rec:['해마다 뽑기 4번으로 예비대를 모음. 예비대 넷은 직접 전투에 공짜로 나서고, 병사 하나당 전쟁 전력 +1.5',`일손 ${x.job}`],port:['제값에 팔 수 있는 수출량 +30, 무역로 1개',`일손 ${x.job}`],home:['일손 +8, 노동자 만족','매연 피해를 덜어 줌'],house:['일손 +3, 세금 +£12','중산층 만족'],brew:['맥주: 노동자 주택 4채분',`일손 ${3}`],press:['신문: 일반 주택 4채분',`일손 ${3}`],monu:['위신과 모든 계층 만족','']}[k]||['',''];
- const ind=['mine','mill','iron','engine'].includes(k);{const[ix,iy]=insp.split(',').map(Number),A=adjOf(k,S.map,ix,iy),n=nbTypes(S.map,ix,iy);var nbl=A.map(([t,v])=>`<p class="pos">이웃: ${t} (+${Math.round(v*100)}%)</p>`).join('');if(k==='home'){const ii=[...new Set(n.filter(v=>IND.includes(v)))],ss=[...new Set(smokeNb(n))];if(ii.length)nbl+=`<p class="pos">이웃: ${ii.map(v=>BN[v]).join(', ')}에 일꾼을 바로 대 줌 (+10%)</p>`;if(ss.length)nbl+=`<p class="neg">이웃: ${ss.map(v=>BN[v]).join(', ')} 매연으로 노동자 불만</p>`;else if(ii.length)nbl+='<p class="sub">탄광 옆 광산촌이라 매연 피해는 없음</p>'}if(k==='house'){const tx=houseTaxAt(S.map,ix,iy);nbl+=tx!==12?`<p class="${tx>12?'pos':'neg'}">이웃: ${tx>12?'명소 옆이라':'탄광이나 공장 옆이라'} 세금 £${tx}</p>`:''}if(!nbl&&ind)nbl='<p class="sub">이웃 효과 없음</p>';if(HOMEC[k]&&HOMEC[k]!==S.cur)nbl+=`<p class="neg">본고장 ${josa(CITIES[HOMEC[k]].n,'이','가')} 아니라 생산 절반${S.cur==='london'?'. 런던의 공장은 중산층과 귀족이 싫어함':''}</p>`}
+  rec:['해마다 뽑기 4번으로 예비대를 모음. 예비대 넷은 직접 전투에 공짜로 나서고, 병사 하나당 전쟁 전력 +1.5',`일손 ${x.job}`],port:['제값에 팔 수 있는 수출량 +30, 무역로 1개',`일손 ${x.job}`],home:['일손 +8, 노동자 만족','매연 피해를 덜어 줌'],house:['일손 +3, 세금 +£12','중산층 만족'],brew:['맥주: 노동자 주택 4채분',`일손 ${3}`],press:['신문: 일반 주택 4채분',`일손 ${3}`],monu:['위신과 모든 계층 만족',''],exch:['직물 값 +15%, 중산층 +3','일손 3 · 맨체스터에 하나뿐'],gun:['전쟁 전력 +10, 귀족 +2','일손 3 · 버밍엄에 하나뿐'],yard:[`군함 값 −30%, 군함 유지비 −20%, 노동자 +2`,'일손 4 · 뉴캐슬에 하나뿐'],bank:[`해마다 국고의 3%를 이자로 (올해 £${(forecast._last&&Object.fromEntries(forecast._last.parts)['은행 이자'])||0}, 최대 £150), 중산층 +3`,'일손 2 · 런던에 하나뿐']}[k]||['',''];
+ const ind=['mine','mill','iron','engine'].includes(k);{const[ix,iy]=insp.split(',').map(Number),A=adjOf(k,S.map,ix,iy),n=nbTypes(S.map,ix,iy);var nbl=A.map(([t,v])=>`<p class="pos">이웃: ${t} (+${Math.round(v*100)}%)</p>`).join('');if(k==='home'){const ii=[...new Set(n.filter(v=>IND.includes(v)))],ss=[...new Set(smokeNb(n))];if(ii.length)nbl+=`<p class="pos">이웃: ${ii.map(v=>BN[v]).join(', ')}에 일꾼을 바로 대 줌 (+10%)</p>`;if(ss.length)nbl+=`<p class="neg">이웃: ${ss.map(v=>BN[v]).join(', ')} 매연으로 노동자 불만</p>`;else if(ii.length)nbl+='<p class="sub">탄광 옆 광산촌이라 매연 피해는 없음</p>'}if(k==='house'){const tx=houseTaxAt(S.map,ix,iy);nbl+=tx!==12?`<p class="${tx>12?'pos':'neg'}">이웃: ${tx>12?'명소 옆이라':'탄광이나 공장 옆이라'} 세금 £${tx}</p>`:''}if(!nbl&&ind)nbl='<p class="sub">이웃 효과 없음</p>';if(HOMEC[k]&&HOMEC[k]===S.cur)nbl+=`<p class="pos">본고장이라 생산 +30%</p>`;else if(HOMEC[k])nbl+=`<p class="sub">본고장 ${CITIES[HOMEC[k]].n}에 지었다면 생산 +30%</p>`;if(S.cur==='london'&&LSMOKE.includes(k))nbl+=`<p class="neg">런던의 매연: 중산층과 귀족이 싫어함</p>`}
  const nx=upNext(k);el.innerHTML=`<canvas aria-hidden="true"></canvas><div><b>${x.n}${um?` <span class="ulv">개량 ${'★'.repeat(um)}</span>`:''}</b><p>${L[0]}</p><p class="sub">${L[1]}${L[1]?' · ':''}유지비 해마다 £${x.up||0}${bo?` · ${CITIES[S.cur].n} 보너스 +${Math.round(bo*100)}%`:''}</p>${nbl}${ind?`<p class="${run<100?'neg':'pos'}">가동률 ${run}%${why?` (${why})`:''}</p>`:''}${UPG.some(u=>u.k===k)?`<p class="sub"><button class="upgo ${nx&&upReady(nx)?'ready':''}">개량 보기</button>${nx&&upReady(nx)?' 새 개량을 들일 수 있음':''}</p>`:''}<p class="sub"><button class="demo">철거 +£${refundOf(k)}</button></p></div><button aria-label="닫기">×</button>`;
  {const[ix,iy]=insp.split(',').map(Number);thumb(el.querySelector('canvas'),k,ix*7+iy*13)}el.querySelector('button[aria-label]').onclick=()=>{insp=null;showInsp()};const ug=el.querySelector('.upgo');if(ug)ug.onclick=()=>upWin(k);{const dm=el.querySelector('.demo'),id=insp;dm.onclick=()=>{if(dm.dataset.sure){demolish(id);return}dm.dataset.sure=1;dm.classList.add('sure');dm.textContent=`정말 헐까요? 다시 누르면 철거 (+£${refundOf(k)})`}}el.classList.add('on')}
 function tileAt(cx,cy){const r=cv.getBoundingClientRect(),[ox,oy]=origin(),X=(cx-r.left-ox)/cam.z,Y=(cy-r.top-oy)/cam.z;return[Math.round((X/32+Y/16)/2),Math.round((Y/16-X/32)/2-(placing==='port'?PS:0))]}
@@ -1385,13 +1422,13 @@ function ghost(){if(!placing||!hover)return;const[x,y]=hover.t,[X,Y]=iso(x,y+(pl
  poly([[X,Y-16.5],[X+33,Y],[X,Y+16.5],[X-33,Y]],hover.ok?'rgba(61,106,85,.38)':'rgba(156,42,28,.32)');g.strokeStyle=hover.ok?'#3d6a55':'#9c2a1c';g.lineWidth=2;g.setLineDash([5,3]);g.stroke();g.setLineDash([]);
  if(hover.ok){g.save();g.globalAlpha=.6+.08*Math.sin(clock*4);ART[placing](X,Y,Math.abs(x*7+y*13));g.restore()}
  else{g.strokeStyle='#9c2a1c';g.lineWidth=3;g.beginPath();g.moveTo(X-8,Y-6);g.lineTo(X+8,Y+6);g.moveTo(X+8,Y-6);g.lineTo(X-8,Y+6);g.stroke()}}
-cv.onpointerup=e=>{ptr.delete(e.pointerId);if(moved>10)return;if(!placing){if(tab){tab=null;render();return}inspectAt(e.clientX,e.clientY);return}
+cv.onpointerup=e=>{ptr.delete(e.pointerId);if(moved>10)return;if(demoMode){demoTap(e.clientX,e.clientY);return}if(!placing){if(tab){tab=null;render();return}inspectAt(e.clientX,e.clientY);return}
  const r=cv.getBoundingClientRect(),[ox,oy]=origin(),X=(e.clientX-r.left-ox)/cam.z,Y=(e.clientY-r.top-oy)/cam.z;
  const x=Math.round((X/32+Y/16)/2),y=Math.round((Y/16-X/32)/2-(placing==='port'?PS:0));if(canPlace(placing,x,y)){build(placing,x+','+y);hover=null;$('ghostTip').classList.remove('on')}else badTap={x,y,t:clock}};
 document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>zoomBy(+b.dataset.z));
 {const nb=$('numBtn');const sync=()=>{nb.classList.toggle('on',showNums);nb.setAttribute('aria-pressed',showNums)};sync();nb.onclick=()=>{showNums=!showNums;localStorage.setItem('gl_nums',showNums?'1':'0');sync()}}
 const cityN=k=>['navy','rail'].includes(k)?S.b[k]:Object.values(S.map).filter(v=>v===k).length;
-const affordable=k=>{const x=B[k];return!(x.from&&S.year<x.from)&&!(x.max&&cityN(k)>=x.max)&&S.money>=cost(k)&&S.iron>=(x.iron||0)};
+const affordable=k=>{const x=B[k];return!(x.from&&S.year<x.from)&&!(x.max&&(x.city?S.b[k]||0:cityN(k))>=x.max)&&(!x.city||x.city===S.cur)&&S.money>=cost(k)&&S.iron>=(x.iron||0)};
 const lackText=(money,iron=0,pol=0)=>[money>S.money?`£${Math.ceil(money-S.money)} 부족`:'',iron>S.iron?`철 ${iron-S.iron} 부족`:'',pol>S.pol?`정치력 ${pol-S.pol} 부족`:''].filter(Boolean).join(', ');
 function build(k,id){if(!affordable(k))return;SND.build();S.money-=cost(k);S.iron-=B[k].iron||0;if(k==='rec')S.pulls=pullsLeft()+4;S.b[k]++;if(k==='rail')clearZone();
  if(id){S.map[id]=k;(S.built=S.built||{})[id]=S.year;fxs.push({id,t:clock,drop:1})}
@@ -1849,13 +1886,13 @@ const TUT=[
  {at:'#res',t:'나라의 살림',p:'자금 옆 숫자는 올해 벌 돈입니다. 「석탄」 숫자는 생산에서 공장·철도·군함이 쓰는 양을 뺀 여유분이고, 남으면 팔립니다. 「일손」 숫자는 주택이 만든 일손에서 일자리를 뺀 여유분입니다. 일손이 모자라면 공장이 덜 돌아가니 주택을 지으세요. 철은 건설 재료, 정치력은 법과 외교에 씁니다. 숫자를 누르면 어떻게 나왔는지 내역이 나옵니다.'},
  {at:'#classes',t:'세 계층의 민심',p:'노동자, 중산층, 귀족의 만족도입니다. 20 아래가 3년 이어지면 혁명이 일어납니다. 누르면 민심이 어디서 오르고 내리는지 나옵니다.'},
  {at:'.tab[data-k=ind]',t:'건설 열기',p:'공장은 석탄으로 돌아갑니다. 아래의 「건설」을 누르세요.',done:()=>tab==='ind'||placing==='mine'},
- {at:'.row[data-k=mine]',t:'탄광 고르기',p:'공장마다 본고장이 있습니다. 탄광은 뉴캐슬입니다. 다른 도시에도 지을 수 있지만 생산이 절반이고, 런던에 공장을 지으면 중산층과 귀족이 싫어합니다. 지금은 「탄광」을 누르면 뉴캐슬로 데려다 줍니다. 이름 아래에는 지었을 때 달라지는 것이 적혀 있습니다.',done:()=>placing==='mine',back:()=>tab!=='ind'&&!placing},
+ {at:'.row[data-k=mine]',t:'탄광 고르기',p:'공장마다 본고장이 있어서 거기 지으면 생산 +30%입니다. 탄광의 본고장은 뉴캐슬입니다. 다른 도시에도 지을 수 있지만, 런던에 탄광이나 제철소를 지으면 매연 때문에 중산층과 귀족이 싫어합니다. 지금은 「탄광」을 누르면 뉴캐슬로 데려다 줍니다. 이름 아래에는 지었을 때 달라지는 것이 적혀 있습니다.',done:()=>placing==='mine',back:()=>tab!=='ind'&&!placing},
  {at:'#map',t:'땅 고르기',p:'빈 칸을 누르면 탄광이 세워집니다. 가장 좋은 자리 세 곳에는 해마다 얼마를 더 버는지 숫자가 붙습니다. 지도는 끌어서 움직입니다.',done:()=>S.b.mine>S.tutMine,back:()=>placing!=='mine'&&S.b.mine<=S.tutMine,top:1},
  {at:'#map',t:'건물 살펴보기',p:'지도 위 건물을 누르면 빛나면서, 무엇을 만들고 무엇을 쓰는지와 가동률이 나옵니다. 방금 지은 탄광을 눌러 보세요.',done:()=>insp!=null,top:1},
  {at:'#next',t:'한 해 보내기',p:'「다음 해」를 누르면 상품이 팔리고 세금이 들어옵니다.',done:()=>S.year>S.tutYear},
  {at:'.tab[data-k=law]',t:'의회 가기',p:'「의회」를 누르세요.',done:()=>tab==='law'},
  {at:'#panel',t:'세율과 법안',p:'세율을 올리면 돈은 늘고 민심은 나빠집니다. 법안은 정해진 해가 되면 통과시킬 수 있습니다.',top:1},
- {at:'#cityBtn',t:'네 도시의 역할',p:'위의 도시 이름을 누르면 다른 도시로 갑니다. 네 도시가 처음부터 열려 있습니다. 뉴캐슬은 탄광, 맨체스터는 방직공장, 버밍엄은 제철소와 기계공장의 본고장입니다. 본고장이 아닌 곳에 지은 공장은 생산이 절반이고, 런던의 공장은 중산층과 귀족이 싫어합니다. 건설 탭의 「~에서 짓기 ›」를 누르면 본고장으로 데려다 줍니다.',newer:3},
+ {at:'#cityBtn',t:'네 도시의 역할',p:'위의 도시 이름을 누르면 다른 도시로 갑니다. 네 도시가 처음부터 열려 있습니다. 뉴캐슬은 탄광, 맨체스터는 방직공장, 버밍엄은 제철소와 기계공장의 본고장입니다. 본고장에 지은 공장은 생산 +30%입니다. 런던에 탄광이나 제철소를 지으면 중산층과 귀족이 싫어합니다. 도시마다 그 도시에만 있는 건물도 하나씩 있습니다. 건설 탭의 「~이면 +30% ›」를 누르면 본고장으로 데려다 줍니다.',newer:3},
  {at:'#numBtn',t:'수치 보기',p:'「수치」를 켜면 건물마다 무엇을 얼마나 내는지 지도 위에 뜹니다. 석탄이나 일손이 모자라 멈춘 공장에는 「멈춤」 팻말이 서고, 해를 넘기면 건물마다 번 돈이 떠오릅니다.',newer:3},
  {at:'#year',t:'위기의 해',p:'1848 차티스트, 1854 콜레라, 1861 면화 기근, 1873 대불황, 1879 농업 대불황, 1890 은행 위기가 옵니다. 위에 붉은 띠가 생기고, 해결책을 고르지 않거나 이루지 못하면 해마다 벌을 받습니다.',newer:3},
  {at:'.tab[data-k=ind]',t:'이웃 효과',p:'건물은 어디에 짓느냐가 중요합니다. 제철소는 탄광 옆, 기계공장은 제철소 옆이 좋고, 노동자 주택을 일터 옆에 두면 출퇴근이 짧아 생산이 늘지만, 방직·제철·기계공장 옆이면 매연에 시달립니다. 지을 때 자리 위에 초록과 붉은 표시가 나옵니다.',newer:1},
@@ -2050,11 +2087,38 @@ function drawHist(c,hov){const h=S.hist||[];if(h.length<2)return;const d=Math.mi
 function bindHist(root){(root||document).querySelectorAll('canvas.hist').forEach(c=>{drawHist(c);const pick=e=>{const h=S.hist||[],r=c.getBoundingClientRect(),L=30,R=c.dataset.h==='cls'?44:10,q=(e.clientX-r.left-L)/(r.width-L-R);return Math.round(q*(h.length-1))};c.onpointermove=e=>drawHist(c,pick(e));c.onpointerdown=e=>drawHist(c,pick(e));c.onpointerleave=()=>drawHist(c)})}
 /* ───── 건물 철거: 잘못 지은 자리를 바로잡는다. 지은 값의 30%를 돌려받는다 ───── */
 const refundOf=k=>Math.round(B[k].cost*(1+.22*Math.max(0,(S.b[k]||1)-1))*.3/10)*10;
-function demolish(id){const k=S.map[id];if(!k||id===TOWER)return;const r=refundOf(k);S.money+=r;S.b[k]=Math.max(0,(S.b[k]||0)-1);delete S.map[id];if(S.built)delete S.built[id];SND.crumble();
+function demolish(id){const k=S.map[id];if(!k||id===TOWER)return;const r=refundOf(k);S.money+=r;S.b[k]=Math.max(0,(S.b[k]||0)-1);delete S.map[id];if(S.built)delete S.built[id];if(!FELLK.includes(k))SND.crumble();
  if(k==='rec')S.pulls=Math.max(0,pullsLeft()-4);if(k==='monu')S.prestige=Math.max(0,S.prestige-3);
  if(k==='port')while(routesOn().length>S.b.port){const last=routesOn().pop();delete S.routes[last];S.log.unshift(`${S.year} 항구를 헐어 ${natName(last)} 무역로가 닫힘`)}
- fxs.push({id,t:clock,dust:1},{id,t:clock+.25,dust:1});
- S.log.unshift(`${S.year} ${CITIES[S.cur].n}의 ${B[k].n} 철거 (+£${r})`);insp=null;save();render();showInsp()}
+ const[wx,wy]=id.split(',').map(Number),fell=FELLK.includes(k);WRECK[S.cur+'|'+id]={k,t:clock,seed:wx*7+wy*13,fell};if(fell)setTimeout(()=>SND.crumble(),1250);else fxs.push({id,t:clock,dust:1});
+ S.log.unshift(`${S.year} ${CITIES[S.cur].n}의 ${B[k].n} 철거 (+£${r})`);insp=null;demoSel=null;save();render();showInsp()}
+/* ───── 철거 연출. 집과 가게는 인부들이 위에서부터 뜯어내 벽돌을 쌓고(하우스브레이커),
+   굴뚝 있는 공장은 밑동을 받침목으로 괸 뒤 불을 질러 한 번에 넘어뜨린다(19세기 굴뚝 쓰러뜨리기) ───── */
+let demoMode=false,demoSel=null;const WRECK={},FELLK=['mill','iron','engine','mine','yard','gun'],WDUR=5.4;
+function demoTap(cx,cy){const r=cv.getBoundingClientRect(),[ox,oy]=origin(),X=(cx-r.left-ox)/cam.z,Y=(cy-r.top-oy)/cam.z;
+ const c=[];for(const id in S.map){if(id===TOWER)continue;const[x,y]=id.split(',').map(Number),[bx,by]=iso(x,y+(S.map[id]==='port'?PS:0));if(Math.abs(X-bx)<30&&Y<by+16&&Y>by-60)c.push([id,Math.hypot(X-bx,(Y-(by-14))*.8),y])}
+ c.sort((a,b)=>a[1]-b[1]);const id=c.length?c[0][0]:null;
+ if(id&&id===demoSel)demolish(id);else{demoSel=id;render()}}
+function demoTags(){for(const id in S.map){if(id===TOWER)continue;const[x,y]=id.split(',').map(Number),[X,Y]=iso(x,y+(S.map[id]==='port'?PS:0)),on=id===demoSel;
+ g.fillStyle=on?'rgba(156,42,28,.45)':'rgba(156,42,28,.14)';g.beginPath();g.moveTo(X,Y-16);g.lineTo(X+32,Y);g.lineTo(X,Y+16);g.lineTo(X-32,Y);g.closePath();g.fill();if(on){g.strokeStyle='#9c2a1c';g.lineWidth=2;g.stroke();
+  const t=`헐기 +£${refundOf(S.map[id])}`;g.font='800 12px "Nanum Myeongjo",serif';g.textAlign='center';const w=g.measureText(t).width+12;g.fillStyle='#f6dcd2';g.fillRect(X-w/2,Y-82,w,18);g.strokeRect(X-w/2,Y-82,w,18);g.fillStyle='#9c2a1c';g.fillText(t,X,Y-69);g.textAlign='left'}}}
+function wreckDraw(id,X,Y){const key=S.cur+'|'+id,w=WRECK[key],T=clock-w.t;if(T>WDUR||T<0){delete WRECK[key];return}
+ const oF=FON,oI=IDLE,oG=GRIME;FON=0;IDLE=true;GRIME=.25;const e=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)},sw=i=>Math.abs(Math.sin(clock*7+i*1.7)),fade=1-e((T-(WDUR-1.2))/1.2);
+ const rubble=(r,a)=>{if(r<=0)return;g.save();g.globalAlpha*=a;poly([[X-r*1.3,Y+2],[X-r*.4,Y-r*.55],[X+r*.5,Y-r*.4],[X+r*1.4,Y+3],[X+r*.2,Y+r*.6]],'#8a5a44');for(let i=0;i<9;i++)rect(X-r+rnd(w.seed+i)*r*2,Y-r*.4+rnd(w.seed+i+9)*r*.7,3,1.8,['#a4583f','#7d4a38','#c9b48a'][i%3]);g.restore()};
+ try{
+ if(w.fell){
+  if(T<1.3){const sh=T>.8?Math.sin(clock*60)*(T-.8)*2:0;g.save();g.translate(sh,0);ART[w.k](X,Y,w.seed);g.restore();
+   [[X-16,Y+3],[X+14,Y+6]].forEach(([u,v],i)=>{rect(u-3,v-6,1.5,6,'#5a3b22');rect(u+1.5,v-6,1.5,6,'#5a3b22');if(T>.35){const f=Math.sin(clock*14+i)*1.5;g.fillStyle='#f3a036';g.beginPath();g.moveTo(u-4,v);g.quadraticCurveTo(u-3,v-8-f,u,v-11-f);g.quadraticCurveTo(u+3,v-7,u+4,v);g.fill();puff(u,v-14-T*6,4+T*4,'90,84,76',.4)}});
+   if(seePeople())[[X-34,Y+12,1],[X+30,Y+16,-1]].forEach(([u,v,f])=>builderRaw(u,v,f,0))}
+  else if(T<2.4){const q=e((T-1.3)/1.1);g.save();g.beginPath();g.rect(X-120,Y-260,240,Y+7-(Y-260));g.clip();g.translate(X,Y+q*78);g.rotate(q*.22);g.translate(-X,-Y);ART[w.k](X,Y,w.seed);g.restore();rubble(18*q,1)}
+  else rubble(18,fade);
+  if(T>1.25){const q=Math.min(1,(T-1.25)/2.6);for(let i=0;i<10;i++){const an=i*.63+w.seed;puff(X+Math.cos(an)*(14+q*46),Y-6-q*22+Math.sin(an)*q*14,12+q*28,'150,134,112',.92*(1-q*q))}}
+ }else{
+  const cut=e(T/3.6),yc=Y-110+106*cut;if(cut<1){g.save();g.beginPath();g.rect(X-120,yc,240,400);g.clip();ART[w.k](X,Y,w.seed);g.restore()}
+  rubble(4+12*Math.min(1,T/3.6),fade);
+  if(cut<1){for(let i=0;i<3;i++){const q=(clock*1.3+i/3)%1;puff(X-14+i*14+q*4,yc-q*12,3+q*7,'200,186,160',.6*(1-q))}
+   if(seePeople()){builderRaw(X-20,Y+7,1,sw(0));builderRaw(X+18,Y+10,-1,sw(1));const bx=X+26+Math.sin(clock*1.2)*6;rect(bx-5,Y+12,10,4,'#8b6a45');rect(bx-4,Y+9,8,3,'#a4583f')}}
+ }}finally{FON=oF;IDLE=oI;GRIME=oG}}
 function score(){const f=forecast();return Math.max(0,Math.round(f.sales*.5+S.b.navy*30+(S.s.w+S.s.m+S.s.a)*4+S.prestige*8+Math.max(-1000,Math.min(S.money,6000))*.15+Object.keys(S.laws).length*40+Object.values(S.goal||{}).filter(v=>v==='done').length*80))}
 /* 런던의 사진: 1837년 시작할 때 한 장, 1901년 끝날 때 한 장 */
 function snapCity(key,cb){S.photo=S.photo||{};const cur=S.cur,cm={...cam};if(S.cities&&S.cities.london)useCity('london');cam.x=-40;cam.y=162;cam.z=1;clock=Math.floor(clock/DAYLEN)*DAYLEN+DAYLEN*.45;
@@ -2123,22 +2187,23 @@ seasonBase=`${SEASON[season()]}, ${WX_NAME[weather()]}`;seasonShown='';
  updateStats(f);
  renderNotes();
  p.classList.toggle('enter',tab!==lastTab&&!!tab);lastTab=tab;
- $('advice').style.display=tab||placing?'none':'flex';
- const pl=$('placing');pl.classList.toggle('open',!!placing);pl.inert=!placing;$('drawer').inert=!tab;
+ $('advice').style.display=tab||placing||demoMode?'none':'flex';
+ const pl=$('placing');pl.classList.toggle('open',!!placing||demoMode);pl.inert=!placing&&!demoMode;
+ if(demoMode){const k=demoSel&&S.map[demoSel];pl.innerHTML=`<div><span>${k?`${B[k].n}: 한 번 더 누르면 헐립니다 (+£${refundOf(k)})`:'헐 건물을 누르세요'}</span><p class="lg">헌 벽돌과 목재를 팔아 지은 값의 30%를 돌려받습니다. 공장은 굴뚝 밑동을 받침목으로 괴고 불을 질러 한 번에 무너뜨리고, 나머지는 인부들이 위에서부터 뜯어냅니다.</p></div><button>그만</button>`;pl.querySelector('button').onclick=()=>{demoMode=false;demoSel=null;tab='ind';render()}}$('drawer').inert=!tab;
  if(placing){pl.innerHTML=`<div><span>${B[placing].n} 지을 땅을 ${wide()?'고르세요 (마우스를 올리면 미리 보임)':'누르세요'}${placing==='port'?' (물가)':''}</span>${effects(placing)}${LGT[placing]?`<p class="lg">${LGT[placing]} 가장 좋은 자리에는 이름표가 붙습니다.</p>`:''}</div><button>취소</button>`;pl.querySelector('button').onclick=()=>{placing=null;tab='ind';render()}}
  $('drawer').classList.toggle('open',!!tab);
  /* 닫히는 동안에는 내용을 남겨 둔다 */
  if(!tab){lastTab=null;$('nav').querySelectorAll('.tab').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed',false)});markNew();return}
  $('dtitle').textContent={ind:'건설',law:'의회',dip:'외교',book:'장부'}[tab];p.innerHTML='';
  if(tab==='ind'){
-  p.insertAdjacentHTML('beforeend','<p class="adjnote">같은 건물도 <b>어디에 짓느냐</b>에 따라 달라집니다. 지을 자리 위에 <span class="gp">초록 표시</span>는 좋은 점, <span class="rp">붉은 표시</span>는 나쁜 점입니다.</p>');p.insertAdjacentHTML('beforeend',recBoard());{const a=document.getElementById('pull1'),b4=document.getElementById('pull4');if(a)a.onclick=()=>doPull(1);if(b4)b4.onclick=()=>doPull(4)}
-  for(const k in B){const x=B[k],away=HOMEC[k]&&HOMEC[k]!==S.cur?HOMEC[k]:null,n=cityN(k),early=x.from&&S.year<x.from,full=x.max&&n>=x.max,land=!['navy','rail'].includes(k),noRoom=land&&!hasRoom(k),ir=x.iron||0;
-   const b=document.createElement('button');b.className='row';b.dataset.k=k;const awayOK=away&&S.money>=cost(k)&&S.iron>=(x.iron||0)&&!early,dis=(!affordable(k)||noRoom)&&!awayOK;b.classList.toggle('dis',dis);b.setAttribute('aria-disabled',dis);
-   b.innerHTML=`<canvas aria-hidden="true"></canvas><span class="t">${{brew:['노동자','맥주','beer','w'],press:['중산층','신문','news','m']}[k]?(()=>{const [who,nm,id,c]={brew:['노동자','맥주','beer','w'],press:['중산층','신문','news','m']}[k],f=needs()[c].find(n=>n.id===id).f;return`<span class="want ${f<.99?'':'ok'}">${who}가 원하는 ${nm} · 지금 ${Math.round(f*100)}%</span>`})():''}<h3>${x.n}<span class="count">${n}곳</span>${UPG.some(u=>u.k===k)?`<span class="upbtn ${UPG.some(u=>u.k===k&&upReady(u))?'ready':''}" role="button" tabindex="0" data-up="${k}">${UPG.some(u=>u.k===k&&upReady(u))?'개량 가능 ':'개량 '}${'★'.repeat(ul(k))}${'☆'.repeat(UPG.filter(u=>u.k===k).length-ul(k))}</span>`:''}</h3>${early?`<p>${x.d}</p>`:full?'':effects(k)}</span><span class="price fig">${early?x.from+'년부터':full?'이 도시 최대':k==='port'&&!cityHasSea(S.cur)?'바다 없음':noRoom?'땅 없음':`£${cost(k)}${ir?`<small>철 ${ir}</small>`:''}${away?`<small class="lack">생산 ½${S.cur==='london'?' · 상류층 불만':''}</small><small class="goc" data-go="${away}">${CITIES[away].n}에서 짓기 ›</small>`:''}${lackText(cost(k),ir)?`<small class="lack">${lackText(cost(k),ir)}</small>`:''}`}</span>`;
+  p.insertAdjacentHTML('beforeend','<p class="adjnote">같은 건물도 <b>어디에 짓느냐</b>에 따라 달라집니다. 지을 자리 위에 <span class="gp">초록 표시</span>는 좋은 점, <span class="rp">붉은 표시</span>는 나쁜 점입니다.</p><button class="demobtn">철거하기 <small>잘못 지은 건물을 헐고 30%를 돌려받음</small></button>');p.querySelector('.demobtn').onclick=()=>{demoMode=true;demoSel=null;placing=null;tab=null;render()};p.insertAdjacentHTML('beforeend',recBoard());{const a=document.getElementById('pull1'),b4=document.getElementById('pull4');if(a)a.onclick=()=>doPull(1);if(b4)b4.onclick=()=>doPull(4)}
+  for(const k in B){const x=B[k],away=HOMEC[k]&&HOMEC[k]!==S.cur?HOMEC[k]:null,only=x.city&&x.city!==S.cur?x.city:null,n=x.city?S.b[k]||0:cityN(k),early=x.from&&S.year<x.from,full=x.max&&n>=x.max,land=!['navy','rail'].includes(k),noRoom=land&&!only&&!hasRoom(k),ir=x.iron||0;
+   const b=document.createElement('button');b.className='row';b.dataset.k=k;const awayOK=(away||only)&&S.money>=cost(k)&&S.iron>=(x.iron||0)&&!early&&!(only&&full),dis=(!affordable(k)||noRoom)&&!awayOK;b.classList.toggle('dis',dis);b.setAttribute('aria-disabled',dis);
+   b.innerHTML=`<canvas aria-hidden="true"></canvas><span class="t">${{brew:['노동자','맥주','beer','w'],press:['중산층','신문','news','m']}[k]?(()=>{const [who,nm,id,c]={brew:['노동자','맥주','beer','w'],press:['중산층','신문','news','m']}[k],f=needs()[c].find(n=>n.id===id).f;return`<span class="want ${f<.99?'':'ok'}">${who}가 원하는 ${nm} · 지금 ${Math.round(f*100)}%</span>`})():''}<h3>${x.n}<span class="count">${n}곳</span>${UPG.some(u=>u.k===k)?`<span class="upbtn ${UPG.some(u=>u.k===k&&upReady(u))?'ready':''}" role="button" tabindex="0" data-up="${k}">${UPG.some(u=>u.k===k&&upReady(u))?'개량 가능 ':'개량 '}${'★'.repeat(ul(k))}${'☆'.repeat(UPG.filter(u=>u.k===k).length-ul(k))}</span>`:''}</h3>${early?`<p>${x.d}</p>`:full?'':effects(k)}</span><span class="price fig">${early?x.from+'년부터':full?(x.city?'나라에 하나뿐':'이 도시 최대'):k==='port'&&!cityHasSea(S.cur)?'바다 없음':noRoom?'땅 없음':`£${cost(k)}${ir?`<small>철 ${ir}</small>`:''}${only?`<small class="goc" data-go="${only}">${CITIES[only].n}에만 ›</small>`:''}${away?`${S.cur==='london'&&LSMOKE.includes(k)?'<small class="lack">런던 매연: 상류층 불만</small>':''}<small class="goc" data-go="${away}">${josa(CITIES[away].n,'이면','면')} +30% ›</small>`:''}${lackText(cost(k),ir)?`<small class="lack">${lackText(cost(k),ir)}</small>`:''}`}</span>`;
    if(k==='navy')b.querySelector('.count').textContent=n+'개';if(k==='rail'){b.querySelector('.count').textContent=n+'구간';const next=[1,4,7].find(v=>v>n);if(next)b.querySelector('.t').insertAdjacentHTML('beforeend',`<span class="eff sub">${next===n+1?'이번에 지으면 새 역이 생김':`${next}구간에서 새 역`}${n<5?', 객차 1량 추가':', 열차가 빨라짐'}</span>`)}
    {const ub=b.querySelector('.upbtn');if(ub)ub.onclick=e=>{e.stopPropagation();upWin(k)}}
-   {const gl=b.querySelector('[data-go]');if(gl)gl.onclick=e=>{e.stopPropagation();if(!awayOK)return;goCity(away);placing=k;tab=null;render()}}
-   b.onclick=()=>{if(dis)return;if(!land)return build(k);if(away&&(S.tut!=null||!affordable(k)||noRoom))goCity(away);placing=k;tab=null;if(k==='port'){cam.x=-110;cam.y=270}render()};p.appendChild(b);thumb(b.querySelector('canvas'),k)}
+   {const gl=b.querySelector('[data-go]');if(gl)gl.onclick=e=>{e.stopPropagation();if(!awayOK)return;goCity(away||only);placing=k;tab=null;render()}}
+   b.onclick=()=>{if(dis)return;if(!land)return build(k);if(only)goCity(only);else if(away&&(S.tut!=null||!affordable(k)||noRoom))goCity(away);placing=k;tab=null;if(k==='port'){cam.x=-110;cam.y=270}render()};p.appendChild(b);thumb(b.querySelector('canvas'),k)}
  }else if(tab==='law'){
   p.innerHTML=`<h2>세율</h2><div class="tax">${['낮음','보통','높음'].map((n,i)=>`<button data-t="${i}" class="${S.tax===i?'on':''}">${n}</button>`).join('')}</div><p class="taxnote">${['세금이 35% 줄어드는 대신 모든 계층이 반깁니다 (노동자 +7, 중산층 +10, 귀족 +8).','세금도 민심도 그대로입니다.','세금이 40% 늘지만 모든 계층이 불만입니다 (노동자 −11, 중산층 −13, 귀족 −9).'][S.tax]} 올해 세금 £${f.tax}</p><h2>의회 법안 <small>통과에 정치력 ${lawCost()}, 지금 ${S.pol}</small></h2>`;
   p.querySelectorAll('[data-t]').forEach(b=>b.onclick=act(()=>S.tax=+b.dataset.t));
@@ -3728,7 +3793,7 @@ $('snd').onclick=()=>sndSet(!S.mute);{const b=$('snd');b.textContent=S.mute?'♪
   if(p>=1&&msg&&!msg.dataset.d){msg.dataset.d=1;msg.textContent='거리의 등이 모두 켜졌습니다'}
   if(p>=1.35)fin();else requestAnimationFrame(frame)}
  requestAnimationFrame(frame)})();
-if(S.pending!=='intro'&&S.tut===null&&(S.tutV||0)<3){S.tutV=3;save();setTimeout(()=>sheet('새로 바뀐 것','네 도시가 처음부터 열리고 공장마다 본고장이 있습니다(다른 도시는 생산 절반, 런던 공장은 중산층·귀족 불만). 위쪽 숫자를 누르면 내역이 나오고, 지도에 「수치」 단추가 생겼습니다. 1848, 1854, 1861, 1873년에는 위기가 옵니다. 짧은 안내를 볼까요?',[{t:'안내를 본다',go(){close();startTut(TUT.findIndex(t=>t.newer===3))}},{t:'괜찮다',go:close}]),600)}
+if(S.pending!=='intro'&&S.tut===null&&(S.tutV||0)<3){S.tutV=3;save();setTimeout(()=>sheet('새로 바뀐 것','네 도시가 처음부터 열리고 공장마다 본고장이 있습니다(거기 지으면 생산 +30%, 런던의 탄광·제철소는 중산층·귀족 불만). 위쪽 숫자를 누르면 내역이 나오고, 지도에 「수치」 단추가 생겼습니다. 1848, 1854, 1861, 1873년에는 위기가 옵니다. 짧은 안내를 볼까요?',[{t:'안내를 본다',go(){close();startTut(TUT.findIndex(t=>t.newer===3))}},{t:'괜찮다',go:close}]),600)}
 else if(S.pending!=='intro'&&S.tut===undefined)sheet('튜토리얼이 생겼습니다','처음부터 차근차근 안내합니다. 새 게임을 시작하면 지금까지의 진행은 지워집니다.',[{t:'하던 게임을 계속한다',go(){S.tut=null;save();close()}},{t:'새 게임으로 배운다',go(){S=fresh();ensureMap();for(const k in tw)delete tw[k];S.report=null;tab=null;placing=null;save();render();showPending()}}]);
 </script>
 </body>
