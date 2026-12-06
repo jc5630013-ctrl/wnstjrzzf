@@ -3076,6 +3076,73 @@ function makeTerrain(scale,ghost){const c=document.createElement('canvas');c.wid
  const og=g,oi=ink,oz=cam.z;g=G;ink=false;cam.z=scale/(cv._d||1);
  SC.terrain(G);
  g=og;ink=oi;cam.z=oz;return c}
+/* ───── 유령땅: 전장 밖의 실제 주변 지리. 들어갈 수는 없고 흐리게 보인다 ───── */
+const GW=720;
+function ghostRows(tc,side){const s=tc.width/BW,W=tc.width,H=tc.height,d=tc.getContext('2d').getImageData(0,0,W,H).data,rows=[];
+ for(let y=0;y<BH;y++){const py=Math.min(H-1,Math.floor(y*s)),cs=[];for(let k=0;k<9;k++){const wx=side<0?2+k*4:BW-3-k*4,o=(py*W+Math.min(W-1,Math.floor(wx*s)))*4;cs.push([d[o],d[o+1],d[o+2]])}cs.sort((a,b)=>(a[0]+a[1]+a[2])-(b[0]+b[1]+b[2]));rows.push(cs[4])}
+ return rows.map((c,i)=>{const a=rows[Math.max(0,i-2)],b=rows[Math.min(BH-1,i+2)];return[0,1,2].map(j=>(a[j]+2*c[j]+b[j])/4)})}
+function gX(side,d){return side<0?-d:BW+d}
+function makeGhost(side,s,tc){const W=Math.ceil(GW*s),H=Math.ceil(BH*s),c=document.createElement('canvas');c.width=W;c.height=H;const G=c.getContext('2d'),rows=ghostRows(tc,side),srt=rows.slice().sort((a,b)=>(a[0]+a[1]+a[2])-(b[0]+b[1]+b[2])),G0=srt[Math.floor(srt.length*.5)];
+ const im=G.createImageData(W,H),D=im.data;for(let px=0;px<W;px++){const gx=px/s,dd=side<0?GW-gx:gx,fw=Math.max(0,Math.min(1,(dd-GW*.6)/(GW*.4))),fl=Math.max(0,Math.min(1,dd/160));for(let py=0;py<H;py++){const y=py/s,yy=Math.max(0,Math.min(BH-1,Math.round(y+Math.sin(dd/53+y/97)*7+Math.sin(dd/23+y/41)*2))),r=rows[yy],f=r[2]>r[0]+4?fw:Math.max(fw,fl*fl*(3-2*fl)),o=(py*W+px)*4;D[o]=r[0]+(G0[0]-r[0])*f;D[o+1]=r[1]+(G0[1]-r[1])*f;D[o+2]=r[2]+(G0[2]-r[2])*f;D[o+3]=255}}
+ G.putImageData(im,0,0);const X0=side<0?-GW:BW;G.setTransform(s,0,0,s,-X0*s,0);
+ /* 마름모 결과 풀 */const tw=36,th=18;for(let r=-1;r<BH/th*2+2;r++)for(let q=Math.floor(X0/tw)-1;q<(X0+GW)/tw+1;q++){const cx=q*tw+(r%2?tw/2:0),cy=r*th/2,n=rnd(q*13+r*7+900),f=.95+n*.06;G.beginPath();G.moveTo(cx,cy-th/2);G.lineTo(cx+tw/2,cy);G.lineTo(cx,cy+th/2);G.lineTo(cx-tw/2,cy);G.closePath();G.fillStyle=f<1?`rgba(30,25,10,${(1-f).toFixed(3)})`:`rgba(255,250,230,${((f-1)*1.6).toFixed(3)})`;G.fill();if(n>.62){G.fillStyle='rgba(60,60,30,.35)';for(let i=0;i<3;i++)G.fillRect(cx-10+rnd(q+r*3+i)*20,cy-4+rnd(q*3+r+i)*8,1,2.5)}}
+ const og=g,oi=ink,oz=cam.z;g=G;ink=true;cam.z=s/(cv._d||1);const labs=[];
+ (SC.ghost&&SC.ghost[side<0?'L':'R']||[]).forEach((F,i)=>{const fn=GHOST_S[F[0]];if(fn)fn(G,side,F,i,labs)});
+ g=og;ink=oi;cam.z=oz;
+ G.fillStyle='rgba(236,228,206,.34)';G.fillRect(X0,0,GW,BH);
+ labs.forEach(([x,y,t,col])=>{G.font='italic 700 11px "Nanum Myeongjo",serif';G.textAlign='center';G.lineWidth=3;G.strokeStyle='rgba(240,232,210,.8)';G.strokeText(t,x,y);G.fillStyle=col||'rgba(60,45,25,.85)';G.fillText(t,x,y)});G.textAlign='left';
+ return {c,G0}}
+const gr_=(i,k)=>rnd(i*31+k*7.7);
+const GHOST_S={
+ sea(G,sd,[_,d0,col]){const x0=gX(sd,d0),x1=gX(sd,GW+10);G.fillStyle=col||'#a9c0b8';G.beginPath();for(let y=0;y<=BH;y+=8)G.lineTo(x0+sd*Math.sin(y/31)*5,y);G.lineTo(x1,BH);G.lineTo(x1,0);G.closePath();G.fill();
+  if(d0>0){G.strokeStyle='rgba(40,27,18,.5)';G.lineWidth=1;G.beginPath();for(let y=0;y<=BH;y+=8){const x=x0+sd*Math.sin(y/31)*5;y?G.lineTo(x,y):G.moveTo(x,y)}G.stroke()}
+  G.strokeStyle='rgba(35,69,92,.35)';G.lineWidth=.8;for(let i=0;i<70;i++){const x=gX(sd,d0+12+gr_(i,1)*(GW-d0)),y=gr_(i,2)*BH;G.beginPath();G.moveTo(x,y);G.lineTo(x+9,y);G.stroke()}},
+ land(G,sd,[_,d0,col]){const x0=gX(sd,d0),x1=gX(sd,GW+10);G.fillStyle=col;G.beginPath();for(let y=0;y<=BH;y+=8)G.lineTo(x0+sd*Math.sin(y/29)*6,y);G.lineTo(x1,BH);G.lineTo(x1,0);G.closePath();G.fill();G.strokeStyle='rgba(40,27,18,.55)';G.lineWidth=1;G.beginPath();for(let y=0;y<=BH;y+=8){const x=x0+sd*Math.sin(y/29)*6;y?G.lineTo(x,y):G.moveTo(x,y)}G.stroke()},
+ hills(G,sd,[_,d,y,rx,ry]){hatchE(G,gX(sd,d),y,rx,ry,10)},
+ rocks(G,sd,[_,d,y,n,sz,col],i){for(let k=0;k<n;k++){const x=gX(sd,d+(gr_(i,k)-.5)*sz*3),yy=y+(gr_(i,k+9)-.5)*sz*2.4,w=sz*(.7+gr_(i,k+3)*.6);rockB(G,x,yy,w,w*.7,col||'#9d9179',i*5+k)}},
+ peaks(G,sd,[_,d,y,n,sz],i){for(let k=0;k<n;k++){const x=gX(sd,d+(gr_(i,k)-.5)*sz*3),yy=y+k*sz*.9,w=sz*(.8+gr_(i,k+3)*.6);rockB(G,x,yy,w,w*.9,'#8a8474',i*5+k);G.fillStyle='rgba(255,255,255,.9)';G.beginPath();G.ellipse(x-w*.12,yy-w*.75,w*.18,w*.08,-.3,0,7);G.fill()}},
+ amba(G,sd,[_,d,y,w,h,col],i){const x=gX(sd,d);col=col||'#a8956a';G.fillStyle='rgba(50,40,20,.22)';G.beginPath();G.ellipse(x+w*.1,y+2,w*.62,h*.22,0,0,7);G.fill();
+  G.fillStyle=shade(col,.75);G.beginPath();G.moveTo(x-w/2,y);G.lineTo(x-w*.36,y-h);G.lineTo(x+w*.36,y-h);G.lineTo(x+w/2,y);G.closePath();G.fill();G.fillStyle=col;G.beginPath();G.moveTo(x-w/2,y);G.lineTo(x-w*.36,y-h);G.lineTo(x-w*.05,y-h);G.lineTo(x-w*.12,y);G.closePath();G.fill();
+  G.fillStyle=shade(col,1.15);G.beginPath();G.ellipse(x,y-h,w*.36,h*.16,0,0,7);G.fill();G.strokeStyle='rgba(40,27,18,.4)';G.lineWidth=.7;for(let k=0;k<6;k++){const xx=x-w*.3+k*w*.12;G.beginPath();G.moveTo(xx,y-h+3);G.lineTo(xx-w*.02,y-3);G.stroke()}
+  G.strokeStyle=INK;G.lineWidth=1;G.beginPath();G.moveTo(x-w/2,y);G.lineTo(x-w*.36,y-h);G.lineTo(x+w*.36,y-h);G.lineTo(x+w/2,y);G.stroke();G.beginPath();G.ellipse(x,y-h,w*.36,h*.16,0,0,7);G.stroke()},
+ huts(G,sd,[_,d,y,n,wall,rf,sp],i){const pts=[];for(let k=0;k<n;k++)pts.push([gX(sd,d+(gr_(i,k)-.5)*(sp||70)),y+(gr_(i,k+20)-.5)*(sp||70)*.6]);pts.sort((a,b)=>a[1]-b[1]);huts(G,pts,8,6,7,wall||'#d9cdb0',rf||['#8b5a3a','#6b4a34'])},
+ city(G,sd,[_,d,y,w,h,minar],i){const pts=[];for(let yy=y;yy<y+h;yy+=20)for(let xx=0;xx<w;xx+=24)if(gr_(i,xx*3+yy)>.32)pts.push([gX(sd,d+xx+(yy/20%2)*12+(gr_(i,xx+yy*5)-.5)*6),yy+(gr_(i,xx*7+yy)-.5)*5]);pts.sort((a,b)=>a[1]-b[1]);huts(G,pts,8,7,8,'#e0d6ba',['#9a6b4a','#b08a5a','#7a5a3a']);
+  (minar||[]).forEach(([dx,dy])=>{const x=gX(sd,dx);G.fillStyle='#ece4cf';G.strokeStyle=INK;G.lineWidth=.8;G.fillRect(x-2.5,dy-30,5,30);G.strokeRect(x-2.5,dy-30,5,30);G.beginPath();G.arc(x,dy-30,4,3.14,6.28);G.fill();G.stroke();G.beginPath();G.arc(x+14,dy-6,9,3.14,6.28);G.fill();G.stroke()})},
+ palace(G,sd,[_,d,y]){const x=gX(sd,d),oi=ink;ink=true;box(x,y,26,18,16,'#ece4cf');ink=oi;G.fillStyle='#efe6cf';G.strokeStyle=INK;G.lineWidth=.9;[[-10,-24],[8,-28],[24,-20]].forEach(([dx,dy])=>{G.beginPath();G.arc(x+dx,y+dy,6,3.14,6.28);G.closePath();G.fill();G.stroke()})},
+ kraal(G,sd,[_,d,y,r,n],i){const x=gX(sd,d);G.fillStyle='rgba(120,100,60,.25)';G.beginPath();G.ellipse(x,y,r,r*.55,0,0,7);G.fill();G.strokeStyle='rgba(90,64,34,.7)';G.lineWidth=1.4;G.beginPath();G.ellipse(x,y,r*.35,r*.2,0,0,7);G.stroke();
+  const m=n||Math.round(r/5);const hs=[];for(let k=0;k<m;k++){const a=k/m*6.283;hs.push([x+Math.cos(a)*r*.82,y+Math.sin(a)*r*.45])}hs.sort((a,b)=>a[1]-b[1]).forEach(([hx,hy])=>{G.fillStyle='rgba(50,40,20,.2)';G.beginPath();G.ellipse(hx+1,hy+1,5,2,0,0,7);G.fill();G.fillStyle='#b49a62';G.strokeStyle=INK;G.lineWidth=.7;G.beginPath();G.ellipse(hx,hy,5,5.5,0,3.14,6.28);G.lineTo(hx+5,hy);G.closePath();G.fill();G.stroke()})},
+ wall(G,sd,[_,d0,d1,y,col]){const a=gX(sd,d0),b=gX(sd,d1),x=Math.min(a,b),w=Math.abs(b-a);G.fillStyle=col||'#b9a888';G.strokeStyle=INK;G.lineWidth=1.1;G.fillRect(x,y,w,14);G.strokeRect(x,y,w,14);for(let xx=x+2;xx<x+w-6;xx+=10){G.fillRect(xx,y-5,6,6);G.strokeRect(xx,y-5,6,6)}},
+ trees(G,sd,[_,d,y,n,sp],i){const pts=[];for(let k=0;k<n;k++)pts.push([gX(sd,d+(gr_(i,k)-.5)*(sp||80)),y+(gr_(i,k+30)-.5)*(sp||80)*.7]);pts.sort((a,b)=>a[1]-b[1]).forEach(([x,yy])=>tree(x,yy,6,0))},
+ palms(G,sd,[_,d,y,n,sp],i){for(let k=0;k<n;k++){const x=gX(sd,d+(gr_(i,k)-.5)*(sp||70)),yy=y+(gr_(i,k+40)-.5)*(sp||70)*.6;G.strokeStyle='#6b4a2a';G.lineWidth=1.6;G.beginPath();G.moveTo(x,yy);G.quadraticCurveTo(x+2,yy-8,x+1,yy-16);G.stroke();G.strokeStyle='#4f6a32';G.lineWidth=1.8;G.lineCap='round';for(let a=0;a<6;a++){const t=a/6*6.283;G.beginPath();G.moveTo(x+1,yy-16);G.quadraticCurveTo(x+1+Math.cos(t)*5,yy-19+Math.sin(t)*2,x+1+Math.cos(t)*9,yy-14+Math.sin(t)*3);G.stroke()}}},
+ fields(G,sd,[_,d,y,w,h,col],i){const x=Math.min(gX(sd,d),gX(sd,d+w));G.fillStyle=col||'#c9b886';G.fillRect(x,y,w,h);G.strokeStyle='rgba(90,75,40,.45)';G.lineWidth=.8;for(let k=2;k<w;k+=4){G.beginPath();G.moveTo(x+k,y);G.lineTo(x+k,y+h);G.stroke()}G.strokeStyle='rgba(40,27,18,.35)';G.strokeRect(x,y,w,h)},
+ paddy(G,sd,[_,d,y,cols,rows],i){for(let a=0;a<cols;a++)for(let b=0;b<rows;b++){const x=gX(sd,d+a*30)-(sd<0?28:0),yy=y+b*22;G.fillStyle=gr_(i,a*5+b)>.5?'#a9b98c':'#b7c49a';G.fillRect(x,yy,28,20);G.fillStyle='rgba(169,192,184,.35)';G.fillRect(x+2,yy+2,24,7);G.strokeStyle='rgba(90,75,40,.5)';G.lineWidth=1;G.strokeRect(x,yy,28,20)}},
+ dunes(G,sd,[_,d,y,n,sp],i){G.lineCap='round';for(let k=0;k<n;k++){const x=gX(sd,d+(gr_(i,k)-.5)*(sp||200)),yy=y+(gr_(i,k+50)-.5)*(sp||200)*1.2,w=18+gr_(i,k+7)*22;G.fillStyle='rgba(120,90,40,.16)';G.beginPath();G.ellipse(x+2,yy+2,w*.6,4,0,0,7);G.fill();G.strokeStyle='rgba(120,90,45,.55)';G.lineWidth=1.2;G.beginPath();G.moveTo(x-w/2,yy);G.quadraticCurveTo(x,yy-7,x+w/2,yy);G.stroke()}},
+ tents(G,sd,[_,d,y,n,col],i){const pts=[];for(let k=0;k<n;k++)pts.push([gX(sd,d+(k%4)*18+(gr_(i,k)-.5)*6),y+Math.floor(k/4)*16]);tents(G,pts,col)},
+ laager(G,sd,[_,d,y,r,n]){const x=gX(sd,d),m=n||12;G.fillStyle='rgba(120,100,60,.2)';G.beginPath();G.ellipse(x,y,r,r*.55,0,0,7);G.fill();for(let k=0;k<m;k++){const a=k/m*6.283,wx=x+Math.cos(a)*r,wy=y+Math.sin(a)*r*.55;G.save();G.translate(wx,wy);G.rotate(a+1.57);G.fillStyle='#8b6a45';G.strokeStyle=INK;G.lineWidth=.7;G.fillRect(-7,-3,14,6);G.strokeRect(-7,-3,14,6);G.fillStyle='#ece4cf';G.beginPath();G.ellipse(0,-3,6,3,0,3.14,6.28);G.fill();G.stroke();G.restore()}},
+ slag(G,sd,[_,d,y,s]){const x=gX(sd,d);G.fillStyle='rgba(30,25,20,.25)';G.beginPath();G.ellipse(x+4,y+2,s*.8,s*.18,0,0,7);G.fill();G.fillStyle='#4a4540';G.beginPath();G.moveTo(x-s*.7,y);G.lineTo(x-s*.05,y-s*.75);G.lineTo(x+s*.08,y-s*.75);G.lineTo(x+s*.7,y);G.closePath();G.fill();G.fillStyle='#5e5852';G.beginPath();G.moveTo(x-s*.7,y);G.lineTo(x-s*.05,y-s*.75);G.lineTo(x-s*.1,y);G.closePath();G.fill();G.strokeStyle=INK;G.lineWidth=1;G.beginPath();G.moveTo(x-s*.7,y);G.lineTo(x-s*.05,y-s*.75);G.lineTo(x+s*.08,y-s*.75);G.lineTo(x+s*.7,y);G.stroke()},
+ rail(G,sd,[_,d0,d1,y]){const a=gX(sd,d0),b=gX(sd,d1);G.strokeStyle='#5a4a3a';G.lineWidth=1;G.beginPath();G.moveTo(a,y-2);G.lineTo(b,y-2);G.moveTo(a,y+2);G.lineTo(b,y+2);G.stroke();G.lineWidth=1.4;for(let x=Math.min(a,b);x<Math.max(a,b);x+=5){G.beginPath();G.moveTo(x,y-4);G.lineTo(x,y+4);G.stroke()}},
+ vrail(G,sd,[_,d]){const x=gX(sd,d);G.strokeStyle='#5a4a3a';G.lineWidth=1;G.beginPath();G.moveTo(x-2,0);G.lineTo(x-2,BH);G.moveTo(x+2,0);G.lineTo(x+2,BH);G.stroke();G.lineWidth=1.4;for(let y=0;y<BH;y+=5){G.beginPath();G.moveTo(x-4,y);G.lineTo(x+4,y);G.stroke()}},
+ trench(G,sd,[_,d0,d1,y]){const a=gX(sd,d0),b=gX(sd,d1);G.strokeStyle='rgba(60,45,25,.75)';G.lineWidth=4;G.lineCap='round';G.beginPath();for(let x=Math.min(a,b);x<=Math.max(a,b);x+=6)G.lineTo(x,y+Math.sin(x/11)*3);G.stroke();G.strokeStyle='#cdbf8e';G.lineWidth=1.5;G.beginPath();for(let x=Math.min(a,b);x<=Math.max(a,b);x+=6)G.lineTo(x,y-3+Math.sin(x/11)*3);G.stroke()},
+ redoubt(G,sd,[_,d,y,flag]){const x=gX(sd,d),oi=ink;ink=true;box(x,y,16,12,6,'#c9b48a');ink=oi;if(flag){G.fillStyle='#4a3320';G.fillRect(x,y-26,1.2,16);G.fillStyle=flag;G.fillRect(x+1.2,y-26,9,6);G.strokeStyle=INK;G.lineWidth=.5;G.strokeRect(x+1.2,y-26,9,6)}},
+ guns(G,sd,[_,d,y,n,nat],i){for(let k=0;k<n;k++){const x=gX(sd,d)+k*16*(sd<0?-1:1),dir=sd<0?1:-1;G.fillStyle='#2b2f38';G.save();G.translate(x,y);G.scale(dir,1);G.fillRect(-2,-5,12,3);G.fillStyle='#5a3b22';G.beginPath();G.arc(0,-2,3,0,7);G.fill();G.restore();soldier(G,x-6*dir,y,nat,.45,k)}},
+ troops(G,sd,[_,d,y,n,nat,flag],i){const cols=Math.min(n,6);for(let k=0;k<n;k++)soldier(G,gX(sd,d)+(k%cols-cols/2)*5,y+Math.floor(k/cols)*6,nat,.45,k*.7);if(flag){const x=gX(sd,d)-cols*2.5-4;G.fillStyle='#4a3320';G.fillRect(x,y-22,1.2,20);G.fillStyle=flag;G.fillRect(x+1.2,y-22,10,7)}},
+ boats(G,sd,[_,d0,d1,y]){const a=gX(sd,d0),b=gX(sd,d1);for(let x=Math.min(a,b);x<Math.max(a,b);x+=9){G.fillStyle='#6b4a2a';G.strokeStyle=INK;G.lineWidth=.6;G.beginPath();G.ellipse(x,y,3.5,6,0,0,7);G.fill();G.stroke()}G.fillStyle='#b89a6a';G.fillRect(Math.min(a,b),y-1.5,Math.abs(b-a),3)},
+ boom(G,sd,[_,d,y0,y1]){const x=gX(sd,d);G.strokeStyle='#3a3a3a';G.lineWidth=1.4;G.setLineDash([2,2]);G.beginPath();G.moveTo(x,y0);G.quadraticCurveTo(x+6,(y0+y1)/2,x,y1);G.stroke();G.setLineDash([]);G.fillStyle='#5a4a3a';[y0,y1].forEach(y=>{G.fillRect(x-2,y-4,4,8)})},
+ pools(G,sd,[_,d,y,n],i){for(let k=0;k<n;k++){const x=gX(sd,d+(gr_(i,k)-.5)*50),yy=y+(gr_(i,k+3)-.5)*30;G.fillStyle='#a9c0b8';G.strokeStyle='rgba(40,27,18,.55)';G.lineWidth=.8;G.beginPath();G.ellipse(x,yy,7,3.5,0,0,7);G.fill();G.stroke()}},
+ bridge(G,sd,[_,d,y,w,broken]){const x=gX(sd,d);G.fillStyle='#8a8070';G.strokeStyle=INK;G.lineWidth=1;G.fillRect(x-6,y-w/2,12,w);G.strokeRect(x-6,y-w/2,12,w);if(broken){G.fillStyle='#a9c0b8';G.fillRect(x-7,y-4,14,8);G.beginPath();G.moveTo(x-7,y-4);G.lineTo(x+7,y-4);G.moveTo(x-7,y+4);G.lineTo(x+7,y+4);G.stroke()}},
+ label(G,sd,[_,d,y,t,col],i,labs){labs.push([gX(sd,d),y,t,col])}
+};
+/* 움직이는 것: 배, 행군, 기병, 연기, 포성, 낙타 */
+function ghostLive(G,tt){if(!SC.ghost)return;G.save();G.globalAlpha=.62;['L','R'].forEach(k=>{const sd=k==='L'?-1:1;(SC.ghost[k]||[]).forEach((F,i)=>{const fn=GHOST_A[F[0]];if(fn)fn(G,sd,F,i,tt)})});G.restore()}
+const GHOST_A={
+ ships(G,sd,[_,d,y,n,kind,sp],i,tt){for(let k=0;k<n;k++){const x=gX(sd,d+k*(sp||70)),yy=y+(gr_(i,k)-.5)*(sp||70)*1.2+Math.sin(tt*.2+k)*3;G.save();G.translate(x,yy);G.scale(.62*-sd,.62);const kk=kind==='mix'?['war','steam','sail'][k%3]:kind;
+  if(kk==='steam')steamer(0,0,k+i);else if(kk==='sailwar')sailWar(0,0,k+i);else ship(0,0,kk==='war',k+i);if(kk!=='sail'&&kk!=='sailwar')for(let j=0;j<3;j++){const q=(tt*.35+j/3)%1;G.fillStyle=`rgba(90,85,80,${.4*(1-q)})`;G.beginPath();G.arc(3+q*14,-26-q*16,3+q*5,0,7);G.fill()}G.restore()}},
+ march(G,sd,[_,d,y0,y1,n,nat,spd],i,tt){const L=Math.abs(y1-y0),dir=Math.sign(y1-y0)||1,rows=Math.ceil(n/2);for(let gg=0;gg<2;gg++){const off=((tt*(spd||6)+gg*L/2)%L);for(let k=0;k<n;k++){const r=Math.floor(k/2),y=y0+dir*((off+r*7)%L);soldier(G,gX(sd,d)+(k%2)*6,y,nat,.45,tt*7+k)}}},
+ ride(G,sd,[_,d,y,n,nat,body],i,tt){for(let k=0;k<n;k++){const x=gX(sd,d)+Math.sin(tt*.15+k)*30,yy=y+k*9;G.save();G.translate(x,yy);G.scale(.75*(Math.cos(tt*.15+k)>0?1:-1),.75);bHorse(G,body||'#6b4a2a','#4a3220','rgba(30,20,12,.85)',1,tt*8+k);G.restore();soldier(G,x,yy-6,nat,.42,0)}},
+ plume(G,sd,[_,d,y,s],i,tt){const x=gX(sd,d);for(let k=0;k<7;k++){const q=(tt*.12+k/7)%1;G.fillStyle=`rgba(70,62,55,${.45*(1-q)})`;G.beginPath();G.arc(x+q*18+Math.sin(q*6+k)*3,y-q*(s||70),3+q*12,0,7);G.fill()}},
+ flash(G,sd,[_,d,y,n],i,tt){for(let k=0;k<(n||3);k++){const x=gX(sd,d)+k*16*(sd<0?-1:1),ph=(tt*.5+k*.37+i*.21)%1;if(ph<.08){G.fillStyle='rgba(255,210,120,.95)';G.beginPath();G.arc(x+(sd<0?10:-10),y-4,4,0,7);G.fill()}if(ph<.6){G.fillStyle=`rgba(225,220,210,${.6*(1-ph/.6)})`;G.beginPath();G.arc(x+(sd<0?12:-12)+ph*8,y-6-ph*10,4+ph*10,0,7);G.fill()}}},
+ camels(G,sd,[_,d,y,n,spd],i,tt){for(let k=0;k<n;k++){const yy=y+((tt*(spd||4)+k*16)%160)-80,x=gX(sd,d)+Math.sin(yy/30)*6,ph=tt*6+k;G.save();G.translate(x,yy);G.strokeStyle='#6b4a2a';G.lineWidth=1.2;for(let l=0;l<4;l++){const sw=Math.sin(ph+l*1.6)*1.5;G.beginPath();G.moveTo(-4+l*2.6,-5);G.lineTo(-4+l*2.6+sw,1);G.stroke()}G.fillStyle='#c9a46a';G.strokeStyle='rgba(30,20,12,.8)';G.lineWidth=.6;G.beginPath();G.ellipse(0,-7,6,3,0,0,7);G.fill();G.stroke();G.beginPath();G.ellipse(-1,-10,3,2.4,0,0,7);G.fill();G.stroke();G.lineWidth=1.6;G.strokeStyle='#c9a46a';G.beginPath();G.moveTo(5,-8);G.quadraticCurveTo(9,-9,9,-14);G.stroke();G.restore()}}
+};
 /* ───── 매 프레임 그리기 ───── */
 function bsize(){const r=bcv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);BWc=r.width;BHc=r.height;bcv.width=BWc*d;bcv.height=BHc*d;bcv._d=d;bk=Math.min(BWc/BW,BHc/BH);bo=[(BWc-BW*bk)/2,(BHc-BH*bk)/2];bterr=null}
 function zoneGeneric(G,b){G.fillStyle='rgba(35,69,92,.16)';for(let y=0;y<BH;y+=12)for(let x=0;x<BW;x+=12)if(SC.deploy(x+6,y+6))G.fillRect(x,y,12,12);drawDanger(G,b.forts)}
@@ -3089,14 +3156,15 @@ function drawBattle(){const now=performance.now(),dt=Math.min(.05,(now-bprev)/10
  const sk=b&&b.shake?b.shake:0,shx=(Math.random()-.5)*sk,shy=(Math.random()-.5)*sk;
  const S_=bk*z;G.setTransform(d*S_,0,0,d*S_,d*(BWc/2-cx*S_+shx),d*(BHc/2-cy*S_+shy));
  G.drawImage(bterr.c,0,0,BW,BH);
- /* 유령땅: 전장 밖은 지형을 거울처럼 이어 붙이고 흐리게 */
- if(bterr.g){const vis=(BWc/2)/S_+BW;for(let k=1;k*BW-BW<vis-BW/2;k++)[-k,k].forEach(q=>{const x0=q*BW;if(q<0&&SC.ghostL){G.fillStyle=SC.ghostL;G.fillRect(x0,-40,BW,BH+80);G.strokeStyle='rgba(35,69,92,.35)';G.lineWidth=.8;for(let i=0;i<40;i++){const x=x0+rnd(i*5+k)*BW,y=rnd(i*11+k)*BH;G.beginPath();G.moveTo(x,y);G.lineTo(x+10,y);G.stroke()}return}G.save();if(q%2){G.translate(x0+BW,0);G.scale(-1,1)}else G.translate(x0,0);G.drawImage(bterr.g,0,0,BW,BH);G.restore()});
-  const L=-BW*4,Rr=BW*5;G.fillStyle='rgba(236,228,206,.58)';G.fillRect(L,-40,-L,BH+80);G.fillRect(BW,-40,Rr-BW,BH+80);
+ /* 유령땅: 전장 밖의 실제 주변 지리를 흐리게 */
+ if(bterr.g){if(!bterr.gh){const gs=Math.min(ts,1.25);bterr.gh=[makeGhost(-1,gs,bterr.g),makeGhost(1,gs,bterr.g)]}const[gl,gr]=bterr.gh;G.drawImage(gl.c,-GW,0,GW,BH);G.drawImage(gr.c,BW,0,GW,BH);
+  [[gl,-GW*6,-GW],[gr,BW+GW,BW+GW*6]].forEach(([o,a,b2])=>{G.fillStyle=`rgb(${[236,228,206].map((p,q)=>Math.round(o.G0[q]*.66+p*.34)).join(',')})`;G.fillRect(a,-40,b2-a,BH+80)});
   [[0,-1],[BW,1]].forEach(([x,dir])=>{const gr=G.createLinearGradient(x,0,x+dir*26,0);gr.addColorStop(0,'rgba(36,26,18,.22)');gr.addColorStop(1,'rgba(36,26,18,0)');G.fillStyle=gr;G.fillRect(Math.min(x,x+dir*26),-40,26,BH+80)});
   G.strokeStyle='rgba(36,26,18,.55)';G.lineWidth=1.2/S_*1.4;G.setLineDash([6/S_,4/S_]);G.beginPath();G.moveTo(0,-40);G.lineTo(0,BH+40);G.moveTo(BW,-40);G.lineTo(BW,BH+40);G.stroke();G.setLineDash([])}
  const og=g,oi=ink,oz=cam.z;g=G;ink=true;cam.z=S_*d/(cv._d||1);
  const tt=b?b.t+(3.4-Math.max(0,b.intro)):now/1000;
  if(SC.deco)SC.deco(G,tt,b);
+ if(bterr.gh)ghostLive(G,tt);
  if(!b){g=og;ink=oi;cam.z=oz;return}
  /* 포탄 자국: 흙이 튄 얕은 구덩이 */b.craters.forEach(c=>{const[x,y]=P2(c.x,c.y),a=Math.max(.35,1-c.t*.012);G.globalAlpha=a;G.fillStyle='#a89468';G.beginPath();G.ellipse(x,y,c.r*1.3,c.r*.62,0,0,7);G.fill();G.fillStyle='#7d6a48';G.beginPath();G.ellipse(x,y+.5,c.r*.75,c.r*.34,0,0,7);G.fill();G.fillStyle='#5f4f34';for(let i=0;i<5;i++){const a2=i*1.26+c.r;G.fillRect(x+Math.cos(a2)*c.r*1.6,y+Math.sin(a2)*c.r*.8,1.6,1.6)}G.globalAlpha=1});
  /* 출격 구역 */
@@ -3263,7 +3331,7 @@ function practiceBattle(){const ids=Object.keys(SCN);if(ids.length<2)return prac
 
 /* ───── 전장 목록: 지형과 규칙이 전투마다 다르다 ───── */
 const SCN={};
-SCN.alma={id:'alma',ghostL:'#a9c0b8',title:'알마 강 전투',date:'1854년 9월 20일',tag:'강을 건너 고지를 공격',lanes:1,defend:0,
+SCN.alma={id:'alma',title:'알마 강 전투',date:'1854년 9월 20일',tag:'강을 건너 고지를 공격',lanes:1,defend:0,
  deck:['line','rifle','cav','art','guard'],cmds:['volley','charge','square','navy'],limit:180,supT:2.05,mini:[60,480],cam0:[180,120],
  introLine:'1854년 9월 20일 · 러시아군이 강 건너 고지에서 기다린다',
  sub:'1854년 9월 20일. 러시아군이 강 건너 고지에 대보루를 쌓고 기다린다.',goal:'3분 안에 대보루를 무너뜨린다. 강 건너 여울을 지키면 그곳에서도 병력을 낼 수 있다.',
@@ -3851,6 +3919,46 @@ SCN.mon=mkDef({id:'mon',wmul:.5,title:'몽스',date:'1914년 8월 23일',tag:'�
  winB:['독일군이 멈췄다','운하 둑에서 적의 대열이 흩어진다'],loseB:['방어선이 무너졌다','다리가 독일군 손에 들어간다'],timeB:['독일군이 멈췄다','어두워지자 영국군이 질서 있게 물러난다'],
  end:{win:['몽스의 속사','실제로 몽스에서 영국군은 한 시간에 수천 발을 쏘아 독일 대열을 크게 꺾었습니다. 그러나 프랑스군이 물러나면서 옆구리가 열려 영국 원정군도 후퇴해야 했습니다. 이 전투가 1914년 영국의 첫 대륙 전투였습니다.'],lose:['방어선 붕괴','실제로 영국군은 몽스에서 큰 피해를 입고 후퇴를 시작했습니다. 이 후퇴는 마른 강까지 이어졌습니다.']}});
 
+/* 전투마다 유령땅에 그릴 실제 주변 지리 (L 왼쪽·R 오른쪽, [종류, 가장자리에서 거리, y, ...]) */
+const GHOSTS={
+ alma:{L:[['sea',0],['ships',60,140,3,'mix',80],['ships',110,300,3,'sailwar',90],['ships',70,470,2,'steam',100],['label',150,60,'흑해 · 연합군 함대']],
+  R:[['hills',120,150,90,50],['hills',300,110,110,60],['rocks',220,140,3,22],['troops',150,95,18,'ru','#efe9dc'],['troops',260,70,12,'ru'],['march',90,20,170,8,'ru',5],['huts',190,370,6],['fields',120,420,80,50],['fields',230,470,70,40,'#c6b37c'],['trees',300,330,6],['label',210,30,'세바스토폴 방면 ↑'],['label',150,190,'쿠르간 언덕 · 러시아 예비대'],['label',190,340,'타르한라르 마을']]},
+ isan:{L:[['hills',120,150,100,60],['rocks',90,230,4,24],['rocks',230,120,3,20],['march',60,-20,260,10,'zu',7],['troops',170,60,24,'zu'],['hills',200,420,120,70],['trees',260,500,4],['label',150,30,'응쿠투 고원 · 줄루 주력'],['label',190,470,'만짐냐마 골짜기 · 도망병의 길']],
+  R:[['march',50,-20,300,10,'zu',7],['troops',150,80,20,'zu'],['hills',260,140,120,60],['tents',280,430,8],['troops',310,480,10,'gw','#b8321f'],['label',230,40,'줄루군 「오른쪽 뿔」'],['label',300,400,'첼름스퍼드 본대 (멀리 나가 있음)']]},
+ rork:{L:[['hills',150,100,120,70],['rocks',100,150,3,22],['troops',250,140,14,'zu'],['kraal',130,360,30,10],['fields',200,420,70,50],['huts',220,300,3],['label',150,320,'선교 농장 · 돌 우리'],['label',140,592,'나룻배 여울']],
+  R:[['hills',140,150,130,80],['rocks',120,180,3,24],['troops',160,120,20,'zu'],['troops',280,190,16,'zu'],['label',200,70,'오스카르베르크 · 줄루 예비대'],['label',200,520,'버팔로 강 건너 나탈 ↓']]},
+ omdu:{L:[['rocks',120,90,4,24,'#b8a67a'],['dunes',220,330,14,260],['troops',150,180,30,'mh','#1a1a1a'],['troops',280,240,24,'mh','#1a1a1a'],['march',70,40,400,10,'mh',6],['label',120,30,'케레리 언덕'],['label',220,150,'칼리파의 흑기 부대'],['label',230,470,'옴두르만 시가지 방면']],
+  R:[['land',110,'#d3c38c'],['palms',160,140,6,90],['palms',200,380,8,110],['huts',230,250,5,'#d9cdb0',['#b08a5a']],['ships',40,180,2,'war',200],['ships',50,470,1,'steam'],['label',60,90,'나일 강 · 포함대'],['label',220,330,'동안 · 투티 섬 방면']]},
+ tek:{L:[['dunes',150,300,16,260],['vrail',230],['march',90,600,300,12,'gw',5],['label',160,480,'하이랜드 여단의 밤길'],['label',230,60,'카사신 방면 철도']],
+  R:[['land',30,'#c9c48c'],['palms',90,300,10,140],['tents',140,80,12,'#e6e1d2'],['troops',190,140,18,'eg','#c8102e'],['huts',200,450,5],['label',170,40,'이집트군 본진 · 텔 엘 케비르 역']]},
+ kab:{L:[['peaks',120,40,4,30],['peaks',200,260,4,34],['peaks',110,460,3,28],['troops',90,180,8,'af'],['troops',150,360,8,'af'],['label',160,20,'길자이 능선']],
+  R:[['peaks',130,60,4,32],['peaks',220,300,4,30],['peaks',120,480,3,28],['troops',90,220,8,'af'],['troops',160,420,6,'af'],['label',170,560,'잘랄라바드 방면 ↓']]},
+ chk:{L:[['ships',60,200,3,'sailwar',90],['ships',90,420,3,'steam',100],['ships',200,300,2,'war',120],['label',150,120,'양쯔강 · 영국 함대']],
+  R:[['wall',0,140,150],['city',10,92,140,46],['paddy',60,250,5,6],['huts',200,450,6],['trees',260,350,6],['troops',200,190,12,'cn','#d4a017'],['label',120,40,'대운하 · 진장 성 밖'],['label',150,400,'논']]},
+ can:{L:[['wall',0,260,64],['city',0,18,240,40],['hills',140,250,100,50],['paddy',60,380,5,4],['ships',90,532,3,'sailwar',90],['label',140,10,'광저우 성안'],['label',140,585,'주강 · 영국 함대']],
+  R:[['wall',0,260,64],['city',0,18,240,40],['hills',120,220,90,50],['huts',150,330,6],['troops',170,380,14,'cn','#d4a017'],['label',150,300,'산위안리 마을 · 민병']]},
+ sob:{L:[['fields',140,250,90,60],['trees',250,320,6],['tents',120,460,12],['troops',200,400,16,'gb','#b8321f'],['guns',60,300,3,'gb'],['flash',60,300,3],['label',170,520,'고프 장군의 본영']],
+  R:[['land',140,'#cdbf8e'],['boats',0,140,22],['tents',180,120,12,'#e6dcc2'],['troops',220,200,20,'sk','#e4a11b'],['label',150,60,'수틀레지 강 · 배다리'],['label',230,260,'시크군 본진']]},
+ bal:{L:[['hills',120,150,120,70],['hills',150,380,130,70],['guns',80,150,4,'ru'],['flash',80,150,4],['troops',150,200,12,'ru'],['label',160,90,'페디우킨 고지 · 러시아 포대']],
+  R:[['hills',120,200,120,70],['redoubt',90,140,'#c8102e'],['redoubt',170,250,'#c8102e'],['redoubt',120,360],['ride',200,120,4,'ru','#5a4634'],['label',160,90,'코즈웨이 고지 · 빼앗긴 보루'],['label',200,540,'발라클라바 항구 ↓']]},
+ luk:{L:[['city',10,40,260,200,[[140,120],[60,260]]],['city',10,330,200,180],['guns',60,300,2,'sy'],['flash',60,300,2],['plume',120,200,80],['label',150,20,'반란군이 차지한 시가지']],
+  R:[['palace',150,160],['city',30,260,240,180,[[200,300]]],['troops',100,90,16,'sy','#2a4a2a'],['plume',200,380,90],['label',160,110,'카이저바그 궁전'],['label',180,520,'구원군이 올 길 ↓']]},
+ tak:{L:[['redoubt',100,120,'#d4a017'],['redoubt',200,90,'#d4a017'],['guns',90,150,3,'cn'],['flash',90,150,3],['boom',40,440,500],['ships',140,470,2,'war',90],['label',150,40,'북쪽 포대']],
+  R:[['redoubt',90,110,'#d4a017'],['sea',220],['ships',260,470,3,'war',70],['ships',300,250,2,'steam',100],['boom',30,440,500],['label',120,60,'남쪽 포대'],['label',300,180,'보하이 만 · 영국 포함대']]},
+ mag:{L:[['amba',120,180,120,60],['amba',260,120,90,50,'#9a8a62'],['tents',100,250,8,'#e6e1d2'],['troops',150,280,14,'et','#2f7a3a'],['march',60,600,380,10,'gb',4],['label',120,90,'팔라 암바'],['label',150,560,'아로게 평원 · 영국 본대']],
+  R:[['amba',130,160,130,70],['amba',290,260,90,45,'#9a8a62'],['plume',140,90,60],['troops',120,260,14,'et'],['label',130,60,'셀라시에 암바']]},
+ ulu:{L:[['kraal',140,200,40,14],['kraal',260,380,30,10],['hills',230,520,110,60],['troops',160,100,20,'zu'],['march',50,-20,300,10,'zu',6],['label',140,140,'군영 크랄']],
+  R:[['kraal',200,150,80,26],['troops',100,260,22,'zu'],['march',40,-20,320,10,'zu',6],['label',200,60,'온디니 왕궁 크랄'],['label',160,520,'음빌라네 개울 ↓']]},
+ maj:{L:[['rocks',80,120,3,26],['hills',160,200,120,80],['tents',120,470,8],['troops',200,500,10,'gb','#b8321f'],['label',150,430,'마운트 프로스펙트 영국군 진영']],
+  R:[['rocks',90,110,3,26],['laager',190,420,50,14],['troops',120,250,12,'bo'],['march',60,520,280,8,'bo',4],['ride',240,300,3,'bo','#7a5a3a'],['label',190,370,'보어 라거'],['label',150,60,'드라켄스버그 비탈']]},
+ abu:{L:[['dunes',180,300,16,300],['troops',220,120,20,'mh','#1a1a1a'],['camels',90,300,8,5],['label',130,200,'낙타 부대의 짐']],
+  R:[['dunes',180,300,16,300],['pools',120,420,4],['palms',150,470,5,60],['troops',160,100,24,'mh','#1a1a1a'],['march',60,-20,250,10,'mh',6],['label',140,525,'아부 클레아 우물'],['label',170,40,'마흐디군 깃발']]},
+ col:{L:[['vrail',80],['bridge',80,356,62,1],['huts',140,420,6],['trench',0,260,150],['troops',150,140,10,'bo'],['guns',140,520,2,'gk'],['flash',140,520,2],['label',150,470,'콜렌소 마을 · 끊어진 철교'],['label',150,580,'해군포']],
+  R:[['hills',150,180,130,70],['rocks',140,170,3,24],['trench',0,220,120],['troops',140,110,12,'bo'],['fields',150,460,80,50],['label',150,60,'흘랑와네 언덕']]},
+ mon:{L:[['slag',140,200,60],['slag',260,140,44],['huts',120,470,8],['rail',0,400,420],['march',70,-20,280,10,'ge',5],['label',170,240,'광재 더미 · 탄광 마을']],
+  R:[['slag',180,190,54],['huts',160,90,6],['huts',170,470,7],['troops',120,160,16,'ge','#1a1a1a'],['march',60,-20,290,10,'ge',5],['label',170,40,'독일 제1군 (클루크)'],['label',200,520,'보리나주 탄광 지대']]}
+};
+for(const k in GHOSTS)if(SCN[k])SCN[k].ghost=GHOSTS[k];
 let BOVR=null;
 
 /* ───── 전쟁 그림: 군복 입은 병사, 군기, 요청 삽화 ───── */
