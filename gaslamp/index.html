@@ -1063,7 +1063,8 @@ const SEA=15.2;
 const PS=.75; /* 부두가 물 쪽으로 나간 거리(칸) */
 /* 역 승강장 뒤(선로 바로 위 줄)는 비워 둔다 */
 const stationTile=(x,y)=>y===RAIL-1&&!!S.b&&stations().some(s=>x>=s-2.35&&x<=s+1.65);
-function canPlace(k,x,y){const id=x+','+y;if(!inLand(x,y)||S.map[id]||id===TOWER||inZone(x,y)||stationTile(x,y)||(S.expo&&id==='1,-2')||pjAt(id))return false;if(k==='port')return isPort(y)&&x<=10&&cityHasSea(S.cur);return y<RAIL}
+const LMK_YARD=id=>S.cur==='london'&&id==='5,2';
+function canPlace(k,x,y){const id=x+','+y;if(LMK_YARD(id)||!inLand(x,y)||S.map[id]||id===TOWER||inZone(x,y)||stationTile(x,y)||(S.expo&&id==='1,-2')||pjAt(id))return false;if(k==='port')return isPort(y)&&x<=10&&cityHasSea(S.cur);return y<RAIL}
 const LAND=[];for(let y=Y0;y<N;y++)for(let x=X0;x<=X1;x++)LAND.push([x,y]);LAND.sort((a,b)=>Math.hypot(a[0]-5,a[1]-3.5)-Math.hypot(b[0]-5,b[1]-3.5));
 const PREF={mine:['0,0','1,0','0,1','2,0','0,2','1,1','3,0','0,3','2,1','1,2','4,0','0,4'],mill:['6,5','7,5','6,6','8,4','7,6','8,5','9,4','9,5','5,6','8,6','9,6','10,5'],home:['3,5','4,5','3,6','4,6','2,5','2,6','3,4','4,4','1,5','1,6','2,4','1,4'],brew:['1,6','2,6','0,6','1,7','0,5','3,7'],press:['6,1','7,0','5,0','4,1'],rec:['7,1','6,0','4,0','5,1','7,2'],house:['6,3','6,2','5,1','4,2','7,3','5,7','6,7','4,7'],iron:['2,2','3,2','2,3','3,1','1,3','4,1','4,2'],engine:['7,2','8,2','7,1','8,1','9,2','9,1'],port:['7,9','5,9','9,9','6,9','8,9','4,9'],monu:['5,5','5,2','6,3','4,3','6,1','10,0','0,7','10,7']};
 function autoPlace(k){const ys=k==='port'?[9]:[...Array(RAIL).keys()];for(const id of PREF[k]||[]){const[x,y]=id.split(',').map(Number);if(canPlace(k,x,y))return S.map[id]=k}for(const[x,y]of LAND)if(canPlace(k,x,y))return S.map[x+','+y]=k}
@@ -1076,7 +1077,7 @@ function ensureMap(){
  if(S.cities){/* 예전 저장: 없는 도시를 열고, 글래스고 건물은 뉴캐슬로 옮긴다 */
   ALLC.forEach(c=>{if(!S.cities[c])S.cities[c]={map:{},built:{}}});
   if(S.cities.glasgow){const old=S.cities.glasgow.map;delete S.cities.glasgow;useCity('newcastle');for(const id in old){const k=old[id];if(!autoPlace(k)){S.b[k]=Math.max(0,(S.b[k]||0)-1);S.money+=B[k]?B[k].cost:0}}}
-  homeMig();useCity(S.cur&&S.cities[S.cur]?S.cur:'london');return}
+  homeMig();{const m=S.cities.london.map,k=m['5,2'];if(k){delete m['5,2'];useCity('london');if(!autoPlace(k)){S.b[k]=Math.max(0,(S.b[k]||0)-1);S.money+=B[k]?B[k].cost:0}}}useCity(S.cur&&S.cities[S.cur]?S.cur:'london');return}
  if(S.map){S.cities={london:{map:S.map,built:S.built||{}}};ALLC.forEach(c=>{if(!S.cities[c])S.cities[c]={map:{},built:{}}});homeMig();useCity('london');return}
  /* 새 게임: 네 도시가 처음부터 열려 있다. 공장은 제 도시에, 나머지는 런던에 */
  S.cities={};S.homeMig=1;ALLC.forEach(c=>S.cities[c]={map:{},built:{}});
@@ -1168,7 +1169,7 @@ const ART={
   else{const h=late?20:13;[[-11,-3],[13,5]].forEach(([ox,oy],i)=>{shadow(x+ox,y+oy,10);const c=box(x+ox,y+oy,16,13,h,i?wall:'#ddd0ac');wins(c,h,2,late?2:1,s+i);door(c,.35);roof(x+ox,y+oy,17,14,h,11,top,i?wall:'#ddd0ac')});box(x-14,y-3-h-6,3.5,3.5,8,'#8d5444');smoke(x-14,y-h-20,s,0);tree(x+3,y+13,5,0)}},
  monu(x,y,s){const v=(s|0)%3;poly([[x-28,y],[x,y+14],[x+28,y],[x,y-14]],'#d9cfb4');
   if(v===0){box(x,y,14,14,8,'#d8d2c2');box(x,y-8,5,5,40,'#efe9da');dot(x,y-53,5,'#f1c75c')}
-  else if(v===1){const c=box(x,y,26,20,18,'#e4dbc3');for(let i=0;i<4;i++){const t=(i+.5)/4,px=c.B[0]+(c.R[0]-c.B[0])*t,py=c.B[1]+(c.R[1]-c.B[1])*t;rect(px-1.5,py-17,3,16,'#fff8e6')}roof(x,y,28,22,18,12,'#8d8f98','#e4dbc3');dot(x,y-36,7,'#4f9b8a')}
+  else if(v===1){const c=box(x,y,26,20,18,'#e4dbc3');for(let i=0;i<4;i++){const t=(i+.5)/4,px=c.B[0]+(c.R[0]-c.B[0])*t,py=c.B[1]+(c.R[1]-c.B[1])*t;rect(px-1.5,py-17,3,16,'#fff8e6')}roof(x,y,28,22,18,12,'#8d8f98','#e4dbc3');box(x,y-26,9,9,5,'#e4dbc3');g.fillStyle='#4f9b8a';g.beginPath();g.ellipse(x,y-31,6.4,3.2,0,0,Math.PI);g.quadraticCurveTo(x-6,y-40,x,y-41);g.quadraticCurveTo(x+6,y-40,x+6.4,y-31);g.fill();g.strokeStyle=INK;g.lineWidth=.8;g.stroke();rect(x-.6,y-45,1.2,4,'#c9a14a')}
   else{g.fillStyle='#cfc7b2';g.beginPath();g.ellipse(x,y,17,9,0,0,7);g.fill();g.stroke();g.fillStyle='#8fbfc8';g.beginPath();g.ellipse(x,y,13,6.5,0,0,7);g.fill();box(x,y,4,4,16,'#e8e2d0');for(let i=0;i<8;i++){const q=(clock*.7+i/8)%1,d=i%2?1:-1;dot(x+d*q*(6+i),y-18-Math.sin(q*3.14)*14+q*16,1.8,'#d8f6ff')}}},
  port(x,y,s){const P=(dx,dy)=>[x+(dx-dy)*32,y+(dx+dy)*16];quay(x,y);
   const c=box(...P(-.1,-.2),23,17,17,'#a8503a');wins(c,17,3,1,s);door(c,.36);roof(...P(-.1,-.2),24,18,17,10,'#424b58','#a8503a');
@@ -1395,7 +1396,7 @@ function thumb(c,k,sd){const old=g;c.width=198;c.height=156;g=c.getContext('2d')
 /* ───── 대사업: 지도 위의 공사장 ─────
    대사업이 열리면 그 도시에 부지가 잡힌다. 착공 전엔 말뚝과 팻말, 공사 중엔 해마다 아래부터 올라가는 건물과 비계·기중기·인부,
    다 지으면 완공된 건물이 지도에 남는다. 웨스트민스터 궁은 런던의 시계탑 자리 그 자체다 */
-const PJX={cable:['4,12','2,12'],tower:['-5,10'],forth:['-5,10'],navyact:['4,12','2,12'],canal:['11,9','12,9']};
+const PJX={cable:['1,13','0,13'],tower:['-5,10'],forth:['-5,10'],navyact:['1,13','0,13'],canal:['11,9','12,9']};
 const pjOpen=p=>S.year>=p.y||!!pdoneOf()[p.id]||!!projOf()[p.id];
 const pjWater=p=>p.id!=='canal'&&!!PJX[p.id];
 function siteFree(c,id){const[x,y]=id.split(',').map(Number),m=S.cities[c].map,ps=S.psite||{};
@@ -1408,7 +1409,7 @@ function pjAt(id){const ps=S.psite;if(!ps)return null;for(const k in ps)if(ps[k]
 const pjCan=p=>{const f=forecast();return S.iron>=p.iron&&(f.net-p.cost/p.yrs>=0||S.money>=p.cost)};
 const pjQ=p=>{const l=projOf()[p.id];return pdoneOf()[p.id]?1:l?Math.min(.94,(p.yrs-l+.4)/p.yrs):0};
 function pjDraw(p,x,y){const w=pjWater(p),[X,Y]=iso(x,y+(w&&y===RAIL+1?PS:0)),rs=!w&&y<RAIL?roadSides(x,y):null;
- const sc=w?1:1.2;if(rs&&rs.any){const[X2,Y2]=iso(x+rs.dx*.6,y+rs.dy*.6);g.save();g.translate(X2,Y2);g.scale(sc,sc);pjArt(p,0,0);g.restore()}else{g.save();g.translate(X,Y);g.scale(sc,sc);pjArt(p,0,0);g.restore()}}
+ const sc=1;if(rs&&rs.any){const[X2,Y2]=iso(x+rs.dx,y+rs.dy);g.save();g.translate(X2,Y2);g.scale(sc,sc);pjArt(p,0,0);g.restore()}else{g.save();g.translate(X,Y);g.scale(sc,sc);pjArt(p,0,0);g.restore()}}
 function pjArt(p,X,Y){const d=pdoneOf()[p.id],l=projOf()[p.id];
  if(d){PJART[p.id](X,Y);if(d===S.year)pjParty(p,X,Y);return}
  if(!l)return pjSite(p,X,Y);pjBuild(p,X,Y,pjQ(p))}
@@ -1437,16 +1438,19 @@ function pjBuild(p,X,Y,q){const w=pjWater(p),hh=(p.h+6)*q,cut=Y+6-hh,c=corners(X
  /* 자재 더미와 공정 팻말 */
  if(!w){for(let i=0;i<3;i++)rect(c.B[0]-4+i*3,c.B[1]+5-i*1.5,8,2.4,['#a4583f','#b8634a','#8b6a45'][i]);[0,1].forEach(i=>rect(c.L[0]-8,c.L[1]+3-i*2.4,12,2,'#5d6266'))}
  pjBoard(w?X-34:c.L[0]-6,w?Y-2:c.L[1]+16,`공사 ${p.yrs-l+1}/${p.yrs}년`,`해마다 £${Math.round(p.cost/p.yrs)}`)}
+/* 강 건너편 둑: 다리가 물 한가운데서 끊기지 않게 건너편 땅을 조금 그린다 */
+function farBank(X,Y,d){const ox=X-d,oy=Y+d/2,u=[1,.5];const P=(a,b)=>[ox+u[0]*a-b,oy+u[1]*a+b*.5];poly([P(-64,-4),P(64,-4),P(64,30),P(-64,30)],'#cbbd98');poly([P(-64,-4),P(64,-4),[P(64,-4)[0],P(64,-4)[1]+6],[P(-64,-4)[0],P(-64,-4)[1]+6]],'#8d826c');for(let i=0;i<3;i++){const[a,b]=P(-40+i*40,16);box(a,b,16,12,10+(i%2)*6,['#8a5a44','#9b6a52','#7d4a38'][i%3])}}
 /* 개통한 해: 깃발 줄과 불꽃 */
 function pjParty(p,X,Y){const c=corners(X,Y,p.a,p.b);rect(c.L[0]-2,c.L[1]-30,1.4,30,'#4a3320');rect(c.R[0]+2,c.R[1]-30,1.4,30,'#4a3320');bunting(c.L[0]-2,c.L[1]-29,c.R[0]+2,c.R[1]-29);const q=(clock*.45+p.y)%1;if(q<.6)sparkle(X,Y-p.h+22,q/.6)}
+{const _y=ART.yard;ART.yard=(x,y,s)=>{g.save();g.translate(x,y);g.scale(.86,.86);_y(0,0,s);g.restore()}}
 const PJART={
  /* 런던 지하철: 벽돌 역사, 앞쪽에 지붕 없는 선로 굴에서 증기가 오른다 */
- metro(X,Y){shadow(X,Y,24);poly([[X-30,Y+4],[X-6,Y+16],[X+2,Y+12],[X-22,Y]],'#3b3029');g.strokeStyle='#8a8070';g.lineWidth=.6;g.beginPath();g.moveTo(X-27,Y+4.5);g.lineTo(X-4,Y+15.5);g.moveTo(X-23,Y+3);g.lineTo(X,Y+14);g.stroke();
-  const k=box(X+4,Y-4,30,22,19,'#9b5a43');wins(k,19,5,2,7);door(k,.42);box(X+4,Y-23,31,23,3,'#c9b48a');roof(X+4,Y-26,18,13,0,7,'#7e8a8a','#9b5a43',1);
-  poly([[k.L[0]+5,k.L[1]-20],[k.B[0]-5,k.B[1]-20],[k.B[0]-5,k.B[1]-26],[k.L[0]+5,k.L[1]-26]],'#2f4a6b');tiny('METROPOLITAN',(k.L[0]+k.B[0])/2,(k.L[1]+k.B[1])/2-21.6,'#f3ead2');
+ metro(X,Y){shadow(X,Y,24);poly([[X-26,Y+2],[X-6,Y+12],[X+1,Y+8.5],[X-19,Y-1.5]],'#3b3029');g.strokeStyle='#8a8070';g.lineWidth=.6;g.beginPath();g.moveTo(X-23,Y+2.5);g.lineTo(X-4,Y+11.5);g.moveTo(X-20,Y+1);g.lineTo(X-1,Y+10);g.stroke();
+  const k=box(X+5,Y-5,26,20,19,'#9b5a43');wins(k,19,5,2,7);door(k,.42);box(X+5,Y-24,27,21,3,'#c9b48a');roof(X+5,Y-27,16,12,0,7,'#7e8a8a','#9b5a43',1);
+  {const at=(t,o)=>[k.L[0]+(k.B[0]-k.L[0])*t,k.L[1]+(k.B[1]-k.L[1])*t-o];poly([at(.12,13),at(.88,13),at(.88,18),at(.12,18)],'#2f4a6b');g.strokeStyle='rgba(243,234,210,.85)';g.lineWidth=.8;g.beginPath();for(let i=0;i<9;i++){const[a,b]=at(.17+i*.08,15.5);g.moveTo(a,b-1);g.lineTo(a+2,b)}g.stroke()}
   const q=(clock*.22)%1;puff(X-14+q*4,Y+8-q*34,4+q*10,'236,232,224',.7*(1-q));const q2=(clock*.22+.5)%1;puff(X-20+q2*4,Y+5-q2*30,3+q2*9,'236,232,224',.6*(1-q2))},
  /* 로열 앨버트 홀: 붉은 벽돌의 둥근 벽, 장식 띠, 유리 돔 */
- albert(X,Y){shadow(X,Y,28);const rx=27,ry=13.5,h=21,cy=Y-1,gr=g.createLinearGradient(X-rx,0,X+rx,0);gr.addColorStop(0,dirty('#8e4c34'));gr.addColorStop(.6,dirty('#bd7352'));gr.addColorStop(1,dirty('#a8603f'));
+ albert(X,Y){shadow(X,Y,26);const rx=25,ry=12.5,h=21,cy=Y-1,gr=g.createLinearGradient(X-rx,0,X+rx,0);gr.addColorStop(0,dirty('#8e4c34'));gr.addColorStop(.6,dirty('#bd7352'));gr.addColorStop(1,dirty('#a8603f'));
   g.fillStyle=gr;g.beginPath();g.ellipse(X,cy,rx,ry,0,0,Math.PI);g.lineTo(X-rx,cy-h);g.ellipse(X,cy-h,rx,ry,0,Math.PI,0,true);g.closePath();g.fill();g.strokeStyle=INK;g.lineWidth=.8;g.stroke();
   g.strokeStyle='#e2d2a6';g.lineWidth=2.6;g.beginPath();g.ellipse(X,cy-h+4,rx,ry,0,.05,Math.PI-.05);g.stroke();
   for(let i=0;i<9;i++){const a=.32+i*(Math.PI-.64)/8,u=X+Math.cos(a)*rx*.97,v=cy+Math.sin(a)*ry*.97;rect(u-1.3,v-14,2.6,6,nightK()>.4?'#f4cd72':'#3b3129');dot(u,v-14,1.3,nightK()>.4?'#f4cd72':'#3b3129');rect(u-1,v-5,2,3,'#3b3129')}
@@ -1454,8 +1458,8 @@ const PJART={
   const dr=rx*.82;g.fillStyle='#a9c0c4';g.beginPath();g.moveTo(X-dr,cy-h);g.quadraticCurveTo(X-dr*.7,cy-h-17,X,cy-h-18);g.quadraticCurveTo(X+dr*.7,cy-h-17,X+dr,cy-h);g.ellipse(X,cy-h,dr,ry*.82,0,0,Math.PI);g.closePath();g.fill();g.strokeStyle='rgba(60,70,72,.7)';g.lineWidth=.6;g.stroke();
   g.beginPath();for(let i=1;i<8;i++){const t=i/8,u=X-dr+t*dr*2;g.moveTo(X,cy-h-18);g.quadraticCurveTo((X+u)/2,cy-h-14,u,cy-h+Math.sin(t*Math.PI)*ry*.82)}g.stroke();box(X,cy-h-17,5,5,4,'#8e938f');dot(X,cy-h-22,1.4,'#c9a14a')},
  /* 패딩턴역: 유리 지붕 세 겹 아치 아래 선로, 앞쪽에 역 호텔 */
- gwr(X,Y){shadow(X,Y,30);for(let i=2;i>=0;i--){const cx=X+4+(i-1)*11,cy=Y-4-(i-1)*5.5;box(cx,cy,38,11,11,'#a7735a');wins(corners(cx,cy,38,11),11,5,1,i);roof(cx,cy,38,11,11,11,'#a9c0c4','#a7735a',1)}
-  const k=box(X-16,Y+8,11,36,26,'#d9c7a2');wins(k,26,1,3,3);roof(X-16,Y+8,11,36,26,6,'#5a636a','#d9c7a2');{const m=[(k.B[0]+k.R[0])/2,(k.B[1]+k.R[1])/2];dot(m[0],m[1]-34,2.8,'#f3ead2');g.strokeStyle='#241a12';g.lineWidth=.5;g.beginPath();g.moveTo(m[0],m[1]-34);g.lineTo(m[0],m[1]-36);g.stroke()}},
+ gwr(X,Y){shadow(X,Y,28);for(let i=2;i>=0;i--){const cx=X+6+(i-1)*9,cy=Y-3-(i-1)*4.5;box(cx,cy,26,9,10,'#a7735a');wins(corners(cx,cy,26,9),10,4,1,i);roof(cx,cy,26,9,10,10,'#a9c0c4','#a7735a',1)}
+  const k=box(X-13,Y+3,9,28,24,'#d9c7a2');wins(k,24,1,3,3);roof(X-13,Y+3,9,28,24,6,'#5a636a','#d9c7a2');{const m=[(k.B[0]+k.R[0])/2,(k.B[1]+k.R[1])/2];dot(m[0],m[1]-32,2.8,'#f3ead2');g.strokeStyle='#241a12';g.lineWidth=.5;g.beginPath();g.moveTo(m[0],m[1]-32);g.lineTo(m[0],m[1]-34);g.stroke()}},
  /* 전차 발전소: 벽돌 기관실, 높은 굴뚝 둘, 아치 차고 문 */
  tram(X,Y){shadow(X,Y,26);chimney(X+10,Y-14,40,3,false);chimney(X+18,Y-10,36,4,false);const k=box(X,Y,28,22,19,'#8e4f3b');wins(k,19,0,0,1);roof(X,Y,28,22,19,6,'#4e5862','#8e4f3b');
   [[.12],[.42],[.72]].forEach(([t])=>{const at=(u,o)=>[k.L[0]+(k.B[0]-k.L[0])*u,k.L[1]+(k.B[1]-k.L[1])*u-o];poly([at(t,0),at(t+.2,0),at(t+.2,11),at(t+.1,14),at(t,11)],'#2c2420')});
@@ -1471,12 +1475,12 @@ const PJART={
   [[-26,1],[28,-1]].forEach(([u,f])=>{rect(u-6,-17,12,6,'#4a5054');rect(u+(f>0?4:-18),-15,14,1.6,'#2c3033')});box(0,-11,16,8,8,'#7a8186');rect(-3,-31,2,12,'#3a3a3a');
   [-8,6].forEach(u=>{rect(u-2.6,-30,5.2,16,'#c9a46a');rect(u-2.6,-31,5.2,3,'#241a12')});rect(-1,-46,1.6,28,'#3a3a3a');rect(-4,-40,7,3,'#4a5054');g.restore();smoke(X-8,Y-8-30,7,0);smoke(X+6,Y-1-30,8,0)},
  /* 타워 브리지: 강을 가로지르는 두 고딕 탑, 위쪽 보도, 아래 들어 올리는 다리 */
- tower(X,Y){const T=[[X+24,Y-12],[X-24,Y+12]],tw=([cx,cy])=>{box(cx,cy,14,14,8,'#a89c84');const k=box(cx,cy-8,11,11,36,'#cfc6ae');wins(k,36,1,3,cx);roof(cx,cy-8,11,11,36,13,'#5d6f7a','#cfc6ae');[k.L,k.B,k.R].forEach(p=>{rect(p[0]-1.6,p[1]-50,3.2,8,'#cfc6ae');poly([[p[0]-2,p[1]-50],[p[0]+2,p[1]-50],[p[0],p[1]-57]],'#5d6f7a')})};
+ tower(X,Y){farBank(X,Y,96);const T=[[X+24,Y-12],[X-24,Y+12]],tw=([cx,cy])=>{box(cx,cy,14,14,8,'#a89c84');const k=box(cx,cy-8,11,11,36,'#cfc6ae');wins(k,36,1,3,cx);roof(cx,cy-8,11,11,36,13,'#5d6f7a','#cfc6ae');[k.L,k.B,k.R].forEach(p=>{rect(p[0]-1.6,p[1]-50,3.2,8,'#cfc6ae');poly([[p[0]-2,p[1]-50],[p[0]+2,p[1]-50],[p[0],p[1]-57]],'#5d6f7a')})};
   const ln=(a,b,o,col,wd)=>{g.strokeStyle=col;g.lineWidth=wd;g.beginPath();g.moveTo(a[0],a[1]-o);g.lineTo(b[0],b[1]-o);g.stroke()};
   ln([X+52,Y-26],T[0],10,'#5e7f96',3);tw(T[0]);ln(T[0],T[1],38,'#5e7f96',3.4);ln(T[0],T[1],33,'#5e7f96',2);ln(T[0],T[1],12,'#5e7f96',4);
   g.strokeStyle='#5e7f96';g.lineWidth=1.4;g.beginPath();g.moveTo(T[0][0],T[0][1]-36);g.quadraticCurveTo(X+40,Y-34,X+52,Y-38);g.moveTo(T[1][0],T[1][1]-36);g.quadraticCurveTo(X-60,Y+20,X-96,Y+36);g.stroke();tw(T[1]);ln(T[1],[X-96,Y+48],10,'#5e7f96',3);[[-60,30],[-80,40]].forEach(([u,v])=>box(X+u,Y+v,6,6,10,'#a89c84'))},
  /* 타인강 회전교: 가운데 돌기둥을 축으로 철 트러스가 통째로 돌아 큰 배를 지나보낸다 */
- forth(X,Y){const ph=(clock/46)%1,op=ph<.3?0:ph<.38?(ph-.3)/.08:ph<.7?1:ph<.78?1-(ph-.7)/.08:0,an=op*Math.PI/2,L=46,dx=Math.cos(an)*L,dy=Math.sin(an)*L,e1=[X+dx-dy,Y-dx*.5-dy*.5],e2=[X-dx+dy,Y+dx*.5+dy*.5];
+ forth(X,Y){farBank(X,Y,66);const ph=(clock/46)%1,op=ph<.3?0:ph<.38?(ph-.3)/.08:ph<.7?1:ph<.78?1-(ph-.7)/.08:0,an=op*Math.PI/2,L=46,dx=Math.cos(an)*L,dy=Math.sin(an)*L,e1=[X+dx-dy,Y-dx*.5-dy*.5],e2=[X-dx+dy,Y+dx*.5+dy*.5];
   box(X+58,Y-29,12,12,10,'#a89c84');box(X-58,Y+29,12,12,10,'#a89c84');
   if(op>.9&&ph>.4&&ph<.66){const s=(ph-.4)/.26;steamer(X-90+s*180,Y-45+s*90,9)}
   /* 반쪽 트러스: 가운데 축 위가 가장 높고 끝으로 갈수록 낮아진다 */
@@ -1484,9 +1488,9 @@ const PJART={
    g.lineWidth=2.6;g.beginPath();g.moveTo(...P(0,top(0)));g.lineTo(...P(1,top(1)));g.stroke();g.strokeStyle='#4a3a30';g.lineWidth=3.4;g.beginPath();g.moveTo(...P(0,9));g.lineTo(...P(1,9));g.stroke()};
   tr([X,Y],e1);box(X,Y,14,14,10,'#b3a78e');tr([X,Y],e2);box(X,Y-38,6,6,6,'#d9cdb0');roof(X,Y-38,6,6,6,4,'#5a636a','#d9cdb0')},
  /* 맨체스터 운하의 갑문: 돌로 쌓은 수로, 검은 갑문 둘, 거룻배, 갑문지기 오두막 */
- canal(X,Y){const o=corners(X,Y,30,58),i=corners(X,Y,16,50);poly([o.L,o.B,o.R,o.T],'#b9ad92');poly([i.L,i.B,i.R,i.T],'#58808c');poly([i.L,i.T,[i.T[0],i.T[1]+4],[i.L[0],i.L[1]+4]],'#8d826c');
+ canal(X,Y){Y+=2;X-=4;const o=corners(X,Y,26,42),i=corners(X,Y,14,36);poly([o.L,o.B,o.R,o.T],'#b9ad92');poly([i.L,i.B,i.R,i.T],'#58808c');poly([i.L,i.T,[i.T[0],i.T[1]+4],[i.L[0],i.L[1]+4]],'#8d826c');
   [[.08],[.92]].forEach(([t])=>{const a=[i.L[0]+(i.T[0]-i.L[0])*t,i.L[1]+(i.T[1]-i.L[1])*t],b=[i.B[0]+(i.R[0]-i.B[0])*t,i.B[1]+(i.R[1]-i.B[1])*t];g.strokeStyle='#241a12';g.lineWidth=2.6;g.beginPath();g.moveTo(a[0],a[1]-4);g.lineTo(b[0],b[1]-4);g.stroke();g.lineWidth=1.6;g.beginPath();g.moveTo(b[0],b[1]-5);g.lineTo(b[0]+10,b[1]-1);g.stroke()});
-  const bq=Math.sin(clock*.25)*12;g.save();g.translate(X+1+bq,Y-bq*.5);g.transform(1,-.5,0,1,0,0);poly([[-18,-3],[16,-3],[20,-6],[16,0],[-18,0]],'#6b4529');rect(-12,-8,9,5,'#c9b48a');rect(0,-8,9,5,'#c9b48a');rect(14,-12,1,9,'#3a2418');g.restore();
+  const bq=Math.sin(clock*.25)*7;g.save();g.translate(X+1+bq,Y-bq*.5);g.transform(1,-.5,0,1,0,0);poly([[-18,-3],[16,-3],[20,-6],[16,0],[-18,0]],'#6b4529');rect(-12,-8,9,5,'#c9b48a');rect(0,-8,9,5,'#c9b48a');rect(14,-12,1,9,'#3a2418');g.restore();
   const h=box(o.B[0]+4,o.B[1]-14,11,11,10,'#c9b48a');wins(h,10,1,1,2);roof(o.B[0]+4,o.B[1]-14,11,11,10,6,'#6f4636','#c9b48a')}};
 /* 대사업 패널: 지도의 부지를 누르면 열린다. 착공은 여기서 한다 */
 function pjPanel(p){const el=$('insp'),d=pdoneOf()[p.id],l=projOf()[p.id],yc=Math.round(p.cost/p.yrs),f=forecast(),site=siteOf(p);
@@ -1524,7 +1528,7 @@ function showInsp(){const el=$('insp');if(typeof insp==='string'&&insp.startsWit
  const nx=upNext(k);el.innerHTML=`<canvas aria-hidden="true"></canvas><div><b>${x.n}${um?` <span class="ulv">개량 ${'★'.repeat(um)}</span>`:''}</b><p>${L[0]}</p><p class="sub">${L[1]}${L[1]?' · ':''}유지비 해마다 £${x.up||0}${bo?` · ${CITIES[S.cur].n} 보너스 +${Math.round(bo*100)}%`:''}</p>${nbl}${ind?`<p class="${run<100?'neg':'pos'}">가동률 ${run}%${why?` (${why})`:''}</p>`:''}${UPG.some(u=>u.k===k)?`<p class="sub"><button class="upgo ${nx&&upReady(nx)?'ready':''}">개량 보기</button>${nx&&upReady(nx)?' 새 개량을 들일 수 있음':''}</p>`:''}<p class="sub"><button class="demo">철거 +£${refundOf(k)}</button></p></div><button aria-label="닫기">×</button>`;
  {const[ix,iy]=insp.split(',').map(Number);thumb(el.querySelector('canvas'),k,ix*7+iy*13)}el.querySelector('button[aria-label]').onclick=()=>{insp=null;showInsp()};const ug=el.querySelector('.upgo');if(ug)ug.onclick=()=>upWin(k);{const dm=el.querySelector('.demo'),id=insp;dm.onclick=()=>{if(dm.dataset.sure){demolish(id);return}dm.dataset.sure=1;dm.classList.add('sure');dm.textContent=`정말 헐까요? 다시 누르면 철거 (+£${refundOf(k)})`}}el.classList.add('on')}
 function tileAt(cx,cy){const r=cv.getBoundingClientRect(),[ox,oy]=origin(),X=(cx-r.left-ox)/cam.z,Y=(cy-r.top-oy)/cam.z;return[Math.round((X/32+Y/16)/2),Math.round((Y/16-X/32)/2-(placing==='port'?PS:0))]}
-function placeWhy(k,x,y){const id=x+','+y;if(!inLand(x,y))return'지도 밖';if(id===TOWER)return'시계탑 자리';if(pjAt(id))return'대사업 부지';if(inZone(x,y))return'광장 구역';if(stationTile(x,y)&&!S.map[id])return'역 앞 자리';if(S.map[id])return'이미 '+B[S.map[id]].n+' 있음';if(k==='port')return'항구는 물가에만';if(y>=RAIL)return'철길과 바다에는 못 지음';return''}
+function placeWhy(k,x,y){const id=x+','+y;if(!inLand(x,y))return'지도 밖';if(id===TOWER)return'시계탑 자리';if(pjAt(id))return'대사업 부지';if(LMK_YARD(id))return'의사당 뜰';if(inZone(x,y))return'광장 구역';if(stationTile(x,y)&&!S.map[id])return'역 앞 자리';if(S.map[id])return'이미 '+B[S.map[id]].n+' 있음';if(k==='port')return'항구는 물가에만';if(y>=RAIL)return'철길과 바다에는 못 지음';return''}
 cv.addEventListener('pointermove',e=>{const tip=$('ghostTip');if(e.pointerType!=='mouse'||!placing||ptr.size){hover=null;tip.classList.remove('on');cv.style.cursor='';return}
  const t=tileAt(e.clientX,e.clientY),ok=canPlace(placing,...t);hover={t,ok};cv.style.cursor=ok?'pointer':'not-allowed';
  tip.innerHTML=ok?`<b>${B[placing].n}</b> 여기에 짓기${adjPreview(placing,...t).map(([a,gd])=>` <span class="${gd?'pos':'neg'}">${a}</span>`).join('')} <small>클릭 · 취소는 Esc나 오른쪽 클릭</small>`:`<b>못 지음</b> ${placeWhy(placing,...t)}`;tip.classList.toggle('bad',!ok);tip.classList.add('on');tip.style.left=Math.min(innerWidth-260,e.clientX+16)+'px';tip.style.top=(e.clientY+18)+'px'});
