@@ -3064,11 +3064,14 @@ function endBattle(win,auto){const b=BT;if(!auto&&b.over)return;const st=b?b.sta
  setTimeout(()=>{if(b)b.over.done=1;closeBattle();if(opt&&opt.done)opt.done(res)},b?3200:0)}
 /* ───── 땅 그리기: 도시와 같은 마름모 풀밭, 고지는 실제로 솟아 있다 ───── */
 const P2=(x,y)=>[x,y-elev(x,y)];
-function tiles(G,colFn){const tw=36,th=18;for(let r=-2;r<BH/th*2+4;r++)for(let q=-1;q<BW/tw+2;q++){const cx=q*tw+(r%2?tw/2:0),cy=r*th/2,n=rnd(q*13+r*7);
-  const pts=[[cx,cy-th/2],[cx+tw/2,cy],[cx,cy+th/2],[cx-tw/2,cy]].map(([x,y])=>P2(x,y)),slope=elev(cx,cy-th/2)-elev(cx,cy+th/2),f=(slope>1?.78-slope*.012:1)*(.94+n*.08);
-  G.beginPath();pts.forEach((p,i)=>i?G.lineTo(...p):G.moveTo(...p));G.closePath();G.fillStyle=shade(colFn(cx,cy),f);G.fill();
+function tiles(G,colFn){const k=2,w=Math.ceil(BW/k)+1,h=Math.ceil(BH/k)+1,cc=document.createElement('canvas');cc.width=w;cc.height=h;const cx_=cc.getContext('2d'),im=cx_.createImageData(w,h),cache={},rgb=s=>cache[s]||(cache[s]=[parseInt(s.slice(1,3),16),parseInt(s.slice(3,5),16),parseInt(s.slice(5,7),16)]);
+ for(let i=0;i<w;i++){const X=i*k;let prev=null;for(let Y=-60;Y<BH+60;Y+=1){const py=Math.floor((Y-elev(X,Y))/k);if(prev===null)prev=py;const c=rgb(colFn(X+Math.sin(Y/23)*7,Y+Math.sin(X/19)*7));for(let q=Math.max(0,Math.min(prev,py));q<=Math.min(h-1,Math.max(prev,py));q++){const o=(q*w+i)*4;im.data[o]=c[0];im.data[o+1]=c[1];im.data[o+2]=c[2];im.data[o+3]=255}prev=py}}
+ cx_.putImageData(im,0,0);G.save();G.imageSmoothingEnabled=true;G.drawImage(cc,0,0,w*k,h*k);G.restore();
+ const tw=36,th=18;for(let r=-2;r<BH/th*2+4;r++)for(let q=-1;q<BW/tw+2;q++){const cx=q*tw+(r%2?tw/2:0),cy=r*th/2,n=rnd(q*13+r*7);
+  const pts=[[cx,cy-th/2],[cx+tw/2,cy],[cx,cy+th/2],[cx-tw/2,cy]].map(([x,y])=>P2(x,y)),slope=elev(cx,cy-th/2)-elev(cx,cy+th/2),f=.95+n*.06;
+  G.beginPath();pts.forEach((p,i)=>i?G.lineTo(...p):G.moveTo(...p));G.closePath();G.fillStyle=f<1?`rgba(30,25,10,${(1-f).toFixed(3)})`:`rgba(255,250,230,${((f-1)*1.6).toFixed(3)})`;G.fill();
   if(slope>1.5){G.strokeStyle='rgba(60,45,25,.35)';G.lineWidth=.7;for(let k=0;k<3;k++){const x=cx-9+k*9,[a,b2]=P2(x,cy-4);G.beginPath();G.moveTo(a,b2);G.lineTo(a+1.5,b2+7);G.stroke()}}
-  else if(n>.62){G.fillStyle='rgba(60,60,30,.4)';for(let i=0;i<3;i++){const[a,b2]=P2(cx-10+rnd(q+r*3+i)*20,cy-4+rnd(q*3+r+i)*8);G.fillRect(a,b2,1,2.5)}}}}
+  else if(n>.62){G.fillStyle='rgba(60,60,30,.4)';for(let i=0;i<3;i++){const[a,b2]=P2(cx-10+rnd(q+r*3+i)*20,cy-4+rnd(q*3+r+i)*8);G.fillRect(a,b2,1,2.5)}}}slopeLayer(G)}
 function makeTerrain(scale){const c=document.createElement('canvas');c.width=Math.ceil(BW*scale);c.height=Math.ceil(BH*scale);const G=c.getContext('2d');G.scale(scale,scale);
  const og=g,oi=ink,oz=cam.z;g=G;ink=false;cam.z=scale/(cv._d||1);
  SC.terrain(G);
@@ -3133,9 +3136,9 @@ function drawBattle(){const now=performance.now(),dt=Math.min(.05,(now-bprev)/10
 function drawCorpse(G,c){const[x,y]=P2(c.x,c.y),u=UNI[c.nat],a=Math.max(0,Math.min(1,1-(c.t-45)/10));if(a<=0)return;G.globalAlpha=a;
  if(c.t<.35){G.save();G.translate(x,y);G.rotate(c.dir*c.t/.35*1.45);soldier(G,0,0,c.nat,.55,0);G.restore();G.globalAlpha=1;return}
  G.save();G.translate(x,y);G.rotate(c.rot);G.fillStyle='rgba(50,40,20,.2)';G.beginPath();G.ellipse(0,1,8,2.2,0,0,7);G.fill();
- if(c.kind==='cav'){G.save();G.translate(0,6);G.scale(.9,.9);bHorse(G,c.nat==='gb'?'#6b4a2a':'#3e3328',c.nat==='gb'?'#4a3220':'#2b241c','rgba(30,20,12,.8)',0,0);G.restore()}
+ if(c.kind==='cav'){G.fillStyle='rgba(50,40,20,.22)';G.beginPath();G.ellipse(0,2,13,3.4,0,0,7);G.fill();G.save();G.translate(-c.dir*4,-1);G.rotate(c.dir*1.5);G.scale(.85,.85);bHorse(G,c.nat==='gb'?'#6b4a2a':'#5a4634',c.nat==='gb'?'#4a3220':'#3e3328','rgba(30,20,12,.9)',0,0);G.restore();G.translate(c.dir*9,3);G.fillStyle=u.coat;G.strokeStyle='rgba(30,20,12,.8)';G.lineWidth=.6;G.fillRect(-4*c.dir,-3,7*c.dir,3);G.strokeRect(-4*c.dir,-3,7*c.dir,3);G.fillStyle=u.face||'#f1c9a5';G.beginPath();G.arc(-6*c.dir,-1.5,1.7,0,7);G.fill();G.stroke()}
  else if(c.kind==='art'){G.fillStyle='#2b2f38';G.fillRect(-8,-3,14,3);G.fillStyle='#3a3028';G.beginPath();G.arc(4,-1,4,0,7);G.fill()}
- else{G.fillStyle=u.pants;G.fillRect(c.dir*2,-2,5*c.dir,2);G.fillStyle=u.coat;G.fillRect(-4*c.dir,-3,7*c.dir,3);G.fillStyle='#f1c9a5';G.beginPath();G.arc(-6*c.dir,-1.5,1.6,0,7);G.fill();G.strokeStyle='#5a3a1e';G.lineWidth=.8;G.beginPath();G.moveTo(-3,1);G.lineTo(6,2.5);G.stroke()}
+ else{G.strokeStyle='rgba(30,20,12,.8)';G.lineWidth=.6;if(u.shield){G.fillStyle=u.shield;G.beginPath();G.ellipse(3*c.dir,-4,2.6,4,1.2,0,7);G.fill();G.stroke()}G.strokeStyle='#5a3a1e';G.lineWidth=.8;G.beginPath();G.moveTo(-3,1);G.lineTo(6,2.5);G.stroke();G.strokeStyle='rgba(30,20,12,.8)';G.lineWidth=.6;G.fillStyle=u.pants;G.fillRect(c.dir*2,-2,5*c.dir,2);G.strokeRect(c.dir*2,-2,5*c.dir,2);G.fillStyle=u.coat;G.fillRect(-4*c.dir,-3,7*c.dir,3);G.strokeRect(-4*c.dir,-3,7*c.dir,3);G.fillStyle=u.face||'#f1c9a5';G.beginPath();G.arc(-6*c.dir,-1.5,1.7,0,7);G.fill();G.stroke()}
  G.restore();G.globalAlpha=1}
 function drawFort(G,f,tt){if(f.draw)return f.draw(G,f,tt);const[X,Y0]=P2(f.x,f.y),sh=f.hit>0?(Math.random()-.5)*2:0,X1=X+sh,Y=Y0;
  const dead=f.hp<=0,og=g;g=G;
@@ -3279,10 +3282,10 @@ SCN.alma={id:'alma',title:'알마 강 전투',date:'1854년 9월 20일',tag:'강
  /* 마름모 땅 조각: 경사면은 어둡게 */
  const tw=36,th=18;for(let r=-2;r<BH/th*2+4;r++)for(let q=-1;q<BW/tw+2;q++){const cx=q*tw+(r%2?tw/2:0),cy=r*th/2;const n=rnd(q*13+r*7);
   const pts=[[cx,cy-th/2],[cx+tw/2,cy],[cx,cy+th/2],[cx-tw/2,cy]].map(([x,y])=>P2(x,y));const slope=elev(cx,cy-th/2)-elev(cx,cy+th/2);
-  const hi=cy<edgeY(cx);let col=hi?'#c8c08c':'#bcc486';if(cy>478)col='#c3c68e';const f=(slope>1?.78-slope*.012:1)*(.94+n*.08);
+  const hi=cy<edgeY(cx);let col=hi?'#c8c08c':'#bcc486';if(cy>478)col='#c3c68e';const f=.95+n*.06;
   G.beginPath();pts.forEach((p,i)=>i?G.lineTo(...p):G.moveTo(...p));G.closePath();G.fillStyle=shade(col,f);G.fill();
   if(slope>1.5){G.strokeStyle='rgba(60,45,25,.35)';G.lineWidth=.7;for(let k=0;k<3;k++){const x=cx-9+k*9;const[a,b2]=P2(x,cy-4);G.beginPath();G.moveTo(a,b2);G.lineTo(a+1.5,b2+7);G.stroke()}}
-  else if(n>.62){G.fillStyle='rgba(60,60,30,.4)';for(let i=0;i<3;i++){const[a,b2]=P2(cx-10+rnd(q+r*3+i)*20,cy-4+rnd(q*3+r+i)*8);G.fillRect(a,b2,1,2.5)}}}
+  else if(n>.62){G.fillStyle='rgba(60,60,30,.4)';for(let i=0;i<3;i++){const[a,b2]=P2(cx-10+rnd(q+r*3+i)*20,cy-4+rnd(q*3+r+i)*8);G.fillRect(a,b2,1,2.5)}}}slopeLayer(G);
  /* 고지 가장자리 먹선 */G.strokeStyle='rgba(40,27,18,.55)';G.lineWidth=1.1;G.beginPath();for(let x=0;x<=BW;x+=4){const[a,b2]=P2(x,edgeY(x)-20);x?G.lineTo(a,b2):G.moveTo(a,b2)}G.stroke();
  /* 바다: 서쪽 해안 */G.fillStyle='#a9c0b8';G.beginPath();G.moveTo(0,250);for(let y=250;y<=BH;y+=10)G.lineTo(10+Math.sin(y/30)*5+(y-250)*.02,y);G.lineTo(0,BH);G.fill();
  G.fillStyle='#d9cfae';G.beginPath();for(let y=250;y<=BH;y+=10)G.lineTo(10+Math.sin(y/30)*5+(y-250)*.02,y);for(let y=BH;y>=250;y-=10)G.lineTo(16+Math.sin(y/30)*5+(y-250)*.02,y);G.fill();
@@ -3299,11 +3302,11 @@ SCN.alma={id:'alma',title:'알마 강 전투',date:'1854년 9월 20일',tag:'강
  /* 부를류크 마을: 등각 오두막 */;[[206,350],[230,362],[246,344],[150,356],[262,370]].forEach(([x,y],i)=>{box(x,y,10,8,9,'#e2d6b8');roof(x,y,10,8,9,6,i===0?'#3b2c22':'#8b5a3a','#e2d6b8')});
  /* 아군 진지: 천막 */;[[300,566],[318,580],[60,584],[90,572]].forEach(([x,y])=>{G.fillStyle='#ece4cf';G.beginPath();G.moveTo(x-10,y);G.lineTo(x,y-12);G.lineTo(x+10,y);G.closePath();G.fill();G.strokeStyle=INK;G.lineWidth=.8;G.stroke();G.fillStyle='#d4c9ad';G.beginPath();G.moveTo(x,y-12);G.lineTo(x+10,y);G.lineTo(x+14,y-3);G.lineTo(x+4,y-14);G.closePath();G.fill();G.stroke()});
  ink=false;
- /* 지명 */G.font='700 11px "Nanum Myeongjo",serif';G.textAlign='left';G.fillStyle='rgba(35,69,92,.85)';G.fillText('알마 강',26,RIV[1]+20);G.fillStyle='rgba(60,45,25,.75)';G.fillText('부를류크',196,386);G.fillText('텔레그래프 고지',22,26);G.fillText('포도밭',58,490);G.save();G.translate(8,440);G.rotate(-1.57);G.fillStyle='rgba(35,69,92,.7)';G.fillText('흑해',0,0);G.restore();
+ /* 지명 */G.font='700 11px "Nanum Myeongjo",serif';G.textAlign='left';G.fillStyle='rgba(35,69,92,.85)';G.fillText('알마 강',26,RIV[1]+20);G.fillStyle='rgba(60,45,25,.75)';G.fillText('부를류크',196,386);G.fillText('텔레그래프 고지',22,26);G.fillText('포도밭',58,490);G.fillStyle='rgba(35,69,92,.75)';G.fillText('흑',1,494);G.fillText('해',1,508);
  G.strokeStyle='rgba(35,69,92,.45)';G.setLineDash([3,5]);G.lineWidth=1;G.beginPath();G.moveTo(16,478);G.lineTo(BW,478);G.stroke();G.setLineDash([]);G.fillStyle='rgba(35,69,92,.8)';G.fillText('아군 진영',BW-62,494);},
  deco(G,tt,b){G.strokeStyle='rgba(35,69,92,.5)';G.lineWidth=.8;for(let i=0;i<14;i++){const x=(i*29+tt*9)%BW,y=RIV[0]+6+(i%3)*7;G.beginPath();G.moveTo(x,y);G.lineTo(x+9,y);G.stroke()}
-  [[2,300],[-2,380],[4,450]].forEach(([x,y],i)=>{const bob=Math.sin(tt*1.4+i)*1;G.fillStyle='#3b2c22';G.beginPath();G.moveTo(x-6,y+bob);G.lineTo(x+8,y+bob);G.lineTo(x+5,y+5+bob);G.lineTo(x-4,y+5+bob);G.fill();G.fillStyle='#ece4cf';G.fillRect(x-2,y-10+bob,5,8);G.fillRect(x+3,y-8+bob,4,6);G.fillStyle='#4a3320';G.fillRect(x+1,y-13+bob,.8,13)});
-  if(!b)return;b.fords.forEach(f=>{G.fillStyle='#4a3320';G.fillRect(f.x+18,f.y-32,1.4,26);G.fillStyle=f.own===1?'#b8321f':'#e8e0c8';G.fillRect(f.x+19.4,f.y-32,12,8);if(f.own===1){G.fillStyle='#24366b';G.fillRect(f.x+19.4,f.y-29.5,12,3)}
+  [[6,330],[6,410]].forEach(([x,y],i)=>{const bob=Math.sin(tt*1.4+i)*1;G.save();G.translate(x,y);G.scale(.72,.72);G.translate(-x,-y);G.fillStyle='#3b2c22';G.beginPath();G.moveTo(x-6,y+bob);G.lineTo(x+8,y+bob);G.lineTo(x+5,y+5+bob);G.lineTo(x-4,y+5+bob);G.fill();G.fillStyle='#ece4cf';G.fillRect(x-2,y-10+bob,5,8);G.fillRect(x+3,y-8+bob,4,6);G.fillStyle='#4a3320';G.fillRect(x+1,y-13+bob,.8,13);G.strokeStyle=INK;G.lineWidth=.6;G.strokeRect(x-2,y-10+bob,5,8);G.strokeRect(x+3,y-8+bob,4,6);G.restore()});
+  if(!b)return;b.fords.forEach(f=>{G.fillStyle='#4a3320';G.fillRect(f.x+18,f.y-32,1.4,26);if(f.own===1){G.fillStyle='#b8321f';G.fillRect(f.x+19.4,f.y-32,12,8);G.fillStyle='#24366b';G.fillRect(f.x+19.4,f.y-29.5,12,3)}else{[['#efe9dc',0],['#2f4a8b',1],['#b8321f',2]].forEach(([c,k])=>{G.fillStyle=c;G.fillRect(f.x+19.4,f.y-32+k*8/3,12,8/3)})}G.strokeStyle=INK;G.lineWidth=.6;G.strokeRect(f.x+19.4,f.y-32,12,8);
    if(f.hold>0&&f.own!==1){G.strokeStyle='#23455c';G.lineWidth=2.5;G.beginPath();G.arc(f.x,f.y-10,9,-1.57,-1.57+Math.min(1,f.hold/3)*6.28);G.stroke()}})},
  zone(G,b){G.fillStyle='rgba(35,69,92,.14)';G.fillRect(16,478,BW-16,BH-478);b.fords.filter(f=>f.own===1).forEach(f=>G.fillRect(f.x-44,f.y-12,88,56));G.strokeStyle='rgba(35,69,92,.7)';G.setLineDash([5,4]);G.lineWidth=1.4;G.strokeRect(17,479,BW-19,BH-481);G.setLineDash([]);
   drawDanger(G,b.forts);LANES.forEach(l=>laneBadge(G,l,408))},
@@ -3368,10 +3371,10 @@ SCN.isan={id:'isan',wmul:1.5,emul:.68,title:'이산들와나 진지',date:'1879�
   else if(b.t>=b.limit){banner('본대가 돌아온다','해질 무렵, 천막 진지는 아직 서 있다',3);endBattle(true)}},
  terrain(G){tiles(G,(cx,cy)=>cx<130&&cy<340?'#c3b988':'#cfc78f');
   G.lineCap='round';G.lineJoin='round';const road=()=>{G.beginPath();G.moveTo(205,BH+10);G.quadraticCurveTo(170,540,188,470)};road();G.strokeStyle='rgba(40,27,18,.5)';G.lineWidth=15;G.stroke();road();G.strokeStyle='#dccfa9';G.lineWidth=13;G.stroke();
-  const gully=()=>{G.beginPath();G.moveTo(334,110);G.quadraticCurveTo(298,250,342,430)};gully();G.strokeStyle='rgba(60,45,25,.6)';G.lineWidth=9;G.stroke();gully();G.strokeStyle='#a38d62';G.lineWidth=5.5;G.stroke();
-  [[46,150,50,40],[74,214,60,46],[36,276,56,50],[88,316,42,30],[62,112,34,26],[110,260,30,24]].forEach(([x,y,w,h])=>{const[a,b2]=P2(x,y);G.fillStyle='#8f836a';G.beginPath();G.moveTo(a-w/2,b2+h*.3);G.lineTo(a-w*.25,b2-h*.6);G.lineTo(a+w*.2,b2-h*.7);G.lineTo(a+w/2,b2+h*.1);G.lineTo(a+w*.3,b2+h*.4);G.closePath();G.fill();G.fillStyle='#a79b80';G.beginPath();G.moveTo(a+w*.2,b2-h*.7);G.lineTo(a+w/2,b2+h*.1);G.lineTo(a+w*.3,b2+h*.4);G.lineTo(a+w*.05,b2-h*.1);G.closePath();G.fill();G.strokeStyle=INK;G.lineWidth=.9;G.beginPath();G.moveTo(a-w/2,b2+h*.3);G.lineTo(a-w*.25,b2-h*.6);G.lineTo(a+w*.2,b2-h*.7);G.lineTo(a+w/2,b2+h*.1);G.stroke();G.strokeStyle='rgba(40,27,18,.4)';G.lineWidth=.7;for(let k=0;k<4;k++){G.beginPath();G.moveTo(a-w*.3+k*w*.18,b2-h*.3);G.lineTo(a-w*.2+k*w*.18,b2+h*.2);G.stroke()}});
+  const gully=()=>{G.beginPath();G.moveTo(334,110);G.quadraticCurveTo(298,250,342,430)};gully();G.strokeStyle='rgba(60,45,25,.6)';G.lineWidth=9;G.stroke();gully();G.strokeStyle='#8a7652';G.lineWidth=5.5;G.stroke();G.save();G.translate(2.4,0);gully();G.strokeStyle='rgba(230,214,166,.75)';G.lineWidth=1.3;G.stroke();G.restore();G.fillStyle='#cfc6ad';G.strokeStyle='rgba(40,27,18,.5)';G.lineWidth=.5;for(let i=0;i<14;i++){const t=i/13,x=(1-t)*(1-t)*334+2*(1-t)*t*298+t*t*342,y=(1-t)*(1-t)*110+2*(1-t)*t*250+t*t*430;G.beginPath();G.ellipse(x-1+rnd(i)*2,y,1.4,1,0,0,7);G.fill();G.stroke()}
+  [[46,150,50,40],[74,214,60,46],[36,276,56,50],[88,316,42,30],[62,112,34,26],[110,260,30,24]].forEach(([x,y,w,h],i)=>{const[a,b2]=P2(x,y);rockB(G,a,b2+h*.3,w,h*1.05,'#9d9179',i+7)});
   ink=true;[[300,90],[250,60],[330,300],[290,560],[40,540],[322,478],[150,80],[110,590],[270,150]].forEach(([x,y])=>{const[a,b2]=P2(x,y);tree(a,b2,6,0)});ink=false;
-  G.font='700 11px "Nanum Myeongjo",serif';G.fillStyle='rgba(60,45,25,.8)';G.fillText('이산들와나 산',12,100);G.fillText('마른 도랑',300,276);G.fillText('로크스 드리프트로',148,584);G.fillStyle='rgba(35,69,92,.85)';G.fillText('영국군 진지',140,500);G.fillStyle='rgba(156,42,28,.8)';G.fillText('줄루군이 오는 곳',128,14)},
+  G.font='700 11px "Nanum Myeongjo",serif';G.fillStyle='rgba(60,45,25,.8)';G.fillText('이산들와나 산',12,78);G.fillText('마른 도랑',300,276);G.fillText('로크스 드리프트로',148,584);G.fillStyle='rgba(35,69,92,.85)';G.fillText('영국군 진지',140,500);G.fillStyle='rgba(156,42,28,.8)';G.fillText('줄루군이 오는 곳',128,14)},
  tut:[{t:'목표',p:'본대가 떠난 천막 진지를 150초 지키면 이깁니다. 위쪽 붉은 막대가 진지의 체력입니다. 줄루군은 정면과 양옆에서 몰려옵니다.',pause:1,at:'main',next:1},
   {t:'탄약',p:'병사 아래 노란 막대가 탄약입니다. 쏠 때마다 줄고, 0이 되면 스스로 탄약 수레로 걸어가 채웁니다. 수레 가까이에서 싸우면 편합니다.',pause:1,at:[140,466],next:1},
   {t:'병력 놓기',p:'「전열 보병」 카드를 누르고 진지 안(파란 칸)을 눌러 내세요. 창을 든 줄루 돌격병은 빠르니 총으로 먼저 맞이하세요.',pause:1,el:'.bcard[data-k=line]',enter:b=>{bHandHas('line');b.sup=Math.max(b.sup,4)},at:'deploy',done:b=>b.units.filter(u=>u.side==='a').length>4},
@@ -3414,7 +3417,7 @@ SCN.rork={id:'rork',wmul:3,title:'로크스 드리프트',date:'1879년 1월 22~
   G.fillStyle='#cfc6ad';G.strokeStyle='rgba(40,27,18,.6)';G.lineWidth=.8;for(let i=0;i<8;i++){G.beginPath();G.ellipse(150+i*9,582,3.6,2.3,0,0,7);G.fill();G.stroke()}
   G.strokeStyle='rgba(120,95,55,.7)';G.lineWidth=1.4;[[98,350,262,350],[98,454,262,454]].forEach(([a,b2,c,d2])=>{G.setLineDash([4,3]);G.beginPath();G.moveTo(a,b2);G.lineTo(c,d2);G.stroke();G.setLineDash([])});
   G.fillStyle='#b9ad84';G.strokeStyle='rgba(60,45,25,.7)';G.lineWidth=1;G.beginPath();G.ellipse(312,382,22,13,0,0,7);G.fill();G.stroke();G.beginPath();G.ellipse(312,388,22,13,0,0,3.14);G.stroke();
-  [[60,230,46,30],[286,200,54,34],[150,150,60,40],[230,120,50,34]].forEach(([x,y,w,h])=>{const[a,b2]=P2(x,y);G.fillStyle='#8f836a';G.beginPath();G.moveTo(a-w/2,b2+h*.3);G.lineTo(a-w*.25,b2-h*.6);G.lineTo(a+w*.2,b2-h*.7);G.lineTo(a+w/2,b2+h*.1);G.lineTo(a+w*.3,b2+h*.4);G.closePath();G.fill();G.strokeStyle=INK;G.lineWidth=.9;G.stroke()});
+  [[60,230,46,30],[286,200,54,34],[150,150,60,40],[230,120,50,34]].forEach(([x,y,w,h],i)=>{const[a,b2]=P2(x,y);rockB(G,a,b2+h*.3,w,h*1.05,'#9a8f78',i+7)});
   ink=true;[[40,300],[330,320],[40,500],[330,520],[200,520],[290,300]].forEach(([x,y])=>{const[a,b2]=P2(x,y);tree(a,b2,6,0)});ink=false;
   G.font='700 11px "Nanum Myeongjo",serif';G.fillStyle='rgba(60,45,25,.8)';G.fillText('오스카르베르크',130,36);G.fillText('돌 울타리',290,404);G.fillStyle='rgba(35,69,92,.85)';G.fillText('버팔로 강 여울',130,596)},
  tut:[{t:'목표',p:'170초 동안 식량 창고(오른쪽 건물)를 지키면 이깁니다. 위쪽 막대가 창고의 체력입니다. 줄루군은 언덕과 사방에서 몰려옵니다.',pause:1,at:'main',next:1},
@@ -3456,7 +3459,7 @@ SCN.omdu={id:'omdu',wmul:1.5,title:'옴두르만',date:'1898년 9월 2일',tag:'
   G.strokeStyle='rgba(40,27,18,.6)';G.lineWidth=1.1;G.beginPath();for(let y=0;y<=BH;y+=10){const x=304+Math.sin(y/45)*6;y?G.lineTo(x,y):G.moveTo(x,y)}G.stroke();
   G.fillStyle='#bdb88a';G.beginPath();for(let y=0;y<=BH;y+=10)G.lineTo(296+Math.sin(y/45)*6,y);for(let y=BH;y>=0;y-=10)G.lineTo(304+Math.sin(y/45)*6,y);G.fill();
   G.strokeStyle='rgba(60,90,50,.7)';G.lineWidth=1;for(let i=0;i<26;i++){const y=30+i*22,x=292+Math.sin(y/45)*6;G.beginPath();G.moveTo(x,y);G.lineTo(x-1,y-6);G.moveTo(x+2,y);G.lineTo(x+3,y-5);G.stroke()}
-  [[72,78,60,38],[120,60,50,34],[40,120,56,34],[96,130,44,28]].forEach(([x,y,w,h])=>{const[a,b2]=P2(x,y);G.fillStyle='#b5a273';G.beginPath();G.moveTo(a-w/2,b2+h*.3);G.lineTo(a-w*.25,b2-h*.6);G.lineTo(a+w*.2,b2-h*.7);G.lineTo(a+w/2,b2+h*.1);G.lineTo(a+w*.3,b2+h*.4);G.closePath();G.fill();G.strokeStyle=INK;G.lineWidth=.9;G.stroke()});
+  [[72,78,60,38],[120,60,50,34],[40,120,56,34],[96,130,44,28]].forEach(([x,y,w,h],i)=>{const[a,b2]=P2(x,y);rockB(G,a,b2+h*.3,w,h*1.05,'#b8a67a',i+7)});
   G.fillStyle='#d9ceb0';G.strokeStyle=INK;G.lineWidth=.8;[[318,40],[330,52],[342,36]].forEach(([x,y])=>{G.fillRect(x-7,y-8,14,10);G.strokeRect(x-7,y-8,14,10)});G.beginPath();G.arc(330,44,6,3.14,6.28);G.fill();G.stroke();
   ink=true;[[286,470],[290,300],[288,160],[290,540]].forEach(([x,y])=>{const[a,b2]=P2(x,y);tree(a,b2,6,0)});ink=false;
   G.font='700 11px "Nanum Myeongjo",serif';G.fillStyle='rgba(60,45,25,.8)';G.fillText('수르감 산',46,60);G.fillText('켈레리 평원',140,260);G.fillStyle='rgba(35,69,92,.85)';G.fillText('나일 강',312,320);G.fillText('옴두르만',308,24)},
@@ -3548,7 +3551,33 @@ function mkDef(o){const winB=o.winB,loseB=o.loseB;
   prep(){return`<h3>전장</h3><canvas id="bmini"></canvas><p class="sub">${o.tip||'병사를 아래 파란 칸에 내려 진지를 지키세요.'}</p>`},
   tut:tutOf({bar:{label:o.mainName||'진지'},defend:1})},o)}
 /* 지형 도구 */
-function hatchE(G,x,y,rx,ry,n,col){G.strokeStyle=col||'rgba(70,50,28,.45)';G.lineWidth=.8;for(let i=0;i<(n||8);i++){const yy=y-ry+i*2*ry/(n||8),w=rx*Math.sqrt(Math.max(0,1-Math.pow((yy-y)/ry,2)));G.beginPath();G.moveTo(x-w,yy);G.lineTo(x+w,yy+1.5);G.stroke()}}
+/* 전장 바위: 비스듬히 내려다본 바위 덩어리. 왼쪽 위에서 빛 */
+function rockB(G,a,b,w,h,col,sd){col=col||'#a39780';const r=i=>rnd(sd*7.3+i*1.7),T=[[-w/2,0],[-w*.4,-h*(.45+r(1)*.2)],[-w*.16,-h*(.85+r(2)*.15)],[w*.12,-h*(.7+r(3)*.25)],[w*.36,-h*(.42+r(4)*.2)],[w/2,0]],M=[w*(.02+r(5)*.08),-h*.28];
+ G.save();G.translate(a,b);G.fillStyle='rgba(50,40,20,.22)';G.beginPath();G.ellipse(w*.1,1,w*.6,Math.max(3,h*.16),0,0,7);G.fill();
+ const P=pts=>{G.beginPath();pts.forEach((q,i)=>i?G.lineTo(q[0],q[1]):G.moveTo(q[0],q[1]));G.closePath()};
+ P(T);G.fillStyle=shade(col,.72);G.fill();
+ P([T[0],T[1],T[2],T[3],M,[w*.05,0]]);G.fillStyle=col;G.fill();
+ P([T[1],T[2],T[3],M,[-w*.2,-h*.36]]);G.fillStyle=shade(col,1.12);G.fill();
+ G.strokeStyle='rgba(40,27,18,.45)';G.lineWidth=.7;G.beginPath();G.moveTo(T[2][0],T[2][1]);G.lineTo(M[0],M[1]);G.lineTo(w*.05,0);G.moveTo(T[3][0],T[3][1]);G.lineTo(M[0],M[1]);
+ for(let k=0;k<3;k++){const x=w*(.18+k*.1),y=-h*(.3-k*.06);G.moveTo(x,y);G.lineTo(x+w*.03,y+h*.18)}G.stroke();
+ P(T);G.strokeStyle=INK;G.lineWidth=1;G.stroke();G.restore()}
+/* 언덕: 부드러운 둔덕 + 가장자리 빗금(내리막 방향) */
+function hatchE(G,x,y,rx,ry,n,col){if(ry>rx*2.5)return slopeBand(G,x,rx,col);G.save();const gr=G.createRadialGradient(x-rx*.25,y-ry*.4,Math.min(rx,ry)*.1,x,y,Math.max(rx,ry));gr.addColorStop(0,'rgba(255,246,214,.22)');gr.addColorStop(.65,'rgba(255,246,214,0)');gr.addColorStop(1,'rgba(70,50,28,.14)');
+ G.fillStyle=gr;G.beginPath();G.ellipse(x,y,rx,ry,0,0,7);G.fill();G.strokeStyle=col||'rgba(70,50,28,.42)';G.lineWidth=.8;G.lineCap='round';
+ const per=2*Math.PI*Math.sqrt((rx*rx+ry*ry)/2),m=Math.max(10,Math.round(per/7));
+ for(let ring=0;ring<2;ring++){const k=ring?.62:1;for(let i=0;i<m;i++){const t=i/m*6.283+ring*.2,c=Math.cos(t),sn=Math.sin(t),L=(5+Math.max(0,sn)*5)*(ring?.7:1);if(sn<(ring?.35:-.25))continue;
+  const px=x+c*rx*k,py=y+sn*ry*k,nx=c/rx,ny=sn/ry,nl=Math.hypot(nx,ny)||1;G.beginPath();G.moveTo(px-nx/nl*L,py-ny/nl*L);G.lineTo(px,py);G.stroke()}}
+ G.restore()}
+/* 골짜기 양쪽 비탈: 지도 끝에서 안쪽으로 내려가는 띠 */
+function slopeBand(G,x,rx,col){const L=x<BW/2,e=L?x+rx:x-rx,o=L?0:BW;G.save();const gr=G.createLinearGradient(o,0,e,0);gr.addColorStop(0,'rgba(70,50,28,.05)');gr.addColorStop(.75,'rgba(70,50,28,.12)');gr.addColorStop(1,'rgba(70,50,28,0)');G.fillStyle=gr;G.fillRect(Math.min(o,e),0,Math.abs(e-o),BH);
+ G.strokeStyle=col||'rgba(70,50,28,.42)';G.lineWidth=.8;G.lineCap='round';const d=L?1:-1;for(let yy=4;yy<BH;yy+=7){const w=Math.sin(yy/37)*4+Math.sin(yy/13)*1.5,ex=e+w*d,len=6+rnd(yy)*5;G.beginPath();G.moveTo(ex-len*d,yy);G.lineTo(ex,yy+1.5);G.stroke();if(yy%14===4){G.beginPath();G.moveTo(ex-len*d-14*d,yy+3);G.lineTo(ex-14*d,yy+4);G.stroke()}}G.restore()}
+/* 경사 그늘: 칸마다가 아니라 부드럽게 */
+function slopeLayer(G){const k=6,w=Math.ceil(BW/k)+1,h=Math.ceil(BH/k)+1,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h);let any=0;
+ for(let i=0;i<w;i++){const X=i*k;let prev=null;for(let Y=-60;Y<BH+60;Y+=1){const e=elev(X,Y),s=elev(X,Y-6)-elev(X,Y+6),py=Math.floor((Y-e)/k);if(prev===null){prev=py;continue}
+  if(s>.6){any=1;const a=Math.min(80,s*8);for(let q=Math.max(0,Math.min(prev,py));q<=Math.min(h-1,Math.max(prev,py));q++){const o=(q*w+i)*4;if(a>im.data[o+3]){im.data[o]=48;im.data[o+1]=36;im.data[o+2]=18;im.data[o+3]=a}}}prev=py}}
+ if(!any)return;x.putImageData(im,0,0);G.save();G.imageSmoothingEnabled=true;G.imageSmoothingQuality='high';G.drawImage(c,0,0,w*k,h*k);G.restore()}
+/* 배경 마을: 지붕 있는 작은 집 */
+function huts(G,pts,a,b,h,wall,rf){const oi=ink;ink=true;pts.forEach(([x,y],i)=>{box(x,y,a,b,h,wall);roof(x,y,a,b,h,Math.round(h*.7),Array.isArray(rf)?rf[i%rf.length]:rf,wall)});ink=oi}
 function river(G,x0,w,wob,col){G.fillStyle=col||'#a9c0b8';G.beginPath();G.moveTo(x0,0);for(let y=0;y<=BH;y+=10)G.lineTo(x0+Math.sin(y/50)*wob,y);for(let y=BH;y>=0;y-=10)G.lineTo(x0+w+Math.sin(y/50)*wob,y);G.fill();G.strokeStyle='rgba(40,27,18,.55)';G.lineWidth=1;G.beginPath();for(let y=0;y<=BH;y+=10){const x=x0+Math.sin(y/50)*wob;y?G.lineTo(x,y):G.moveTo(x,y)}G.stroke();G.beginPath();for(let y=0;y<=BH;y+=10){const x=x0+w+Math.sin(y/50)*wob;y?G.lineTo(x,y):G.moveTo(x,y)}G.stroke()}
 function hriver(G,y0,h,wob,col){G.fillStyle=col||'#a9c0b8';G.beginPath();G.moveTo(0,y0);for(let x=0;x<=BW;x+=10)G.lineTo(x,y0+Math.sin(x/45)*wob);for(let x=BW;x>=0;x-=10)G.lineTo(x,y0+h+Math.sin(x/45)*wob);G.fill();G.strokeStyle='rgba(40,27,18,.55)';G.lineWidth=1;[0,h].forEach(o=>{G.beginPath();for(let x=0;x<=BW;x+=10){const y=y0+o+Math.sin(x/45)*wob;x?G.lineTo(x,y):G.moveTo(x,y)}G.stroke()})}
 function labels(G,arr,col){G.font='700 11px "Nanum Myeongjo",serif';G.fillStyle=col||'rgba(60,45,25,.8)';arr.forEach(([t,x,y])=>G.fillText(t,x,y))}
@@ -3577,7 +3606,7 @@ SCN.kab=mkDef({id:'kab',wmul:.96,title:'쿠르드 카불 고개',date:'1842년 1
  terrain(G){tiles(G,(cx,cy)=>Math.abs(cx-180)>96?'#c4c8c4':'#e8eae6');
   hatchE(G,20,300,64,300,34);hatchE(G,342,300,64,300,34);river(G,170,10,12,'#c3d2d6');
   G.fillStyle='rgba(255,255,255,.6)';for(let i=0;i<70;i++){const x=rnd(i*9)*BW,y=rnd(i*17)*BH;G.fillRect(x,y,2,1.2)}
-  G.fillStyle='#6f6a5a';[[34,150],[330,140],[50,240],[312,236],[28,330],[338,330]].forEach(([x,y])=>{const[a,c]=P2(x,y);G.beginPath();G.moveTo(a-9,c+3);G.lineTo(a-3,c-9);G.lineTo(a+6,c-6);G.lineTo(a+10,c+3);G.fill();G.strokeStyle=INK;G.lineWidth=.8;G.stroke()});
+  [[34,150],[330,140],[50,240],[312,236],[28,330],[338,330]].forEach(([x,y],i)=>{const[a,c]=P2(x,y);rockB(G,a,c+3,20,13,'#8a8474',i+3);G.fillStyle='rgba(255,255,255,.85)';G.beginPath();G.ellipse(a-3,c-6,4,1.6,-.3,0,7);G.fill()});
   labels(G,[['쿠르드 카불 고개',112,26],['길자이 능선',10,60],['길자이 능선',284,60]])},
  tut:[{t:'수송 행렬',p:'위쪽 막대는 눈길을 가는 수송 행렬입니다. 이것이 무너지면 집니다.',pause:1,at:'main',next:1},{t:'능선의 저격수',p:'능선에서 길자이 저격수가 멀리서 쏩니다. 소총수를 내세워 응사하고, 가지가 몰려오면 전열 보병으로 막으세요.',pause:1,el:'.bcard:first-child',enter:b=>{b.sup=Math.max(b.sup,4)},at:'deploy',done:b=>b.units.some(u=>u.side==='a')}],
  winB:['행렬이 고개를 넘었다','살아남은 이들이 자랄라바드를 향해 걸어간다'],loseB:['행렬이 무너졌다','눈 위에 사람들이 쓰러졌다'],timeB:['행렬이 고개를 넘었다','가장 험한 고개를 지났다'],
@@ -3594,7 +3623,7 @@ SCN.chk=mkAtk({id:'chk',tip:'<b>성루</b>: 양쪽 성루의 포대를 먼저 �
  waves:b=>[{t:50,n:'성내 증원',s:'성 안의 팔기병이 성문을 열고 쏟아진다',g:[['cnb',150,170],['cnb',210,170]]},{t:95,n:'마지막 돌격',s:'장군 하이링의 부대가 달려 나온다',g:[['cnb',120,176],['cnb',180,170],['cnb',240,176]]}],
  terrain(G){tiles(G,(cx,cy)=>cy<150?'#cfc8a2':'#c6c096');river(G,4,26,5,'#a9c0b8');hriver(G,64,16,4,'#a9c0b8');
   G.fillStyle='#b5a888';G.fillRect(40,150,280,16);G.strokeStyle=INK;G.lineWidth=1.2;G.strokeRect(40,150,280,16);for(let i=0;i<28;i++){G.fillStyle='#b5a888';G.fillRect(42+i*10,145,6,6);G.strokeRect(42+i*10,145,6,6)}
-  G.fillStyle='#8a7a5a';for(let i=0;i<22;i++){const x=48+(i%11)*25,y=96+Math.floor(i/11)*24;G.fillRect(x,y,16,10);G.fillStyle='#5a3a28';G.fillRect(x-2,y-4,20,5);G.fillStyle='#8a7a5a'}
+  huts(G,Array.from({length:22},(_,i)=>[56+(i%11)*25,106+Math.floor(i/11)*24]),8,6,7,'#cfc4a4',['#5a4a3a','#6b5a44','#4f4334']);
   G.fillStyle='#d8cdb0';G.fillRect(166,52,12,42);G.strokeStyle=INK;G.lineWidth=.8;G.strokeRect(166,52,12,42);G.fillStyle='#5a3a28';[56,66,76,86].forEach(y=>G.fillRect(163,y,18,3));
   trees(G,[[330,220],[340,300],[326,380]]);tents(G,[[60,500],[120,512],[300,506]]);labels(G,[['진장 성',140,128],['양쯔강',2,330],['대운하',300,90]])},
  winB:['서문이 무너졌다','영국군이 진장 성안으로 들어선다'],loseB:['공격 실패','해가 지고 영국군이 물러난다'],
@@ -3613,7 +3642,7 @@ SCN.can=mkAtk({id:'can',emul:1.25,title:'광저우 북쪽 고지',date:'1841년 
  waves:b=>[{t:55,n:'성에서 나온 증원',s:'광저우 성문이 열리고 녹영병이 언덕으로 올라온다',g:[['cnb',100,150],['cnb',260,150]]},{t:110,n:'마지막 역습',s:'청군이 사방포대 앞으로 모여 든다',g:[['cnb',140,168],['cnb',180,160],['cnb',220,168]]}],
  terrain(G){tiles(G,(cx,cy)=>cy<120?'#cbbf98':cy<330?'#c4c08e':'#c9c79a');
   G.fillStyle='#b9a888';G.fillRect(20,64,320,14);G.strokeStyle=INK;G.lineWidth=1.1;G.strokeRect(20,64,320,14);for(let i=0;i<32;i++){G.fillStyle='#b9a888';G.fillRect(22+i*10,59,6,6);G.strokeRect(22+i*10,59,6,6)}
-  G.fillStyle='#7a5a3a';for(let i=0;i<14;i++){const x=34+(i%7)*44,y=22+Math.floor(i/7)*20;G.fillRect(x,y,26,10);G.fillStyle='#5a3a28';G.fillRect(x-2,y-4,30,5);G.fillStyle='#7a5a3a'}
+  huts(G,Array.from({length:14},(_,i)=>[47+(i%7)*44,30+Math.floor(i/7)*18]),10,6,7,'#cfc4a4',['#5a4a3a','#4f4334']);
   [[180,190,120,60],[80,250,70,36],[280,246,70,36]].forEach(([x,y,rx,ry])=>{G.fillStyle='rgba(150,130,80,.22)';G.beginPath();G.ellipse(x,y,rx,ry,0,0,7);G.fill();hatchE(G,x,y+ry*.2,rx*.9,ry*.8,9)});
   hriver(G,520,26,4,'#a9c0b8');trees(G,[[30,300],[340,310],[24,380],[336,400],[60,440]]);tents(G,[[90,490],[150,500],[270,494]]);labels(G,[['광저우 성',150,52],['주강',8,544],['사방포대 언덕',130,128]])},
  winB:['사방포대 함락','영국군 대포가 광저우 성벽을 내려다본다'],loseB:['공격 실패','영국군이 언덕 아래로 물러난다'],
@@ -3652,7 +3681,7 @@ SCN.bal=mkDef({id:'bal',efort:1,wmul:1.2,title:'발라클라바',date:'1854년 1
   {t:100,n:'마지막 기병',s:'남은 기병이 한꺼번에 몰려온다',g:[Z('ruc',100,40),Z('ruc',160,32),Z('ruc',220,32),Z('ruc',280,40),Z('cos',60,60),Z('cos',300,60)]}]},
  terrain(G){tiles(G,(cx,cy)=>Math.abs(cx-180)>100?'#bcb882':'#cfc690');hatchE(G,22,250,60,300,32);hatchE(G,338,250,60,300,32);
   G.strokeStyle='rgba(90,110,50,.6)';G.lineWidth=1;for(let i=0;i<14;i++){const x=90+(i%7)*30,y=360+Math.floor(i/7)*12;G.beginPath();G.moveTo(x,y);G.lineTo(x+16,y);G.stroke()}
-  tents(G,[[150,540],[210,544]],'#d9ceb0');trees(G,[[96,380],[260,400],[300,330]]);labels(G,[['남쪽 골짜기',130,26],['연도 고지',6,60],['연도 고지',286,60],['카디코이',150,566]])},
+  tents(G,[[112,540],[244,548]],'#d9ceb0');trees(G,[[96,380],[260,400],[300,330]]);labels(G,[['남쪽 골짜기',130,26],['연도 고지',6,60],['연도 고지',286,60]])},
  winB:['러시아군이 물러났다','붉은 선은 끝내 뚫리지 않았다'],loseB:['보급창이 무너졌다','기병이 보급 기지를 짓밟았다'],
  end:{win:['붉은 선이 버텼다','실제 발라클라바에서도 93연대는 두 줄로 서서 러시아 기병을 막았고, 이 모습이 기자의 글로 “가느다란 붉은 선”이라 불렸습니다. 그러나 같은 날 경기병여단은 잘못된 명령으로 죽음의 골짜기에 돌진해 크게 쓰러졌습니다.'],lose:['보급창 함락','실제로는 하일랜더가 버텨 냈고, 중기병여단이 러시아 기병을 되받아 쳤습니다.']}});
 /* ───── 러크나우(1857): 포위된 관저, 세포이의 포격과 돌격 ───── */
@@ -3671,8 +3700,7 @@ SCN.luk=mkDef({id:'luk',efort:1,wmul:3.5,title:'러크나우 관저',date:'1857�
   {t:70,n:'기병 선회',s:'반란군 기병이 옆구리를 돈다',g:[Z('syc',10,300),Z('syc',350,300),Z('syi',120,40),Z('syi',240,40)]},
   {t:108,n:'총공격',s:'반란군이 사방에서 몰려든다',g:[Z('syi',60,40),Z('syi',120,34),Z('syi',180,30),Z('syi',240,34),Z('syi',300,40),Z('sya',140,70),Z('sya',220,70)]},
   {t:145,n:'마지막 기세',s:'구원군의 총성이 들린다. 반란군이 서둘러 쳐들어온다',g:[Z('syi',80,40),Z('syi',150,34),Z('syi',220,34),Z('syi',290,40),Z('syc',10,260),Z('syc',350,260)]}]},
- terrain(G){tiles(G,(cx,cy)=>cy<120?'#cdbf8e':'#d3c697');G.fillStyle='#d9ceb0';G.strokeStyle=INK;G.lineWidth=.8;[[50,70],[120,56],[200,66],[270,56],[320,76]].forEach(([x,y])=>{G.fillRect(x-16,y-14,32,20);G.strokeRect(x-16,y-14,32,20);G.fillStyle='#8b5a3a';G.fillRect(x-18,y-18,36,5);G.fillStyle='#d9ceb0'});
-  G.fillStyle='#d9ceb0';G.beginPath();G.arc(180,40,18,3.14,6.28);G.fill();G.stroke();trees(G,[[30,300],[340,330],[24,200],[344,180]]);labels(G,[['반란군 진영',130,28],['러크나우 관저',130,566],['구르카 병영',290,520]])},
+ terrain(G){tiles(G,(cx,cy)=>cy<120?'#cdbf8e':'#d3c697');huts(G,[[50,74],[120,60],[270,60],[320,80]],14,10,11,'#e0d6ba','#8b5a3a');{const oi=ink;ink=true;box(186,58,16,13,14,'#e6dcc2');ink=oi}G.fillStyle='#efe6cf';G.strokeStyle=INK;G.lineWidth=.9;G.beginPath();G.arc(186,40,12,3.14,6.28);G.closePath();G.fill();G.stroke();G.fillStyle='#4a3320';G.fillRect(185.4,22,1.2,6);trees(G,[[30,300],[340,330],[24,200],[344,180]]);labels(G,[['반란군 진영',130,28],['러크나우 관저',130,566],['구르카 병영',290,520]])},
  xtick(b,dt){if(b.t>=120&&!b.rel1){b.rel1=1;banner('구원군이 다가온다','하블록의 군대가 시내로 들어온다',2.6);spawn('guard','a',180,500);spawn('line','a',250,500)}},
  winB:['구원군이 들어왔다','관저의 깃발이 내려가지 않았다'],loseB:['관저가 무너졌다','반란군이 관저로 들어선다'],timeB:['구원군이 들어왔다','관저의 깃발이 내려가지 않았다'],
  end:{win:['러크나우 구원','실제로도 관저는 87일을 버틴 끝에 구원되었지만, 그 뒤 포위가 다시 이어져 최종 구원은 1857년 11월 콜린 캠벨이 이끈 군대가 해냈습니다. 인도 대반란은 영국이 동인도회사 통치를 접고 인도를 직접 다스리게 한 계기가 됩니다.'],lose:['관저 함락','실제로는 구원군이 두 번에 걸쳐 도착해 관저의 사람들이 구출되었습니다.']}});
@@ -3812,8 +3840,8 @@ SCN.mon=mkDef({id:'mon',wmul:.5,title:'몽스',date:'1914년 8월 23일',tag:'�
   {t:36,n:'독일 야포',s:'둑을 향해 야포를 쏘기 시작한다',g:[Z('gea',100,70),Z('gea',260,70),Z('gei',60,50),Z('gei',180,44),Z('gei',300,50)]},
   {t:72,n:'밀집 돌격',s:'독일 보병이 줄지어 다리를 향해 몰려든다',g:[Z('gei',60,44),Z('gei',120,38),Z('gei',180,34),Z('gei',240,38),Z('gei',300,44),Z('geu',20,300),Z('geu',340,300)]},
   {t:110,n:'증원 대열',s:'새 대대가 다리를 밀어붙인다',g:[Z('gei',80,44),Z('gei',150,36),Z('gei',210,36),Z('gei',280,44),Z('gea',180,70)]}]},
- terrain(G){tiles(G,(cx,cy)=>cy<300?'#bdc89a':'#c4cc9c');hriver(G,320,34,3,'#8fb0b0');G.fillStyle='#8b8b78';G.fillRect(166,314,28,46);G.strokeStyle=INK;G.lineWidth=1;G.strokeRect(166,314,28,46);
-  G.fillStyle='#b9a888';[[30,120],[90,100],[260,110],[320,130],[150,80]].forEach(([x,y])=>{const[a,c]=P2(x,y);G.fillRect(a-14,c-14,28,18);G.fillStyle='#6b3a2a';G.fillRect(a-16,c-18,32,6);G.fillStyle='#b9a888'});
+ terrain(G){tiles(G,(cx,cy)=>cy<300?'#bdc89a':'#c4cc9c');hriver(G,320,34,3,'#8fb0b0');G.fillStyle='rgba(30,40,40,.25)';G.fillRect(168,318,28,44);G.fillStyle='#b3ab93';G.fillRect(166,312,28,50);G.strokeStyle='rgba(60,50,35,.35)';G.lineWidth=.7;for(let y=316;y<360;y+=5){G.beginPath();G.moveTo(169,y);G.lineTo(191,y);G.stroke()}G.fillStyle='#8f8770';G.fillRect(164,310,4,54);G.fillRect(192,310,4,54);G.strokeStyle=INK;G.lineWidth=1;G.strokeRect(164,310,32,54);G.beginPath();G.moveTo(168,310);G.lineTo(168,364);G.moveTo(192,310);G.lineTo(192,364);G.stroke();
+  huts(G,[[30,124],[90,104],[260,114],[320,134],[150,84]],12,9,10,'#d6c9a6','#7a3a2a');
   G.strokeStyle='#4a4a3a';G.lineWidth=1.2;G.beginPath();G.moveTo(0,420);G.lineTo(BW,420);G.stroke();trees(G,[[40,280],[320,270],[170,250]]);labels(G,[['몽스',160,26],['콩데 운하',10,372],['독일군',140,60]])},
  winB:['독일군이 멈췄다','운하 둑에서 적의 대열이 흩어진다'],loseB:['방어선이 무너졌다','다리가 독일군 손에 들어간다'],timeB:['독일군이 멈췄다','어두워지자 영국군이 질서 있게 물러난다'],
  end:{win:['몽스의 속사','실제로 몽스에서 영국군은 한 시간에 수천 발을 쏘아 독일 대열을 크게 꺾었습니다. 그러나 프랑스군이 물러나면서 옆구리가 열려 영국 원정군도 후퇴해야 했습니다. 이 전투가 1914년 영국의 첫 대륙 전투였습니다.'],lose:['방어선 붕괴','실제로 영국군은 몽스에서 큰 피해를 입고 후퇴를 시작했습니다. 이 후퇴는 마른 강까지 이어졌습니다.']}});
