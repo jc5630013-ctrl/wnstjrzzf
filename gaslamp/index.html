@@ -706,13 +706,16 @@ function adjPreview(k,x,y){const m=S.map,n=nbTypes(m,x,y),r=[],ind=[...new Set(n
  return r.filter((a,i)=>r.findIndex(b=>b[0]===a[0])===i)}
 /* 좋은 자리는 초록, 나쁜 자리는 붉게, 둘 다면 노랗게 칠하고 짧은 글자 하나만 */
 /* 놓기 전에 칸마다 해마다 순이익이 얼마나 달라지는지 계산해 둔다 */
-let pvCache={key:'',v:{}};
-function placeDeltas(){const key=placing+'|'+S.cur+'|'+S.year+'|'+Object.keys(S.map).length+'|'+S.money+'|'+S.tax;if(pvCache.key===key)return pvCache.v;
- const f0=forecast(),t0=targets(),v={},k=placing;
- for(const[x,y]of LAND){if(!canPlace(k,x,y))continue;const id=x+','+y;S.map[id]=k;S.b[k]++;const f1=forecast_(),t1=(forecast._last=f1,targets());S.b[k]--;delete S.map[id];
-  const dc=CL.map(([c,n])=>[n,t1[c]-t0[c]]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0];v[id]={d:f1.net-f0.net,c:Math.abs(dc[1])>=1?dc:null}}
- forecast();pvCache={key,v};return v}
-function pvTags(){const D=placeDeltas(),sc=id=>D[id].d+(D[id].c?D[id].c[1]*10:0),ids=Object.keys(D).sort((a,b)=>sc(b)-sc(a));if(ids.length<2||sc(ids[0])-sc(ids[ids.length-1])<3)return;
+/* 칸 하나에 몇 ms씩 걸려서, 한 장면에 6ms씩만 계산하고 나머지는 다음 장면으로 넘긴다 */
+let pvCache={key:'',v:{},todo:[],done:false};
+function placeDeltas(){const key=placing+'|'+S.cur+'|'+S.year+'|'+Object.keys(S.map).length+'|'+S.money+'|'+S.tax;
+ if(pvCache.key!==key){const f0=forecast(),t0=targets();pvCache={key,v:{},todo:LAND.filter(([x,y])=>canPlace(placing,x,y)),f0,t0,p0:targets._parts,done:false}}
+ const P=pvCache;if(P.done)return P.v;const k=placing,t_=performance.now();
+ try{while(P.todo.length&&performance.now()-t_<6){const[x,y]=P.todo.shift(),id=x+','+y;S.map[id]=k;S.b[k]++;let f1,t1;try{f1=forecast_();forecast._last=f1;t1=targets()}finally{S.b[k]--;delete S.map[id]}
+  const dc=CL.map(([c,n])=>[n,t1[c]-P.t0[c]]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0];P.v[id]={d:f1.net-P.f0.net,c:Math.abs(dc[1])>=1?dc:null}}}
+ finally{forecast._last=P.f0;targets._parts=P.p0}
+ if(!P.todo.length)P.done=true;return P.done?P.v:null}
+function pvTags(){const D=placeDeltas();if(!D)return;const sc=id=>D[id].d+(D[id].c?D[id].c[1]*10:0),ids=Object.keys(D).sort((a,b)=>sc(b)-sc(a));if(ids.length<2||sc(ids[0])-sc(ids[ids.length-1])<3)return;
  const best=ids.slice(0,3),worst=ids.slice(-3).filter(i=>sc(i)<sc(ids[0])-3&&!best.includes(i));g.font='800 11px "Nanum Myeongjo",serif';g.textAlign='center';
  for(const id of best.concat(worst)){const[x,y]=id.split(',').map(Number),[X,Y]=iso(x,y+(isPort(y)&&placing==='port'?PS:0)),d=D[id],good=best.includes(id),L=[(d.d>=0?'+£':'−£')+Math.abs(Math.round(d.d))+' /년'];if(d.c)L.push(`${d.c[0]} ${d.c[1]>0?'+':'−'}${Math.abs(Math.round(d.c[1]))}`);
   const w=Math.max(...L.map(t=>g.measureText(t).width))+8,h=L.length*13+3,yy=Y-h/2;g.fillStyle=good?'#eef3e4':'#f6dcd2';g.fillRect(X-w/2,yy,w,h);g.strokeStyle=good?'#3c6b3a':'#9c2a1c';g.lineWidth=1.2;g.strokeRect(X-w/2,yy,w,h);
@@ -765,10 +768,18 @@ const CRISES={
  1873:{art:'crowd',n:'대불황',yrs:5,pen:{m:-3,money:-80},pt:'중산층 −3, £−80',d:'빈과 뉴욕에서 시작된 공황이 번졌습니다. 값이 오래 낮고 회사들이 문을 닫습니다. 풀지 않으면 5년 동안 해마다 깎입니다.',o:[
   {t:'공장을 개량해 버틴다',d:'개량을 2단계 더 들이면 풀림. 풀리면 중산층 +5, 위신 +3',goal:{test:c=>upSum()>=c.up+2,txt:c=>`개량 ${upSum()-c.up}/2단계 더`,rew:{m:5,pr:3}}},
   {t:'새 시장을 연다',d:'무역로를 하나 더 열면 풀림. 풀리면 £300',goal:{test:c=>liveRoutes().length>=c.tr+1,txt:c=>`무역로 ${liveRoutes().length-c.tr}/1개 더`,rew:{money:300}}},
-  {t:'보호관세를 매긴다',d:'정치력 3. 귀족 +6, 중산층 −6, 열강 관계 −6. 바로 풀림',ok:()=>S.pol>=3,why:'정치력 3 필요',run(){S.pol-=3;fx({a:6,m:-6});for(const k in S.rel)S.rel[k]=clamp(S.rel[k]-6)},end:1}]}
+  {t:'보호관세를 매긴다',d:'정치력 3. 귀족 +6, 중산층 −6, 열강 관계 −6. 바로 풀림',ok:()=>S.pol>=3,why:'정치력 3 필요',run(){S.pol-=3;fx({a:6,m:-6});for(const k in S.rel)S.rel[k]=clamp(S.rel[k]-6)},end:1}]},
+ 1879:{art:'famine',n:'농업 대불황',yrs:4,pen:{a:-4},pt:'귀족 −4',d:'비가 그치지 않아 밀이 썩었습니다. 그런데 값은 오히려 떨어집니다. 증기선이 미국 대평원의 값싼 밀을 실어 오기 때문입니다. 땅에서 지대를 받는 귀족들이 무너집니다.',o:[
+  {t:'곡물 관세를 다시 매긴다',d:'정치력 3. 귀족 +6, 노동자 −6 (빵값이 오름). 바로 풀림',ok:()=>S.pol>=3,why:'정치력 3 필요',run(){S.pol-=3;fx({a:6,w:-6})},end:1},
+  {t:'철도로 우유와 고기를 도시에 판다',d:'4년 안에 철도를 2개 더 놓으면 풀림. 풀리면 귀족 +4, 중산층 +2',goal:{test:c=>(S.b.rail||0)>=c.rail+2,txt:c=>`철도 ${(S.b.rail||0)-c.rail}/2개 더`,rew:{a:4,m:2}}},
+  {t:'값싼 빵을 반긴다',d:'돈은 들지 않음. 노동자 +4. 4년 동안 벌을 그대로 받음',run(){fx({w:4})},free:1}]},
+ 1890:{art:'crowd',n:'베어링 은행 위기',yrs:3,pen:{m:-3,money:-100},pt:'중산층 −3, £−100',d:'런던에서 가장 오래된 상업 은행 베어링 형제가 아르헨티나 채권으로 무너지기 직전입니다. 예금자들이 은행 앞에 줄을 섰습니다.',o:[
+  {t:'잉글랜드 은행과 구제 기금을 모은다',d:'£400. 중산층 +5. 바로 풀림',ok:()=>S.money>=400,why:'£400 필요',run(){fx({money:-400,m:5})},end:1},
+  {t:'로스차일드와 은행가들을 설득한다',d:'정치력 2. 귀족 +2. 벌이 절반으로 줄고 1년 뒤 끝남',ok:()=>S.pol>=2,why:'정치력 2 필요',run(){S.pol-=2;fx({a:2})},half:1,left:1},
+  {t:'망하게 둔다',d:'돈은 들지 않음. 3년 동안 벌을 그대로 받음',free:1}]}
 };
 const penTxt=(C,h)=>h?C.pt.replace(/−(\d+)/g,(m,v)=>'−'+Math.round(v/2)):C.pt;
-function crisisStart(y){const C=CRISES[y];S.crisis={y,left:C.yrs,goal:null,half:0,picked:false,start:{home:S.b.home,up:upSum(),tr:liveRoutes().length}};S.log.unshift(`${y} 위기: ${C.n}`)}
+function crisisStart(y){const C=CRISES[y];S.crisis={y,left:C.yrs,goal:null,half:0,picked:false,start:{home:S.b.home,rail:S.b.rail||0,up:upSum(),tr:liveRoutes().length}};S.log.unshift(`${y} 위기: ${C.n}`)}
 function showCrisisK(y){const C=CRISES[y],c=S.crisis;if(!c||c.y!==y){S.pending=null;save();return close()}
  const opts=C.o.some(o=>o.free)?C.o:C.o.concat({t:'그대로 버틴다',d:`돈은 들지 않음. ${C.yrs}년 동안 벌을 그대로 받음`,free:1}),list=opts.map((o,i)=>{const dd=typeof o.d==='function'?o.d():o.d,off=o.ok&&!o.ok();return{t:o.t,d:dd+(off?` · ${o.why}`:''),off,go(){
   S._hadHealth=!!S.laws.health;if(o.run)o.run();c.picked=true;
@@ -780,7 +791,7 @@ function showCrisisK(y){const C=CRISES[y],c=S.crisis;if(!c||c.y!==y){S.pending=n
 function crisisYear(ge){const c=S.crisis;if(!c)return;const C=CRISES[c.y];
  if(c.goal!=null){const o=C.o[c.goal];if(o.goal.test(c.start)){fx(o.goal.rew||{});ge.push({t:`위기를 넘겼습니다: ${C.n}. ${o.t}`,tag:'위기'});S.log.unshift(`${S.year} ${C.n} 극복`);S.crisis=null;return}}
  const e={};for(const k in C.pen)e[k]=c.half?Math.round(C.pen[k]/2):C.pen[k];fx(e);c.left--;
- if(c.left<=0){ge.push({t:`${C.n}이 지나갔습니다`,tag:'위기'});S.log.unshift(`${S.year} ${C.n} 끝`);S.crisis=null}
+ if(c.left<=0){ge.push({t:`${C.n}${(C.n.charCodeAt(C.n.length-1)-0xAC00)%28?'이':'가'} 지나갔습니다`,tag:'위기'});S.log.unshift(`${S.year} ${C.n} 끝`);S.crisis=null}
  else ge.push({t:`${C.n}: ${penTxt(C,c.half)}. 남은 ${c.left}년`,tag:'위기'})}
 function crisisBar(){const el=$('kbar');if(!el)return;const c=S.crisis;if(!c){el.hidden=true;return}const C=CRISES[c.y];
  const how=c.goal!=null?C.o[c.goal].goal.txt(c.start):c.half?'절반으로 줄임':c.picked?'버티는 중':'해결책을 고르세요';
@@ -1090,8 +1101,8 @@ function idleSign(X,Y,why){rect(X+14,Y-8,2,14,'#3a2418');rect(X+4,Y-20,24,12,'#e
 /* 개량하면 모양도 바뀐다: 양수기 기관실, 착암기 압축기, 두 번째 굴뚝, 베서머 전로 */
 function upArt(k,x,y,s){const lv=ul(k);if(!lv)return;
  /* 자동 뮬: 기둥 위 물탱크 / 열풍로: 둥근 탑 둘 / 표준 나사: 마당의 문형 기중기 / 증기 크레인: 보일러와 증기 */
- if(k==='mill'){const tx=x+27,ty=y+6;[[-4,0],[4,0],[0,2.5]].forEach(([a,b])=>rect(tx+a-.7,ty+b-16,1.4,16,'#3a2418'));const t=box(tx,ty-16,9,9,8,'#5b5148');roof(tx,ty-16,9,9,8,2,'#3d3b3a','#5b5148')}
- if(k==='iron'){[[22,4],[29,0]].forEach(([dx,dy])=>{const cx=x+dx,cy=y+dy;rect(cx-3.5,cy-20,7,20,'#6a5f58');rect(cx+1.5,cy-20,2,20,'rgba(255,255,255,.12)');g.fillStyle='#57504b';g.beginPath();g.ellipse(cx,cy-20,3.5,2,0,Math.PI,0);g.fill();g.beginPath();g.arc(cx,cy-20,3.5,Math.PI,0);g.fill();if(ink){g.strokeStyle=INK;g.lineWidth=.7;g.strokeRect(cx-3.5,cy-20,7,20)}})}
+ if(k==='mill'){/* 지붕 위에 올려 옆 건물에 가리지 않게 */const v=Math.floor(rnd(s+3)*3),[tx,ty,st]=[[x-6,y-44,6],[x+6,y-27,7],[x+12,y-21,6]][v];[[-4,0],[4,0],[0,2.5]].forEach(([a,b])=>rect(tx+a-.7,ty+b-st,1.4,st,'#3a2418'));box(tx,ty-st,9,9,9,'#5b5148');roof(tx,ty-st,9,9,9,2,'#3d3b3a','#5b5148')}
+ if(k==='iron'){/* 용광로 뒤에 바짝 붙은 열풍로 둘: 높아서 앞 건물 너머로 보인다 */[[5,-11,34],[25,-8,30]].forEach(([dx,dy,h])=>{const cx=x+dx,cy=y+dy;rect(cx-4,cy-h,8,h,'#6a5f58');rect(cx+1.5,cy-h,2.5,h,'rgba(255,255,255,.14)');rect(cx-4,cy-h*.55,8,1.4,'#3a3230');g.fillStyle='#57504b';g.beginPath();g.arc(cx,cy-h,4,Math.PI,0);g.fill();g.strokeStyle='#2b221d';g.lineWidth=.8;g.strokeRect(cx-4,cy-h,8,h);g.beginPath();g.arc(cx,cy-h,4,Math.PI,0);g.stroke()});g.strokeStyle='#3a3230';g.lineWidth=1.6;g.beginPath();g.moveTo(x+9,y-30);g.lineTo(x+21,y-26);g.stroke()}
  if(k==='engine'){const bx=x-26,by=y+10;rect(bx-8,by-24,2,24,'#3a3230');rect(bx+8,by-20,2,24,'#3a3230');g.strokeStyle='#3a3230';g.lineWidth=2.2;g.beginPath();g.moveTo(bx-8,by-24);g.lineTo(bx+10,by-20);g.stroke();const hx=bx+1+Math.sin(clock*.5+s)*4;g.lineWidth=.8;g.beginPath();g.moveTo(hx,by-22.5);g.lineTo(hx,by-12);g.stroke();dot(hx,by-10,2.6,'#6f7378');dot(hx,by-10,1,'#3a3230')}
  if(k==='port'){const P=(dx,dy)=>[x+(dx-dy)*32,y+(dx+dy)*16],[mx,my]=P(-.1,1.45);box(mx-8,my+3,6,6,7,'#3d3b3a');rect(mx-9,my-12,2,6,'#2a2420');for(let i=0;i<3;i++){const q=(clock*.5+i/3+s)%1;puff(mx-8+q*6,my-14-q*14,2+q*5,'246,244,238',.6*(1-q))}}
  if(k==='mine'){chimney(x+31,y-9,34,s+7,1);const c=box(x+25,y-2,11,9,12,'#8a6a52');wins(c,12,1,1,s+4);roof(x+25,y-2,12,10,12,6,'#4a4a52','#8a6a52');
@@ -1270,8 +1281,8 @@ function draw(){
  streetFolk({across,along,across2,along2},Math.min(70,Math.round((22+S.b.home*3+(S.b.house||0)*2)*crowd)));
  [-2,1,4,8,12].forEach(x=>across2.push([x,-1.8]));[-3,1,5].forEach(y=>along2.push([11.2,y]));
  ['cart',...(S.year>=1851?['bus']:[]),...(S.year>=1896?['car']:[])].forEach((type,i)=>{const speed={cart:.3,bus:.4,car:.9}[type],dir=i%2?1:-1,q=((clock*speed+i*6.1)%18);across2.push([dir>0?q-4:14-q,-1.5+(dir>0?.055:-.055),type,dir])});
- const yr=S.year,rides=['cart','cart'];if(yr>=1851)rides.push('bus');if(yr>=1870)rides.push('bus');if(yr>=1885)rides.push('bike','bike');if(yr>=1896)rides.push('car','car');
- rides.forEach((type,i)=>{const speed={cart:.35,bus:.45,bike:.7,car:1.05}[type],dir=i%2?-1:1,q=((clock*speed+i*4.7)%14);across.push([dir>0?q-1.5:12.5-q,3.5+(dir>0?.055:-.055),type,dir])});
+ const yr=S.year,rides=['cart','cart'];if(yr>=1851)rides.push('bus');if(yr>=1870)rides.push('bus');if(yr>=1885)rides.push('bike','bike');if(yr>=1896)rides.push('car','car');{const a=S.s.a,n=a>=70?3:a>=55?2:a>=42?1:0;for(let j=0;j<n;j++)rides.push('coach')}
+ rides.forEach((type,i)=>{const speed={cart:.35,bus:.45,bike:.7,car:1.05,coach:.5}[type],dir=i%2?-1:1,q=((clock*speed+i*4.7)%14);across.push([dir>0?q-1.5:12.5-q,3.5+(dir>0?.055:-.055),type,dir])});
  LAMPX.forEach(x=>across.push([x,LAMPY]));[-3,1,6].forEach(y=>along.push([5.2,y]));
  if(yr>=1846)[0,2,4,6.6,8,10].forEach(x=>across.push([x,3.8,'pole']));
  const mover=([tx,ty,i,dir])=>{const[X,Y]=iso(tx,ty);
@@ -1417,6 +1428,7 @@ function vehicleRaw(X,Y,type,dir){const f=dir<0?-1:1;g.save();g.translate(X,Y);g
   g.fillStyle='#6b4529';g.beginPath();g.ellipse(x+7,-10,8,4.2,0,0,7);g.fill();poly([[x+10,-12],[x+14,-20],[x+17,-19],[x+15,-9]],'#6b4529');poly([[x+13,-21],[x+17,-21],[x+22,-16],[x+20,-14],[x+15,-17]],'#6b4529');poly([[x+14,-20],[x+14.5,-24],[x+16.5,-21]],'#3d281a');g.strokeStyle='#241a12';g.lineWidth=1.8;g.beginPath();g.moveTo(x-1,-11);g.quadraticCurveTo(x-5,-10,x-4+Math.sin(t*.5),-4);g.stroke();g.lineCap='butt'};
  if(type==='cart'){horse(5);poly([[-17,-13],[-1,-13],[-3,-6],[-15,-6]],'#8b6a45');dot(-12,-15,3.2,'#c9b27a');dot(-6,-15.5,3.6,'#c9b27a');rect(-3,-20,4,7,'#2f4a6b');dot(-1,-22,2.3,'#f1c9a5');wheel(-9,5.2)}
  else if(type==='barrow'){const hop=Math.abs(Math.sin(clock*10))*1.4;g.strokeStyle='#4a2f1d';g.lineWidth=1.4;g.beginPath();g.moveTo(-6,-9);g.lineTo(-13,-7);g.stroke();poly([[-6,-12],[10,-12],[9,-6],[-5,-6]],'#8b6a45');[[-4,-15],[1,-16],[6,-15]].forEach(([u,v])=>rect(u,v,6,4,'#c99b5c'));rect(-4,-18,13,2,'#a67c54');wheel(3,4.2);rect(-18,-10-hop,5,8,'#2f4a6b');rect(-18,-2,2,3,'#241a12');rect(-15,-2-hop,2,3,'#241a12');dot(-15.5,-13-hop,2.6,'#f1c9a5');rect(-18.5,-17-hop,6,2.2,'#8a5a22')}
+ else if(type==='coach'){/* 귀족의 자가용 마차: 검은 옻칠 차체, 금테, 마부석의 실크해트 */horse(6);poly([[-19,-21],[-1,-21],[1,-15],[0,-7],[-19,-7],[-21,-14]],'#1d1a18');rect(-19,-15,20,1.4,'#c9a14a');rect(-15,-19,7,5,'#cfe0e4');dot(-5,-12,1.6,'#c9a14a');rect(-1,-23,6,2,'#3a2418');rect(0,-31,4,8,'#241a12');dot(2,-32,2.2,'#f1c9a5');rect(-.4,-38,4.8,5,'#1d1a18');rect(-1.2,-33.6,6.4,1.2,'#1d1a18');wheel(-15,5.5);wheel(-3,4)}
  else if(type==='bus'){horse(10);rect(-18,-17,26,12,'#9c2a1c');rect(-18,-25,26,8,'#2f4f45');for(let i=0;i<4;i++){rect(-15+i*6,-15,4,5,'#ffe3a0');dot(-13+i*6,-27,2.4,'#2d2420')}wheel(-12,4.5);wheel(3,4.5)}
  else if(type==='bike'){g.strokeStyle='#241a12';g.lineWidth=1.2;[-6,6].forEach(x=>{g.beginPath();g.arc(x,-4,4,0,7);g.stroke()});g.beginPath();g.moveTo(-6,-4);g.lineTo(0,-10);g.lineTo(6,-4);g.stroke();rect(-2,-17,4,7,'#23455c');dot(0,-20,2.4,'#f1c9a5')}
  else{rect(-13,-12,26,7,'#23455c');rect(-9,-21,12,9,'#1d1a18');rect(-7,-19,8,5,'#cfe0e4');rect(11,-10,5,5,'#c9a14a');wheel(-8,4.5);wheel(8,4.5);dot(-17-Math.sin(clock*9)*2,-7,2.5,'rgba(200,200,195,.7)')}
@@ -1639,9 +1651,10 @@ const COATS=()=>S.year>=1870?['#4a4c52','#5a5046','#3f5566','#6b4a4a','#4f5a4a']
 const seePeople=()=>cam.z>=.95;
 /* 광장 */
 function plaza(id,X,Y,seed){const cs=COATS(),ppl=seePeople();
- if(id===PLAZA[0]){/* 장터: 노점 둘 */[[-10,-3],[9,3]].forEach(([dx,dy],i)=>{const x=X+dx,y=Y+dy;if(ppl)folk(x+3,y-4,{c:cs[(i+2)%5],hat:'cap',arm:i?'':'up',rate:1.6});box(x,y,15,9,6,'#8b6a45');for(let j=0;j<4;j++)dot(x-4+j*2.6,y-8.5-(j%2),1.4,['#9c4a3a','#6f8a52','#c9a24a'][(i+j)%3]);stall(x,y,i?'#4f6e5e':'#8e4a3e')});
-  if(ppl)folk(X-14,Y+9,{c:cs[0],skirt:1,hat:'bonnet',arm:'basket'});
-  if(ppl&&dayT()>.1&&dayT()<.75)for(let j=0;j<2;j++){const per=15+j*6,u=((clock+j*8)%per)/per,A=[X-5,Y+4+j*2],Bq=[X+5,Y+9+j],q=u<.35?0:u<.5?(u-.35)/.15:u<.85?1:1-(u-.85)/.15,mv=(u>=.35&&u<.5)||u>=.85;folk(A[0]+(Bq[0]-A[0])*q,A[1]+(Bq[1]-A[1])*q,{c:j?'#6b2f38':cs[4],c2:'#e6dcc6',skirt:!j?0:1,hat:j?'bonnet':'top',arm:j?'basket':'',walk:mv,f:mv?(u<.5?1:-1):(u<.5?-1:1),ph:j+4})}}
+ if(id===PLAZA[0]){/* 장터: 노점 둘 */[[-10,-3],[9,3]].forEach(([dx,dy],i)=>{const x=X+dx,y=Y+dy,sh=stallShut(i);if(ppl&&!sh)folk(x+3,y-4,{c:cs[(i+2)%5],hat:'cap',arm:i?'':'up',rate:1.6});box(x,y,15,9,6,'#8b6a45');if(sh)poly([[x-7,y-7],[x+1,y-11],[x+8,y-7],[x,y-3]],'#a8987a');else for(let j=0;j<4;j++)dot(x-4+j*2.6,y-8.5-(j%2),1.4,['#9c4a3a','#6f8a52','#c9a24a'][(i+j)%3]);stall(x,y,i?'#4f6e5e':'#8e4a3e');if(sh&&ppl)shutSign(x,y+4)});
+  if(S.s.m>=70&&ppl)bunting(X-10,Y-21,X+9,Y-15);
+  if(ppl&&S.s.m>=40)folk(X-14,Y+9,{c:cs[0],skirt:1,hat:'bonnet',arm:'basket'});
+  if(ppl&&dayT()>.1&&dayT()<.75)for(let j=0;j<(S.s.m<40?0:S.s.m<55?1:2);j++){const per=15+j*6,u=((clock+j*8)%per)/per,A=[X-5,Y+4+j*2],Bq=[X+5,Y+9+j],q=u<.35?0:u<.5?(u-.35)/.15:u<.85?1:1-(u-.85)/.15,mv=(u>=.35&&u<.5)||u>=.85;folk(A[0]+(Bq[0]-A[0])*q,A[1]+(Bq[1]-A[1])*q,{c:j?'#6b2f38':cs[4],c2:'#e6dcc6',skirt:!j?0:1,hat:j?'bonnet':'top',arm:j?'basket':'',walk:mv,f:mv?(u<.5?1:-1):(u<.5?-1:1),ph:j+4})}}
  else if(id===PLAZA[1]){/* 주인공: 1854년까지 펌프, 그 뒤 분수 */
   if(S.year<1854){rect(X-2,Y-20,4,20,'#2b2f38');rect(X-1,Y-22,7,2,'#2b2f38');const sw=Math.sin(clock*2);g.strokeStyle='#2b2f38';g.lineWidth=1.5;g.beginPath();g.moveTo(X,Y-14);g.lineTo(X-8,Y-14+sw*3);g.stroke();
    if(ppl){folk(X-10,Y-1,{c:cs[3],skirt:1,hat:'bonnet',arm:'pump',rate:2});folk(X+9,Y+5,{c:cs[1],skirt:1,hat:'bonnet',arm:'bucket'})}}
@@ -1727,14 +1740,19 @@ const CHURCH='-5,2';
 /* 교회 둘레: 뒤쪽은 묘지, 앞쪽은 사람들이 모이는 빈 마당 */
 const MARKET='-4,4';
 /* 길가 장터: 낮에는 노점 둘과 손님, 일요일과 밤에는 덮개만 */
-function market(X,Y){const cs=COATS(),t=dayT(),open=!sunday()&&t>.08&&t<.78&&nightK()<.3,ppl=seePeople()&&open;
- [[-15,-6],[13,7]].forEach(([dx,dy],i)=>{const x=X+dx,y=Y+dy;box(x,y,15,9,6,'#8b6a45');if(open)for(let j=0;j<4;j++)dot(x-4+j*2.6,y-8.5-(j%2),1.4,['#9c4a3a','#6f8a52','#c9a24a'][(i+j)%3]);else poly([[x-7,y-7],[x+1,y-11],[x+8,y-7],[x,y-3]],'#a8987a');stall(x,y,i?'#4f6e5e':'#8e4a3e');if(ppl)folk(x+(i?-12:12),y+(i?-2:3),{c:cs[(i+2)%5],c2:'#efe6d0',hat:'cap',arm:i?'':'up',rate:1.6,f:i?1:-1})});
+/* 중산층 민심: 45 아래면 노점 하나, 35 아래면 둘 다 문을 닫고, 70 위면 깃발 줄이 걸린다 */
+const stallShut=i=>S.s.m<[45,35][i];
+function shutSign(x,y){rect(x-5,y-13,10,6,'#efe4c8');g.strokeStyle='#241a12';g.lineWidth=.6;g.strokeRect(x-5,y-13,10,6);tiny('폐업',x,y-8.6,'#9c2a1c')}
+function bunting(x1,y1,x2,y2){g.strokeStyle='#4a3320';g.lineWidth=.9;g.beginPath();g.moveTo(x1,y1);g.quadraticCurveTo((x1+x2)/2,(y1+y2)/2+5,x2,y2);g.stroke();for(let k=1;k<9;k++){const u=k/9,x=x1+(x2-x1)*u,y=y1+(y2-y1)*u+Math.sin(u*Math.PI)*5;poly([[x-2.4,y],[x+2.4,y],[x,y+4.6]],['#9c2a1c','#f3ead2','#23455c'][k%3])}}
+function market(X,Y){const cs=COATS(),t=dayT(),day=!sunday()&&t>.08&&t<.78&&nightK()<.3,ppl=seePeople()&&day&&S.s.m>=40;
+ [[-15,-6],[13,7]].forEach(([dx,dy],i)=>{const x=X+dx,y=Y+dy,open=day&&!stallShut(i);box(x,y,15,9,6,'#8b6a45');if(open)for(let j=0;j<4;j++)dot(x-4+j*2.6,y-8.5-(j%2),1.4,['#9c4a3a','#6f8a52','#c9a24a'][(i+j)%3]);else poly([[x-7,y-7],[x+1,y-11],[x+8,y-7],[x,y-3]],'#a8987a');stall(x,y,i?'#4f6e5e':'#8e4a3e');if(day&&stallShut(i))shutSign(x,y+4);if(ppl&&open)folk(x+(i?-12:12),y+(i?-2:3),{c:cs[(i+2)%5],c2:'#efe6d0',hat:'cap',arm:i?'':'up',rate:1.6,f:i?1:-1})});
+ if(day&&S.s.m>=70){rect(X-24,Y-34,1.4,26,'#4a3320');rect(X+22,Y-19,1.4,26,'#4a3320');bunting(X-23,Y-33,X+23,Y-18)}
  if(!ppl)return;folk(X-4,Y+12,{c:cs[0],skirt:1,hat:'bonnet',arm:'basket'});
  for(let j=0;j<2;j++){const per=15+j*6,u=((clock+j*8)%per)/per,A=[X-5,Y+4+j*2],Bq=[X+5,Y+9+j],q=u<.35?0:u<.5?(u-.35)/.15:u<.85?1:1-(u-.85)/.15,mv=(u>=.35&&u<.5)||u>=.85;folk(A[0]+(Bq[0]-A[0])*q,A[1]+(Bq[1]-A[1])*q,{c:j?'#6b2f38':cs[4],c2:'#e6dcc6',skirt:j?1:0,hat:j?'bonnet':'top',arm:j?'basket':'',walk:mv,f:mv?(u<.5?1:-1):(u<.5?-1:1),ph:j+4})}}
 function churchYard(x,y){const[cx,cy]=CHURCH.split(',').map(Number);return Math.abs(x-cx)<=1&&Math.abs(y-cy)<=1&&(x!==cx||y!==cy)?(y<cy||x<cx?'grave':'yard'):''}
 function graves(X,Y,seed){for(let i=0;i<5;i++){const a=rnd(seed+i*3.1),b=rnd(seed+i*7.7),x=X-16+a*32,y=Y-6+b*12;rect(x-1.6,y-5,3.2,5,'#9a968c');g.fillStyle='#9a968c';g.beginPath();g.arc(x,y-5,1.6,Math.PI,0);g.fill();rect(x-1.6,y-.6,3.2,.8,'#6e6a60')}if(rnd(seed)<.6)tree(X+8,Y-2,5,0)}
 function tiny(t,X,Y,col){g.font='800 5.5px "Nanum Myeongjo",serif';g.textAlign='center';g.lineWidth=1.8;g.strokeStyle='#f6ecd2';g.strokeText(t,X,Y);g.fillStyle=col||'#241a12';g.fillText(t,X,Y);g.textAlign='left'}
-function headline(){return S.war&&!S.war.done?['호외','전쟁!']:S.s.w<30?['파업','번진다']:S.s.a<25?['귀족들','분노']:S.money>3000?['호황','계속']:['오늘','석간']}
+function headline(){return S.war&&!S.war.done?['호외','전쟁!']:S.crisis?['위기',CRISES[S.crisis.y].n]:S.s.w<30?['파업','번진다']:S.s.a<35?['귀족들','분노']:S.s.m<35?['상점','문 닫다']:S.money>3000?['호황','계속']:['오늘','석간']}
 function cityLife(L){if(!seePeople())return;const t=dayT(),k0=dayNo(),night=nightK(),sun=sunday();
  /* 길가에 멈춰 서서 이야기하는 두 사람 */
  if(night<.4&&t>.12&&t<.8){const spots=[[1.6,3.5,0],[8.4,3.5,0],[5.5,.4,1],[3.2,-1.5,0],[10,-1.5,0],[5.5,5.8,1]],PAIR=[[{skirt:1,c:'#6b2f38',c2:'#e6dcc6',hat:'bonnet',arm:'basket'},{skirt:1,c:'#3f5566',c2:'#efe6d0',hat:'bonnet'}],[{c:'#2b2f3a',hat:'top'},{c:'#3f3a34',hat:'top',arm:'paper'}],[{c:COATS()[1],hat:'cap'},{skirt:1,c:'#5a4a3a',c2:'#d6ccb6',hat:'bonnet',arm:'basket'}]];
@@ -1833,7 +1851,7 @@ const TUT=[
  {at:'#panel',t:'세율과 법안',p:'세율을 올리면 돈은 늘고 민심은 나빠집니다. 법안은 정해진 해가 되면 통과시킬 수 있습니다.',top:1},
  {at:'#cityBtn',t:'네 도시의 역할',p:'위의 도시 이름을 누르면 다른 도시로 갑니다. 네 도시가 처음부터 열려 있고 할 일이 나뉩니다. 런던은 수도라 주택·신문사·항구를, 뉴캐슬은 탄광, 맨체스터는 방직공장, 버밍엄은 제철소와 기계공장을 맡습니다. 공장을 고르면 그 도시로 데려다 줍니다.',newer:3},
  {at:'#numBtn',t:'수치 보기',p:'「수치」를 켜면 건물마다 무엇을 얼마나 내는지 지도 위에 뜹니다. 석탄이나 일손이 모자라 멈춘 공장에는 「멈춤」 팻말이 서고, 해를 넘기면 건물마다 번 돈이 떠오릅니다.',newer:3},
- {at:'#year',t:'위기의 해',p:'1848년 차티스트, 1854년 콜레라, 1861년 면화 기근, 1873년 대불황이 옵니다. 위에 붉은 띠가 생기고, 해결책을 고르지 않거나 이루지 못하면 해마다 벌을 받습니다.',newer:3},
+ {at:'#year',t:'위기의 해',p:'1848 차티스트, 1854 콜레라, 1861 면화 기근, 1873 대불황, 1879 농업 대불황, 1890 은행 위기가 옵니다. 위에 붉은 띠가 생기고, 해결책을 고르지 않거나 이루지 못하면 해마다 벌을 받습니다.',newer:3},
  {at:'.tab[data-k=ind]',t:'이웃 효과',p:'건물은 어디에 짓느냐가 중요합니다. 제철소는 탄광 옆, 기계공장은 제철소 옆이 좋고, 노동자 주택을 일터 옆에 두면 출퇴근이 짧아 생산이 늘지만, 방직·제철·기계공장 옆이면 매연에 시달립니다. 지을 때 자리 위에 초록과 붉은 표시가 나옵니다.',newer:1},
  {at:'#classes',t:'계층이 원하는 것',p:'계층 이름 옆 작은 그림은 그 계층이 원하는 물건입니다. 진하면 채워졌고 흐리면 모자랍니다. 누르면 무엇을 어떻게 채우는지 나옵니다. 노동자와 중산층의 필요를 3분의 2 넘게 채우면 집이 자랍니다.',newer:1},
  {at:'.tab[data-k=dip]',t:'외교 가기',p:'「외교」를 누르세요.',done:()=>tab==='dip'},
