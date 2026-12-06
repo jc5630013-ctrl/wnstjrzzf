@@ -379,6 +379,7 @@ canvas.purse{width:100%;display:block;margin:2px 0}
 .macts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.macts button{border:1px solid var(--ink);padding:5px 9px;display:flex;flex-direction:column;align-items:flex-start;font-weight:800;font-size:13px}.macts small{font-weight:400;font-size:10.5px}.macts button:disabled{opacity:.4}.macts .neg{color:#9c2a1c}
 .cp.mc{align-items:flex-start}.cp canvas.mface{flex:none;margin-top:2px}.cpb{display:flex;flex-direction:column;gap:5px}.mline{font-size:12.5px!important;margin:1px 0!important}.mline.neg{color:#9c2a1c;font-weight:800}
 #sheet .choice canvas.mface{float:left;margin:0 8px 2px 0}
+.mrep{list-style:none;padding:0;margin:2px 0;font-size:12.5px}.mrep li{padding:2px 0 2px 14px;position:relative}.mrep li:before{content:'·';position:absolute;left:4px}.mrep li.ok:before{content:'✓';color:#3c6b3a;left:0}.mrep li.no:before{content:'✗';color:#9c2a1c;left:0}.mrep li.wait:before{content:'…';left:0}.mrep b{margin-right:3px}
 .maycard{display:flex;gap:10px;align-items:center;border:1px solid var(--ink);padding:9px;margin:6px 0 10px;background:rgba(255,250,235,.5)}.maycard div{flex:1}.maycard b{display:block;font-size:15px}.maycard p{font-size:12.5px;margin:2px 0}.maycard button{border:1px solid var(--ink);padding:6px 10px;font-weight:800}
 .goc.mgo{text-decoration:underline}
 </style>
@@ -714,41 +715,55 @@ const hasT=(p,t)=>p&&p.tr.includes(t);
 const mayPct=()=>S.may?Object.keys(S.may.c).filter(c=>!isDirect(c)).reduce((s,c)=>s+S.may.c[c].pct,0):0;
 /* 올해 순이익(시장 몫을 떼기 전)의 몇 %를 시장들에게 떼어 준다 */
 const mayCut=inc=>S.may?Math.round(Math.max(0,inc)*mayPct()/100):0;
-/* 충성이 30 아래면 방침 대신 제 마음대로 */
+/* 시장의 취향(충성 변화에만 쓴다). 충성이 낮아도 방침은 지키고, 대신 공사가 느리고 비싸진다 */
 const prefDir=p=>hasT(p,'phil')?'peop':hasT(p,'mill')?'prod':p.bl==='w'?'peop':p.bl==='m'?'prod':'bal';
-const effDir=c=>{const M=mayOf(c);return M.p.loy<30?prefDir(M.p):M.dir};
-const loyWord=v=>v>=80?'충직함':v>=55?'잘 따름':v>=30?'시큰둥함':v>=15?'말을 안 들음':'등을 돌리려 함';
+const loyWord=v=>v>=80?'충직함':v>=55?'잘 따름':v>=30?'시큰둥함':v>=15?'일을 미룸':'등을 돌리려 함';
 const loyCol=v=>v>=55?'#3c6b3a':v>=30?'#b8862a':'#9c2a1c';
-function mayPrice(c,k){const p=mayOf(c).p;return Math.round(cost(k)*(hasT(p,'able')?.85:1)*(p.loy>=80?.95:1))}
-/* 시장도 시장을 본다: 팔 데가 없으면 공장을 더 짓지 않고, 석탄이 넉넉하면 탄광을 쉰다 */
-function mayNeed(k){const f=forecast._last||forecast(),room=f.units<f.cap*1.02;
- if(k==='mine')return f.coalOut-f.need<14;if(k==='mill'||k==='engine')return room;if(k==='iron')return room||S.iron<40;if(k==='port')return f.units>f.cap*.9;
- if(k==='home')return f.workers<f.jobs+12;return true}
-function mayOK(c,k){const x=B[k];if(!mayNeed(k))return false;if(!x||['navy','rail','rec','monu'].includes(k))return false;if(x.from&&S.year<x.from)return false;if(x.city&&x.city!==c)return false;if(x.city&&S.b[k])return false;
+const maySlow=p=>p.loy<30;
+function mayPrice(c,k){const p=mayOf(c).p;return Math.round(cost(k)*(hasT(p,'able')?.85:1)*(p.loy>=80?.95:1)*(maySlow(p)?1.2:1))}
+/* 나라 전체를 보고 판단한다: [지을까, 이유]. 세 시장이 같은 숫자(석탄·일손·팔 데)를 본다 */
+function mayWhy(k){const f=forecast(),room=f.units<f.cap*1.02,coal=f.coalOut-f.need;
+ if(k==='mine')return coal<14?[1,coal<4?'석탄이 모자라서':`석탄 여유가 ${Math.round(coal)}뿐이라`]:[0,'석탄이 넉넉해 탄광은 쉼'];
+ if(k==='mill')return!room?[0,'팔 데가 꽉 차 직물을 더 못 팖']:coal<4?[0,'석탄이 모자라 늘려도 못 돌림']:[1,'직물을 더 팔 수 있어서'];
+ if(k==='iron')return coal<6?[0,'석탄이 모자라 늘려도 못 돌림']:S.iron<40?[1,'철이 모자라서']:room?[1,'철을 더 팔 수 있어서']:[0,'철이 넉넉하고 팔 데가 없음'];
+ if(k==='engine')return!room?[0,'팔 데가 꽉 참']:coal<4?[0,'석탄이 모자람']:[1,'기계를 비싸게 팔 수 있어서'];
+ if(k==='port')return f.units>f.cap*.9?[1,'수출 길이 막혀서']:[0,'항구는 아직 넉넉함'];
+ if(k==='home')return f.workers<f.jobs+12?[1,f.workers<f.jobs?'일손이 모자라서':'곧 일손이 모자라서']:[0,'일손이 넉넉함'];
+ if(k==='house')return[1,'세금과 중산층을 위해'];if(k==='brew')return[1,'노동자에게 맥주를'];if(k==='press')return[1,'중산층에게 신문을'];
+ return[1,'도시의 명물이라']}
+function mayOK(c,k){const x=B[k];if(!x||['navy','rail','rec','monu'].includes(k))return false;if(x.from&&S.year<x.from)return false;if(x.city&&x.city!==c)return false;if(x.city&&S.b[k])return false;
  if(k==='port'&&!cityHasSea(c))return false;if(x.max&&!x.city&&cityCount(c,k)>=x.max)return false;if((x.iron||0)>S.iron)return false;return true}
-/* 무엇을 지을지: 방침 + 그 도시의 본고장 공장 + 일손 */
-function mayOrder(c){const M=mayOf(c),p=M.p,dir=effDir(c),f=forecast._last||forecast(),lab=f.workers<f.jobs+6;
+/* 무엇부터: 나라가 급한 것(일손, 본고장 석탄) → 방침 → 성격 */
+function mayCands(c){const M=mayOf(c),p=M.p,dir=M.dir,f=forecast();
  let ind=Object.keys(HOMEC).filter(k=>HOMEC[k]===c);
  if(ind.includes('engine')){const ok=S.year>=1845&&cityCount(c,'iron')>cityCount(c,'engine');ind=ok?['engine','iron']:['iron']}
- if(c==='london')ind=['mill'];
+ if(!ind.length)ind=['mill'];
  const uniq=[...Object.keys(B).filter(k=>B[k].city===c),...(cityHasSea(c)?['port']:[])],homes=['home',...(cityCount(c,'home')>=4?['house']:[]),...(cityCount(c,'home')>=3?['brew']:[]),...(cityCount(c,'house')>=3?['press']:[])];
- let o;if(dir==='prod')o=[...uniq,...(lab?['home']:[]),...ind,'home'];else if(dir==='peop')o=[...homes,...uniq,...ind];else o=(M.n||0)%2?[...ind,...uniq,'home']:[...(lab?['home']:[]),...homes,...uniq,...ind];
+ const urgent=[...(f.workers<f.jobs?['home']:[]),...(ind.includes('mine')&&f.coalOut-f.need<4?['mine']:[])];
+ let o;if(dir==='prod')o=[...uniq,...ind,'home'];else if(dir==='peop')o=[...homes,...uniq,...ind];else o=(M.n||0)%2?[...ind,...uniq,'home',...homes]:['home',...homes,...uniq,...ind];
  if(hasT(p,'phil')&&dir!=='peop')o=['home',...o];if(hasT(p,'mill')&&dir!=='prod')o=[...ind,...o];
- return[...new Set(o)].filter(k=>mayOK(c,k))}
+ return[...new Set([...urgent,...o])].filter(k=>mayOK(c,k))}
 /* 자리 고르기: 이웃 효과 점수. 유능하면 가장 좋은 자리, 서툴면 위쪽 절반에서 아무 데나 */
 function maySpot(c,k){const p=mayOf(c).p,L=LAND.filter(([x,y])=>canPlace(k,x,y));if(!L.length)return null;
  const sc=L.map(([x,y])=>{const a=adjPreview(k,x,y);return[x+','+y,a.filter(v=>v[1]).length*2-a.filter(v=>!v[1]).length*1.5+Math.random()*.4]}).sort((a,b)=>b[1]-a[1]);
  const n=hasT(p,'able')?1:hasT(p,'clumsy')?Math.max(1,Math.ceil(sc.length/2)):Math.min(3,sc.length);return sc[Math.floor(Math.random()*n)][0]}
-function mayBuild(c){const M=mayOf(c);if(!M||!M.p)return[];const prev=S.cur,done=[];let n=hasT(M.p,'ambit')?3:2;
- useCity(c);try{for(const k of mayOrder(c)){if(n<=0)break;const pr=mayPrice(c,k);if(M.fund<pr||!mayOK(c,k))continue;const id=maySpot(c,k);if(!id)continue;
-   M.fund-=pr;S.iron-=B[k].iron||0;S.map[id]=k;(S.built=S.built||{})[id]=S.year;S.b[k]=(S.b[k]||0)+1;done.push([k,pr]);n--;if(c===prev)fxs.push({id,t:clock,drop:1})}}
- finally{useCity(prev)}return done}
+/* 짓기: 가장 급한 것부터. 돈이 모자라면 싼 것으로 새지 않고 그것을 사려고 모은다. 지은 것·안 지은 것마다 이유를 남긴다 */
+function mayBuild(c){const M=mayOf(c);if(!M||!M.p)return[];const p=M.p,prev=S.cur,done=[],skip=[];let n=(hasT(p,'ambit')?3:2)-(maySlow(p)?1:0);M.want=null;
+ useCity(c);try{for(let g=0;g<6&&n>0;g++){let got=false;
+   for(const k of mayCands(c)){const[ok,why]=mayWhy(k);if(!ok){skip.push([k,why]);continue}
+    const pr=mayPrice(c,k);if(M.fund<pr){M.want=[k,pr,why];break}
+    const id=maySpot(c,k);if(!id){skip.push([k,'빈 땅이 없음']);continue}
+    const[x,y]=id.split(',').map(Number),spot=adjPreview(k,x,y).filter(a=>a[1]).map(a=>a[0]).join(', ');
+    M.fund-=pr;S.iron-=B[k].iron||0;S.map[id]=k;(S.built=S.built||{})[id]=S.year;S.b[k]=(S.b[k]||0)+1;done.push([k,pr,why,spot]);n--;got=true;if(c===prev)fxs.push({id,t:clock,drop:1});break}
+   if(!got)break}}
+ finally{useCity(prev)}
+ M.skip=skip.filter((a,i)=>skip.findIndex(b=>b[0]===a[0])===i&&!done.some(d=>d[0]===a[0])).slice(0,3);return done}
 /* 한 해 결산 때: 돈 나눠 주기 → 짓기 → 늙기 → 충성 → 사건 */
 function mayYear(f,ge,yr){if(!S.may)return;const tot=mayPct();S.mayQ=S.mayQ||[];let evDone=S.mayQ.some(q=>q.t==='ev');
  for(const c of Object.keys(S.may.c)){if(isDirect(c))continue;const M=S.may.c[c],p=M.p,give=tot?Math.round((f.mayAmt||0)*M.pct/tot):0;
   if(!p){M.fund+=give;continue}
   const leak=hasT(p,'corrupt')?Math.round(give*.15):0;M.fund+=give-leak;M.leak=(M.leak||0)+leak;
-  const b=mayBuild(c);M.n=(M.n||0)+b.length;let back=0;if(M.fund>900&&!hasT(p,'corrupt')){back=Math.round(M.fund-600);M.fund-=back;S.money+=back;ge.push({t:`${CITIES[c].n} 시장이 쓸 데 없는 돈 £${back}를 국고로 돌려보냈습니다. 맡기는 몫을 줄여도 됩니다`,tag:'시장',may:c})}
+  const b=mayBuild(c);M.n=(M.n||0)+b.length;let back=0;const keep=Math.max(300,M.want?M.want[1]*1.1:0);if(M.fund>keep+150&&!hasT(p,'corrupt')){back=Math.round(M.fund-keep);M.fund-=back;S.money+=back;ge.push({t:`${CITIES[c].n} 시장이 당장 쓸 데 없는 돈 £${back}를 국고로 돌려보냈습니다`,tag:'시장',may:c})}
   M.rep={y:yr,give,leak,b,back,fund:Math.round(M.fund)};
   if(b.length)ge.push({t:`${CITIES[c].n} 시장 ${p.n.split(' ')[1]}: ${josa(b.map(([k])=>B[k].n).join(', '),'을','를')} 지었습니다`,tag:'시장',may:c});
   if(hasT(p,'phil'))S.s.w=clamp(S.s.w+1);if(hasT(p,'mill'))S.s.m=clamp(S.s.m+1);
@@ -843,12 +858,13 @@ function mayWin(c){let w=$('maywin');if(!w){w=document.createElement('div');w.id
  w.innerHTML=`<div class="uw paper may"><div class="uh"><div><b>${cn} 시청</b><small>${CITIES[c].d.split('.')[0]}</small></div><button class="ux" aria-label="닫기">×</button></div>
  <div class="mtop"><canvas class="mface"></canvas><div><h4>${p.kn?'경 ':''}${p.n}</h4><p>${p.age}세 · ${S.year-p.since}년째 · <b style="color:${BLOC[p.bl].c}">${BLOC[p.bl].n}</b> <small>${BLOC[p.bl].p}</small></p>
   <p class="mtr">${p.tr.map(t=>`<span><b>${MTR[t].n}</b> ${MTR[t].d}</span>`).join('')}</p>
-  <div class="mloy"><span>충성</span><div class="cbar"><i style="width:${p.loy}%;background:${loyCol(p.loy)}"></i><u style="left:30%"></u></div><b>${Math.round(p.loy)}</b></div><p class="mlw">${loyWord(p.loy)}${p.loy<30?` · 방침 대신 제 뜻대로 「${MDIR[pref].n}」`:''}</p></div></div>
+  <div class="mloy"><span>충성</span><div class="cbar"><i style="width:${p.loy}%;background:${loyCol(p.loy)}"></i><u style="left:30%"></u></div><b>${Math.round(p.loy)}</b></div><p class="mlw">${loyWord(p.loy)}${p.loy<30?' · 충성이 낮아 공사가 20% 비싸고 한 채 덜 지음':''}</p></div></div>
  <h5>방침</h5><div class="tax mdir">${Object.keys(MDIR).map(k=>`<button data-dir="${k}" class="${M.dir===k?'on':''}">${MDIR[k].n}<small>${MDIR[k].d}${k===pref?' · 시장이 좋아함':''}</small></button>`).join('')}</div>
  <h5>맡기는 돈 <small>순이익의 ${M.pct}% · 올해 약 £${tot?Math.round((f.mayAmt||0)*M.pct/tot):0}</small></h5>
  <div class="mpct"><button data-pc="-5" ${M.pct<=0?'disabled':''}>−5%</button><b>${M.pct}%</b><button data-pc="5" ${M.pct>=40||tot>=90?'disabled':''}>+5%</button></div>
  <canvas class="purse" aria-label="도시마다 순이익에서 받는 몫"></canvas>
- <p class="uf">시장 금고 £${Math.round(M.fund)}${r?` · ${r.y}년: ${r.b.length?r.b.map(([k,v])=>`${B[k].n} £${v}`).join(', ')+' 지음':'짓지 않음'}${r.leak?` · 샌 돈 £${r.leak}`:''}${r.back?` · 국고로 돌려보냄 £${r.back}`:''}${!r.b.length&&!r.back?' (팔 데가 없거나 돈이 모자람)':''}`:''}</p>
+ <h5>${r?r.y+'년에 한 일':'올해 할 일'} <small>시장 금고 £${Math.round(M.fund)}</small></h5><ul class="mrep">${r&&r.b.length?r.b.map(([k,v,why,spot])=>`<li class="ok"><b>${B[k].n}</b> £${v} — ${why||''}${spot?` · 자리: ${spot}`:''}</li>`).join(''):'<li>짓지 않음</li>'}
+ ${M.want?`<li class="wait"><b>${B[M.want[0]].n}</b> £${M.want[1]}을 모으는 중 — ${M.want[2]}</li>`:''}${(M.skip||[]).map(([k,why])=>`<li class="no"><b>${B[k].n}</b> 안 지음 — ${why}</li>`).join('')}${r&&r.back?`<li>남는 돈 £${r.back}를 국고로 돌려보냄</li>`:''}${r&&r.leak?`<li class="no">샌 돈 £${r.leak}</li>`:''}</ul>
  <div class="macts"><button class="plain" data-a="go">${cn} 둘러보기</button><button class="plain" data-a="give" ${S.money<200?'disabled':''}>£200 보태기<small>국고에서 한 번 · 충성 +2</small></button>${p.kn?'':`<button class="plain" data-a="kn" ${S.pol<2?'disabled':''}>작위 내리기<small>정치력 2 · 충성 +20</small></button>`}<button class="plain" data-a="swap" ${S.pol<2?'disabled':''}>직접 다스리기<small>정치력 2 · 이 시장은 ${CITIES[S.may.direct].n}로</small></button><button class="plain neg" data-a="fire" ${S.pol<1?'disabled':''}>해임<small>정치력 1 · ${BLOC[p.bl].n} 호감 −4</small></button></div></div>`;
  w.querySelector('.ux').onclick=()=>w.classList.remove('on');
  mayFace(w.querySelector('.mface'),p,84);
@@ -1955,7 +1971,7 @@ document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>zoomBy(+b.dataset
 const cityN=k=>['navy','rail'].includes(k)?S.b[k]:Object.values(S.map).filter(v=>v===k).length;
 const affordable=k=>{const x=B[k];return!(x.from&&S.year<x.from)&&!(x.max&&(x.city?S.b[k]||0:cityN(k))>=x.max)&&(!x.city||x.city===S.cur)&&S.money>=cost(k)&&S.iron>=(x.iron||0)};
 const lackText=(money,iron=0,pol=0)=>[money>S.money?`£${Math.ceil(money-S.money)} 부족`:'',iron>S.iron?`철 ${iron-S.iron} 부족`:'',pol>S.pol?`정치력 ${pol-S.pol} 부족`:''].filter(Boolean).join(', ');
-function build(k,id){if(!affordable(k))return;SND.build();S.money-=cost(k);S.iron-=B[k].iron||0;if(k==='rec')S.pulls=pullsLeft()+4;S.b[k]++;if(k==='rail')clearZone();
+function build(k,id){if(!affordable(k))return;SND.build();if(id&&S.may&&!isDirect(S.cur)){const M=mayOf(S.cur);if(M&&M.p){M.p.loy=clamp(M.p.loy-3);S.log.unshift(`${S.year} ${CITIES[S.cur].n}에 직접 ${B[k].n}: 시장 충성 −3`)}}S.money-=cost(k);S.iron-=B[k].iron||0;if(k==='rec')S.pulls=pullsLeft()+4;S.b[k]++;if(k==='rail')clearZone();
  if(id){S.map[id]=k;(S.built=S.built||{})[id]=S.year;fxs.push({id,t:clock,drop:1})}
  else{tab=null;if(k==='navy'){navyT=clock;const i=Math.min(S.b.navy,7)-1,[x,y]=iso(((i*2.3+(clock+1)*.12)%20)-5,SEA+(i%2)*1.1);cam.x=clamp(x,-420,560);cam.y=clamp(y-30,-120,400)}else{railT=clock;const n=S.b.rail,[x,y]=iso(n>=7?-1.8:n>=4?8.6:2.6,RAIL);cam.x=clamp(x,-420,560);cam.y=clamp(y-20,-120,400)}}
  if(k==='monu'){fx({pr:6,w:3,m:3,a:3});S.log.unshift(`${S.year} 공공 기념물 건립`)}
@@ -2867,22 +2883,22 @@ seasonBase=`${SEASON[season()]}, ${WX_NAME[weather()]}`;seasonShown='';
  $('advice').style.display=tab||placing||demoMode?'none':'flex';
  const pl=$('placing');pl.classList.toggle('open',!!placing||demoMode);pl.inert=!placing&&!demoMode;
  if(demoMode){const k=demoSel&&S.map[demoSel];pl.innerHTML=`<div><span>${k?`${B[k].n}: 한 번 더 누르면 헐립니다 (+£${refundOf(k)})`:'헐 건물을 누르세요'}</span><p class="lg">헌 벽돌과 목재를 팔아 지은 값의 30%를 돌려받습니다. 공장은 굴뚝 밑동을 받침목으로 괴고 불을 질러 한 번에 무너뜨리고, 나머지는 인부들이 위에서부터 뜯어냅니다.</p></div><button>그만</button>`;pl.querySelector('button').onclick=()=>{demoMode=false;demoSel=null;tab='ind';render()}}$('drawer').inert=!tab;
- if(placing){pl.innerHTML=`<div><span>${B[placing].n} 지을 땅을 ${wide()?'고르세요 (마우스를 올리면 미리 보임)':'누르세요'}${placing==='port'?' (물가)':''}</span>${effects(placing)}${LGT[placing]?`<p class="lg">${LGT[placing]} 가장 좋은 자리에는 이름표가 붙습니다.</p>`:''}</div><button>취소</button>`;pl.querySelector('button').onclick=()=>{placing=null;tab='ind';render()}}
+ if(placing){pl.innerHTML=`<div><span>${B[placing].n} 지을 땅을 ${wide()?'고르세요 (마우스를 올리면 미리 보임)':'누르세요'}${placing==='port'?' (물가)':''}</span>${S.may&&!isDirect(S.cur)&&mayOf(S.cur)&&mayOf(S.cur).p?`<p class="lg"><b class="neg">${CITIES[S.cur].n} 시장 충성 −3</b> · 시장 도시에 직접 지으면 간섭으로 여깁니다</p>`:''}${effects(placing)}${LGT[placing]?`<p class="lg">${LGT[placing]} 가장 좋은 자리에는 이름표가 붙습니다.</p>`:''}</div><button>취소</button>`;pl.querySelector('button').onclick=()=>{placing=null;tab='ind';render()}}
  $('drawer').classList.toggle('open',!!tab);
  /* 닫히는 동안에는 내용을 남겨 둔다 */
  if(!tab){lastTab=null;$('nav').querySelectorAll('.tab').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed',false)});markNew();return}
  $('dtitle').textContent={ind:'건설',law:'의회',dip:'외교',book:'장부'}[tab];p.innerHTML='';
  if(tab==='ind'){
   p.insertAdjacentHTML('beforeend','<p class="adjnote">같은 건물도 <b>어디에 짓느냐</b>에 따라 달라집니다. 지을 자리 위에 <span class="gp">초록 표시</span>는 좋은 점, <span class="rp">붉은 표시</span>는 나쁜 점입니다.</p><button class="demobtn">철거하기 <small>잘못 지은 건물을 헐고 30%를 돌려받음</small></button>');p.querySelector('.demobtn').onclick=()=>{demoMode=true;demoSel=null;placing=null;tab=null;render()};p.insertAdjacentHTML('beforeend',recBoard());{const a=document.getElementById('pull1'),b4=document.getElementById('pull4');if(a)a.onclick=()=>doPull(1);if(b4)b4.onclick=()=>doPull(4)}
-  const mc=!isDirect(S.cur);if(mc){const M=mayOf(S.cur),mp=M&&M.p;p.insertAdjacentHTML('afterbegin',`<div class="maycard">${mp?'<canvas class="mface"></canvas>':''}<div><b>${CITIES[S.cur].n}는 시장이 짓습니다</b><p>${mp?`시장 ${mp.n} · 방침 「${MDIR[M.dir].n}」 · 순이익의 ${M.pct}%를 받아 해마다 알아서 짓습니다.`:'시장 자리가 비었습니다.'} 직접 지으려면 시장실에서 「직접 다스리기」.</p></div><button>시장실</button></div>`);p.querySelector('.maycard button').onclick=()=>mayWin(S.cur);if(mp)mayFace(p.querySelector('.maycard canvas'),mp,56);p.querySelector('.demobtn').remove();p.querySelector('.adjnote').remove()}
-  for(const k in B){const x=B[k],away0=HOMEC[k]&&HOMEC[k]!==S.cur?HOMEC[k]:null,mAway=away0&&!isDirect(away0)?away0:null,away=mAway?null:away0,only0=x.city&&x.city!==S.cur?x.city:null,mOnly=only0&&!isDirect(only0)?only0:null,only=mOnly?null:only0;if(mc&&!['navy','rail'].includes(k))continue;const n=x.city?S.b[k]||0:cityN(k),early=x.from&&S.year<x.from,full=x.max&&n>=x.max,land=!['navy','rail'].includes(k),noRoom=land&&!only&&!hasRoom(k),ir=x.iron||0;
+  const mc=!isDirect(S.cur);if(mc){const M=mayOf(S.cur),mp=M&&M.p;p.insertAdjacentHTML('afterbegin',`<div class="maycard">${mp?'<canvas class="mface"></canvas>':''}<div><b>${CITIES[S.cur].n}는 시장이 짓습니다</b><p>${mp?`시장 ${mp.n} · 방침 「${MDIR[M.dir].n}」 · 순이익의 ${M.pct}%를 받아 해마다 알아서 짓습니다.`:'시장 자리가 비었습니다.'} 여기서 직접 지어도 됩니다. 대신 지을 때마다 <b class="neg" style="display:inline">시장 충성 −3</b> (간섭).</p></div><button>시장실</button></div>`);p.querySelector('.maycard button').onclick=()=>mayWin(S.cur);if(mp)mayFace(p.querySelector('.maycard canvas'),mp,56)}
+  for(const k in B){const x=B[k],away0=HOMEC[k]&&HOMEC[k]!==S.cur?HOMEC[k]:null,mAway=away0&&!isDirect(away0)?away0:null,away=away0,only0=x.city&&x.city!==S.cur?x.city:null,mOnly=only0&&!isDirect(only0)?only0:null,only=only0;const n=x.city?S.b[k]||0:cityN(k),early=x.from&&S.year<x.from,full=x.max&&n>=x.max,land=!['navy','rail'].includes(k),noRoom=land&&!only&&!hasRoom(k),ir=x.iron||0;
    const b=document.createElement('button');b.className='row';b.dataset.k=k;const awayOK=(away||only)&&S.money>=cost(k)&&S.iron>=(x.iron||0)&&!early&&!(only&&full),dis=(!affordable(k)||noRoom)&&!awayOK;b.classList.toggle('dis',dis);b.setAttribute('aria-disabled',dis);
-   b.innerHTML=`<canvas aria-hidden="true"></canvas><span class="t">${{brew:['노동자','맥주','beer','w'],press:['중산층','신문','news','m']}[k]?(()=>{const [who,nm,id,c]={brew:['노동자','맥주','beer','w'],press:['중산층','신문','news','m']}[k],f=needs()[c].find(n=>n.id===id).f;return`<span class="want ${f<.99?'':'ok'}">${who}가 원하는 ${nm} · 지금 ${Math.round(f*100)}%</span>`})():''}<h3>${x.n}<span class="count">${n}곳</span>${UPG.some(u=>u.k===k)?`<span class="upbtn ${UPG.some(u=>u.k===k&&upReady(u))?'ready':''}" role="button" tabindex="0" data-up="${k}">${UPG.some(u=>u.k===k&&upReady(u))?'개량 가능 ':'개량 '}${'★'.repeat(ul(k))}${'☆'.repeat(UPG.filter(u=>u.k===k).length-ul(k))}</span>`:''}</h3>${early?`<p>${x.d}</p>`:full?'':effects(k)}</span><span class="price fig">${early?x.from+'년부터':full?(x.city?'나라에 하나뿐':'이 도시 최대'):k==='port'&&!cityHasSea(S.cur)?'바다 없음':noRoom?'땅 없음':`£${cost(k)}${ir?`<small>철 ${ir}</small>`:''}${only?`<small class="goc" data-go="${only}">${CITIES[only].n}에만 ›</small>`:''}${mAway?`${S.cur==='london'&&LSMOKE.includes(k)?'<small class="lack">런던 매연: 상류층 불만</small>':''}<small class="goc mgo" data-mw="${mAway}">${josa(CITIES[mAway].n,'이면','면')} +30% · 시장에게 ›</small>`:''}${mOnly?`<small class="goc mgo" data-mw="${mOnly}">${CITIES[mOnly].n} 시장이 지음 ›</small>`:''}${away?`${S.cur==='london'&&LSMOKE.includes(k)?'<small class="lack">런던 매연: 상류층 불만</small>':''}<small class="goc" data-go="${away}">${josa(CITIES[away].n,'이면','면')} +30% ›</small>`:''}${lackText(cost(k),ir)?`<small class="lack">${lackText(cost(k),ir)}</small>`:''}`}</span>`;
+   b.innerHTML=`<canvas aria-hidden="true"></canvas><span class="t">${{brew:['노동자','맥주','beer','w'],press:['중산층','신문','news','m']}[k]?(()=>{const [who,nm,id,c]={brew:['노동자','맥주','beer','w'],press:['중산층','신문','news','m']}[k],f=needs()[c].find(n=>n.id===id).f;return`<span class="want ${f<.99?'':'ok'}">${who}가 원하는 ${nm} · 지금 ${Math.round(f*100)}%</span>`})():''}<h3>${x.n}<span class="count">${n}곳</span>${UPG.some(u=>u.k===k)?`<span class="upbtn ${UPG.some(u=>u.k===k&&upReady(u))?'ready':''}" role="button" tabindex="0" data-up="${k}">${UPG.some(u=>u.k===k&&upReady(u))?'개량 가능 ':'개량 '}${'★'.repeat(ul(k))}${'☆'.repeat(UPG.filter(u=>u.k===k).length-ul(k))}</span>`:''}</h3>${early?`<p>${x.d}</p>`:full?'':effects(k)}</span><span class="price fig">${early?x.from+'년부터':full?(x.city?'나라에 하나뿐':'이 도시 최대'):k==='port'&&!cityHasSea(S.cur)?'바다 없음':noRoom?'땅 없음':`£${cost(k)}${ir?`<small>철 ${ir}</small>`:''}${only?`<small class="goc" data-go="${only}">${CITIES[only].n}에만${mOnly?' · 시장 충성 −3':''} ›</small>`:''}${away?`${S.cur==='london'&&LSMOKE.includes(k)?'<small class="lack">런던 매연: 상류층 불만</small>':''}<small class="goc" data-go="${away}">${josa(CITIES[away].n,'이면','면')} +30%${mAway?' · 시장 충성 −3':''} ›</small>`:''}${lackText(cost(k),ir)?`<small class="lack">${lackText(cost(k),ir)}</small>`:''}`}</span>`;
    if(k==='navy')b.querySelector('.count').textContent=n+'개';if(k==='rail'){b.querySelector('.count').textContent=n+'구간';const next=[1,4,7].find(v=>v>n);if(next)b.querySelector('.t').insertAdjacentHTML('beforeend',`<span class="eff sub">${next===n+1?'이번에 지으면 새 역이 생김':`${next}구간에서 새 역`}${n<5?', 객차 1량 추가':', 열차가 빨라짐'}</span>`)}
    {const ub=b.querySelector('.upbtn');if(ub)ub.onclick=e=>{e.stopPropagation();upWin(k)}}
    b.querySelectorAll('[data-mw]').forEach(gl=>gl.onclick=e=>{e.stopPropagation();mayWin(gl.dataset.mw)});
    {const gl=b.querySelector('[data-go]');if(gl)gl.onclick=e=>{e.stopPropagation();if(!awayOK)return;goCity(away||only);placing=k;tab=null;render()}}
-   b.onclick=()=>{if(dis)return;if(!land)return build(k);if(only)goCity(only);else if(away&&(S.tut!=null||!affordable(k)||noRoom))goCity(away);placing=k;tab=null;if(k==='port'){cam.x=-110;cam.y=270}render()};p.appendChild(b);thumb(b.querySelector('canvas'),k)}
+   b.onclick=()=>{if(dis)return;if(!land)return build(k);if(only)goCity(only);else if(away&&(!affordable(k)||noRoom))goCity(away);placing=k;tab=null;if(k==='port'){cam.x=-110;cam.y=270}render()};p.appendChild(b);thumb(b.querySelector('canvas'),k)}
  }else if(tab==='law'){
   renderLaw(p,f);
  }else if(tab==='dip'){
