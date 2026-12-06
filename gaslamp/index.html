@@ -349,7 +349,7 @@ header [data-v].gain b{animation:gain .35s}@keyframes gain{50%{transform:scale(1
 <style>#insp{position:fixed;left:8px;right:8px;top:150px;z-index:5;display:none;align-items:center;gap:10px;border:1.5px solid var(--ink);padding:8px 10px;box-shadow:3px 4px 0 rgba(36,26,18,.3);max-width:440px;margin:0 auto}#insp.on{display:flex;animation:fadein .2s}#insp canvas{width:66px;height:52px;flex:none}#insp div{flex:1}#insp b{font-size:17px}#insp p{margin:2px 0;font-size:14px;line-height:1.4}#insp p.sub{font-size:12px;color:var(--soft)}#insp button{align-self:flex-start;border:0;background:none;font-size:22px;line-height:1;padding:0 4px;font-family:inherit}
 .want{display:inline-block;font-size:12px;font-weight:700;color:#fff8e6;background:#b8862a;padding:1px 6px;margin-bottom:3px}.want.ok{background:#3c6b3a}p.want{display:block;margin:4px 0;background:none;color:#8a5f14;padding:0}.gogo{font:inherit;font-size:13px;border:1.5px solid var(--ink);background:#b8862a;color:#fff8e6;padding:4px 10px;margin-top:4px}.flash{animation:flash 0.6s ease-in-out 4}@keyframes flash{50%{background:rgba(216,173,72,.45)}}
 #whywin{position:fixed;inset:0;z-index:40;background:rgba(20,14,10,.45);display:none;align-items:center;justify-content:center;padding:14px}#whywin.on{display:flex;animation:fadein .2s}.wr{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dotted rgba(36,26,18,.25);font-size:14px}.wr b{font-size:16px;white-space:nowrap}.wr.sum{border-top:2px solid var(--ink);border-bottom:0;font-weight:800;margin-top:2px}.wbody h5{margin:10px 0 2px;font-size:13px;color:var(--soft)}.wgo{margin-top:8px}
-#needwin{position:fixed;inset:0;z-index:40;background:rgba(20,14,10,.45);display:none;align-items:center;justify-content:center;padding:14px}#needwin.on{display:flex;animation:fadein .2s}.needc{width:46px;height:13px;display:block;margin-top:3px}.cls{cursor:pointer}
+#needwin{position:fixed;inset:0;z-index:40;background:rgba(20,14,10,.45);display:none;align-items:center;justify-content:center;padding:14px}#needwin.on{display:flex;animation:fadein .2s}.needc{width:46px;height:13px;display:block;margin-top:3px;flex:none}.clsft{display:flex!important;justify-content:flex-start!important;align-items:center;gap:5px;min-width:0}.cls .why{font-style:normal;font-size:11px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;min-width:0;max-width:7.5em}.cls{cursor:pointer}
 .nr{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dotted rgba(36,26,18,.35)}.nr canvas{width:28px;height:28px;flex:none}.nr>div{flex:1}.nr b{font-size:16px}.nr b small{font-weight:400;font-size:12px;color:var(--soft)}.nr p{margin:2px 0;font-size:13px;color:var(--soft)}
 #goalwin{position:fixed;inset:0;z-index:40;background:rgba(20,14,10,.45);display:none;align-items:center;justify-content:center;padding:14px}#goalwin.on{display:flex;animation:fadein .2s}
 #goalwin .uh b{font-size:22px}.gr{padding:9px 0;border-bottom:1px dotted rgba(36,26,18,.35)}.gt{display:flex;justify-content:space-between;align-items:baseline}.gt b{font-size:16px}.gt span{font-size:12px;color:var(--soft);white-space:nowrap}.gr p{margin:2px 0;font-size:13px;color:var(--soft)}.gr p.gw{color:#23455c;font-weight:700}
@@ -647,6 +647,10 @@ function needIcon(c,id,x,y,a){c.save();c.translate(x,y);c.globalAlpha=a;c.lineWi
  else if(id==='hunt'){c.fillStyle='#4f6644';c.beginPath();c.moveTo(0,-4.5);c.lineTo(4,3);c.lineTo(-4,3);c.closePath();c.fill();c.stroke()}
  c.restore()}
 function drawNeedRow(cv,k){const d=Math.min(2,devicePixelRatio||1),L=needs()[k];cv.width=46*d;cv.height=13*d;const c=cv.getContext('2d');c.scale(d,d);L.forEach((n,i)=>{const x=7+i*15;needIcon(c,n.id,x,6.5,n.f>=.99?1:n.f>=.5?.55:.18);if(n.f<.99&&n.f>0){c.fillStyle='rgba(156,42,28,.8)';c.fillRect(x-5,11.5,10*n.f,1.5)}})}
+/* 계층 막대 아래 한 줄: 민심이 어디로, 왜 움직이는지 */
+const WHYN=n=>n.startsWith('원하는 것')?'필요':n.includes('세율')?n.replace(' 세율','')+' 세율':n.includes('매연')?'매연':n.includes('주택')?'주택':n.startsWith('군함')?'군함':n.startsWith('위신')?'위신':n.includes('일자리 없는')?'실업':n.startsWith('항구')?'항구':n.startsWith('철도')?'철도':n.startsWith('통상조약')?'조약':n.endsWith('미룸')?'법 미룸':n.replace(/\s.*$/,'');
+function clsWhy(k,T,d){const t=Math.round(T);if(Math.abs(d)<=2)return'그대로';const P=(targets._parts||{})[k]||[],c=P.filter(([n,v])=>n!=='기본'&&!n.startsWith('해가')&&Math.sign(v)===Math.sign(d)&&Math.abs(v)>=1).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0];
+ return c?`${WHYN(c[0])} ${c[1]>0?'+':'−'}${Math.abs(Math.round(c[1]))}`:`${t}로 ${d<0?'내려감':'오름'}`}
 /* 머리글 숫자를 누르면 그 숫자가 어떻게 나왔는지 항목별로 보여 준다 */
 function whyWin(k){let w=$('whywin');if(!w){w=document.createElement('div');w.id='whywin';document.body.appendChild(w)}
  const f=forecast(),T=targets(),P=targets._parts,b=S.b,r1=v=>Math.round(v*10)/10,num=(v,u)=>u==='£'?(v<0?'−£':'+£')+Math.abs(Math.round(v)).toLocaleString():(v>0?'+':v<0?'−':'')+Math.abs(r1(v)).toLocaleString()+(u||''),
@@ -1479,7 +1483,7 @@ function renderNotes(){
 const tw={};let statsBuilt=false;
 function buildStats(){
  $('res').innerHTML=[['money','자금<em></em>','국고. 옆 숫자는 올해 예상 순이익'],['coal','석탄','남는 석탄 (생산 − 사용). 누르면 내역'],['lab','일손','남는 일손 (일손 − 일자리). 누르면 내역'],['iron','철','쌓아 둔 철. 철도·항구·군함 재료'],['pol','정치','정치력. 법안과 외교에 씀. 해마다 +2, 최대 10'],['pr','위신','나라의 체면. 귀족 만족과 국력 점수에 더해짐']].map(([k,n,t])=>`<div data-v="${k}" title="${t}">${n}<b class="fig"></b></div>`).join('');
- $('classes').innerHTML=CL.map(([k,n])=>`<div class="cls" data-v="${k}"><div><span>${n}</span><b class="fig"><small></small> <span class="num"></span></b></div><div class="ticks" aria-hidden="true">${'<i></i>'.repeat(20)}</div><canvas class="needc" data-k="${k}" aria-label="${n} 원하는 것"></canvas></div>`).join('');
+ $('classes').innerHTML=CL.map(([k,n])=>`<div class="cls" data-v="${k}"><div><span>${n}</span><b class="fig"><small></small> <span class="num"></span></b></div><div class="ticks" aria-hidden="true">${'<i></i>'.repeat(20)}</div><div class="clsft"><canvas class="needc" data-k="${k}" aria-label="${n} 원하는 것"></canvas><em class="why"></em></div></div>`).join('');
  statsBuilt=true}
 function paint(k,v){
  const el=document.querySelector(`header [data-v="${k}"]`),n=Math.round(v);
@@ -1492,8 +1496,8 @@ function updateStats(f){
  const em=$('res').querySelector('em');em.textContent=(f.net>=0?'+':'')+f.net;em.className=f.net<0?'bad':'';
  const co=$('res').querySelector('[data-v=coal]');co.title=`생산 ${f.coalOut}, 사용 ${f.need}`;const lb=$('res').querySelector('[data-v=lab]');lb.title=`일손 ${f.workers}, 일자리 ${f.jobs}`;$('res').querySelectorAll('[data-v]').forEach(el=>el.onclick=()=>whyWin(el.dataset.v));
  const T=targets(),vals={money:S.money,coal:f.coalOut-f.need,lab:f.workers-f.jobs,iron:S.iron,pol:S.pol,pr:S.prestige,w:S.s.w,m:S.s.m,a:S.s.a};
- document.querySelectorAll('.needc').forEach(c=>{drawNeedRow(c,c.dataset.k);c.onclick=e=>{e.stopPropagation();needWin(c.dataset.k)};c.parentNode.onclick=()=>whyWin(c.dataset.k)});
- CL.forEach(([k])=>{const d=T[k]-S.s[k];document.querySelector(`.cls[data-v="${k}"] small`).textContent=d>2?'↑':d<-2?'↓':''});
+ document.querySelectorAll('.needc').forEach(c=>{drawNeedRow(c,c.dataset.k);c.onclick=e=>{e.stopPropagation();needWin(c.dataset.k)};c.closest('.cls').onclick=()=>whyWin(c.dataset.k)});
+ CL.forEach(([k])=>{const d=T[k]-S.s[k],el=document.querySelector(`.cls[data-v="${k}"]`);el.querySelector('small').textContent=d>2?'↑':d<-2?'↓':'';el.querySelector('.why').textContent=clsWhy(k,T[k],d)});
  /* 해를 넘길 때는 밤이 걷힌 뒤에 움직인다 */
  const wait=clock-turnAt<.1?1300:0,now=performance.now();let order=0;
  for(const k in vals){const to=vals[k],t=tw[k];
@@ -1589,7 +1593,7 @@ function plazaGround(){[...PLAZA,...PFRONT].forEach(id=>{if(id!==TOWER&&S.map[id
  for(let i=1;i<6;i++){const t=i/6;g.moveTo(...iso(x-.5+t,y-.5));g.lineTo(...iso(x-.5+t,y+.5));g.moveTo(...iso(x-.5,y-.5+t));g.lineTo(...iso(x+.5,y-.5+t))}g.stroke()})}
 /* 집에서 일터까지 사람들이 밟아 낸 지름길 */
 function pathClear(p){const m=S.map,a=p.a.join(','),b=p.b.join(',');for(let i=1;i<20;i++){const[x,y]=pathAt(p,i/20),id=Math.round(x)+','+Math.round(y);if(id===a||id===b)continue;if(m[id]||id===TOWER)return false}return true}
-function desirePaths(){const m=S.map,bt=S.built||{},H_=[],W_=[];for(const id in m){if(m[id]==='home')H_.push(id);else if(['mill','mine','iron','engine'].includes(m[id]))W_.push(id)}
+function desirePaths(){const m=S.map,bt=S.built||{},H_=[],W_=[];for(const id in m){if(m[id]==='home')H_.push(id);else if(['mill','mine','iron','engine','brew','press','rec'].includes(m[id]))W_.push(id)}
  const out=[];H_.forEach(h=>{const[hx,hy]=h.split(',').map(Number);let best=null,bd=7.5;W_.forEach(w=>{const[wx,wy]=w.split(',').map(Number),d=Math.hypot(wx-hx,wy-hy);if(d<bd&&d>1.2){bd=d;best=[wx,wy,w]}});
   if(best){const age=S.year-Math.max(bt[h]||1837,bt[best[2]]||1837);{const o={a:[hx,hy],b:[best[0],best[1]],w:Math.min(1,(age-1)/6),s:hx*7+hy*3};o.len=()=>{if(o._l)return o._l;let L=0,q=pathAt(o,0);for(let i=1;i<=12;i++){const r=pathAt(o,i/12);L+=Math.hypot(r[0]-q[0],r[1]-q[1]);q=r}return o._l=L};if(bd>=3){o.r=roadRoute(o.a,o.b);o.w=1;if(pathClear(o))out.push(o)}else if(age>=2){if(pathClear(o))out.push(o);else{o.r=roadRoute(o.a,o.b);if(pathClear(o))out.push(o)}}}}});return out.slice(0,14)}
 /* 먼 출근길은 풀밭을 가로지르지 않고 길을 따라간다 */
