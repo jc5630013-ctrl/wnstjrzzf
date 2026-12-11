@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>가스등 탐정사무소</title>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=IM+Fell+English&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#e6dcc4;--paper2:#d8cbae;--ink:#241a12;--soft:#58483a;--red:#9c2a1c;--blue:#23455c;--line:#b3a58b;--green:#3f5a35;
+--grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .27  0 0 0 0 .15  0 0 0 .13 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>")}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#3b3128;color:var(--ink);font-family:'Nanum Myeongjo',serif;font-size:15px;font-weight:700;line-height:1.55;word-break:keep-all}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}button:disabled{cursor:default;opacity:.45}
+button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+h1,h2,h3{font-weight:800}.fig{font-family:'IM Fell English','Nanum Myeongjo',serif;font-weight:400}
+#app{position:relative;max-width:480px;height:100%;margin:0 auto;background:var(--paper) var(--grain);display:flex;flex-direction:column;box-shadow:0 0 40px #000a}
+#hud{padding:8px 12px 6px;border-bottom:3px double var(--ink);display:none}
+#hud .t{display:flex;align-items:baseline;gap:8px}#hud .yr{font-size:26px;font-family:'IM Fell English',serif;font-weight:400}#hud .dt{font-size:12px;color:var(--soft)}
+#hud .st{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:5px}
+.stat{border:1px solid var(--line);background:#fffaed66;padding:3px 6px;text-align:center;font-size:12px;line-height:1.25}
+.stat b{display:block;font-size:17px}.stat.low b{color:var(--red)}
+#main{flex:1;overflow-y:auto;padding:12px 14px 18px}
+.sec{margin:14px 0 8px;display:flex;align-items:center;gap:8px;font-size:14px;letter-spacing:.08em}.sec::after{content:"";flex:1;border-top:1px solid var(--ink)}
+.card{border:1px solid var(--line);background:#fffaed66;padding:10px;margin:8px 0}
+.card h3{font-size:16px}.muted{color:var(--soft);font-size:13px;font-weight:400}
+.btn{display:block;width:100%;text-align:left;padding:10px 12px;margin:6px 0;border:1px solid var(--ink);background:#fffaed88;min-height:44px}
+.btn:hover:not(:disabled){background:#e9d9b8}.btn small{display:block;font-weight:400;color:var(--soft);font-size:12px}
+.btn.pri{background:var(--ink);color:#f1e7cd;text-align:center}.btn.pri small{color:#cdbf9f}.btn.pri:hover:not(:disabled){background:#3b2d20}
+.btn.red{border-color:var(--red);color:var(--red)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.tabs{display:flex;border-bottom:2px solid var(--ink);margin:0 -14px 10px;padding:0 14px}
+.tabs button{flex:1;padding:8px 0;font-size:14px;border:1px solid transparent;border-bottom:0;position:relative;top:2px}
+.tabs button.on{background:var(--paper);border-color:var(--ink);border-bottom:2px solid var(--paper)}
+.badge{display:inline-block;background:var(--red);color:#fff;border-radius:9px;font-size:10px;padding:0 5px;margin-left:3px;vertical-align:2px}
+.scene{border:3px double var(--ink);display:block;width:100%;height:auto;margin:6px 0;background:#bcb29c}
+.stmt{border-left:3px solid var(--line);padding:4px 8px;margin:7px 0}
+.stmt.done{border-color:var(--red);background:#9c2a1c0f}.stmt .stamp{color:var(--red);font-size:12px;border:1px solid var(--red);padding:0 4px;margin-right:4px;transform:rotate(-3deg);display:inline-block}
+.reveal{font-weight:400;color:var(--soft);margin-top:3px;font-size:14px}
+.sus{display:flex;gap:10px}.sus svg{flex:0 0 62px;border:2px solid var(--ink);border-radius:50%;background:#cfc6b0}
+.clue{padding:6px 0;border-bottom:1px dotted var(--line)}.clue b{color:var(--blue)}
+.pick{display:flex;gap:8px;align-items:flex-start;padding:7px 4px;border-bottom:1px dotted var(--line);cursor:pointer}.pick input{margin-top:5px;accent-color:var(--red);width:17px;height:17px}
+.logs p{font-size:13px;font-weight:400;color:var(--soft);border-bottom:1px dotted var(--line);padding:2px 0}
+#nav{display:none;border-top:3px double var(--ink);padding:6px 10px}
+#modal{position:absolute;inset:0;background:#0009;display:none;align-items:center;padding:16px;overflow-y:auto;z-index:9}
+#modal .box{background:var(--paper) var(--grain);width:100%;margin:auto;padding:14px 16px 16px;border:1px solid var(--ink);box-shadow:0 6px 24px #000a}
+#modal .hd{display:flex;justify-content:space-between;border-bottom:3px double var(--ink);padding-bottom:4px;margin-bottom:8px}
+#modal h2{text-align:center;font-size:21px;margin:4px 0 6px}
+#toast{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);background:var(--ink);color:#f1e7cd;padding:7px 14px;font-size:13px;display:none;z-index:20;max-width:90%;text-align:center}
+.title{height:100%;display:flex;flex-direction:column;justify-content:center;padding:24px;text-align:center}
+.rule{border-top:1px solid var(--ink);border-bottom:3px double var(--ink);height:7px;margin:10px 0}
+.title h1{font-size:40px;line-height:1.2;margin:8px 0}
+.right{text-align:right}.red{color:var(--red)}.blue{color:var(--blue)}.green{color:var(--green)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="hud"></div><div id="main"></div><div id="nav"></div>
+ <div id="modal"></div><div id="toast"></div>
+</div>
+<script>
+// 사건 데이터 — 추리 논리는 모두 여기에 있다.
+// locs[].gate: {clue:id} 해당 단서를 얻어야 열림 / {stmt:id} 해당 진술의 모순을 밝혀야 열림
+// stmts[].refute: 이 진술을 깨뜨리는 단서 id 목록. lie:false 면 참인 진술(반박 불가)
+const CASES = {
+pearl:{
+  title:"서재 금고의 진주", client:"애슈비 부인", fee:45, due:7, minRep:0, scene:"mansion",
+  intro:"홀본의 애슈비 저택. 어젯밤 11시와 자정 사이, 잠긴 서재 금고에서 부인의 진주 목걸이가 사라졌습니다. 금고 열쇠는 부인의 침실 서랍에 있었고, 그날 밤 저택에 있던 외부인은 주치의뿐이었습니다.",
+  facts:["도난 시각: 어젯밤 11시~자정","현장: 잠긴 서재의 금고","저택 안 인물: 집사, 조카, 주치의, 하녀"],
+  locs:[
+   {id:"study",name:"서재",cost:0,desc:"도난당한 금고가 있는 방.",clues:["c_safe","c_note"]},
+   {id:"cellar",name:"지하 저장고",cost:0,desc:"집사가 있었다고 주장하는 곳.",clues:["c_log"]},
+   {id:"kitchen",name:"부엌",cost:0,desc:"하녀 메리가 밤늦게까지 일하는 곳.",clues:["c_mary"]},
+   {id:"garden",name:"정원 쪽문",cost:0,desc:"누군가 드나든 흔적이 있을지도 모른다.",gate:{stmt:"hop1"},gateText:"아직 정원을 살펴볼 이유가 없다.",clues:["c_mud"]},
+   {id:"room",name:"클라라의 방",cost:0,desc:"부인의 허락을 받아 방을 살펴본다.",gate:{clue:"c_mud"},gateText:"방을 뒤질 만한 근거가 아직 없다.",clues:["c_boots","c_debt"]},
+   {id:"jeweler",name:"벤슨 보석상",cost:2,desc:"쪽지에 적힌 보석상을 찾아간다.",gate:{clue:"c_note"},gateText:"어디를 찾아가야 할지 모르겠다.",clues:["c_jew"]}
+  ],
+  clues:{
+   c_safe:["금고는 열쇠로 열렸다","금고에는 강제로 연 흔적이 없다. 열쇠를 쓴 사람의 짓이다."],
+   c_note:["타다 남은 쪽지","벽난로 재 속 반쯤 탄 쪽지: '…진주 모조품, 이레 안에 납품. — 벤슨 보석상'. 누군가 모조품을 주문했다."],
+   c_log:["저장고 장부의 공백","장부는 11시 20분 이후 백지이고, 빈 포도주 병이 책상 밑에 굴러다닌다."],
+   c_mary:["하녀 메리의 증언","'월터 선생님은 11시부터 자정 넘어서까지 부엌에서 저와 차를 드셨어요.'"],
+   c_mud:["정원의 진흙 발자국","쪽문 안쪽, 아직 마르지 않은 작은 여성용 부츠 발자국이 저택 안으로 이어진다."],
+   c_boots:["진흙 묻은 승마 부츠","클라라의 부츠 밑창에 정원 진흙이 묻어 있다. 서재 쪽 복도 카펫에도 같은 흙이 있다."],
+   c_debt:["도박 빚 독촉장","클라라의 서랍: 200파운드 도박 빚 독촉장(기한은 이번 주)과 빈 에메랄드 핀 케이스."],
+   c_jew:["보석상의 증언","'모조품은 승마 장갑을 낀 젊은 아가씨가 주문했습니다. 선금은 에메랄드 핀이었죠.'"]
+  },
+  suspects:[
+   {id:"hop",name:"홉킨스",role:"집사",look:{hat:"none",hair:"bald",stache:1},bio:"30년째 저택을 지킨 집사. 깐깐하고 말수가 적다.",
+    open:"\"부인의 일이라면 제가 가장 먼저 걱정합니다. 묻고 싶은 걸 물으십시오.\"",
+    stmts:[
+     {id:"hop1",text:"11시 전후엔 저장고에서 포도주 장부를 정리하고 있었습니다.",lie:true,refute:["c_log"],
+      reveal:"\"…장부는 핑계입니다. 한 병 비우고 있었지요. 다만 11시 40분쯤 정원 쪽문이 삐걱거리는 소리는 똑똑히 들었습니다.\""},
+     {id:"hop2",text:"금고 열쇠가 어디 있는지는 부인과 저, 그리고 가족만 압니다.",lie:false}
+    ]},
+   {id:"cla",name:"클라라",role:"부인의 조카",look:{hat:"none",hair:"long"},bio:"사교계를 좋아하는 스물두 살. 씀씀이가 헤프다는 소문.",
+    open:"\"어머, 탐정이라고요? 저는 잘 시간에 푹 잤을 뿐인걸요.\"",
+    stmts:[
+     {id:"cla1",text:"저는 9시에 잠들어서 아침까지 방을 나가지 않았어요.",lie:true,refute:["c_boots"],
+      reveal:"\"…잠깐 정원에서 바람을 쐰 것뿐이에요. 그게 죄는 아니잖아요?\""},
+     {id:"cla2",text:"숙모의 보석에는 관심 없어요. 제 용돈으로 충분하니까요.",lie:true,refute:["c_debt"],
+      reveal:"\"…(입술을 깨문다) 빚이 조금 있긴 해요. 하지만 그게 훔쳤다는 증거는 아니에요!\""}
+    ]},
+   {id:"wal",name:"월터 박사",role:"주치의",look:{hat:"none",hair:"short",glasses:1},bio:"부인의 오랜 주치의. 점잖지만 어딘가 초조해 보인다.",
+    open:"\"진료 때문에 들른 것뿐입니다. 의심받을 일은 없소만.\"",
+    stmts:[
+     {id:"wal1",text:"저는 10시 반에 마차를 타고 저택을 떠났습니다.",lie:true,refute:["c_mary"],
+      reveal:"\"…하녀 메리와 부엌에 있었소. 의사가 밤늦게 하녀와 있었다는 소문이 나면 곤란해서…\""},
+     {id:"wal2",text:"금고에 대해선 전혀 모릅니다. 진료로만 드나들었을 뿐이죠.",lie:false}
+    ]}
+  ],
+  hints:[
+   {need:{clue:"c_log"},t:"서재만 보지 말고, 아랫층—저장고와 부엌—도 살펴보세요."},
+   {need:{stmt:"hop1"},t:"집사의 '장부를 정리했다'는 말을 저장고에서 본 것과 대조해 보세요."},
+   {need:{clue:"c_boots"},t:"정원 발자국의 주인을 찾으세요. 부츠 크기를 기억하세요."},
+   {need:null,t:"누가 거짓말을 했고, 누구에게 돈이 필요했는지 정리해 보세요."}
+  ],
+  culprit:"cla", proof:["c_boots","c_debt","c_jew","c_mud"],
+  ending:"클라라는 도박 빚을 갚으려 열쇠를 몰래 꺼내 목걸이를 빼돌렸습니다. 모조품으로 바꿔치기할 계획이었지만 주문이 늦어져 금고를 그냥 비워둔 채 도망쳐 나왔던 것입니다. 진주는 그녀의 방 마룻바닥 밑에서 발견되었습니다."
+},
+
+poison:{
+  title:"만찬 뒤의 브랜디", client:"고인의 누이 마거릿", fee:80, due:9, minRep:0, scene:"shop",
+  intro:"첼시의 차(茶) 무역상 에드먼드 펨브룩이 만찬 후 서재에서 숨졌습니다. 의사는 비소 중독을 의심합니다. 서재에는 그가 매일 밤 마시던 브랜디 디캔터가 남아 있습니다. 용의자는 보험금을 받는 아내, 동업자, 그리고 조카입니다.",
+  facts:["사인: 비소 중독(추정)","9시: 아내가 서재에 쟁반(잔·물)을 가져다 둠","10시: 고인이 서재에서 브랜디를 따라 마심","시약 키트가 있어야 독의 위치를 가릴 수 있다"],
+  locs:[
+   {id:"study2",name:"서재",cost:0,desc:"고인이 쓰러진 방. 디캔터와 잔이 그대로 있다.",clues:[{id:"c_glass"},{id:"c_iou"},{id:"c_arsenic",tool:"kit"}]},
+   {id:"hall",name:"현관과 문지기",cost:0,desc:"저녁 내내 현관을 지킨 문지기.",clues:["c_porter"]},
+   {id:"kitchen2",name:"부엌",cost:0,desc:"그날 저녁 쟁반을 준비한 하녀가 있다.",clues:["c_maid"]},
+   {id:"club",name:"신사 클럽",cost:1,desc:"조카가 밤을 보냈다는 클럽.",clues:["c_club"]},
+   {id:"office2",name:"펨브룩 상회 사무실",cost:1,desc:"고인과 동업자가 함께 쓰던 사무실.",gate:{clue:"c_porter"},gateText:"사무실을 뒤질 이유가 아직 없다.",clues:["c_ledger","c_policy"]},
+   {id:"pharm",name:"스티븐스 약국",cost:2,desc:"독극물 판매 기록부를 확인한다.",gate:{clue:"c_arsenic"},gateText:"독이 어디서 나왔는지 먼저 밝혀야 한다.",clues:["c_pharm"]}
+  ],
+  clues:{
+   c_glass:["잔 바닥의 하얀 침전물","브랜디 잔 바닥에 하얀 가루가 남아 있다. 맨눈으로는 정체를 알 수 없다."],
+   c_iou:["올리버의 차용증","서재 서랍 속 차용증: 조카 올리버가 고인에게 150파운드를 빌렸다."],
+   c_arsenic:["시약 반응: 비소","비소는 디캔터 속 브랜디와 잔에서만 나왔다. 물 주전자와 쟁반은 깨끗하다. 독은 '디캔터'에 들어 있었다."],
+   c_porter:["문지기의 증언","'9시 반쯤 그레이 씨가 불쑥 오셔서 서재 쪽으로 가셨다가 5분 만에 서둘러 나가셨습니다. 나리는 그때 식당에 계셨죠.'"],
+   c_maid:["하녀의 증언","'마님은 9시에 쟁반에 잔과 물 주전자만 가져다 두셨어요. 디캔터는 만지지도 않으셨고요. 나리는 10시에 서재에 드셨죠.'"],
+   c_club:["클럽 출입 기록","올리버는 밤 10시 40분부터 새벽 3시까지 카드 테이블에 있었다."],
+   c_ledger:["조작된 장부","회사 장부 몇 장이 새로 쓴 듯 맞지 않는다. 동업자 그레이가 3천 파운드를 빼돌렸고, 고인은 이를 알아채고 감사를 요구하려 했다."],
+   c_policy:["생명보험 증서","수익자는 아내 에밀리, 보험금 5천 파운드. 가입은 3년 전."],
+   c_pharm:["독극물 판매 기록","3주 전 'H. 그레이' 서명으로 비소 쥐약 한 병 구입."]
+  },
+  suspects:[
+   {id:"emi",name:"에밀리 펨브룩",role:"고인의 아내",look:{hat:"none",hair:"bun"},bio:"남편보다 열두 살 연하. 눈물이 마르지 않았지만 어딘가 침착하다.",
+    open:"\"그이가 그렇게 가다니… 무엇이든 말씀드릴게요.\"",
+    stmts:[
+     {id:"emi1",text:"그날 저녁 서재에는 한 번도 들어가지 않았어요.",lie:true,refute:["c_maid"],
+      reveal:"\"…쟁반은 제가 가져다 놓았어요. 하지만 디캔터에는 손도 안 댔어요, 맹세해요!\""},
+     {id:"emi2",text:"보험금이요? 저는 그런 것이 있는 줄도 몰랐어요.",lie:true,refute:["c_policy"],
+      reveal:"\"…알고 있었어요. 하지만 돈 때문에 그이를 죽이다니, 말도 안 돼요!\""}
+    ]},
+   {id:"gra",name:"헨리 그레이",role:"동업자",look:{hat:"bowler",stache:1},bio:"펨브룩 상회의 공동 경영자. 웃음이 많고 말이 빠르다.",
+    open:"\"에드먼드는 제 오랜 친구였소. 힘닿는 데까지 돕겠소.\"",
+    stmts:[
+     {id:"gra1",text:"그날 밤엔 그 집에 가지 않았소. 집에서 장부를 보고 있었지.",lie:true,refute:["c_porter"],
+      reveal:"\"…잠깐 들르긴 했소. 하지만 에드먼드가 없어서 그냥 돌아 나왔을 뿐이오.\""},
+     {id:"gra2",text:"회사 재정은 건전했소. 에드먼드가 나를 의심할 이유는 없었지.",lie:true,refute:["c_ledger"],
+      reveal:"\"…(식은땀을 닦는다) 장부에 작은 착오가 있었던 것뿐이오. 고의가 아니었소.\""},
+     {id:"gra3",text:"독극물이라니, 나는 쥐약 한 번 만져본 적 없소.",lie:true,refute:["c_pharm"],
+      reveal:"\"…사, 사무실에 쥐가 많아서 샀을 뿐이오! 그게 어쨌다는 거요!\""}
+    ]},
+   {id:"oli",name:"올리버 펨브룩",role:"고인의 조카",look:{hat:"cap",hair:"short"},bio:"도박을 즐기는 스물여덟 살 청년. 상복도 구겨져 있다.",
+    open:"\"삼촌 얘기라면… 뭐, 아는 건 다 말하죠.\"",
+    stmts:[
+     {id:"oli1",text:"그날 밤엔 클럽에서 새벽까지 카드를 쳤습니다.",lie:false},
+     {id:"oli2",text:"삼촌에게 돈을 빌린 적은 없습니다.",lie:true,refute:["c_iou"],
+      reveal:"\"…150파운드 빌렸습니다. 하지만 갚을 생각이었고, 삼촌을 해칠 이유는 없었어요.\""}
+    ]}
+  ],
+  hints:[
+   {need:{clue:"c_porter"},t:"그날 저녁 저택에 누가 오갔는지는 문지기가 알고 있습니다."},
+   {need:{clue:"c_arsenic"},t:"잔의 하얀 가루의 정체를 알려면 시약 키트(상점)가 필요합니다."},
+   {need:{clue:"c_pharm"},t:"독이 '디캔터'에 있었다면 쟁반만 가져온 사람은 아닙니다. 독의 출처를 추적하세요."},
+   {need:null,t:"아내에게 동기가 있지만, 독이 어디에 있었는지와 누가 접근했는지를 함께 따져 보세요."}
+  ],
+  culprit:"gra", proof:["c_porter","c_arsenic","c_pharm","c_ledger"],
+  ending:"횡령이 들통나기 직전이던 그레이는 쥐약으로 쓰겠다며 사 둔 비소를 9시 반, 비어 있던 서재의 디캔터에 넣었습니다. 보험금 때문에 의심받던 아내는 잔과 물만 가져다 두었을 뿐이었습니다."
+},
+
+train:{
+  title:"안개 속 마지막 열차", client:"패딩턴 역장", fee:140, due:10, minRep:2, scene:"station",
+  intro:"안개가 짙은 밤, 패딩턴역 10시 15분발 야간열차는 지연되고 있었습니다. 그 사이 1등칸에서 은행가 로렌스 하우가 쓰러진 채 발견되었습니다. 둔기에 맞은 듯하며 사망 추정 시각은 10시 20분~35분. 모두가 '열차가 10시 15분에 떠났다'고 믿고 있었습니다.",
+  facts:["사망 추정: 10시 20분~35분","현장: 승강장에 서 있던 열차의 1등칸","역 시계는 10시 15분 열차 출발을 가리켰다","용의자 셋 모두 역 안에 있었다"],
+  locs:[
+   {id:"cab",name:"1등칸 객실",cost:0,desc:"하우가 쓰러져 있던 객실.",clues:["c_weapon","c_card","c_case"]},
+   {id:"plat",name:"승강장과 역 시계",cost:0,desc:"열차와 시계를 살펴본다.",clues:["c_clock"]},
+   {id:"stall",name:"신문 가판대",cost:0,desc:"승강장 끝의 가판대 주인.",clues:["c_stall"]},
+   {id:"conductor",name:"차장실",cost:1,desc:"당일 근무한 차장에게 묻는다.",clues:["c_conductor"]},
+   {id:"gate",name:"개찰구",cost:1,desc:"출구를 지킨 직원에게 시각을 확인한다.",gate:{clue:"c_clock"},gateText:"시각이 맞는지부터 확인해야 한다.",clues:["c_gate"]},
+   {id:"bank",name:"하우 은행 사무실",cost:2,desc:"서류 가방에서 나온 단서를 따라간다.",gate:{clue:"c_case"},gateText:"가방 속 장부 사본을 먼저 봐야 한다.",clues:["c_bank"]}
+  ],
+  clues:{
+   c_weapon:["황동 문진","바닥의 황동 문진은 닦인 흔적이 있다. 손잡이 홈에 푸른빛 도는 검은 잉크가 번져 있다."],
+   c_card:["하우의 수첩","'데일 소령 — 대여금 1,000파운드, 독촉할 것'이라는 메모."],
+   c_case:["찢긴 장부 사본","서류 가방 속 장부 사본: 'V 앞 출금 3,000파운드 행방 불명'. 하우가 누군가의 횡령을 알았다."],
+   c_clock:["느려진 역 시계","역 시계는 15분 가까이 느리다. 열차는 안개로 10시 40분에야 출발했다. 사망 시각엔 열차가 아직 승강장에 서 있었다."],
+   c_stall:["가판대 주인의 증언","'기자 아가씨는 10시 10분부터 40분까지 계속 가판대에서 메모했죠. 아, 10시 전에 하우 씨에게 인터뷰를 거절당하고 화를 내더군요.'"],
+   c_conductor:["차장의 증언","'소령님은 10시 20분부터 줄곧 식당칸에서 저한테 포트와인을 시켰습니다. 한 번도 자리를 뜨지 않으셨죠.'"],
+   c_gate:["개찰구 직원의 증언","'비서 보스 씨는 10시 28분에 서둘러 나가셨어요. 열차가 떠난 줄 알았다던데, 아직 서 있었는데도요.'"],
+   c_bank:["은행 사무원의 증언","'하우 씨는 오후에 비서의 장부 조작을 알았고, 월요일 경찰에 신고하실 예정이었습니다.'"]
+  },
+  suspects:[
+   {id:"vos",name:"아서 보스",role:"하우의 비서",look:{hat:"top",glasses:1},bio:"7년째 하우를 모신 비서. 만년필을 늘 가슴에 꽂고 다닌다.",
+    open:"\"충격입니다. 저는 그분께 헌신해 왔는데…\"",
+    stmts:[
+     {id:"vos1",text:"열차 출발 시각인 10시 15분 전에 저는 이미 역을 나섰습니다. 그 뒤의 일은 모릅니다.",lie:true,refute:["c_gate"],
+      reveal:"\"…시계를 믿었던 것뿐이오. 10시 반쯤 나간 건 맞지만 객실엔 가지 않았소!\""},
+     {id:"vos2",text:"하우 씨와는 업무 외에 어떤 갈등도 없었습니다.",lie:true,refute:["c_bank","c_case"],
+      reveal:"\"…(손이 떨린다) 그분이 오해하셨던 겁니다. 장부 문제는 해명하면 끝날 일이었어요.\""}
+    ]},
+   {id:"dal",name:"데일 소령",role:"퇴역 군인",look:{hat:"bowler",stache:2},bio:"크림 전쟁의 참전용사. 허세가 있고 목소리가 크다.",
+    open:"\"흥, 나를 의심하는 건가? 군인에게 그런 모욕은…\"",
+    stmts:[
+     {id:"dal1",text:"나는 식당칸에서 한 걸음도 움직이지 않았소.",lie:false},
+     {id:"dal2",text:"하우? 일면식도 없는 사람이오.",lie:true,refute:["c_card"],
+      reveal:"\"…빌린 건 맞소. 허나 그날 밤 식당칸을 떠난 적은 없소. 차장에게 물어보시오!\""}
+    ]},
+   {id:"fen",name:"에밀리 펜윅",role:"신문 기자",look:{hat:"none",hair:"bun",glasses:1},bio:"〈타임즈〉의 젊은 기자. 취재 수첩을 놓지 않는다.",
+    open:"\"기삿감이 될 사건이군요. 아, 제가 용의자라고요?\"",
+    stmts:[
+     {id:"fen1",text:"저는 승강장 끝 가판대에서 취재 메모를 하고 있었어요.",lie:false},
+     {id:"fen2",text:"하우 씨와는 한마디도 나눈 적 없어요.",lie:true,refute:["c_stall"],
+      reveal:"\"…인터뷰를 거절당했어요. 화가 났지만 그뿐이에요. 그 뒤로는 계속 가판대에 있었어요!\""}
+    ]}
+  ],
+  hints:[
+   {need:{clue:"c_clock"},t:"모두가 '10시 15분에 열차가 떠났다'고 믿었습니다. 그 시각이 맞는지부터 확인하세요."},
+   {need:{clue:"c_gate"},t:"시계가 틀렸다면 '언제 역을 나갔는가'가 중요해집니다. 개찰구를 확인하세요."},
+   {need:{clue:"c_conductor"},t:"소령과 기자의 알리바이를 각각 확인해 보세요. 증언자는 역 안에 있습니다."},
+   {need:null,t:"사망 시각에 역 안에 있었으면서, 없었다고 말한 사람이 있습니다."}
+  ],
+  culprit:"vos", proof:["c_clock","c_gate","c_bank","c_case"],
+  ending:"하우에게 횡령을 들킨 보스는 월요일 신고를 막으려, 열차가 안개로 서 있는 줄 모르는 척 알리바이를 만들 계획이었습니다. 사건 직후 열차가 이미 출발했다고 믿고 서둘러 역을 빠져나갔지만, 느려진 시계가 그를 배신했습니다."
+}
+};
+const CASE_ORDER=["pearl","poison","train"];
+</script>
+<script>
+/* ============ 아트: 잉크 실루엣 SVG ============ */
+const INK="#241a12";
+function lamp(x,y,s=1){return `<g transform="translate(${x} ${y}) scale(${s})"><circle cx="0" cy="-30" r="17" fill="#f4d98a" opacity=".5"/><rect x="-1.4" y="-22" width="2.8" height="22" fill="${INK}"/><rect x="-4" y="-3" width="8" height="3" fill="${INK}"/><rect x="-5" y="-36" width="10" height="2.5" fill="${INK}"/><path d="M-4.5 -33.5 H4.5 L3.5 -23 H-3.5Z" fill="#f4d98a" stroke="${INK}" stroke-width="1.5"/><path d="M-6 -36 L0 -42 L6 -36Z" fill="${INK}"/><rect x="-5" y="-23" width="10" height="2.5" fill="${INK}"/></g>`}
+function wins(x,y,cols,rows,w=5,h=7,gap=4,lit=.7,seed=1){let s="";for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const on=((c*7+r*13+seed)%10)/10<lit;s+=`<rect x="${x+c*(w+gap)}" y="${y+r*(h+gap)}" width="${w}" height="${h}" fill="${on?'#e9cf86':'#4a3d30'}"/>`}return s}
+function crowd(y,n,seed=3){let s="";for(let i=0;i<n;i++){const x=8+i*(384/n)+((i*seed)%7),h=10+((i*5+seed)%5);s+=`<circle cx="${x}" cy="${y-h}" r="3.2" fill="${INK}"/><rect x="${x-3.5}" y="${y-h+3}" width="7" height="${h+2}" rx="2" fill="${INK}"/>`;if(i%4==1)s+=`<rect x="${x-5}" y="${y-h-3}" width="10" height="3" fill="${INK}"/>`}return s}
+function scene(kind){
+ const sky=`<defs><linearGradient id="sk${kind}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f695e"/><stop offset="1" stop-color="#cfc5ab"/></linearGradient></defs><rect width="400" height="140" fill="url(#sk${kind})"/><circle cx="330" cy="30" r="13" fill="#f2ead2"/>`;
+ let b="";
+ if(kind==="city"){ // 도시: 시계탑 + 공장
+  b+=`<rect x="0" y="85" width="400" height="55" fill="#2f251b" opacity=".35"/><g fill="#3d3228">${[[10,70,40],[52,80,30],[300,66,46],[350,76,40],[120,76,30],[260,84,30]].map(a=>`<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${130-a[1]}"/>`).join("")}</g>
+  <g fill="${INK}"><rect x="188" y="30" width="24" height="95"/><path d="M186 30 L200 6 L214 30Z"/><rect x="62" y="68" width="62" height="62"/><rect x="278" y="68" width="62" height="62"/><rect x="72" y="52" width="7" height="22"/><rect x="326" y="50" width="7" height="22"/></g>
+  <circle cx="200" cy="44" r="7" fill="#e9dfc6"/><path d="M200 44V39M200 44H204" stroke="${INK}" stroke-width="1.3"/>`+wins(68,76,6,4,5,6,5,.6,2)+wins(284,76,6,4,5,6,5,.6,5)+crowd(130,30);
+ }else if(kind==="mansion"){
+  b+=`<g fill="${INK}"><rect x="70" y="60" width="260" height="70"/><path d="M60 62 L200 22 L340 62Z"/><rect x="170" y="38" width="60" height="30"/><path d="M165 40 L200 14 L235 40Z"/><rect x="100" y="38" width="8" height="24"/><rect x="292" y="38" width="8" height="24"/></g>`+wins(86,70,10,2,8,12,10,.45,4)+`<rect x="190" y="100" width="20" height="30" fill="#e9cf86"/><path d="M0 130 H400" stroke="${INK}" stroke-width="3"/><g fill="${INK}"><path d="M20 130 q10 -40 20 0Z"/><path d="M360 130 q10 -50 20 0Z"/></g>`+lamp(150,130)+lamp(250,130)+`<circle cx="198" cy="123" r="3" fill="${INK}"/><rect x="195" y="116" width="6" height="14" fill="${INK}"/>`;
+ }else if(kind==="shop"){
+  b+=`<g fill="${INK}"><rect x="20" y="52" width="130" height="78"/><rect x="250" y="44" width="130" height="86"/><rect x="150" y="70" width="100" height="60" opacity=".0"/><rect x="156" y="62" width="88" height="68"/><path d="M150 62 H250 L244 52 H156Z"/></g><rect x="164" y="74" width="72" height="30" fill="#e9cf86"/><g fill="${INK}"><rect x="170" y="78" width="6" height="22"/><circle cx="192" cy="92" r="6"/><rect x="189" y="80" width="6" height="6"/><rect x="206" y="84" width="8" height="16"/><rect x="218" y="88" width="10" height="12"/></g><rect x="174" y="108" width="52" height="16" fill="#e9cf86"/><text x="200" y="120" font-size="9" text-anchor="middle" fill="${INK}" font-family="serif" font-weight="800">APOTHECARY</text>`+wins(30,60,5,3,10,9,6,.6,7)+wins(260,54,5,3,10,10,6,.5,9)+lamp(130,130)+lamp(270,130,1)+crowd(130,8,5);
+ }else if(kind==="station"){
+  b+=`<path d="M0 130 V50 Q200 -20 400 50 V130Z" fill="#3d3228" opacity=".55"/><path d="M0 130 V60 Q200 -10 400 60" fill="none" stroke="${INK}" stroke-width="4"/><g stroke="${INK}" stroke-width="2.5">${[40,100,160,240,300,360].map(x=>`<path d="M${x} 130 V${58-Math.abs(200-x)*0.05}"/>`).join("")}</g><rect x="150" y="104" width="100" height="26" fill="#2c231a" opacity=".0"/><circle cx="200" cy="30" r="14" fill="#e9dfc6" stroke="${INK}" stroke-width="2"/><path d="M200 30V21M200 30H207" stroke="${INK}" stroke-width="1.6"/>
+  <g fill="${INK}"><rect x="30" y="88" width="170" height="30"/><rect x="22" y="76" width="20" height="42"/><rect x="26" y="66" width="12" height="12"/><circle cx="52" cy="122" r="6"/><circle cx="82" cy="122" r="6"/><circle cx="112" cy="122" r="6"/><circle cx="188" cy="122" r="6"/><rect x="210" y="94" width="70" height="24"/><rect x="284" y="94" width="70" height="24"/></g>`+wins(216,98,5,1,8,10,5,.8,3)+wins(290,98,5,1,8,10,5,.8,3)+`<rect x="0" y="118" width="400" height="22" fill="${INK}"/>`+lamp(120,118)+lamp(360,118)+crowd(118,5,9);
+ }else if(kind==="lamps"){
+  b+=`<g fill="#3d3228" opacity=".8">${[[20,70,50],[62,86,34],[96,60,52],[148,78,40],[196,92,30],[230,70,50],[282,84,36],[320,62,46],[366,80,40]].map(a=>`<path d="M${a[0]} 130 V${a[1]} L${a[0]+a[2]/2} ${a[1]-14} L${a[0]+a[2]} ${a[1]} V130Z"/>`).join("")}</g>`+[40,120,200,280,360].map(x=>lamp(x,130,1.1)).join("")+`<rect y="130" width="400" height="10" fill="${INK}"/><circle cx="330" cy="116" r="4" fill="${INK}"/><rect x="326" y="118" width="8" height="12" fill="${INK}"/>`;
+ }else{ // office
+  b+=`<g fill="#3d3228"><rect x="0" y="72" width="140" height="58"/><rect x="260" y="64" width="140" height="66"/></g><g fill="${INK}"><rect x="140" y="50" width="120" height="80"/><path d="M134 50 H266 L200 22Z"/></g><rect x="176" y="62" width="48" height="26" fill="#e9cf86"/><path d="M200 62V88M176 75H224" stroke="${INK}" stroke-width="2"/><rect x="184" y="98" width="32" height="32" fill="#e9cf86" opacity=".0"/><text x="200" y="110" text-anchor="middle" font-size="8" fill="#e9cf86" font-family="serif" font-weight="800">DETECTIVE</text>`+wins(10,80,8,3,8,8,6,.55,2)+wins(270,72,9,3,7,9,5,.55,6)+lamp(116,130)+lamp(284,130)+crowd(130,6,4);
+ }
+ return `<svg class="scene" viewBox="0 0 400 140" role="img" aria-label="일러스트">${sky}${b}</svg>`;
+}
+function portrait(l={}){
+ let h="",hair=l.hair||"short";
+ const skin="#d9c7a0";
+ if(hair==="long")h+=`<path d="M17 36 Q18 8 32 8 Q46 8 47 36 V60 H17Z" fill="${INK}"/>`;
+ if(hair==="bun")h+=`<circle cx="32" cy="9" r="6" fill="${INK}"/>`;
+ h+=`<path d="M6 80 Q8 56 32 54 Q56 56 58 80Z" fill="${INK}"/><path d="M26 54 L32 64 L38 54Z" fill="#e9dfc6"/>`;
+ h+=`<rect x="28" y="44" width="8" height="12" fill="${skin}"/><ellipse cx="32" cy="32" rx="12" ry="14" fill="${skin}"/>`;
+ if(hair==="short"||hair==="bun")h+=`<path d="M20 30 Q20 15 32 15 Q44 15 44 30 Q40 22 32 22 Q24 22 20 30Z" fill="${INK}"/>`;
+ if(hair==="long")h+=`<path d="M20 30 Q22 17 32 17 Q42 17 44 30 Q38 22 32 22 Q26 22 20 30Z" fill="${INK}"/>`;
+ if(hair==="bald")h+=`<path d="M20 28 Q18 28 18 34 M44 28 Q46 28 46 34" stroke="${INK}" stroke-width="3" fill="none"/>`;
+ if(l.hat==="top")h+=`<rect x="22" y="2" width="20" height="18" fill="${INK}"/><rect x="16" y="18" width="32" height="4" fill="${INK}"/>`;
+ if(l.hat==="bowler")h+=`<path d="M20 20 Q20 7 32 7 Q44 7 44 20Z" fill="${INK}"/><rect x="15" y="18" width="34" height="3.5" fill="${INK}"/>`;
+ if(l.hat==="cap")h+=`<path d="M20 22 Q20 9 32 9 Q44 9 44 22Z" fill="${INK}"/><rect x="30" y="19" width="20" height="3.5" fill="${INK}"/>`;
+ h+=`<circle cx="27" cy="32" r="1.4" fill="${INK}"/><circle cx="37" cy="32" r="1.4" fill="${INK}"/>`;
+ if(l.glasses)h+=`<g stroke="${INK}" stroke-width="1.2" fill="none"><circle cx="27" cy="32" r="4"/><circle cx="37" cy="32" r="4"/><path d="M31 32H33"/></g>`;
+ if(l.stache)h+=`<path d="M25 39 Q32 35 39 39 Q32 42 25 39Z" fill="${INK}"/>`;
+ return `<svg viewBox="0 0 64 80" aria-hidden="true">${h}</svg>`;
+}
+
+/* ============ 상태 ============ */
+const SAVE="gaslamp_detective_v1";
+const RENT=15,WAGE=6,KIT=20,HIRE=25,HINT=8,SIDE=5;
+let S,UI={screen:"title",case:null,tab:"scene"};
+const el=id=>document.getElementById(id);
+function fresh(){return{day:1,ap:3,money:30,rep:0,staff:0,tools:{},cases:{},log:["사무소를 열었다. 첫 의뢰인이 문 앞에 서 있다."],over:null}}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(SAVE));return s&&s.cases?s:null}catch(e){return null}}
+const maxAp=()=>3+S.staff;
+function openCase(id){S.cases[id]={status:"open",start:S.day,found:[],talked:[],refuted:[],bad:0,hint:0};S.log.unshift(`새 의뢰: 「${CASES[id].title}」`)}
+function checkNewCases(){
+ let prev=null;
+ for(const id of CASE_ORDER){
+  if(S.cases[id]){prev=id;continue}
+  if(prev&&S.cases[prev].status==="open")break;
+  if(S.rep>=CASES[id].minRep||!prev){openCase(id);toastMsg(`새 의뢰가 들어왔다: ${CASES[id].title}`)}
+  break;
+ }
+}
+const found=(cid,x)=>S.cases[cid].found.includes(x);
+function gateOk(cid,g){if(!g)return true;const cs=S.cases[cid];return g.clue?cs.found.includes(g.clue):cs.refuted.includes(g.stmt)}
+const daysLeft=cid=>S.cases[cid].start+CASES[cid].due-S.day;
+function dateStr(){const d=new Date(1888,9,S.day);return `${d.getMonth()+1}월 ${d.getDate()}일`}
+const nextRent=()=>{const r=7-(S.day%7);return r===7?7:r};
+
+/* ============ UI 도우미 ============ */
+function toastMsg(t){const e=el("toast");e.textContent=t;e.style.display="block";clearTimeout(toastMsg.t);toastMsg.t=setTimeout(()=>e.style.display="none",2200)}
+function modal(title,body,btns,date){
+ const m=el("modal");
+ m.innerHTML=`<div class="box" role="dialog"><div class="hd"><b>가스등 신보</b><span class="fig muted">1888 · ${date||dateStr()}</span></div><h2>${title}</h2>${body}<div style="margin-top:8px">${(btns||[{t:"확인"}]).map((b,i)=>`<button class="btn ${b.c||''}" data-m="${i}">${b.t}</button>`).join("")}</div></div>`;
+ m.style.display="flex";m._b=btns||[{t:"확인"}];
+}
+function closeModal(){el("modal").style.display="none"}
+el("modal").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;const f=el("modal")._b[+b.dataset.m];closeModal();if(f.f)f.f()});
+const eun=n=>{const c=n.charCodeAt(n.length-1)-0xAC00;return n+((c>=0&&c%28)?'은':'는')};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+/* ============ 렌더 ============ */
+function render(){
+ const hud=el("hud"),nav=el("nav"),main=el("main");
+ if(UI.screen==="title"){hud.style.display="none";nav.style.display="none";main.innerHTML=titleHtml();return}
+ hud.style.display="block";
+ hud.innerHTML=`<div class="t"><span class="yr">1888</span><span class="dt">${dateStr()} · ${S.day}일째 · 임대료 ${nextRent()}일 뒤</span></div>
+ <div class="st"><div class="stat ${S.money<RENT?'low':''}">자금<b>£${S.money}</b></div><div class="stat">명성<b>${S.rep}</b></div><div class="stat ${S.ap?'':'low'}">행동력<b>${S.ap}/${maxAp()}</b></div><div class="stat">조수<b>${S.staff}</b></div></div>`;
+ if(UI.screen==="office"){nav.style.display="none";main.innerHTML=officeHtml()}
+ else{nav.style.display="block";nav.innerHTML=`<button class="btn" data-act="back" style="margin:0">← 사무소로 돌아가기</button>`;main.innerHTML=caseHtml()}
+}
+function titleHtml(){
+ const has=!!load();
+ return `<div class="title"><div class="rule"></div><div class="fig muted" style="letter-spacing:.25em">Anno Domini MDCCCLXXXVIII</div><h1>가스등 탐정사무소</h1><div class="rule" style="height:1px;border-bottom:0"></div>
+ <p class="muted" style="font-size:14px">단서는 말하지 않는다.<br>다만 모순될 뿐이다.</p>${scene("lamps")}
+ <p class="muted">안개 낀 런던, 월세는 다가오고 의뢰인은 줄을 선다.<br>진술을 깨고, 범인을 지목하라.</p>
+ <button class="btn pri" data-act="new" style="margin-top:14px;text-align:center">${has?'새로 시작 (기존 기록 삭제)':'사무소 열기'}</button>
+ ${has?'<button class="btn" data-act="cont" style="text-align:center">이어하기</button>':''}
+ <div class="rule" style="margin-top:14px"></div></div>`;
+}
+function officeHtml(){
+ let h=scene("office");
+ h+=`<div class="sec">의뢰 게시판</div>`;
+ const cs=CASE_ORDER.filter(id=>S.cases[id]);
+ h+=cs.map(id=>{const C=CASES[id],c=S.cases[id];
+  const st=c.status==="open"?`<span class="${daysLeft(id)<=2?'red':'muted'}">마감 ${daysLeft(id)}일 남음</span>`:c.status==="solved"?`<span class="green">해결</span>`:c.status==="weak"?`<span class="blue">반쯤 해결</span>`:c.status==="failed"?`<span class="red">실패</span>`:`<span class="red">기한 초과</span>`;
+  return `<div class="card"><div class="row" style="align-items:center"><h3>${C.title}</h3><div class="right">${st}</div></div><div class="muted">의뢰인 ${C.client} · 보수 £${C.fee}</div>${c.status==="open"?`<button class="btn" data-act="case" data-id="${id}" style="margin-bottom:0">${c.found.length||c.talked.length?'수사 이어가기':'수사 시작'}<small>단서 ${c.found.length}개 확보</small></button>`:''}</div>`}).join("")||`<p class="muted">들어온 의뢰가 없다.</p>`;
+ h+=`<div class="sec">사무소 운영</div>
+ <button class="btn" data-act="side" ${S.ap<1?'disabled':''}>소소한 잡무를 맡는다<small>행동력 1 → 수당 £${SIDE}. 급할 때 쓰는 생활비 벌이</small></button>
+ <button class="btn" data-act="hire" ${S.staff>=2||S.money<HIRE?'disabled':''}>조수 채용 (£${HIRE})<small>하루 행동력 +1 · 매주 급여 £${WAGE} · 현재 ${S.staff}/2명</small></button>
+ <button class="btn" data-act="kit" ${S.tools.kit||S.money<KIT?'disabled':''}>${S.tools.kit?'시약 키트 보유 중':`시약 키트 구입 (£${KIT})`}<small>독극물 등 화학 반응을 확인할 수 있다</small></button>
+ <button class="btn pri" data-act="end">${S.ap>0?`하루 마무리 (행동력 ${S.ap} 남음)`:'하루 마무리'}<small>다음 날로 · 임대료 £${RENT}, 조수 급여 £${WAGE*S.staff}는 7일마다</small></button>
+ <div class="sec">장부</div><div class="logs">${S.log.slice(0,6).map(l=>`<p>${esc(l)}</p>`).join("")}</div>`;
+ return h;
+}
+function caseHtml(){
+ const id=UI.case,C=CASES[id],c=S.cases[id];
+ const T=[["scene","현장"],["talk","심문"],["note","수첩"],["accuse","고발"]];
+ const unread=0;
+ let h=`<h2 style="font-size:19px">${C.title}</h2><div class="muted">의뢰인 ${C.client} · 보수 £${C.fee} · 마감 ${daysLeft(id)}일 남음</div>
+ <div class="tabs">${T.map(t=>`<button class="${UI.tab===t[0]?'on':''}" data-act="tab" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>`;
+ if(UI.tab==="scene"){
+  h+=scene(C.scene)+`<p style="font-weight:400">${C.intro}</p><div class="sec">조사할 장소</div>`;
+  h+=C.locs.map(L=>{
+   const open=gateOk(id,L.gate);
+   const rest=L.clues.map(x=>typeof x==="string"?{id:x}:x).filter(x=>!found(id,x.id));
+   const avail=rest.filter(x=>!x.tool||S.tools[x.tool]);
+   const needTool=rest.some(x=>x.tool&&!S.tools[x.tool]);
+   if(!open)return `<div class="card" style="opacity:.6"><h3>？？？</h3><div class="muted">${L.gateText}</div></div>`;
+   const done=!rest.length;
+   return `<div class="card"><h3>${L.name} ${done?'<span class="green fig">✓</span>':''}</h3><div class="muted">${L.desc}${needTool&&!avail.length?' <b class="red">(시약 키트가 필요해 보인다)</b>':''}</div>
+   <button class="btn" data-act="visit" data-l="${L.id}" ${avail.length&&S.ap>0&&S.money>=L.cost?'':'disabled'} style="margin-bottom:0">${done?'조사 완료':avail.length?'조사하기':'지금은 더 알아낼 수 없다'}<small>행동력 1${L.cost?` · 교통비 £${L.cost}`:''}</small></button></div>`}).join("");
+  h+=`<button class="btn" data-act="hint" ${S.money<HINT?'disabled':''}>정보원에게 귀띔을 산다 (£${HINT})<small>막혔을 때 다음 방향을 알려준다</small></button>`;
+ }
+ if(UI.tab==="talk"){
+  h+=C.suspects.map(s=>{const talked=c.talked.includes(s.id);
+   return `<div class="card"><div class="sus">${portrait(s.look)}<div><h3>${s.name}</h3><div class="muted">${s.role}</div><div class="muted">${s.bio}</div></div></div>
+   ${talked?`<p style="margin-top:6px">${s.open}</p>`+s.stmts.map(t=>{const d=c.refuted.includes(t.id);
+     return `<div class="stmt ${d?'done':''}"><div>${d?'<span class="stamp">모순</span>':''}“${t.text}”</div>${d?`<div class="reveal">${t.reveal}</div>`:`<button class="btn" data-act="present" data-s="${t.id}" style="margin:5px 0 0;min-height:38px;padding:6px 10px">증거를 들이민다</button>`}</div>`}).join("")
+   :`<button class="btn" data-act="talk" data-s="${s.id}" ${S.ap<1?'disabled':''} style="margin-bottom:0">심문한다<small>행동력 1</small></button>`}</div>`}).join("");
+ }
+ if(UI.tab==="note"){
+  h+=`<div class="sec">사건 개요</div>`+C.facts.map(f=>`<div class="clue">· ${f}</div>`).join("")+`<div class="sec">확보한 단서 (${c.found.length})</div>`+
+   (c.found.length?c.found.map(x=>`<div class="clue"><b>${C.clues[x][0]}</b><div style="font-weight:400">${C.clues[x][1]}</div></div>`).join(""):`<p class="muted">아직 단서가 없다. 현장으로 나가자.</p>`);
+ }
+ if(UI.tab==="accuse"){
+  h+=`<p style="font-weight:400">범인을 지목하고, 그것을 뒷받침할 <b>증거를 최대 2개</b> 고르세요. 틀리면 평판과 돈을 잃고 사건은 끝납니다.</p><div class="sec">범인은?</div>`+
+  C.suspects.map(s=>`<label class="pick"><input type="radio" name="cul" value="${s.id}"><span><b>${s.name}</b> <span class="muted">${s.role}${c.refuted.filter(r=>s.stmts.some(t=>t.id===r)).length?` · 거짓말 ${c.refuted.filter(r=>s.stmts.some(t=>t.id===r)).length}건 확인`:''}</span></span></label>`).join("")+
+  `<div class="sec">결정적 증거 (최대 2개)</div>`+(c.found.length?c.found.map(x=>`<label class="pick"><input type="checkbox" name="ev" value="${x}"><span><b>${C.clues[x][0]}</b><div class="muted">${C.clues[x][1]}</div></span></label>`).join(""):`<p class="muted">단서가 없습니다.</p>`)+
+  `<button class="btn pri" data-act="accuse" style="margin-top:12px;text-align:center">고발한다</button>`;
+ }
+ return h;
+}
+
+/* ============ 액션 ============ */
+function needAp(){if(S.ap<1){toastMsg("행동력이 없다. 하루를 마무리하자.");return false}return true}
+const A={
+ new(){S=fresh();checkNewCases();save();UI.screen="office";render()},
+ cont(){S=load();UI.screen="office";render()},
+ back(){UI.screen="office";render()},
+ case(e){UI.case=e.dataset.id;UI.tab="scene";UI.screen="case";render()},
+ tab(e){UI.tab=e.dataset.t;render()},
+ side(){if(!needAp())return;S.ap--;S.money+=SIDE;S.log.unshift(`잃어버린 개를 찾아주고 £${SIDE}를 벌었다.`);save();render();toastMsg(`+£${SIDE}`)},
+ hire(){S.money-=HIRE;S.staff++;S.log.unshift("조수를 채용했다. 사무소가 북적인다.");save();render()},
+ kit(){S.money-=KIT;S.tools.kit=true;S.log.unshift("시약 키트를 구입했다.");save();render()},
+ end(){endDay()},
+ visit(e){
+  const id=UI.case,C=CASES[id],c=S.cases[id],L=C.locs.find(l=>l.id===e.dataset.l);
+  if(!needAp())return;S.ap--;S.money-=L.cost;
+  const got=[];
+  L.clues.map(x=>typeof x==="string"?{id:x}:x).forEach(x=>{if(found(id,x.id))return;if(x.tool&&!S.tools[x.tool])return;c.found.push(x.id);got.push(x.id)});
+  const tool=L.clues.some(x=>x.tool&&!S.tools[x.tool]&&!found(id,x.id));
+  save();render();
+  modal(L.name,got.map(x=>`<div class="clue"><b>단서 · ${C.clues[x][0]}</b><div style="font-weight:400">${C.clues[x][1]}</div></div>`).join("")+(tool?`<p class="muted" style="margin-top:6px">무언가 더 있는 것 같지만 시약 키트가 없어 확인할 수 없다.</p>`:""));
+ },
+ talk(e){
+  if(!needAp())return;const id=UI.case,c=S.cases[id];S.ap--;c.talked.push(e.dataset.s);save();render();
+ },
+ present(e){
+  const id=UI.case,C=CASES[id],c=S.cases[id],sid=e.dataset.s;
+  if(!c.found.length){toastMsg("들이밀 단서가 없다.");return}
+  const s=C.suspects.find(x=>x.stmts.some(t=>t.id===sid)),t=s.stmts.find(t=>t.id===sid);
+  modal("어떤 증거를 보일까",`<p style="font-weight:400">${s.name}: “${t.text}”</p>`,
+   [...c.found.map(x=>({t:`<b>${C.clues[x][0]}</b><small>${C.clues[x][1]}</small>`,f:()=>A._present(id,s,t,x)})),{t:"취소"}]);
+ },
+ _present(id,s,t,clue){
+  const C=CASES[id],c=S.cases[id];
+  if(t.lie&&t.refute.includes(clue)){
+   c.refuted.push(t.id);save();render();
+   modal("모순 발견!",`<p style="font-weight:400"><b>“${t.text}”</b><br>→ <b class="blue">${C.clues[clue][0]}</b>와(과) 정면으로 부딪친다.</p><p style="margin-top:8px">${s.name}: ${t.reveal}</p>`);
+  }else{
+   const msg=t.lie?`${eun(s.name)} 코웃음을 쳤다. \"그게 내 말과 무슨 상관이오?\"`:`이 진술에는 모순이 없다. ${eun(s.name)} 사실을 말한 것 같다.`;
+   const pen=S.ap>0?(S.ap--,"행동력 -1"):(S.money-=2,"소란 수습비 £2");
+   save();render();modal("헛다리",`<p style="font-weight:400">${msg}</p><p class="muted" style="margin-top:6px">(${pen})</p>`);
+  }
+ },
+ hint(){
+  const id=UI.case,C=CASES[id];if(S.money<HINT)return;S.money-=HINT;
+  const h=C.hints.find(h=>!h.need||!gateOk(id,h.need));
+  save();render();modal("정보원의 귀띔",`<p style="font-weight:400">“${h.t}”</p>`);
+ },
+ accuse(){
+  const id=UI.case,C=CASES[id],c=S.cases[id];
+  const cul=document.querySelector('input[name=cul]:checked'),evs=[...document.querySelectorAll('input[name=ev]:checked')].map(i=>i.value);
+  if(!cul){toastMsg("범인을 골라야 한다.");return}
+  if(evs.length>2){toastMsg("증거는 최대 2개까지다.");return}
+  const sus=C.suspects.find(s=>s.id===cul.value);
+  modal("정말 고발합니까?",`<p style="font-weight:400"><b>${sus.name}</b> (${sus.role})을(를) 범인으로 지목합니다. 되돌릴 수 없습니다.</p>`,[{t:"고발한다",c:"red",f:()=>A._judge(id,sus,evs)},{t:"더 조사한다"}]);
+ },
+ _judge(id,sus,evs){
+  const C=CASES[id],c=S.cases[id];
+  const good=evs.filter(x=>C.proof.includes(x)).length;
+  let t,b;
+  if(sus.id===C.culprit&&good>=2){c.status="solved";S.money+=C.fee;S.rep+=2;t="사건 해결!";b=`<p style="font-weight:400">${eun(sus.name)} 증거 앞에 무너졌습니다.</p><p style="margin-top:8px;font-weight:400">${C.ending}</p><p class="green" style="margin-top:8px">보수 £${C.fee} · 명성 +2</p>`;S.log.unshift(`「${C.title}」 해결. £${C.fee} 수령, 명성 +2`)}
+  else if(sus.id===C.culprit){c.status="weak";const p=Math.floor(C.fee/2);S.money+=p;S.rep+=1;t="범인은 맞았지만…";b=`<p style="font-weight:400">범인은 맞혔으나 제시한 증거가 빈약해 법정에서 흔들렸습니다. 의뢰인은 절반만 지불했습니다.</p><p style="margin-top:8px;font-weight:400">${C.ending}</p><p class="blue" style="margin-top:8px">보수 £${p} · 명성 +1</p>`;S.log.unshift(`「${C.title}」 반쯤 해결. £${p} 수령`)}
+  else{c.status="failed";S.rep-=2;S.money-=5;t="오판";b=`<p style="font-weight:400">${eun(sus.name)} 결백했습니다. 진짜 범인은 유유히 빠져나갔습니다.</p><p class="red" style="margin-top:8px">명성 -2 · 사과 배상 £5</p><p class="muted" style="margin-top:6px">진범은 ${C.suspects.find(s=>s.id===C.culprit).name}였습니다. ${C.ending}</p>`;S.log.unshift(`「${C.title}」 오판. 명성 -2`)}
+  checkNewCases();save();UI.screen="office";render();
+  modal(t,b,[{t:"사무소로",f:()=>checkEnd()}]);
+ }
+};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||el("modal").style.display==="flex"&&!el("modal").contains(b)&&false)return;const f=A[b.dataset.act];if(f)f(b)});
+
+function endDay(){
+ S.day++;S.ap=maxAp();
+ let ev=[];
+ CASE_ORDER.forEach(id=>{const c=S.cases[id];if(c&&c.status==="open"&&daysLeft(id)<0){c.status="expired";S.rep-=1;ev.push(`「${CASES[id].title}」의 의뢰인이 다른 곳에 사건을 맡겼다. (명성 -1)`);S.log.unshift(`「${CASES[id].title}」 기한 초과. 명성 -1`)}});
+ if(S.day%7===0){const due=RENT+WAGE*S.staff;S.money-=due;ev.push(`임대료와 급여로 £${due}를 냈다.`);S.log.unshift(`임대료·급여 £${due} 지불`)}
+ checkNewCases();
+ const heads=["안개가 템스강을 삼켰다","가스등 점등부가 파업을 선언했다","스코틀랜드 야드, 인력난 호소","신문팔이 소년이 호외를 외친다","빗속의 마차 사고로 교통 마비"];
+ const hl=heads[S.day%heads.length];
+ save();render();
+ if(S.money<0){S.over="bankrupt";return modal("폐업",`<p style="font-weight:400">자금이 바닥나 사무소 문을 닫아야 했습니다. 채권자들이 문을 두드립니다.</p>`,[{t:"처음부터 다시",f:()=>{S=fresh();checkNewCases();save();render()}}])}
+ modal(hl,`<p style="font-weight:400">${S.day}일째 아침. 행동력이 회복되었습니다.</p>${ev.map(x=>`<p style="margin-top:6px;font-weight:400" class="red">· ${x}</p>`).join("")}`,[{t:"확인",f:checkEnd}]);
+}
+function checkEnd(){
+ const all=CASE_ORDER.every(id=>S.cases[id]&&S.cases[id].status!=="open");
+ const stuck=!CASE_ORDER.some(id=>S.cases[id]&&S.cases[id].status==="open")&&!CASE_ORDER.every(id=>S.cases[id]);
+ if(all){
+  const r=S.rep;
+  const [t,b]=r>=6?["런던 최고의 탐정","스코틀랜드 야드가 직접 사무소를 찾아와 자문 탐정으로 위촉했습니다. 가스등 아래 당신의 이름은 전설이 됩니다."]:r>=3?["이름난 탐정","신문마다 당신의 사건 해결기가 실립니다. 의뢰는 끊이지 않을 것입니다."]:["겨우 버틴 사무소","상처뿐인 영광이지만, 사무소는 간판을 지켰습니다. 다음엔 더 날카로워질 것입니다."];
+  modal(`엔딩 · ${t}`,`<p style="font-weight:400">${b}</p><p class="muted" style="margin-top:8px">최종 명성 ${S.rep} · 자금 £${S.money} · ${S.day}일째</p>`,[{t:"처음부터 다시",f:()=>{S=fresh();checkNewCases();save();render()}},{t:"계속 둘러보기"}]);
+ }else if(stuck){
+  modal("의뢰가 끊겼다","명성이 땅에 떨어져 더 이상 아무도 사건을 맡기지 않습니다. 사무소의 간판이 내려갑니다.",[{t:"처음부터 다시",f:()=>{S=fresh();checkNewCases();save();render()}}]);
+ }
+}
+render();
+window.__G={get S(){return S},A,UI,render,CASES};
+</script>
+</body>
+</html>
