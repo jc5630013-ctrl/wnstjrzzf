@@ -1,7 +1,9 @@
 # 가스등 탐정사무소 (Gaslamp Detective Agency)
-1888 런던 경영 추리 게임. 정적 HTML — `index.html`을 열면 실행(같은 폴더의 `cases.js` 필요).
-`gaslamp-detective-standalone.html`은 한 파일로 합친 버전.
+1888 런던 경영 추리 게임. 정적 HTML — `index.html`을 열면 실행.
+`gaslamp-detective-standalone.html`은 한 파일로 합친 버전 (`python3 build.py`로 생성).
 
-- 경영: 자금·명성·행동력·임대료/급여·조수·장비·마감일
+- `cases.js`  손으로 쓴 스토리 사건 3개
+- `gen.js`    랜덤 사건 생성기 (논리 뼈대 고정 + 이름/장소/물증/동기 조합. 시드 300×난이도3 전수 검증)
+- `art.js`    잉크 실루엣 SVG (장면, 초상, 단서 아이콘)
+- 경영: 자금·명성·행동력·임대료/급여·조수·장비(시약 키트/자료실/마차)·의뢰 선택·일일 이벤트
 - 추리: 현장 조사 → 심문 → 진술 모순을 증거로 깨기 → 범인 + 결정적 증거 2개로 고발
-- 사건 추가는 `cases.js`의 데이터만 편집하면 된다.
