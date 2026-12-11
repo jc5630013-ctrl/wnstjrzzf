@@ -61,6 +61,41 @@ h1,h2,h3{font-weight:800;line-height:1.35}b,.b{font-weight:700}
 .right{text-align:right}.red{color:var(--red)}.blue{color:var(--blue)}.green{color:var(--green)}
 .tag{display:inline-block;border:1px solid var(--ink);font-size:.72em;padding:0 6px;margin-right:6px;vertical-align:2px;font-weight:700}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.ic{width:1.2em;height:1.2em;flex:0 0 auto;vertical-align:-.22em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;margin:8px 0}
+.grid.g2{grid-template-columns:repeat(2,1fr)}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;border:1.5px solid var(--ink);background:#fffaed;padding:8px 4px 7px;text-align:center;min-height:84px;font-weight:700;font-size:.82em;line-height:1.25;width:100%}
+.tile:hover:not(:disabled){background:#eadcb9}.tile .big{width:2.6em;height:2.6em}.tile .nm{font-size:1em}
+.tile.on,.sel input:checked+.tile{outline:3px solid var(--red);background:#f1dcae}
+.tile.done{opacity:.55}.tile.lockt{background:#d9ccb0;border-style:dashed;color:var(--soft)}
+.tile .thumb{width:100%;height:62px;border:1px solid var(--ink);display:block}
+.tile .ck{position:absolute;top:4px;right:4px;background:var(--green);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center}.tile .ck .ic{stroke:#fff;width:15px;height:15px;stroke-width:3}
+.tile .dot{position:absolute;top:4px;left:4px;background:var(--red);color:#fff;border-radius:9px;font-size:.68em;padding:0 6px;font-style:normal}
+.sel{position:relative;display:block}.sel input{position:absolute;opacity:0;pointer-events:none}
+.chips{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:.95em}.chip{display:inline-flex;align-items:center;gap:2px;font-weight:700}
+.stars .ic{fill:var(--red);stroke:var(--red);width:1em;height:1em}
+.pc{display:flex;gap:10px;align-items:stretch}.pc .thumb{width:104px;height:62px;border:2px solid var(--ink);flex:0 0 auto;align-self:center}.pc .mid{flex:1;min-width:0}.pc .go{flex:0 0 52px;border:1.5px solid var(--ink);background:var(--ink);color:#f6ecd0;display:flex;align-items:center;justify-content:center}.pc .go .ic{stroke:#f6ecd0;width:26px;height:26px;fill:#f6ecd0}
+.pc .go.alt{background:#fffaed;color:var(--ink)}.pc .go.alt .ic{stroke:var(--ink);fill:none}
+.pc h3{margin-bottom:2px}
+.pips{display:flex;gap:14px;justify-content:center;margin:6px 0;font-size:1.05em}.pips span{display:inline-flex;gap:4px;align-items:center}
+.ibar{display:flex;gap:8px;margin:8px 0}.ibar .tile{min-height:60px;flex-direction:row;justify-content:center;gap:6px;font-size:.88em}
+.step{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:.9em}.step .ic{stroke:var(--blue)}
+.bub{position:relative;background:#fffaed;border:1.5px solid var(--ink);border-radius:12px;padding:7px 11px;margin:8px 0 6px 8px;font-weight:700;font-size:.93em}
+.bub.done{border-color:var(--red);background:#f2d9cf}
+.bub .stamp{margin:0 6px 0 0}
+.who{display:flex;gap:11px;align-items:center}.who svg{flex:0 0 74px;width:74px;height:90px;border:2px solid var(--ink);border-radius:50%;background:#cfc6b0}
+.who .role{font-weight:800;font-size:1.08em}
+.detail{border:1.5px solid var(--blue);background:#1d3d5410;padding:8px 11px;margin:8px 0;min-height:60px}
+.detail .t{font-weight:800;color:var(--blue)}
+.tile .pt{width:62px;height:76px;border:2px solid var(--ink);border-radius:50%;background:#cfc6b0}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:0;font-size:.74em;line-height:1.2}.tabs button .ic{width:1.9em;height:1.9em;margin-bottom:1px}
+.tabs button.on .ic{stroke:var(--red)}
+.stat .ic{display:block;margin:0 auto 1px;width:1.5em;height:1.5em}
+.stat{padding:3px 4px 2px}
+.sec .ic{width:1.4em;height:1.4em}
+.btn .ic{width:1.35em;height:1.35em}
+.cl4 .tile{min-height:92px}.btn.pri .ic{stroke:#f6ecd0}.btn.pri .chip{color:#f6ecd0}.tile-in{display:flex;flex-direction:column;align-items:center;gap:3px}.tile .big{width:2.6em;height:2.6em}.big-w{display:flex}
 </style>
 </head>
 <body>
@@ -157,7 +192,7 @@ function clueKind(t){
  if(/쪽지|장부|독촉|증서|기록|차용|수첩|사본|편지|영수|메모|명부/.test(t))return"paper";
  return"eye";
 }
-function icon(k){
+function icon(k,c=""){
  const p={key:`<circle cx="7" cy="9" r="4"/><path d="M11 9H21M18 9V13M21 9V12"/>`,
  foot:`<ellipse cx="9" cy="9" rx="3.2" ry="5"/><ellipse cx="17" cy="14" rx="3.2" ry="5"/>`,
  clock:`<circle cx="12" cy="12" r="8"/><path d="M12 7V12L15 14"/>`,
@@ -166,9 +201,33 @@ function icon(k){
  voice:`<path d="M4 5H20V15H12L7 20V15H4Z"/><path d="M8 9H16M8 12H13"/>`,
  coin:`<circle cx="12" cy="12" r="8"/><path d="M12 7V17M9.5 9.5Q12 7.5 14.5 9.5M9.5 14.5Q12 16.5 14.5 14.5"/>`,
  paper:`<path d="M6 3H15L19 7V21H6Z"/><path d="M9 11H16M9 14H16M9 17H14"/>`,
+ star:`<path d="M12 3L14.8 9L21 9.8L16.5 14.2L17.7 21L12 17.8L6.3 21L7.5 14.2L3 9.8L9.2 9Z"/>`,
+ bolt:`<path d="M13 2L5 14H11L10 22L19 9H13Z"/>`,
+ person:`<circle cx="12" cy="8" r="4"/><path d="M4 21Q4 14 12 14Q20 14 20 21"/>`,
+ home:`<path d="M3 11L12 3L21 11V21H3Z"/><path d="M10 21V14H14V21"/>`,
+ calendar:`<rect x="4" y="5" width="16" height="16"/><path d="M4 10H20M8 3V7M16 3V7"/>`,
+ search:`<circle cx="10" cy="10" r="6"/><path d="M15 15L21 21"/>`,
+ notebook:`<rect x="5" y="3" width="14" height="18"/><path d="M9 3V21M12 8H16M12 12H16"/>`,
+ scroll:`<path d="M6 4H18V18Q18 21 15 21H6Q9 21 9 18V6Q9 4 6 4Z"/><path d="M12 9H15M12 13H15"/>`,
+ lock:`<rect x="5" y="11" width="14" height="10"/><path d="M8 11V7Q8 3 12 3Q16 3 16 7V11"/>`,
+ check:`<path d="M4 12L10 18L20 6"/>`,
+ cross:`<path d="M5 5L19 19M19 5L5 19"/>`,
+ moon:`<path d="M20 14A8 8 0 1 1 10 4A6 6 0 0 0 20 14Z"/>`,
+ carriage:`<rect x="3" y="7" width="14" height="9"/><path d="M17 10H21V16H17"/><circle cx="7" cy="18" r="2.2"/><circle cx="15" cy="18" r="2.2"/>`,
+ flask:`<path d="M9 3H15M10 3V9L4 20H20L14 9V3"/><path d="M7 15H17"/>`,
+ book:`<path d="M4 5Q8 3 12 6Q16 3 20 5V19Q16 17 12 20Q8 17 4 19Z"/><path d="M12 6V20"/>`,
+ bulb:`<path d="M9 18H15M10 21H14M12 3A6 6 0 0 0 8 13Q9 15 9 18H15Q15 15 16 13A6 6 0 0 0 12 3Z"/>`,
+ gavel:`<path d="M4 21H14M8 7L14 13M5 10L11 4L16 9L10 15Z M13 14L20 21"/>`,
+ hourglass:`<path d="M6 3H18M6 21H18M7 3Q7 10 12 12Q7 14 7 21M17 3Q17 10 12 12Q17 14 17 21"/>`,
+ case:`<rect x="3" y="8" width="18" height="12"/><path d="M9 8V5H15V8M3 13H21"/>`,
+ play:`<path d="M8 4L19 12L8 20Z"/>`,
+ plus:`<path d="M12 5V19M5 12H19"/>`,
+ foot2:`<path d="M12 3Q7 3 7 9Q7 13 9 15L9 20H15L15 15Q17 13 17 9Q17 3 12 3Z"/>`,
  eye:`<path d="M2 12Q12 3 22 12Q12 21 2 12Z"/><circle cx="12" cy="12" r="3"/>`}[k]||"";
- return `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+ return `<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 }
+
+function thumb(kind){return scene(kind).replace('class="scene"','class="thumb" preserveAspectRatio="xMidYMid slice"')}
 
 </script>
 <script>
@@ -252,19 +311,19 @@ function genCase(seed,tier){
  if(trick==="trait"){add("g_saw","복도에서 목격된 사람",`${th.guard}의 증언: '${T} 무렵, ${th.room}과 반대쪽 복도에서 ${Cc.role}의 뒷모습을 봤습니다. 서두르는 걸음이었어요.'`);gc.push("g_saw")}
  L.push({id:"guard",name:th.guard,cost:0,desc:"그날 밤 근무한 사람에게 묻는다.",k:"street",clues:gc});
  add("g_alibi2","동료들의 증언",`${th.staff} 사람들: '${I2.name}은 ${T} 무렵 우리와 함께 있었어요. 자리를 뜬 적 없습니다.'`);
- L.push({id:"staff",name:th.staff,cost:0,desc:"동료들의 이야기를 듣는다.",k:"interior",clues:["g_alibi2"]});
+ L.push({id:"staff",name:th.staff,cost:0,desc:"동료들의 이야기를 듣는다.",k:"shop",clues:["g_alibi2"]});
  if(trick==="clock"){
   add("g_exit","늦게 나간 사람의 증언",`${th.exit} 근무자: '${eun(Cc.role+" "+Cc.name)} ${T2} 무렵에야 서둘러 나갔어요. 시계가 느린 걸 몰랐던 모양입니다.'`);
   L.push({id:"exit",name:th.exit,cost:1,desc:"드나든 시각을 확인한다.",k:"street",gate:{clue:"g_clock"},gateText:"시각이 맞는지부터 확인해야 한다.",clues:["g_exit"]});
  }
  // 수색
  if(trick==="trait"){add("g_phys","같은 물건이 나온 방",`${Cs}의 ${th.home} 수색: ${tr.hm.replace("소매에","소매에").replace(/^/,"")}`);
-  L.push({id:"home",name:th.home+" 수색",cost:1,desc:"허락을 받아 관계자들의 방을 살펴본다.",k:"interior",gate:{clue:"g_trait"},gateText:"현장에 남은 물건의 주인을 짐작할 단서가 아직 없다.",clues:["g_phys"]})}
+  L.push({id:"home",name:th.home+" 수색",cost:1,desc:"허락을 받아 관계자들의 방을 살펴본다.",k:"mansion",gate:{clue:"g_trait"},gateText:"현장에 남은 물건의 주인을 짐작할 단서가 아직 없다.",clues:["g_phys"]})}
  else{add("g_phys","물건을 싸 두었던 천",`${Cs}의 ${th.home} 수색: 가방 바닥에서 ${eul(th.loot)} 쌌던 천 조각이 나왔다.`);
-  L.push({id:"home",name:th.home+" 수색",cost:1,desc:"허락을 받아 관계자들의 방을 살펴본다.",k:"interior",gate:{clue:"g_exit"},gateText:"누가 늦게까지 남아 있었는지 알아야 한다.",clues:["g_phys"]})}
+  L.push({id:"home",name:th.home+" 수색",cost:1,desc:"허락을 받아 관계자들의 방을 살펴본다.",k:"mansion",gate:{clue:"g_exit"},gateText:"누가 늦게까지 남아 있었는지 알아야 한다.",clues:["g_phys"]})}
  // 동기
  add("g_motive",mo.tt,rf(mo.tx,m));
- L.push({id:"rec",name:th.rec+" 열람",cost:1,desc:"금전 기록을 조회한다.",k:"interior",gate:{stmt:"i1a"},gateText:"어디를 조회해야 할지 단서가 없다.",clues:["g_motive"]});
+ L.push({id:"rec",name:th.rec+" 열람",cost:1,desc:"금전 기록을 조회한다.",k:"office",gate:{stmt:"i1a"},gateText:"어디를 조회해야 할지 단서가 없다.",clues:["g_motive"]});
  // 진술
  const cs1=trick==="trait"?{text:rf("저는 {t} 무렵 {room}에서 쉬고 있었습니다. 그쪽 복도에는 가지도 않았어요.",m),refute:["g_saw"],reveal:`"…잠깐 복도를 지나쳤을 뿐이오. 그게 죄는 아니지 않소?"`}
   :{text:`저는 시계가 ${T}이 되기 전에 이미 건물을 나섰습니다. 그 뒤 일은 모릅니다.`,refute:["g_exit"],reveal:`"…시계를 믿었던 것뿐이오. 그래도 방에 들어간 적은 없소!"`};
@@ -518,14 +577,17 @@ const TIER=["","서민 의뢰","상류층 의뢰","귀족 의뢰"];
 /* ============ UI 도우미 ============ */
 function toastMsg(t){const e=el("toast");e.textContent=t;e.style.display="block";clearTimeout(toastMsg.t);toastMsg.t=setTimeout(()=>e.style.display="none",2400)}
 function modal(title,body,btns,art){
- const m=el("modal");
- m.innerHTML=`<div class="box" role="dialog" aria-label="${title}"><div class="hd"><b>가스등 신보</b><span class="fig muted">1888 · ${dateStr()}</span></div><h2>${title}</h2>${art?scene(art):""}${body}<div style="margin-top:8px">${(btns||[{t:"확인"}]).map((b,i)=>`<button class="btn ${b.c||''}" data-m="${i}">${b.t}</button>`).join("")}</div></div>`;
- m.style.display="flex";m._b=btns||[{t:"확인"}];m.scrollTop=0;SFX.page();
+ const m=el("modal"),B=btns||[{t:"확인"}];
+ const tiles=B.map((b,i)=>b.tile?`<button class="tile" data-m="${i}">${b.t}</button>`:"").join(""),rest=B.map((b,i)=>b.tile?"":`<button class="btn ${b.c||''}" data-m="${i}">${b.t}</button>`).join("");
+ m.innerHTML=`<div class="box" role="dialog" aria-label="${title}"><div class="hd"><b>가스등 신보</b><span class="fig muted">1888 · ${dateStr()}</span></div><h2>${title}</h2>${art?scene(art):""}${body}${tiles?`<div class="grid">${tiles}</div>`:""}<div style="margin-top:8px">${rest}</div></div>`;
+ m.style.display="flex";m._b=B;m.scrollTop=0;SFX.page();
 }
 function closeModal(){el("modal").style.display="none"}
 el("modal").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;const f=el("modal")._b[+b.dataset.m];closeModal();if(f.f)f.f()});
+const ico=(k,c)=>icon(k,c),chip=(k,t)=>`<span class="chip">${icon(k)}${t}</span>`;
+const clueTile=(cid,x,nw,extra="")=>{const c=CASES[cid].clues[x];return `<span class="tile-in">${icon(clueKind(c[0]),"big")}<span class="nm">${c[0]}</span>${nw?'<i class="dot">NEW</i>':''}</span>`};
+const clueDetail=(cid,x)=>{const c=CASES[cid].clues[x];return `<div class="t">${icon(clueKind(c[0]))} ${c[0]}</div><div>${c[1]}</div>`};
 const clueHtml=(cid,x,nw)=>{const c=CASES[cid].clues[x];return `<div class="clue">${icon(clueKind(c[0]))}<div><b>${c[0]}</b>${nw?'<span class="new">NEW</span>':''}<div>${c[1]}</div></div></div>`};
-
 /* ============ 렌더 ============ */
 let lastKey="";
 function render(){
@@ -534,8 +596,8 @@ function render(){
  const key=UI.screen+UI.case+UI.tab,keep=key===lastKey,st=main.scrollTop;lastKey=key;
  if(UI.screen==="title"){hud.style.display="none";nav.style.display="none";main.innerHTML=titleHtml();return}
  hud.style.display="block";
- hud.innerHTML=`<div class="t"><span class="yr">1888</span><span class="dt">${dateStr()} · ${S.day}일째 · 임대료 ${nextRent()}일 뒤</span><span class="ctl"><button data-act="fs" aria-label="글자 크기 바꾸기">가</button><button data-act="snd" aria-label="효과음 켜고 끄기">${SND?"♪":"✕"}</button></span></div>
- <div class="st"><div class="stat ${S.money<RENT?'low':''}">자금<b>£${S.money}</b></div><div class="stat">명성<b>${S.rep}</b></div><div class="stat ${S.ap?'':'low'}">행동력<b>${S.ap}/${maxAp()}</b></div><div class="stat">조수<b>${S.staff}</b></div></div>`;
+ hud.innerHTML=`<div class="t"><span class="yr">1888</span><span class="dt">${ico("calendar")} ${dateStr()} · ${S.day}일째 &nbsp;${ico("home")} ${nextRent()}일 뒤 임대료</span><span class="ctl"><button data-act="fs" aria-label="글자 크기">가</button><button data-act="snd" aria-label="효과음">${SND?"♪":"✕"}</button></span></div>
+ <div class="st"><div class="stat ${S.money<RENT?'low':''}" aria-label="자금">${ico("coin")}<b>£${S.money}</b></div><div class="stat" aria-label="명성">${ico("star")}<b>${S.rep}</b></div><div class="stat ${S.ap?'':'low'}" aria-label="행동력">${ico("bolt")}<b>${S.ap}/${maxAp()}</b></div><div class="stat" aria-label="조수">${ico("person")}<b>${S.staff}</b></div></div>`;
  if(UI.screen==="office"){nav.style.display="none";main.innerHTML=officeHtml()}
  else{nav.style.display="block";nav.innerHTML=`<button class="btn" data-act="back">← 사무소로 돌아가기</button>`;main.innerHTML=caseHtml()}
  main.scrollTop=keep?st:0;
@@ -549,87 +611,78 @@ function titleHtml(){
  ${has?'<button class="btn" data-act="cont" style="text-align:center">이어하기</button>':''}
  <div class="rule" style="margin-top:14px"></div></div>`;
 }
+const stars=n=>`<span class="chip stars" aria-label="난이도 ${n}">${ico("star").repeat(n)}</span>`;
 function caseCard(id){
  const C=CASES[id],c=S.cases[id];
- return `<div class="card"><div class="row"><h3 class="grow">${C.gen?`<span class="tag">${TIER[C.tier]}</span>`:""}${C.title}</h3><span class="${daysLeft(id)<=2?'red b':'muted'}">마감 ${daysLeft(id)}일</span></div>
- <div class="muted">의뢰인 ${C.client} · 보수 £${C.fee}</div>
- <button class="btn" data-act="case" data-id="${id}" style="margin-bottom:0">${c.found.length||c.talked.length?'수사 이어가기':'수사 시작'}<small>단서 ${c.found.length}개 확보 · 진술 확인 ${c.refuted.length}건</small></button></div>`;
+ return `<button class="card pc" data-act="case" data-id="${id}" style="width:100%;text-align:left">${thumb(C.scene)}<div class="mid"><h3>${C.title}</h3><div class="chips" style="justify-content:flex-start">${C.gen?stars(C.tier):""}${chip("coin",C.fee)}<span class="chip ${daysLeft(id)<=2?'red':''}">${ico("hourglass")}${daysLeft(id)}</span>${chip("search",c.found.length)}${chip("cross",c.refuted.length)}</div></div><span class="go">${ico("play")}</span></button>`;
 }
 function officeHtml(){
  let h=scene("office");
  const open=Object.keys(S.cases).filter(id=>S.cases[id].status==="open");
- h+=`<div class="sec">진행 중인 사건 (${open.length}/${limit()})</div>`+(open.map(caseCard).join("")||`<p class="muted">맡은 사건이 없다. 아래 문의 중에서 고르자.</p>`);
+ h+=`<div class="sec">${ico("notebook")} 사건 ${open.length}/${limit()}</div>`+(open.map(caseCard).join("")||`<p class="muted">맡은 사건이 없다. 아래 문의를 고르자.</p>`);
  if(S.offers.length){
-  h+=`<div class="sec">새 의뢰 문의</div><p class="muted">의뢰는 3일 뒤 사라진다. 보수와 난이도, 마감을 보고 고르자.</p>`;
-  h+=S.offers.map((o,i)=>{const C=gcase(o.seed,o.tier);const full=openN()>=limit();
-   return `<div class="card"><div class="row"><h3 class="grow"><span class="tag">${TIER[o.tier]}</span>${C.title}</h3></div><div class="muted">의뢰인 ${C.client} · 용의자 ${C.suspects.length}명 · 문의 ${Math.max(0,o.exp-S.day)}일 남음</div><div class="row" style="margin-top:4px"><b>보수 £${C.fee}</b><span class="muted">수사 기한 ${C.due}일</span></div><button class="btn sm" data-act="accept" data-i="${i}" ${full?'disabled':''}>${full?'동시에 맡을 수 있는 사건 수를 넘었다':'이 사건을 맡는다'}</button></div>`}).join("");
+  h+=`<div class="sec">${ico("scroll")} 새 의뢰</div>`;
+  h+=S.offers.map((o,i)=>{const C=gcase(o.seed,o.tier),full=openN()>=limit();
+   return `<div class="card pc">${thumb(C.sk||C.scene)}<div class="mid"><h3>${C.title}</h3><div class="chips" style="justify-content:flex-start">${stars(o.tier)}${chip("coin",C.fee)}${chip("hourglass",C.due)}${chip("person",C.suspects.length)}</div></div><button class="go alt" data-act="accept" data-i="${i}" ${full?'disabled':''} aria-label="맡는다">${ico(full?"lock":"check")}</button></div>`}).join("");
  }
- const done=Object.keys(S.cases).filter(id=>S.cases[id].status!=="open").slice(-4).reverse();
- if(done.length)h+=`<div class="sec">지난 사건</div>`+done.map(id=>{const s=S.cases[id].status;return `<div class="row" style="padding:3px 0;border-bottom:1px dotted var(--line)"><span class="grow">${CASES[id].title}</span><span class="${s==='solved'?'green':s==='weak'?'blue':'red'} b">${{solved:"해결",weak:"반쯤 해결",failed:"오판",expired:"기한 초과"}[s]}</span></div>`}).join("");
- const T=S.tools;
- h+=`<div class="sec">사무소 운영</div>
- <button class="btn" data-act="side" ${S.ap<1?'disabled':''}>소소한 잡무를 맡는다<small>행동력 1 → 수당 £${SIDE}. 급할 때 쓰는 생활비 벌이</small></button>
- <button class="btn" data-act="hire" ${S.staff>=2||S.money<HIRE?'disabled':''}>조수 채용 (£${HIRE})<small>하루 행동력 +1, 동시 사건 +1 · 매주 급여 £${WAGE} · 현재 ${S.staff}/2명</small></button>
- <button class="btn" data-act="kit" ${T.kit||S.money<KIT?'disabled':''}>${T.kit?'✓ 시약 키트 보유':`시약 키트 (£${KIT})`}<small>독극물 등 화학 반응 확인</small></button>
- <button class="btn" data-act="arch" ${T.archive||S.money<ARCH?'disabled':''}>${T.archive?'✓ 자료실 보유':`자료실 설치 (£${ARCH})`}<small>사건마다 정보원 귀띔 1회 무료</small></button>
- <button class="btn" data-act="carr" ${T.carriage||S.money<CARR?'disabled':''}>${T.carriage?'✓ 전용 마차 보유':`전용 마차 (£${CARR})`}<small>모든 교통비 면제</small></button>
- <button class="btn pri" data-act="end">${S.ap>0?`하루 마무리 (행동력 ${S.ap} 남음)`:'하루 마무리'}<small>다음 날로 · 7일마다 임대료 £${RENT} + 급여 £${WAGE*S.staff}</small></button>
- <div class="sec">장부</div><div class="logs">${S.log.slice(0,6).map(l=>`<p>${l}</p>`).join("")}</div>`;
+ const done=Object.keys(S.cases).filter(id=>S.cases[id].status!=="open").slice(-6).reverse();
+ if(done.length)h+=`<div class="sec">${ico("gavel")} 지난 사건</div><div class="chips" style="justify-content:flex-start;gap:10px 14px">`+done.map(id=>{const s=S.cases[id].status;return `<span class="chip ${s==='solved'?'green':s==='weak'?'blue':'red'}" title="${CASES[id].title}">${ico(s==='solved'||s==='weak'?"check":"cross")}${CASES[id].title}</span>`}).join("")+`</div>`;
+ const T=S.tools,t=(k,ic,nm,price,own)=>`<button class="tile ${own?'done':''}" data-act="${k}"><span class="big-w">${ico(ic,"big")}</span><span class="nm">${nm}</span>${own?`<span class="ck">${ico("check")}</span>`:`<span class="chips">${k==="side"?chip("bolt",1)+chip("coin","+"+SIDE):chip("coin",price)}</span>`}</button>`;
+ h+=`<div class="sec">${ico("home")} 사무소</div><div class="grid">${t("side","case","잡무",0)}${t("hire","person","조수",HIRE,S.staff>=2)}${t("kit","flask","시약",KIT,T.kit)}${t("arch","book","자료실",ARCH,T.archive)}${t("carr","carriage","마차",CARR,T.carriage)}</div>
+ <button class="btn pri" data-act="end" style="text-align:center">${ico("moon")} 하루 마무리 &nbsp;<span class="chip">${ico("bolt")}${S.ap}</span></button>
+ <div class="sec">${ico("notebook")} 장부</div><div class="logs">${S.log.slice(0,4).map(l=>`<p>${l}</p>`).join("")}</div>`;
  return h;
 }
 function nextSteps(id){
  const C=CASES[id],c=S.cases[id],o=[];
  const nt=C.suspects.filter(s=>!c.talked.includes(s.id));
- if(!c.found.length)o.push("먼저 <b>현장</b>을 조사해 단서를 모으자.");
+ if(!c.found.length)o.push(["search","먼저 현장을 조사"]);
  const nl=C.locs.filter(L=>gateOk(id,L.gate)&&!c.visited.includes(L.id));
- if(nl.length)o.push(`아직 가 보지 않은 곳: <b>${nl.slice(0,3).map(l=>l.name).join(", ")}</b>`);
- if(nt.length&&c.found.length)o.push(`아직 심문하지 않은 용의자: <b>${nt.map(s=>s.name).join(", ")}</b>`);
+ if(nl.length)o.push(["foot2",`새 장소: ${nl.slice(0,3).map(l=>l.name).join(", ")}`]);
+ if(nt.length&&c.found.length)o.push(["person",`심문 전: ${nt.map(s=>s.name).join(", ")}`]);
  const pend=C.suspects.reduce((n,s)=>n+(c.talked.includes(s.id)?s.stmts.filter(t=>!c.refuted.includes(t.id)).length:0),0);
- if(pend&&c.found.length>=2)o.push(`확인하지 못한 진술이 <b>${pend}개</b> 있다. 단서와 어긋나는 말을 찾아 증거를 들이밀자.`);
- if(c.refuted.length>=2&&c.found.length>=5)o.push("거짓말이 여러 개 드러났다. <b>누구에게 물증과 동기가 겹치는지</b> 따져 고발할 때가 됐을지도.");
+ if(pend&&c.found.length>=2)o.push(["voice",`수상한 진술에 증거를 (${pend}개 남음)`]);
+ if(c.refuted.length>=2&&c.found.length>=5)o.push(["gavel","물증+동기가 겹치는 사람? 고발할 때"]);
  return o.slice(0,3);
+}
+function locTile(id,L){
+ const c=S.cases[id];
+ if(!gateOk(id,L.gate))return `<button class="tile lockt" data-act="info" data-x="${L.gateText.replace(/"/g,'&quot;')}">${ico("lock","big")}<span class="nm">？</span></button>`;
+ const rest=clist(L).filter(x=>!found(id,x.id)),avail=rest.filter(x=>!x.tool||S.tools[x.tool]),needTool=rest.some(x=>x.tool&&!S.tools[x.tool]),done=!rest.length,cc=cost(L);
+ const blocked=!avail.length&&!done;
+ return `<button class="tile ${done?'done':''}" data-act="${done||blocked?'info':'visit'}" data-l="${L.id}" data-x="${done?'이미 조사를 마친 곳이다.':needTool?'시약 키트가 있어야 더 알아낼 수 있다.':'더 알아낼 것이 없다.'}" ${!done&&!blocked&&(S.ap<1||S.money<cc)?'disabled':''}>${thumb(L.k||locKind(L.name))}<span class="nm">${L.name}</span><span class="chips">${blocked&&needTool?ico("flask"):done?"":chip("bolt",1)+(cc?chip("coin",cc):"")}</span>${done?`<span class="ck">${ico("check")}</span>`:!c.visited.includes(L.id)?'<i class="dot">NEW</i>':''}</button>`;
 }
 function caseHtml(){
  const id=UI.case,C=CASES[id],c=S.cases[id];
  const unseen=c.found.filter(x=>!c.seen.includes(x)).length;
  const newLoc=C.locs.filter(L=>gateOk(id,L.gate)&&!c.visited.includes(L.id)).length;
  const unt=C.suspects.filter(s=>!c.talked.includes(s.id)).length;
- const T=[["scene","현장",newLoc],["talk","심문",unt],["note","수첩",unseen],["accuse","고발",0]];
- const lies=C.suspects.reduce((n,s)=>n+(c.talked.includes(s.id)?s.stmts.length:0),0);
- let h=`<h2>${C.title}</h2><div class="muted">의뢰인 ${C.client} · 보수 £${C.fee} · 마감 ${daysLeft(id)}일 남음</div>
- <div class="tabs">${T.map(t=>`<button class="${UI.tab===t[0]?'on':''}" data-act="tab" data-t="${t[0]}">${t[1]}${t[2]?`<span class="badge">${t[2]}</span>`:""}</button>`).join("")}</div>`;
+ const T=[["scene","현장","search",newLoc],["talk","심문","voice",unt],["note","수첩","notebook",unseen],["accuse","고발","gavel",0]];
+ const tot=C.suspects.reduce((n,s)=>n+(c.talked.includes(s.id)?s.stmts.length:0),0);
+ let h=`<div class="row"><h2 class="grow">${C.title}</h2><div class="chips">${chip("coin",C.fee)}<span class="chip ${daysLeft(id)<=2?'red':''}">${ico("hourglass")}${daysLeft(id)}</span></div></div>
+ <div class="tabs">${T.map(t=>`<button class="${UI.tab===t[0]?'on':''}" data-act="tab" data-t="${t[0]}" aria-label="${t[1]}">${ico(t[2])}<span>${t[1]}${t[3]?`<span class="badge">${t[3]}</span>`:""}</span></button>`).join("")}</div>`;
  if(UI.tab==="scene"){
-  h+=scene(C.scene)+`<p>${C.intro}</p>`;
-  h+=`<div class="prog"><div>단서<b>${c.found.length}</b></div><div>심문<b>${c.talked.length}/${C.suspects.length}</b></div><div>확인한 진술<b>${c.refuted.length}/${lies||"?"}</b></div></div>`;
-  const ns=nextSteps(id);if(ns.length)h+=`<div class="todo"><div class="h">다음에 할 일</div><ul>${ns.map(x=>`<li>${x}</li>`).join("")}</ul></div>`;
-  h+=`<div class="sec">조사할 장소</div>`;
-  h+=C.locs.map(L=>{
-   if(!gateOk(id,L.gate))return `<div class="card" style="opacity:.65"><h3>？？？</h3><div class="muted">${L.gateText}</div></div>`;
-   const rest=clist(L).filter(x=>!found(id,x.id)),avail=rest.filter(x=>!x.tool||S.tools[x.tool]),needTool=rest.some(x=>x.tool&&!S.tools[x.tool]);
-   const done=!rest.length,cc=cost(L);
-   return `<div class="card"><h3>${L.name} ${done?'<span class="green">✓ 완료</span>':!c.visited.includes(L.id)?'<span class="new">NEW</span>':''}</h3><div class="muted">${L.desc}${needTool&&!avail.length?' <b class="red">(시약 키트가 필요해 보인다)</b>':''}</div>
-   <button class="btn sm" data-act="visit" data-l="${L.id}" ${avail.length&&S.ap>0&&S.money>=cc?'':'disabled'}>${done?'조사 완료':avail.length?'조사하기':'지금은 더 알아낼 수 없다'}<small>행동력 1${cc?` · 교통비 £${cc}`:''}</small></button></div>`}).join("");
-  const hc=(S.tools.archive&&!c.freeUsed)?0:HINT;
-  h+=`<button class="btn" data-act="hint" ${S.money<hc?'disabled':''}>정보원에게 귀띔을 산다 (${hc?'£'+hc:'자료실 무료'})<small>막혔을 때 다음 방향을 알려준다</small></button>`;
+  h+=scene(C.scene);
+  h+=`<div class="ibar"><button class="tile" data-act="brief">${ico("scroll")} 의뢰서</button><button class="tile" data-act="hint" ${S.money<((S.tools.archive&&!c.freeUsed)?0:HINT)?'disabled':''}>${ico("bulb")} 귀띔 ${(S.tools.archive&&!c.freeUsed)?'<span class="chip green">무료</span>':chip("coin",HINT)}</button></div>`;
+  h+=`<div class="pips"><span>${ico("search")}<b>${c.found.length}</b></span><span>${ico("person")}<b>${c.talked.length}/${C.suspects.length}</b></span><span>${ico("cross")}<b>${c.refuted.length}/${tot||"?"}</b></span></div>`;
+  const ns=nextSteps(id);if(ns.length)h+=`<div class="todo">${ns.map(x=>`<div class="step">${ico(x[0])}<span>${x[1]}</span></div>`).join("")}</div>`;
+  h+=`<div class="sec">${ico("foot2")} 장소</div><div class="grid g2">${C.locs.map(L=>locTile(id,L)).join("")}</div>`;
  }
  if(UI.tab==="talk"){
   h+=C.suspects.map(s=>{const talked=c.talked.includes(s.id);
-   return `<div class="card"><div class="sus">${portrait(s.look)}<div><h3>${s.name}</h3><div class="muted b">${s.role}</div><div class="muted">${s.bio}</div></div></div>
-   ${talked?`<p style="margin-top:6px">${s.open}</p>`+s.stmts.map(t=>{const d=c.refuted.includes(t.id);
-     return `<div class="stmt ${d?'done':''}"><div class="q">${d?'<span class="stamp">모순</span>':''}“${t.text}”</div>${d?`<div class="reveal">${t.reveal}</div>`:`<button class="btn sm" data-act="present" data-s="${t.id}">이 말에 증거를 들이민다</button>`}</div>`}).join("")
-   :`<button class="btn sm" data-act="talk" data-s="${s.id}" ${S.ap<1?'disabled':''}>심문한다<small>행동력 1</small></button>`}</div>`}).join("");
+   return `<div class="card"><div class="who">${portrait(s.look)}<div class="grow" style="flex:1"><div class="role">${s.role}</div><div>${s.name}</div>${talked?"":`<button class="btn sm" data-act="talk" data-s="${s.id}" ${S.ap<1?'disabled':''}>${ico("voice")} 심문 ${chip("bolt",1)}</button>`}</div></div>
+   ${talked?s.stmts.map(t=>{const d=c.refuted.includes(t.id);
+     return `<div class="bub ${d?'done':''}">${d?`<span class="stamp">${ico("cross")} 모순</span>`:''}“${t.text}”</div>${d?`<div class="reveal">${t.reveal}</div>`:`<button class="btn sm" data-act="present" data-s="${t.id}" style="width:auto;margin-left:8px">${ico("search")} 증거</button>`}`}).join(""):""}</div>`}).join("");
  }
  if(UI.tab==="note"){
-  h+=`<div class="sec">사건 개요</div>`+C.facts.map(f=>`<div style="padding:2px 0">· ${f}</div>`).join("");
-  h+=`<div class="sec">확보한 단서 (${c.found.length})</div>`+(c.found.length?[...c.found].reverse().map(x=>clueHtml(id,x,!c.seen.includes(x))).join(""):`<p class="muted">아직 단서가 없다. 현장으로 나가자.</p>`);
-  const tk=C.suspects.filter(s=>c.talked.includes(s.id));
-  if(tk.length)h+=`<div class="sec">인물별 진술</div>`+tk.map(s=>`<div class="card"><h3>${s.name} <span class="muted">${s.role}</span></h3>${s.stmts.map(t=>`<div style="padding:3px 0">${c.refuted.includes(t.id)?'<span class="stamp">모순</span>':'<span class="tag" style="border-color:var(--line);color:var(--soft)">진술</span>'}${t.text}</div>`).join("")}</div>`).join("");
+  const last=c.found[c.found.length-1];
+  h+=c.found.length?`<div class="detail" id="cd">${clueDetail(id,last)}</div><div class="grid cl4">${[...c.found].reverse().map(x=>`<button class="tile ${x===last?'on':''}" data-act="showclue" data-x="${x}">${clueTile(id,x,!c.seen.includes(x))}</button>`).join("")}</div>`:`<p class="muted" style="text-align:center">${ico("search","big")}<br>단서가 없다. 현장으로.</p>`;
+  h+=`<div class="sec">${ico("scroll")} 개요</div>`+C.facts.map(f=>`<div style="padding:1px 0;font-size:.9em">· ${f}</div>`).join("");
  }
  if(UI.tab==="accuse"){
-  h+=`<p>범인을 지목하고, 그것을 뒷받침할 <b>증거를 최대 2개</b> 고르세요. 틀리면 평판과 돈을 잃고 사건은 끝납니다.</p><div class="sec">범인은?</div>`+
-  C.suspects.map(s=>{const n=c.refuted.filter(r=>s.stmts.some(t=>t.id===r)).length;return `<label class="pick"><input type="radio" name="cul" value="${s.id}"><span><b>${s.name}</b> <span class="muted">${s.role}${n?` · <b class="red">거짓말 ${n}건 확인</b>`:c.talked.includes(s.id)?' · 확인된 거짓말 없음':' · 심문 전'}</span></span></label>`}).join("")+
-  `<div class="sec">결정적 증거 (최대 2개)</div>`+(c.found.length?c.found.map(x=>{const cc=C.clues[x];return `<label class="pick"><input type="checkbox" name="ev" value="${x}"><span>${icon(clueKind(cc[0]))}<b>${cc[0]}</b><div class="muted">${cc[1]}</div></span></label>`}).join(""):`<p class="muted">단서가 없습니다.</p>`)+
-  `<button class="btn pri" data-act="accuse" style="margin-top:12px">고발한다</button>`;
+  h+=`<div class="sec">${ico("person")} 범인</div><div class="grid">${C.suspects.map(s=>{const n=c.refuted.filter(r=>s.stmts.some(t=>t.id===r)).length;return `<label class="sel"><input type="radio" name="cul" value="${s.id}"><span class="tile"><span class="pt">${portrait(s.look)}</span><span class="nm">${s.role}</span><span class="chips">${n?`<span class="chip red">${ico("cross")}${n}</span>`:c.talked.includes(s.id)?'':`<span class="muted">?</span>`}</span></span></label>`}).join("")}</div>
+  <div class="sec">${ico("search")} 결정적 증거 (2개)</div><div class="grid cl4">`+(c.found.length?c.found.map(x=>`<label class="sel"><input type="checkbox" name="ev" value="${x}"><span class="tile">${clueTile(id,x,false)}</span></label>`).join(""):`<p class="muted">단서가 없다.</p>`)+
+  `</div><button class="btn pri" data-act="accuse" style="margin-top:12px;text-align:center">${ico("gavel")} 고발</button>`;
  }
  return h;
 }
@@ -655,6 +708,9 @@ const A={
  arch(){S.money-=ARCH;S.tools.archive=true;S.log.unshift("사무소에 자료실을 들였다.");save();render();SFX.coin()},
  carr(){S.money-=CARR;S.tools.carriage=true;S.log.unshift("전용 마차를 구입했다.");save();render();SFX.coin()},
  end(){endDay()},
+ info(e){toastMsg(e.dataset.x);SFX.wrong()},
+ brief(){const C=CASES[UI.case];modal(C.title,`<p>${C.intro}</p><p class="muted" style="margin-top:6px">의뢰인 ${C.client}</p>`,null,C.scene)},
+ showclue(e){const c=S.cases[UI.case],x=e.dataset.x;document.getElementById("cd").innerHTML=clueDetail(UI.case,x);document.querySelectorAll('[data-act=showclue]').forEach(b=>b.classList.toggle('on',b===e));SFX.page()},
  visit(e){
   const id=UI.case,C=CASES[id],c=S.cases[id],L=C.locs.find(l=>l.id===e.dataset.l),cc=cost(L);
   if(!needAp())return;S.ap--;S.money-=cc;
@@ -663,15 +719,15 @@ const A={
   if(!c.visited.includes(L.id))c.visited.push(L.id);
   const tool=clist(L).some(x=>x.tool&&!S.tools[x.tool]&&!found(id,x.id));
   save();render();SFX.clue();
-  modal(L.name,got.map(x=>clueHtml(id,x,true)).join("")+(tool?`<p class="muted" style="margin-top:6px">무언가 더 있는 것 같지만 시약 키트가 없어 확인할 수 없다.</p>`:"")+`<p class="muted">단서는 <b>수첩</b>에 정리된다.</p>`,null,L.k||locKind(L.name));
+  modal(L.name,got.map(x=>clueHtml(id,x,true)).join("")+(tool?`<p class="muted" style="margin-top:6px">${ico("flask")} 시약 키트가 있어야 더 알 수 있다.</p>`:""),null,L.k||locKind(L.name));
  },
  talk(e){if(!needAp())return;const c=S.cases[UI.case];S.ap--;c.talked.push(e.dataset.s);save();render();SFX.page()},
  present(e){
   const id=UI.case,C=CASES[id],c=S.cases[id],sid=e.dataset.s;
   if(!c.found.length){toastMsg("들이밀 단서가 없다.");return}
   const s=C.suspects.find(x=>x.stmts.some(t=>t.id===sid)),t=s.stmts.find(t=>t.id===sid);
-  modal("어떤 증거를 보일까",`<div class="stmt"><div class="muted">${s.name}</div><div class="q">“${t.text}”</div></div><p class="muted">이 말과 어긋나는 단서를 고르세요. 엉뚱한 증거는 행동력을 깎습니다.</p>`,
-   [...c.found.map(x=>({t:`${icon(clueKind(C.clues[x][0]))}${C.clues[x][0]}<small>${C.clues[x][1]}</small>`,f:()=>A._present(id,s,t,x)})),{t:"취소"}]);
+  modal("어떤 증거?",`<div class="bub"><span class="muted">${s.name}</span><br>“${t.text}”</div>`,
+   [...c.found.map(x=>({tile:1,t:`${icon(clueKind(C.clues[x][0]),"big")}<span class="nm">${C.clues[x][0]}</span>`,f:()=>A._present(id,s,t,x)})),{t:"취소"}]);
  },
  _present(id,s,t,clue){
   const C=CASES[id],c=S.cases[id];

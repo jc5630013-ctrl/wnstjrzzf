@@ -78,19 +78,19 @@ function genCase(seed,tier){
  if(trick==="trait"){add("g_saw","복도에서 목격된 사람",`${th.guard}의 증언: '${T} 무렵, ${th.room}과 반대쪽 복도에서 ${Cc.role}의 뒷모습을 봤습니다. 서두르는 걸음이었어요.'`);gc.push("g_saw")}
  L.push({id:"guard",name:th.guard,cost:0,desc:"그날 밤 근무한 사람에게 묻는다.",k:"street",clues:gc});
  add("g_alibi2","동료들의 증언",`${th.staff} 사람들: '${I2.name}은 ${T} 무렵 우리와 함께 있었어요. 자리를 뜬 적 없습니다.'`);
- L.push({id:"staff",name:th.staff,cost:0,desc:"동료들의 이야기를 듣는다.",k:"interior",clues:["g_alibi2"]});
+ L.push({id:"staff",name:th.staff,cost:0,desc:"동료들의 이야기를 듣는다.",k:"shop",clues:["g_alibi2"]});
  if(trick==="clock"){
   add("g_exit","늦게 나간 사람의 증언",`${th.exit} 근무자: '${eun(Cc.role+" "+Cc.name)} ${T2} 무렵에야 서둘러 나갔어요. 시계가 느린 걸 몰랐던 모양입니다.'`);
   L.push({id:"exit",name:th.exit,cost:1,desc:"드나든 시각을 확인한다.",k:"street",gate:{clue:"g_clock"},gateText:"시각이 맞는지부터 확인해야 한다.",clues:["g_exit"]});
  }
  // 수색
  if(trick==="trait"){add("g_phys","같은 물건이 나온 방",`${Cs}의 ${th.home} 수색: ${tr.hm.replace("소매에","소매에").replace(/^/,"")}`);
-  L.push({id:"home",name:th.home+" 수색",cost:1,desc:"허락을 받아 관계자들의 방을 살펴본다.",k:"interior",gate:{clue:"g_trait"},gateText:"현장에 남은 물건의 주인을 짐작할 단서가 아직 없다.",clues:["g_phys"]})}
+  L.push({id:"home",name:th.home+" 수색",cost:1,desc:"허락을 받아 관계자들의 방을 살펴본다.",k:"mansion",gate:{clue:"g_trait"},gateText:"현장에 남은 물건의 주인을 짐작할 단서가 아직 없다.",clues:["g_phys"]})}
  else{add("g_phys","물건을 싸 두었던 천",`${Cs}의 ${th.home} 수색: 가방 바닥에서 ${eul(th.loot)} 쌌던 천 조각이 나왔다.`);
-  L.push({id:"home",name:th.home+" 수색",cost:1,desc:"허락을 받아 관계자들의 방을 살펴본다.",k:"interior",gate:{clue:"g_exit"},gateText:"누가 늦게까지 남아 있었는지 알아야 한다.",clues:["g_phys"]})}
+  L.push({id:"home",name:th.home+" 수색",cost:1,desc:"허락을 받아 관계자들의 방을 살펴본다.",k:"mansion",gate:{clue:"g_exit"},gateText:"누가 늦게까지 남아 있었는지 알아야 한다.",clues:["g_phys"]})}
  // 동기
  add("g_motive",mo.tt,rf(mo.tx,m));
- L.push({id:"rec",name:th.rec+" 열람",cost:1,desc:"금전 기록을 조회한다.",k:"interior",gate:{stmt:"i1a"},gateText:"어디를 조회해야 할지 단서가 없다.",clues:["g_motive"]});
+ L.push({id:"rec",name:th.rec+" 열람",cost:1,desc:"금전 기록을 조회한다.",k:"office",gate:{stmt:"i1a"},gateText:"어디를 조회해야 할지 단서가 없다.",clues:["g_motive"]});
  // 진술
  const cs1=trick==="trait"?{text:rf("저는 {t} 무렵 {room}에서 쉬고 있었습니다. 그쪽 복도에는 가지도 않았어요.",m),refute:["g_saw"],reveal:`"…잠깐 복도를 지나쳤을 뿐이오. 그게 죄는 아니지 않소?"`}
   :{text:`저는 시계가 ${T}이 되기 전에 이미 건물을 나섰습니다. 그 뒤 일은 모릅니다.`,refute:["g_exit"],reveal:`"…시계를 믿었던 것뿐이오. 그래도 방에 들어간 적은 없소!"`};

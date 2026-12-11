@@ -86,7 +86,7 @@ function clueKind(t){
  if(/쪽지|장부|독촉|증서|기록|차용|수첩|사본|편지|영수|메모|명부/.test(t))return"paper";
  return"eye";
 }
-function icon(k){
+function icon(k,c=""){
  const p={key:`<circle cx="7" cy="9" r="4"/><path d="M11 9H21M18 9V13M21 9V12"/>`,
  foot:`<ellipse cx="9" cy="9" rx="3.2" ry="5"/><ellipse cx="17" cy="14" rx="3.2" ry="5"/>`,
  clock:`<circle cx="12" cy="12" r="8"/><path d="M12 7V12L15 14"/>`,
@@ -95,6 +95,30 @@ function icon(k){
  voice:`<path d="M4 5H20V15H12L7 20V15H4Z"/><path d="M8 9H16M8 12H13"/>`,
  coin:`<circle cx="12" cy="12" r="8"/><path d="M12 7V17M9.5 9.5Q12 7.5 14.5 9.5M9.5 14.5Q12 16.5 14.5 14.5"/>`,
  paper:`<path d="M6 3H15L19 7V21H6Z"/><path d="M9 11H16M9 14H16M9 17H14"/>`,
+ star:`<path d="M12 3L14.8 9L21 9.8L16.5 14.2L17.7 21L12 17.8L6.3 21L7.5 14.2L3 9.8L9.2 9Z"/>`,
+ bolt:`<path d="M13 2L5 14H11L10 22L19 9H13Z"/>`,
+ person:`<circle cx="12" cy="8" r="4"/><path d="M4 21Q4 14 12 14Q20 14 20 21"/>`,
+ home:`<path d="M3 11L12 3L21 11V21H3Z"/><path d="M10 21V14H14V21"/>`,
+ calendar:`<rect x="4" y="5" width="16" height="16"/><path d="M4 10H20M8 3V7M16 3V7"/>`,
+ search:`<circle cx="10" cy="10" r="6"/><path d="M15 15L21 21"/>`,
+ notebook:`<rect x="5" y="3" width="14" height="18"/><path d="M9 3V21M12 8H16M12 12H16"/>`,
+ scroll:`<path d="M6 4H18V18Q18 21 15 21H6Q9 21 9 18V6Q9 4 6 4Z"/><path d="M12 9H15M12 13H15"/>`,
+ lock:`<rect x="5" y="11" width="14" height="10"/><path d="M8 11V7Q8 3 12 3Q16 3 16 7V11"/>`,
+ check:`<path d="M4 12L10 18L20 6"/>`,
+ cross:`<path d="M5 5L19 19M19 5L5 19"/>`,
+ moon:`<path d="M20 14A8 8 0 1 1 10 4A6 6 0 0 0 20 14Z"/>`,
+ carriage:`<rect x="3" y="7" width="14" height="9"/><path d="M17 10H21V16H17"/><circle cx="7" cy="18" r="2.2"/><circle cx="15" cy="18" r="2.2"/>`,
+ flask:`<path d="M9 3H15M10 3V9L4 20H20L14 9V3"/><path d="M7 15H17"/>`,
+ book:`<path d="M4 5Q8 3 12 6Q16 3 20 5V19Q16 17 12 20Q8 17 4 19Z"/><path d="M12 6V20"/>`,
+ bulb:`<path d="M9 18H15M10 21H14M12 3A6 6 0 0 0 8 13Q9 15 9 18H15Q15 15 16 13A6 6 0 0 0 12 3Z"/>`,
+ gavel:`<path d="M4 21H14M8 7L14 13M5 10L11 4L16 9L10 15Z M13 14L20 21"/>`,
+ hourglass:`<path d="M6 3H18M6 21H18M7 3Q7 10 12 12Q7 14 7 21M17 3Q17 10 12 12Q17 14 17 21"/>`,
+ case:`<rect x="3" y="8" width="18" height="12"/><path d="M9 8V5H15V8M3 13H21"/>`,
+ play:`<path d="M8 4L19 12L8 20Z"/>`,
+ plus:`<path d="M12 5V19M5 12H19"/>`,
+ foot2:`<path d="M12 3Q7 3 7 9Q7 13 9 15L9 20H15L15 15Q17 13 17 9Q17 3 12 3Z"/>`,
  eye:`<path d="M2 12Q12 3 22 12Q12 21 2 12Z"/><circle cx="12" cy="12" r="3"/>`}[k]||"";
- return `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+ return `<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 }
+
+function thumb(kind){return scene(kind).replace('class="scene"','class="thumb" preserveAspectRatio="xMidYMid slice"')}
