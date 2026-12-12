@@ -81,14 +81,39 @@ h2{font-size:22px;margin:4px 0 12px}
 .modal p{margin:0 0 14px}
 .sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:250;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--card);border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:760px;max-height:85vh;overflow:auto}
-.drawerbg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:240;display:none}
-.drawerbg.on{display:block}
-.drawer{position:absolute;left:0;top:0;bottom:0;width:78%;max-width:320px;background:var(--card);padding:16px 8px;display:flex;flex-direction:column}
+.drawerbg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:240;visibility:hidden;opacity:0;transition:opacity .25s,visibility .25s}
+.drawerbg.on{visibility:visible;opacity:1}
+.drawer{position:absolute;left:0;top:0;bottom:0;width:78%;max-width:320px;background:var(--card);padding:16px 8px;display:flex;flex-direction:column;transform:translateX(-102%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.drawerbg.on .drawer{transform:none}
 .drawer a,.drawer button.m{display:flex;align-items:center;min-height:54px;padding:0 14px;font-size:18px;border-radius:10px;background:transparent;color:var(--fg);justify-content:flex-start}
 .drawer a:active,.drawer button.m:active{background:#efe8d8}
 .drawer hr{border:0;border-top:1px solid var(--line);width:100%;margin:8px 0}
 .small{font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+/* 애니메이션 */
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
+@keyframes beat{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes toastin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+.anim>*{animation:fade .35s both}
+.anim .list>*,.anim .ch,.anim #cl>*{animation:up .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
+.modalbg{animation:fade .2s both}.modal{animation:pop .22s cubic-bezier(.2,.8,.2,1) both}
+.sheetbg{animation:fade .2s both}.sheet{animation:sheetup .3s cubic-bezier(.2,.8,.2,1) both}
+.toast{animation:toastin .25s both;transition:opacity .3s}.toast.out{opacity:0}
+.cm.pop{animation:pop .35s cubic-bezier(.2,.8,.2,1) both}
+button,.btn,.chip,.item,.opt,.ch{transition:transform .12s,background-color .2s,color .2s,border-color .2s,box-shadow .2s,opacity .2s}
+button:active,.btn:active,.chip:active,.opt:active{transform:scale(.96)}
+.item:active,.ch:active{transform:scale(.985)}
+.steps i{transition:background .35s}
+.tabs button{transition:color .2s,border-color .25s}
+.mini{min-height:34px;padding:4px 10px;font-size:14px;background:transparent;color:var(--mut);border-radius:8px}
+.mini.on{color:#c0392b;font-weight:700}.mini.on.beat{animation:beat .35s}
+.cm.sub{margin-left:22px;padding-left:12px;border-left:3px solid var(--line)}
+.cmact{gap:2px;margin-top:2px}
+@media(hover:hover){.item:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(60,40,10,.12)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 @media print{body *{display:none!important}}
 @media(min-width:720px){.list{grid-template-columns:1fr 1fr}main{padding-top:24px}}
 </style>
@@ -117,7 +142,7 @@ const LABELS={
   gen  :{lv:4,name:"AI 생성·편집", desc:"본문 대부분을 AI가 생성했고, 작가는 기획·선별·편집을 맡았습니다."}
 };
 const STATUS={ongoing:"집필 중",done:"완결"};
-const MAX_PRICE=15000,FEE=0.10,MIN_CH=3;
+const MAX_PRICE=15000,FEE=0.10;
 const LIMIT={worksPerDay:1,chPerDay:3,genChPerDay:1,genWorksPerWeek:2};
 const DAY=864e5,NOW=Date.now();
 const lorem=t=>t+"\n\n바람이 골목 끝에서 천천히 방향을 바꾸었다. 그는 오래된 시계탑을 올려다보며 숨을 골랐다.\n\n“돌아오지 않을 줄 알았는데.” 그녀가 말했다. 목소리는 의외로 담담했다.\n\n이야기는 그렇게, 아무도 예상하지 못한 방식으로 시작되고 있었다. (시연용 본문입니다.)";
@@ -131,7 +156,7 @@ const SEED=[
  mk("w3","궤도 위의 정원사","Nova-7","SF","gen","done",4900,3,"버려진 궤도 정거장에서 식물을 키우는 정원사 AI와 마지막 승무원의 이야기.",150,3.9,44,["1화 온실","2화 산소 수치","3화 발아","4화 교신","5화 개화"],20),
  mk("w6","봄이 오면 말할게","서윤","로맨스","draft","done",3900,3,"졸업을 앞둔 두 사람의 마지막 한 학기. AI 초안을 고쳐 쓴 로맨스.",330,3.7,29,["1화 개강","2화 도서관","3화 벚꽃","4화 오해","5화 졸업식"],8)
 ];
-const SEEDC={"w2-0":[{name:"책벌레",text:"문장이 차분해서 좋아요. 다음 화 기다립니다!",t:NOW-3*DAY},{name:"이소리",author:true,text:"읽어주셔서 감사해요. 목요일마다 올릴게요.",t:NOW-3*DAY+36e5}],
+const SEEDC={"w1-w":[{name:"밤독서",text:"완결까지 단숨에 읽었어요. 마지막 태엽 장면에서 울컥했습니다.",t:NOW-5*DAY},{name:"하늘결",author:true,text:"끝까지 읽어주셔서 고맙습니다!",t:NOW-5*DAY+72e5}],"w2-0":[{name:"책벌레",text:"문장이 차분해서 좋아요. 다음 화 기다립니다!",t:NOW-3*DAY},{name:"이소리",author:true,text:"읽어주셔서 감사해요. 목요일마다 올릴게요.",t:NOW-3*DAY+36e5}],
   "w5-0":[{name:"밤독서",text:"범인 추리하면서 읽는 중인데 벌써 재밌네요.",t:NOW-2*DAY}]};
 
 /* ===== 유틸 ===== */
@@ -152,7 +177,7 @@ const bought=()=>store.get("bought",[]);
 const favs=()=>store.get("fav",[]);
 const reports=()=>store.get("reports",{});
 const isOwner=w=>me()&&w.owner===me().id;
-function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2600)}
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.append(t);setTimeout(()=>t.classList.add("out"),2300);setTimeout(()=>t.remove(),2650)}
 function modal(html,wire){return new Promise(res=>{const bg=document.createElement("div");bg.className="modalbg";bg.innerHTML=`<div class="modal">${html}</div>`;document.body.append(bg);wire(bg,v=>{bg.remove();res(v)})})}
 const confirmBox=msg=>modal(`<p>${msg}</p><div class="row" style="justify-content:flex-end"><button class="ghost" data-n>취소</button><button data-y>확인</button></div>`,(bg,d)=>{$("[data-n]",bg).onclick=()=>d(false);$("[data-y]",bg).onclick=()=>d(true)});
 const askName=()=>modal(`<p><b>닉네임을 입력하세요</b> (모의 로그인)</p><input id="nm" maxlength="12"><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="ghost" data-n>취소</button><button data-y>시작</button></div>`,(bg,d)=>{const i=$("#nm",bg);i.focus();$("[data-n]",bg).onclick=()=>d("");$("[data-y]",bg).onclick=()=>d(i.value.trim());i.onkeydown=e=>{if(e.key==="Enter")d(i.value.trim())}});
@@ -230,32 +255,56 @@ function work(id){
    <div class="row" style="flex-wrap:nowrap"><button class="ghost" id="fav" style="flex:1">${fav?"♥ 관심 작품":"♡ 관심 작품"}</button><button class="ghost" id="share" style="flex:1">링크 공유</button></div></div>
   <h3 class="sec">목차 <span class="meta">${w.chapters.length}화${w.status==="ongoing"?" · 연재 중":""}</span></h3>
   ${w.chapters.map((c,i)=>{const ok=owned||i<w.free;return `<div class="ch" data-i="${i}" data-ok="${ok?1:0}"><span>${esc(c.title)}${c.t?`<span class="meta">${ago(c.t)}</span>`:""}</span><span class="${ok?"meta":"lock"}">${ok?(i<w.free&&!owned?"무료":""):"🔒"}</span></div>`}).join("")}
+  <div id="cmbox"></div>
   <div class="row" style="margin-top:18px"><button class="ghost" id="rep" style="min-height:40px;font-size:14px">집필 방식 표기 신고${rp?` (${rp})`:""}</button></div>`;
   app.querySelectorAll(".ch").forEach(el=>el.onclick=()=>{if(el.dataset.ok==="1")location.hash="read-"+w.id+"-"+el.dataset.i;else toast("구매하면 읽을 수 있어요")});
   const b=$("#buy");if(b)b.onclick=async()=>{if(!await ensureMe())return;if(!await confirmBox(`${esc(w.title)} · ${won(w.price)}을 결제할까요? (모의 결제)`))return;
     store.set("bought",[...bought(),w.id]);const s=store.get("sales",[]);s.push({id:w.id,price:w.price,t:Date.now()});store.set("sales",s);toast("구매 완료");work(id)};
   $("#fav").onclick=()=>{store.set("fav",fav?favs().filter(x=>x!==w.id):[...favs(),w.id]);toast(fav?"관심 해제":"관심 작품에 담았어요");work(id)};
   $("#share").onclick=()=>share(w.id);
+  mountComments($("#cmbox"),id+"-w",w,"작가와 독자에게 한마디");
   $("#rep").onclick=async()=>{if(!await confirmBox("이 작품의 집필 방식 표기가 사실과 다르다고 신고할까요? 3건 이상 쌓이면 '표기 검토 중'이 표시됩니다."))return;const r=reports();r[w.id]=(r[w.id]||0)+1;store.set("reports",r);toast("신고가 접수되었습니다");work(id)};
 }
 
 /* ===== 뷰어 + 댓글 ===== */
 let guardOff=null;
-function comments(id,i){return [...(SEEDC[id+"-"+i]||[]),...(store.get("comments",{})[id+"-"+i]||[])]}
+function allComments(key){return [...(SEEDC[key]||[]).map((x,i)=>({id:"s"+key+"_"+i,...x})),...(store.get("comments",{})[key]||[])]}
+function mountComments(el,key,w,ph){
+  let replyTo=null,fresh=null;
+  const draw=()=>{
+    const all=allComments(key),top=all.filter(c=>!c.parent),likes=store.get("clikes",{}),u=me();
+    const item=(c,sub)=>{const lk=likes[c.id]||[],on=u&&lk.includes(u.id),au=c.author||(c.u&&c.u===w.owner);
+      return `<div class="cm ${sub?"sub":""} ${c.id===fresh?"pop":""}"><b>${esc(c.name)}</b>${au?`<span class="au">작가</span>`:""} <span class="meta">${ago(c.t)}</span>
+      <div>${esc(c.text)}</div><div class="row cmact"><button class="mini ${on?"on":""}" data-like="${c.id}">${on?"♥":"♡"} ${lk.length||""}</button>${sub?"":`<button class="mini" data-reply="${c.id}">답글</button>`}${u&&c.u===u.id?`<button class="mini" data-del="${c.id}">삭제</button>`:""}</div>
+      ${replyTo===c.id?`<div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="ri" maxlength="300" placeholder="${esc(c.name)}님에게 답글" style="flex:1;min-width:0"><button data-rsend="${c.id}" style="flex:none">등록</button></div>`:""}</div>`};
+    el.innerHTML=`<h3 class="sec">댓글 ${all.length}</h3>
+      <div class="row" style="flex-wrap:nowrap"><input id="ci" maxlength="300" placeholder="${esc(ph)}" style="flex:1;min-width:0"><button id="cs" style="flex:none">등록</button></div>
+      <div id="cl">${top.map(c=>item(c)+all.filter(r=>r.parent===c.id).map(r=>item(r,1)).join("")).join("")||`<div class="meta" style="margin-top:10px">첫 댓글을 남겨 보세요. 작가에게 큰 힘이 됩니다.</div>`}</div>`;
+    const ci=$("#ci",el);ci.onkeydown=e=>{if(e.key==="Enter")$("#cs",el).click()};
+    $("#cs",el).onclick=()=>add(ci.value,null);
+    el.querySelectorAll("[data-like]").forEach(b=>b.onclick=async()=>{const user=await ensureMe();if(!user)return;const l=store.get("clikes",{}),id=b.dataset.like,a=l[id]||[];l[id]=a.includes(user.id)?a.filter(x=>x!==user.id):[...a,user.id];store.set("clikes",l);draw();const nb=el.querySelector(`[data-like="${id}"]`);if(nb&&nb.classList.contains("on"))nb.classList.add("beat")});
+    el.querySelectorAll("[data-reply]").forEach(b=>b.onclick=()=>{replyTo=replyTo===b.dataset.reply?null:b.dataset.reply;draw();const r=$("#ri",el);if(r){r.focus();r.onkeydown=e=>{if(e.key==="Enter")$("[data-rsend]",el).click()}}});
+    const rs=$("[data-rsend]",el);if(rs)rs.onclick=()=>add($("#ri",el).value,rs.dataset.rsend);
+    el.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(!await confirmBox("댓글을 삭제할까요?"))return;const all=store.get("comments",{});all[key]=(all[key]||[]).filter(c=>c.id!==b.dataset.del&&c.parent!==b.dataset.del);store.set("comments",all);draw()});
+  };
+  async function add(text,parent){text=text.trim();if(!text)return toast("내용을 입력해 주세요");const u=await ensureMe();if(!u)return;
+    const all=store.get("comments",{}),c={id:"c"+Date.now()+Math.random().toString(36).slice(2,5),name:u.name,u:u.id,text,t:Date.now(),parent:parent||undefined};
+    all[key]=[...(all[key]||[]),c];store.set("comments",all);fresh=c.id;replyTo=null;draw();toast(parent?"답글을 남겼어요":"댓글을 남겼어요")}
+  draw();
+}
 function read(id,idx){
   const w=findWork(id);idx=+idx;const c=w&&w.chapters[idx];const owned=w&&(bought().includes(w.id)||w.price===0||isOwner(w));
   if(!c||(!owned&&idx>=w.free)){location.hash="work-"+id;return}
   const u=me()||{name:"guest",id:"GUEST"},mark=`${u.name} · ${u.id} · ${new Date().toISOString().slice(0,16).replace("T"," ")}`;
   const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='300' height='180'><text x='20' y='100' transform='rotate(-22 150 90)' font-size='15' fill='rgba(128,128,128,0.22)' font-family='sans-serif'>${esc(mark)}</text></svg>`;
-  const dark=store.get("dark",false),fs=store.get("fs",18),last=idx+1>=w.chapters.length,cm=comments(id,idx);
+  const dark=store.get("dark",false),fs=store.get("fs",18),last=idx+1>=w.chapters.length;
   const nextHref=last?`work-${id}`:`read-${id}-${idx+1}`,nextOk=last||owned||idx+1<w.free;
   app.innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:8px"><a class="meta" href="#work-${w.id}">← ${esc(w.title)}</a>
     <span class="row" style="gap:4px"><button class="ghost" id="fm" style="min-height:40px;padding:6px 12px">가−</button><button class="ghost" id="fp" style="min-height:40px;padding:6px 12px">가+</button><button class="ghost" id="dk" style="min-height:40px;padding:6px 12px">${dark?"라이트":"다크"}</button></span></div>
   <div class="serif" style="font-size:19px;font-weight:700;margin:6px 2px 10px">${esc(c.title)}</div>
   <div class="reader ${dark?"dark":""}" id="rd"><div class="text" style="font-size:${fs}px">${esc(c.body)}</div><div class="wm" style="background-image:url(&quot;data:image/svg+xml;utf8,${encodeURIComponent(svg)}&quot;)"></div></div>
   ${c.note?`<div class="note" style="margin-top:12px"><b>작가의 말</b><br>${esc(c.note)}</div>`:""}
-  <h3 class="sec">댓글 ${cm.length}</h3><div id="cms">${cm.map(x=>`<div class="cm"><b>${esc(x.name)}</b>${x.author||(x.u&&x.u===w.owner)?`<span class="au">작가</span>`:""} <span class="meta">${ago(x.t)}</span><div>${esc(x.text)}</div></div>`).join("")||`<div class="meta">첫 댓글을 남겨 보세요. 작가에게 힘이 됩니다.</div>`}</div>
-  <div class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="ci" placeholder="이 화에 대한 생각을 남겨요" maxlength="300" style="flex:1;min-width:0"><button id="cs" style="flex:none">등록</button></div>
+  <div id="cmbox"></div>
   <p class="note small" style="margin-top:14px;font-size:13px">복사·드래그·인쇄가 제한되고 개인 워터마크가 표시됩니다. 좋은 글은 링크로 나눠 주세요.</p>
   <div class="fixbar"><a class="btn ghost" href="#${idx>0?`read-${id}-${idx-1}`:`work-${id}`}">이전</a><a class="btn ghost" href="#work-${id}">목차</a>
    <a class="btn" href="#${nextHref}" ${nextOk?"":`id="nx"`}>${last?(w.status==="ongoing"?"최신 화예요":"완결"):"다음 화"}</a></div>
@@ -264,8 +313,7 @@ function read(id,idx){
   $("#fm").onclick=()=>setFs(-2);$("#fp").onclick=()=>setFs(2);
   $("#dk").onclick=()=>{store.set("dark",!store.get("dark",false));read(id,idx)};
   const nx=$("#nx");if(nx)nx.onclick=e=>{e.preventDefault();toast("다음 화는 구매 후 읽을 수 있어요")};
-  $("#cs").onclick=async()=>{const t=$("#ci").value.trim();if(!t)return;const user=await ensureMe();if(!user)return;
-    const all=store.get("comments",{}),k=id+"-"+idx;all[k]=[...(all[k]||[]),{name:user.name,u:user.id,text:t,t:Date.now()}];store.set("comments",all);read(id,idx)};
+  mountComments($("#cmbox"),id+"-"+idx,w,"이 화에 대한 생각을 남겨요");
   installGuard();
 }
 function installGuard(){
@@ -308,7 +356,7 @@ function write(){
   const save=()=>store.set("draft",d);
   const bar=(next,nextLabel)=>`<div class="fixbar">${d.step>1?`<button class="ghost" id="prev">이전</button>`:`<a class="btn ghost" href="#home">취소</a>`}<button id="next">${nextLabel||"다음"}</button></div>`;
   const head=t=>`<div class="steps">${[1,2,3,4].map(i=>`<i class="${i<=d.step?"on":""}"></i>`).join("")}</div><div class="meta">${d.step}/4</div><h2 class="serif">${t}</h2>`;
-  const go=s=>{d.step=s;save();draw();window.scrollTo(0,0)};
+  const go=s=>{d.step=s;save();draw();window.scrollTo(0,0);playIn()};
   const err=m=>toast(m);
   function draw(){
     const u=me();
@@ -317,7 +365,7 @@ function write(){
       <label class="l">필명</label><input id="f-author" maxlength="20" value="${esc(d.author)}">
       <label class="l">장르</label><div class="row" id="f-genre">${GENRES.map(g=>`<span class="chip ${d.genre===g?"on":""}" data-g="${g}">${g}</span>`).join("")}</div>
       <label class="l">진행 상태</label><div class="row" id="f-status">${Object.entries(STATUS).map(([k,v])=>`<span class="chip ${d.status===k?"on":""}" data-s="${k}">${v}</span>`).join("")}</div>
-      <div class="meta" style="margin-top:6px">${d.status==="ongoing"?"집필 중에도 올리고 독자와 소통할 수 있어요. 새 회차는 나중에 추가합니다.":`완결작은 ${MIN_CH}회차 이상을 한 번에 올릴 수 있어요.`}</div>
+      <div class="meta" style="margin-top:6px">${d.status==="ongoing"?"집필 중에도 올리고 독자와 소통할 수 있어요. 새 회차는 나중에 추가합니다.":`완결작은 회차 수 제한 없이 한 번에 올릴 수 있어요. 몇 화로 끝낼지는 작가 마음이에요.`}</div>
       <label class="l">한 줄 소개·줄거리</label><textarea id="f-syn" maxlength="500" style="min-height:100px">${esc(d.synopsis)}</textarea>`+bar();
       $("#f-title").oninput=e=>{d.title=e.target.value;save()};$("#f-author").oninput=e=>{d.author=e.target.value;save()};$("#f-syn").oninput=e=>{d.synopsis=e.target.value;save()};
       app.querySelectorAll("[data-g]").forEach(c=>c.onclick=()=>{d.genre=c.dataset.g;save();draw()});
@@ -335,15 +383,15 @@ function write(){
       <label class="l">판매가</label><div class="row" id="pq">${[0,3000,5000,9900,15000].map(p=>`<span class="chip ${d.price===p?"on":""}" data-p="${p}">${p===0?"무료":p.toLocaleString()+"원"}</span>`).join("")}</div>
       <input type="range" id="pr" min="0" max="${MAX_PRICE}" step="100" value="${d.price}" style="margin-top:12px;padding:0">
       <div class="serif" style="font-size:26px;font-weight:700;margin:6px 0" id="pv"></div><div class="meta" id="calc"></div>
-      <label class="l">무료로 공개할 화수</label><div class="row">${[1,2,3,5].map(n=>`<span class="chip ${d.free===n?"on":""}" data-f="${n}">${n}화</span>`).join("")}</div>`+bar();
+      <label class="l">무료로 공개할 화수 <span class="meta">(0화도 괜찮아요)</span></label><div class="row" style="flex-wrap:nowrap"><button class="ghost" id="fdn" style="width:56px">−</button><div class="serif" style="font-size:24px;font-weight:700;min-width:70px;text-align:center" id="fv">${d.free}화</div><button class="ghost" id="fup" style="width:56px">＋</button></div>`+bar();
     const calc=()=>{const p=d.price;$("#pv").textContent=won(p);$("#calc").textContent=`수수료 ${Math.round(p*FEE).toLocaleString()}원 · 작가 수령 ${Math.round(p*(1-FEE)).toLocaleString()}원 (결제대행 수수료 별도)`};calc();
       $("#pr").oninput=e=>{d.price=+e.target.value;save();calc();app.querySelectorAll("[data-p]").forEach(c=>c.classList.toggle("on",+c.dataset.p===d.price))};
       app.querySelectorAll("[data-p]").forEach(c=>c.onclick=()=>{d.price=+c.dataset.p;save();draw()});
-      app.querySelectorAll("[data-f]").forEach(c=>c.onclick=()=>{d.free=+c.dataset.f;save();draw()});
+      $("#fdn").onclick=()=>{d.free=Math.max(0,d.free-1);save();$("#fv").textContent=d.free+"화"};$("#fup").onclick=()=>{d.free=Math.min(99,d.free+1);save();$("#fv").textContent=d.free+"화"};
       $("#prev").onclick=()=>go(2);$("#next").onclick=()=>go(4);
     }
     if(d.step===4){const ch=d.chapters[d.cur],done=d.status==="done";
-      app.innerHTML=head(done?"원고 올리기":"첫 회차 쓰기")+`<div class="meta">${quotaLine(u)}${done?"":` · 집필 중 작품은 하루 ${chCap(d.ai||"pure")}회차까지`}</div>
+      app.innerHTML=head(done?"원고 올리기":"첫 회차 쓰기")+`<div class="meta">${quotaLine(u)}${done?"":` · 처음 올릴 때 이미 쓴 분량은 제한이 없어요`}</div>
       <div class="row" style="margin-top:10px">${d.chapters.map((c,i)=>`<span class="chip ${i===d.cur?"on":""}" data-c="${i}">${i+1}화</span>`).join("")}<span class="chip" id="addc">＋ 회차</span></div>`+
       chapterEditor(ch,d.cur+1)+
       `${d.chapters.length>1?`<button class="ghost block" id="delc" style="margin-top:10px">이 회차 삭제</button>`:""}
@@ -362,13 +410,11 @@ function write(){
   async function submit(){
     const u=await ensureMe();if(!u)return;
     const chs=d.chapters.filter(c=>c.body.trim());if(!chs.length)return err("본문을 입력해 주세요");
-    if(d.status==="done"&&chs.length<MIN_CH)return err(`완결작은 ${MIN_CH}회차 이상이어야 해요`);
-    let m=checkWork(u,d.ai);if(m)return err(m);
-    if(d.status==="ongoing"){m=checkChapters(u,d.ai,chs.length);if(m)return err(m)}
-    const t=Date.now(),w={id:"u"+t,title:d.title.trim(),author:d.author.trim(),genre:d.genre,ai:d.ai,status:d.status,price:Math.min(MAX_PRICE,Math.max(0,d.price)),free:Math.min(d.free,chs.length),synopsis:d.synopsis.trim(),
+        let m=checkWork(u,d.ai);if(m)return err(m);
+        const t=Date.now(),w={id:"u"+t,title:d.title.trim(),author:d.author.trim(),genre:d.genre,ai:d.ai,status:d.status,price:Math.min(MAX_PRICE,Math.max(0,d.price)),free:Math.min(d.free,chs.length),synopsis:d.synopsis.trim(),
       chapters:chs.map((c,i)=>({title:c.title.trim()||`${i+1}화`,body:c.body.trim(),note:c.note.trim(),t})),rating:0,sales:0,hue:Math.floor(Math.random()*360),owner:u.id,upd:t};
     store.set("works",[...store.get("works",[]),w]);
-    const up=store.get("uploads",[]);up.push({u:u.id,t,k:"work",label:w.ai});if(w.status==="ongoing")up.push({u:u.id,t,k:"chap",n:chs.length,label:w.ai});store.set("uploads",up);
+    const up=store.get("uploads",[]);up.push({u:u.id,t,k:"work",label:w.ai});store.set("uploads",up);
     store.set("draft",null);toast("등록되었습니다");location.hash="work-"+w.id;
   }
   draw();
@@ -405,13 +451,16 @@ function policy(){app.innerHTML=`<h2 class="serif">서재 규칙</h2>
   <div class="note">공모전용 원고도, 일일 연재 경쟁도 아닌 <b>취미로 장편을 쓰는 사람들의 책장</b>입니다. 집필 중인 글도 올리고 독자와 댓글로 소통할 수 있어요. 한 권 가격은 ${MAX_PRICE.toLocaleString()}원 이하, 수수료는 ${FEE*100}%입니다.</div>
   <h3 class="sec">집필 방식 표기 (5단계)</h3><table>${Object.values(LABELS).map(v=>`<tr><td style="white-space:nowrap"><span class="tag l${v.lv}">${v.name}</span></td><td>${v.desc}</td></tr>`).join("")}</table>
   <p class="meta">어느 방식이든 올릴 수 있고, 독자는 방식별로 보이거나 숨길 수 있습니다. 허위 표기는 신고·검토 후 정정됩니다.</p>
-  <h3 class="sec">등록 제한</h3><ul><li>새 작품은 하루 ${LIMIT.worksPerDay}작품까지.</li><li>집필 중 작품의 새 회차는 하루 ${LIMIT.chPerDay}회차까지. '${LABELS.gen.name}'은 하루 ${LIMIT.genChPerDay}회차.</li><li>'${LABELS.gen.name}' 신규 작품은 7일에 ${LIMIT.genPerWeek}작품까지.</li><li>완결작은 ${MIN_CH}회차 이상(시연값)을 한 번에 올릴 수 있어요.</li></ul>
+  <h3 class="sec">등록 제한</h3><ul><li>새 작품은 하루 ${LIMIT.worksPerDay}작품까지.</li><li>집필 중 작품에 새로 이어 올리는 회차는 하루 ${LIMIT.chPerDay}회차까지. '${LABELS.gen.name}'은 하루 ${LIMIT.genChPerDay}회차. 처음 등록할 때 이미 쓴 분량과 완결작은 회차 수에 제한이 없어요.</li><li>'${LABELS.gen.name}' 신규 작품은 7일에 ${LIMIT.genPerWeek}작품까지.</li><li>작품의 전체 분량과 몇 화로 끝낼지는 작가가 정합니다.</li></ul>
   <h3 class="sec">콘텐츠 보호</h3><p>복사·드래그·인쇄 제한, 개인 워터마크, 창 전환 시 화면 가림. 완전한 차단은 불가능하므로 유출 억제와 추적을 목표로 합니다.</p>`}
 
 /* ===== 라우터 ===== */
+function stagger(){[...app.children].forEach((el,i)=>el.style.setProperty("--i",Math.min(i,8)));app.querySelectorAll(".list,.ch,#cl").forEach(g=>{(g.matches(".list,#cl")?[...g.children]:[g]).forEach((el,i)=>el.style.setProperty("--i",Math.min(i,10)))});
+  const chs=[...app.querySelectorAll(".ch")];chs.forEach((el,i)=>el.style.setProperty("--i",Math.min(i,10)))}
+function playIn(){app.classList.remove("anim");void app.offsetWidth;app.classList.add("anim");stagger();clearTimeout(playIn.t);playIn.t=setTimeout(()=>app.classList.remove("anim"),1100)}
 function route(){if(guardOff){guardOff();guardOff=null}
   const [a,b,c]=(location.hash.slice(1)||"home").split("-");window.scrollTo(0,0);
-  ({work:()=>work(b),read:()=>read(b,c),chapter:()=>addChapter(b),write,library,dashboard,policy}[a]||home)()}
+  ({work:()=>work(b),read:()=>read(b,c),chapter:()=>addChapter(b),write,library,dashboard,policy}[a]||home)();playIn()}
 window.addEventListener("hashchange",route);renderWho();route();
 </script>
 </body>
