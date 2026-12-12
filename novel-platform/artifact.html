@@ -97,8 +97,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:9px 6px;b
 @keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
 @keyframes beat{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
 @keyframes toastin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
-.anim>*{animation:fade .35s both}
-.anim .list>*,.anim .ch,.anim #cl>*{animation:up .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
+.in{animation:fade .25s both}
+.in-up{animation:up .3s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*30ms)}
 .modalbg{animation:fade .2s both}.modal{animation:pop .22s cubic-bezier(.2,.8,.2,1) both}
 .sheetbg{animation:fade .2s both}.sheet{animation:sheetup .3s cubic-bezier(.2,.8,.2,1) both}
 .toast{animation:toastin .25s both;transition:opacity .3s}.toast.out{opacity:0}
@@ -490,7 +490,7 @@ function write(){
   const save=()=>store.set("draft",d);
   const bar=label=>`<div class="fixbar">${d.step>1?`<button class="ghost" id="prev">이전</button>`:`<a class="btn ghost" href="#home">취소</a>`}<button id="next">${label||"다음"}</button></div>`;
   const head=t=>`<div class="steps">${[1,2,3,4].map(i=>`<i class="${i<=d.step?"on":""}"></i>`).join("")}</div><div class="meta">${d.step}/4</div><h2 class="serif">${t}</h2>`;
-  const go=s=>{d.step=s;save();draw();window.scrollTo(0,0);playIn()};
+  const go=s=>{d.step=s;save();draw();window.scrollTo(0,0)};
   const err=m=>toast(m);
   function draw(){
     if(d.step===1){app.innerHTML=head("작품 정보")+(restored?`<div class="note small" style="font-size:14px;margin-bottom:8px">임시저장된 글을 불러왔어요. <a id="clr" style="text-decoration:underline">새로 시작</a></div>`:"")+`
@@ -659,11 +659,14 @@ function policy(){live.fn=null;app.innerHTML=`<h2 class="serif">서재 규칙</h
   <h3 class="sec">콘텐츠 보호</h3><p>복사·드래그·인쇄 제한, 개인 워터마크, 창 전환 시 화면 가림. 완전한 차단은 불가능하므로 유출 억제와 추적을 목표로 합니다.</p>`}
 
 /* ===== 라우터 ===== */
-function stagger(){[...app.children].forEach((el,i)=>el.style.setProperty("--i",Math.min(i,8)));app.querySelectorAll(".list,#cl").forEach(g=>[...g.children].forEach((el,i)=>el.style.setProperty("--i",Math.min(i,10))));app.querySelectorAll(".ch").forEach((el,i)=>el.style.setProperty("--i",Math.min(i,10)))}
-function playIn(){app.classList.remove("anim");void app.offsetWidth;app.classList.add("anim");stagger();clearTimeout(playIn.t);playIn.t=setTimeout(()=>app.classList.remove("anim"),1100)}
+let lastPage=null;
+function playIn(page){ // 다른 화면으로 '이동'할 때만 한 번 재생. 같은 화면 안의 갱신·다음 화·단계 이동은 재생하지 않음
+  if(page===lastPage)return;lastPage=page;
+  [...app.children].forEach(el=>el.classList.add("in"));
+  app.querySelectorAll(".list>*,.ch").forEach((el,i)=>{el.style.setProperty("--i",Math.min(i,5));el.classList.add("in-up")})}
 function route(){if(guardOff){guardOff();guardOff=null}
   live.fn=null;const [a,b,c]=(location.hash.slice(1)||"home").split("-");if(a!=="work"&&a!=="read")stopCh();window.scrollTo(0,0);
-  ({work:()=>work(b),read:()=>read(b,c),chapter:()=>addChapter(b),editwork:()=>editWork(b),editch:()=>editCh(b,c),write,library,dashboard,policy}[a]||home)();playIn()}
+  ({work:()=>work(b),read:()=>read(b,c),chapter:()=>addChapter(b),editwork:()=>editWork(b),editch:()=>editCh(b,c),write,library,dashboard,policy}[a]||home)();playIn(a)}
 window.addEventListener("hashchange",route);route();connect();
 
 </script>
