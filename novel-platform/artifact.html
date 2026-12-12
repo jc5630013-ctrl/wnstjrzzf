@@ -181,8 +181,8 @@ const confirmBox=msg=>modal(`<p>${msg}</p><div class="row" style="justify-conten
 const askName=(cur)=>modal(`<p><b>닉네임(필명)을 입력하세요</b></p><input id="nm" maxlength="12" value="${esc(cur||"")}"><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="ghost" data-n>취소</button><button data-y>확인</button></div>`,(bg,d)=>{const i=$("#nm",bg);i.focus();$("[data-n]",bg).onclick=()=>d("");$("[data-y]",bg).onclick=()=>d(i.value.trim());i.onkeydown=e=>{if(e.key==="Enter")d(i.value.trim())}});
 const linkBox=url=>modal(`<p>링크를 복사해서 공유하세요.</p><input readonly value="${esc(url)}" id="lk"><div class="row" style="justify-content:flex-end;margin-top:12px"><button data-y>닫기</button></div>`,(bg,d)=>{$("#lk",bg).select();$("[data-y]",bg).onclick=()=>d()});
 let wireSheet=()=>{};
-function sheet(render,after){const bg=document.createElement("div");bg.className="sheetbg";document.body.append(bg);
-  const close=()=>{bg.remove();if(after)after()};const draw=()=>{bg.innerHTML=`<div class="sheet">${render()}</div>`;bg.querySelector("[data-close]").onclick=close;wireSheet(bg,draw)};
+function sheet(render,after){const bg=document.createElement("div");bg.className="sheetbg";const box=document.createElement("div");box.className="sheet";bg.append(box);document.body.append(bg);
+  const close=()=>{bg.remove();if(after)after()};const draw=()=>{const y=box.scrollTop;box.innerHTML=render();box.scrollTop=y;box.querySelector("[data-close]").onclick=close;wireSheet(box,draw)};
   bg.onclick=e=>{if(e.target===bg)close()};draw();return {draw,close}}
 
 /* ===== 임시 DB (서버에 연결되지 않을 때: 이 브라우저에만 저장) ===== */
@@ -232,7 +232,7 @@ async function connect(){
     db.collection(path).onSnapshot(sn=>{S[key]=sn.docs.map(x=>({id:x.id,...x.data()}));if(key==="works")connected=true;changed()},e=>{console.warn(path,e&&e.code);if(e&&e.code==="revoked")netStatus("wait","서버 연결이 끊어졌어요")});
   changed();
 }
-async function W(fn,ok){try{await fn();if(ok)toast(ok);return true}catch(e){console.warn(e);toast(e&&(e.code==="invalid_argument"||e.code==="revoked"||e.code==="not_granted")?"저장 권한이 없어요 (공유 설정에서 '기여자' 권한이 필요해요)":"저장하지 못했어요. 잠시 후 다시 시도해 주세요.");return false}}
+async function W(fn,ok){try{await fn();if(ok)toast(ok);return true}catch(e){console.warn(e);if(e&&/^quota_/.test(e.message||"")){toast(e.message.replace(/^quota_\w+:\s*/,""));return false}toast(e&&(e.code==="invalid_argument"||e.code==="revoked"||e.code==="not_granted")?"저장 권한이 없어요 (공유 설정에서 '기여자' 권한이 필요해요)":"저장하지 못했어요. 잠시 후 다시 시도해 주세요.");return false}}
 const me=()=>uid&&myName?{id:uid,name:myName}:null;
 async function setName(n){myName=n;if(real){await W(()=>db.doc("profiles/"+uid).set({name:n}))}else store.set("me",{id:uid,name:n});renderWho()}
 async function ensureMe(){
