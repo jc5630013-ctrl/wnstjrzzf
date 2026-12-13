@@ -750,7 +750,7 @@ function toLobby(){
   job=null;state='lobby';fx=[];shots=[];dying=[];floats=[];chaos=0;
   spawnAllies(false);startBGM('lobby');ui();renderPanel();
 }
-let waveQ=[],waveN=0,waveMul=1,waveBoss=false,waveKind='box',nextWaveT=9,waveAvg=1,UID=1;
+let laneCD=[0,0,0],waveQ=[],waveN=0,waveMul=1,waveBoss=false,waveKind='box',nextWaveT=9,waveAvg=1,UID=1;
 function spawnWave(){
   const n=waveQ.shift();waveN++;const wm=UID;
   for(let i=0;i<n;i++){const e=makeEnemy(waveBoss?rnd(['papers','box','zombie']):waveKind,waveMul,false);const pr=waveN===1?[.7,.85,1,1]:[.35,.6,.85,1],r=Math.random(),edge=r<pr[0]?0:r<pr[1]?1:r<pr[2]?2:3;
@@ -771,7 +771,7 @@ function startJob(j){
   const st=S.stage,boss=j.boss,mul=Math.pow(1.11,st-1)*j.diff;
   const total=Math.max(4,Math.round(Math.min(5+st*1.4,70)*j.cnt*(boss?.5:1)));
   const w1=Math.ceil(total*.4),w2=Math.ceil(total*.35);
-  waveQ=[w1,w2,total-w1-w2].filter(n=>n>0);waveN=0;waveMul=mul;waveBoss=boss;waveKind=j.kind;nextWaveT=9;
+  laneCD=[0,0,0];waveQ=[w1,w2,total-w1-w2].filter(n=>n>0);waveN=0;waveMul=mul;waveBoss=boss;waveKind=j.kind;nextWaveT=9;
   spawnWave();
   if(boss){const e=makeEnemy("stamp",mul*5,true);e.x=W-30;e.y=(GY0+GY1)/2+6;units.push(e)}
   const m0=units.filter(u=>u.side==='e').reduce((a,u)=>a+u.max,0);waveAvg=m0/Math.max(1,units.filter(u=>u.side==='e'&&!u.boss).length);
@@ -1025,6 +1025,20 @@ function step(dt){
   // 로비 중계 수다
   if(lobby){lobbyTalk-=dt;if(lobbyTalk<=0){lobbyTalk=11+Math.random()*6;cast(rnd(['중계: 오늘은 조용하네요. 의뢰 게시판을 확인해 보세요.','중계: 직원들이 각자 열심히 서성이고 있습니다.','중계: 커피 머신 앞에 줄이 길군요.','중계: 면접 보러 온 지원자가 대기 중이라는 소문입니다.']),0)}}
   // 종료
+  if(state==='fight'&&T>2){
+    laneCD=laneCD.map(v=>v-dt);
+    const LN=['위쪽이','가운데가','아래쪽이'],ea=[0,0,0],aa=[0,0,0];
+    for(const e of E)if(!e.dead)ea[laneOf(e.y)]+=e.boss?4:1;
+    for(const a of A)if(!a.dead&&a.lane!==undefined)aa[a.lane]++;
+    for(let l=0;l<3;l++){
+      if(laneCD[l]>0||ea[l]<2||(aa[l]>0&&ea[l]<aa[l]+3))continue;
+      laneCD[l]=10;
+      const helpers=A.filter(a=>!a.dead&&a.lane!==l&&a.lane!==undefined&&ea[a.lane]<=aa[a.lane]).sort((p,q)=>Math.abs(p.y-laneY(l))-Math.abs(q.y-laneY(l))).slice(0,2);
+      cast(LN[l]+' 뚫렸습니다!'+(helpers.length?' '+helpers.map(h=>h.name).join(', ')+' 지원 출동!':' 지원 인력이 없습니다!'),1,'burst','#ff6b6b');bump(3);
+      for(const h of helpers){aa[h.lane]--;aa[l]++;h.lane=l;h.tgt=null;h.rt=0;h.glow=1.2;fl(h.x,h.y-16,'지원!','#ffd23f',true);addStar(h.x,h.y-10,'#ffd23f',7)}
+      if(helpers.length)sfx('ok');
+    }
+  }
   if(state==='fight'&&waveQ.length&&(E.length<=3||T>=nextWaveT))spawnWave();
   if(state==='fight'){
     const E2=E.filter(u=>!u.dead),A2=A.filter(u=>!u.dead);
