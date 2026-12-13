@@ -217,6 +217,23 @@ body{font:14px/1.45 G14,"Malgun Gothic",sans-serif;color:var(--ink);user-select:
 .ivfoot .hint{text-align:center;font:11px G11;color:#b9b4d6}
 .ivl-cf{position:absolute;width:8px;height:8px;pointer-events:none;z-index:8}
 #ivl .cf{position:absolute;width:7px;height:7px;pointer-events:none;z-index:8}
+
+/* 레인 디펜스 손패 */
+.hh{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:14px}
+.hh .bd{display:flex;align-items:center;gap:4px;background:#0a0b1a;border:2px solid #000;border-radius:14px;padding:2px 10px 2px 6px}
+.hh #bud{color:var(--gold);font-weight:400}
+.hh #wv{margin-left:auto}
+.hand{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.hc{position:relative;background:var(--bg2);border:2px solid var(--rc,#8f94b8);border-radius:4px;text-align:center;padding:3px 2px 3px;cursor:pointer;transition:transform .12s}
+.hc canvas{width:44px;height:44px;image-rendering:pixelated;display:block;margin:0 auto}
+.hc .nm{font:11px/1.15 G11;word-break:keep-all;height:26px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.hc .rl{font:9px G9}
+.hc .co{font:11px G11;color:var(--gold);display:flex;align-items:center;justify-content:center;gap:2px}
+.hc .co .ic{width:12px;height:12px}
+.hc.sel{transform:translateY(-6px);box-shadow:0 0 0 3px #ffd23f,0 6px 0 #000}
+.hc.poor .co{color:#ff6b6b}.hc.poor canvas{filter:grayscale(.7) brightness(.7)}
+.hc .cdv{position:absolute;inset:0;background:#000b;display:none;align-items:center;justify-content:center;font:12px G11;color:#fff;border-radius:2px}
+#stage.def #cast{top:58px;bottom:auto}
 </style>
 </head>
 <body>
@@ -747,41 +764,123 @@ function setupTrait(u,quiet){
   if(u.habit==='nap')u.sleepT=8;
 }
 function toLobby(){
+  $('stage').classList.remove('def');
   job=null;state='lobby';fx=[];shots=[];dying=[];floats=[];chaos=0;
   spawnAllies(false);startBGM('lobby');ui();renderPanel();
 }
 let laneCD=[0,0,0],waveQ=[],waveN=0,waveMul=1,waveBoss=false,waveKind='box',nextWaveT=9,waveAvg=1,UID=1;
 function spawnWave(){
-  const n=waveQ.shift();waveN++;const wm=UID;
-  for(let i=0;i<n;i++){const e=makeEnemy(waveBoss?rnd(['papers','box','zombie']):waveKind,waveMul,false);const pr=waveN===1?[.7,.85,1,1]:[.35,.6,.85,1],r=Math.random(),edge=r<pr[0]?0:r<pr[1]?1:r<pr[2]?2:3;
-    e.seek=Math.random()<.3;e.edge=edge;
-    if(edge===0){e.x=W-6-Math.random()*22;e.y=GY0+6+Math.random()*(GY1-GY0-12)}
-    else if(edge===1){e.x=70+Math.random()*120;e.y=GY0+1+Math.random()*4}
-    else if(edge===2){e.x=70+Math.random()*120;e.y=GY1-1-Math.random()*4}
-    else{e.x=6+Math.random()*8;e.y=GY0+6+Math.random()*(GY1-GY0-12)}
-    units.push(e)}
-  {const ee=units.filter(u=>u.side==='e'&&!u.dead&&u.edge>0&&u.uid>=wm).length;if(ee&&waveN===1)setTimeout(()=>cast(ee>2?'사방에서 적이 몰려옵니다!':'옆구리에서도 적이 나타났습니다!',0),2200)}
-  nextWaveT=T+9;
-  if(waveN>1){cast(waveN+'차 파도 도착! 이번엔 사방에서 몰려옵니다.',waveQ.length?0:1,'burst','#ff9a6a');sfx('whoosh')}
+  const n=waveQ.shift();waveN++;
+  for(let i=0;i<n;i++){
+    const e=makeEnemy(waveBoss?rnd(['papers','box','zombie']):waveKind,waveMul,false);
+    e.atk*=DE;e.lane=Math.floor(Math.random()*NL);e.x=W+6+i*13+Math.random()*8;e.y=laneY(e.lane)+(Math.random()-.5)*3;units.push(e);
+  }
+  if(waveBoss&&!waveQ.length){const b=makeEnemy('stamp',waveMul*3.5,true);b.atk*=DE;b.lane=1+Math.floor(Math.random()*2);b.x=W+30;b.y=laneY(b.lane)+4;units.push(b);cast('결재 도장 괴수 등장! "반려입니다."',2,'grow','#ff7a7a');sfx('stamp')}
+  nextWaveT=T+22;
+  cast(waveN+'차 손님 '+n+'명 도착!'+(waveQ.length?'':' 마지막 파도입니다!'),waveN===1?1:1,'burst','#ff9a6a');sfx('whoosh');
 }
 function startJob(j){
   if(state==='fight'||state==='flee')return;
   sfx('ok');job=j;result=null;shots=[];fx=[];dying=[];floats=[];T=0;chaos=0;chaosStep=0;deaths=0;deadA=0;meetT=8;freezeT=0;recentD=[];
-  spawnAllies(true);
-  const st=S.stage,boss=j.boss,mul=Math.pow(1.11,st-1)*j.diff;
-  const total=Math.max(4,Math.round(Math.min(5+st*1.4,70)*j.cnt*(boss?.5:1)));
-  const w1=Math.ceil(total*.4),w2=Math.ceil(total*.35);
-  laneCD=[0,0,0];waveQ=[w1,w2,total-w1-w2].filter(n=>n>0);waveN=0;waveMul=mul;waveBoss=boss;waveKind=j.kind;nextWaveT=9;
-  spawnWave();
-  if(boss){const e=makeEnemy("stamp",mul*5,true);e.x=W-30;e.y=(GY0+GY1)/2+6;units.push(e)}
-  const m0=units.filter(u=>u.side==='e').reduce((a,u)=>a+u.max,0);waveAvg=m0/Math.max(1,units.filter(u=>u.side==='e'&&!u.boss).length);
-  eTot=m0+waveQ.reduce((a,n)=>a+n,0)*waveAvg||1;
-  state='fight';startBGM('battle');
-  castQ=[];
-  if(boss){cast('결재 도장 괴수 등장! "반려입니다."',2,'grow','#ff7a7a');sfx('stamp')}
-  else cast(j.name+', 현장에 도착했습니다.',1);
-  if(syn.length)setTimeout(()=>cast('시너지 발동: '+synTx(),0),1600);
-  ui();renderPanel();
+  units=[];selCard=null;bud=200;budT=0;door=3;laneCD=[0,0,0,0];autoT=1;
+  hand=S.squad.filter(id=>S.owned[id]&&id!=='caster').map(id=>({id,cd:0,on:false}));
+  const sy=calcSyn(hand.map(h=>getStaff(h.id)));syn=sy.res;synRules=sy.rules;
+  casterU=mkUnit('a',getStaff('caster'),1,10,GY1-1,{caster:true,untarget:true,hp:999,max:999,atk:0,spd:34});units.push(casterU);
+  const st=S.stage,boss=j.boss,mul=Math.pow(1.1,st-1)*j.diff;
+  const total=Math.max(5,Math.round(Math.min(5+st*1.6,80)*j.cnt*(boss?.6:1)));
+  const w1=Math.ceil(total*.3),w2=Math.ceil(total*.35);
+  waveQ=[w1,w2,total-w1-w2].filter(n=>n>0);waveN=0;waveMul=mul;waveBoss=boss;waveKind=j.kind;nextWaveT=6;
+  const smp=makeEnemy(boss?'box':j.kind,mul,false);waveAvg=smp.max;eTot=total*smp.max+(boss?makeEnemy('stamp',mul*3.5,true).max:0);
+  state='fight';startBGM('battle');castQ=[];$('stage').classList.add('def');
+  cast(j.name+'! 6초 뒤 첫 손님이 옵니다. 아래 카드를 골라 줄에 배치하세요.',1);
+  if(syn.length)setTimeout(()=>cast('시너지 발동: '+synTx(),0),2600);
+  ui();setTab('quest');
+}
+const NL=4,DA=5,DE=5;let hand=[],selCard=null,bud=150,budT=0,door=3,synRules=[],autoT=1;
+const COST_S={s1:100,s2:75,s3:75,s4:50,s5:100,s6:75,s7:75,s8:50,s9:75,s10:100};
+const costOf=id=>{const s=getStaff(id);return s.starter?(COST_S[id]||75):50+s.tier*25};
+const cellW=22,col0=14,NC=8;
+const cellX=c=>col0+cellW*(c+.5);
+function cellAt(x,y){const c=Math.floor((x-col0)/cellW),l=Math.floor((y-GY0+4)/((GY1-GY0+4)/NL));return (c<0||c>=NC||l<0||l>=NL)?null:{c,l}}
+function occupied(c,l){return units.some(u=>!u.dead&&u.side==='a'&&!u.caster&&u.col===c&&u.lane===l)}
+function place(h,c,l){
+  const s=getStaff(h.id),cost=costOf(h.id);
+  if(h.on||h.cd>0||bud<cost||occupied(c,l))return false;
+  bud-=cost;h.on=true;
+  const u=mkUnit('a',s,lvOf(h.id),cellX(c),laneY(l)-26);u.atk*=DA;u.col=c;u.lane=l;u.tx=cellX(c);u.ty=laneY(l)+4;u.dir=1;u.hand=h;
+  synRules.forEach(r=>{const m=r(s);if(m){if(m.hp){u.hp*=m.hp;u.max=u.hp}if(m.atk)u.atk*=m.atk;if(m.brave)u.brave=true}});
+  setupTrait(u,true);units.push(u);
+  sfx('thud');addPuff(u.tx,u.ty-1,5,4);
+  if(Math.random()<.35)cast(u.name+', '+(l+1)+'번 줄 담당입니다!',0);
+  return true;
+}
+function laneY(l){return GY0+(GY1-GY0+4)/NL*(l+.5)-2}
+function defAttack(u,target){
+  u.cd=u.as;u.anim=1;u.glow=u.side==='a'?.4:.15;
+  if(fx.length<160)fx.push({k:'ln',x:u.x,y:u.y-6,x2:target.x,y2:target.y-6,life:.16,max:.16,c:u.side==='a'?'#a8ffb8':'#ff9a9a'});
+  let crit=Math.random()<u.crit,dmg=u.atk*u.buffAtk*(.9+Math.random()*.2);
+  if(u.habit==='clumsy'){if(Math.random()<.22){cast(ga(u.name)+' 허공에 대고 열심히 휘두릅니다.',0);bump(1.2);fl(u.x,u.y-12,'헛','#aab');return}crit=Math.random()<.3}
+  if(u.trait==='potato'&&u.hidden){reveal(u);dmg*=3;crit=true}
+  if(crit)dmg*=2;
+  if(u.deye&&(u.deyeN=(u.deyeN||0)+1)>=5){
+    u.deyeN=0;
+    const tg=[];for(let l=0;l<NL;l++){const f=units.filter(o=>!o.dead&&o.side==='e'&&o.lane===l&&o.x<W+4).sort((a,b)=>a.x-b.x).slice(0,2);tg.push(...f)}
+    cast(ga(u.name)+' 데드아이 발동! 모든 줄 조준 완료.',1,'burst','#ff6b4a');sfx('crit');if(!S.calm)slow=Math.max(slow,.5);
+    tg.slice(0,6).forEach(o=>{addStar(o.x,o.y-8,'#ff4a3a',9);fx.push({k:'ln',x:u.x,y:u.y-6,x2:o.x,y2:o.y-6,life:.3,max:.3,c:'#ff6b4a'});hit(o,u.atk*u.buffAtk*1.6,true,u,'ranged')});
+    impact(1);return;
+  }
+  if(u.heal){shots.push({x:u.x,y:u.y-6,t:target,heal:true,dmg:dmg*1.7,sp:110,eff:u.eff});return}
+  if(u.range>20){
+    if(u.trait==='micro'){cast('전자레인지가 "띵!" 소리와 함께 주변을 데웁니다.',0);bump(2);addBlast(u.x+u.dir*4,u.y-6,5,'#ffe66b','#fff')}
+    else addSpark(u.x+u.dir*7,u.y-7,'#fff',2,25,.15);
+    sfx('shoot');
+    shots.push({x:u.x+u.dir*5,y:u.y-7,t:target,dmg,sp:u.eff==='fire'||u.eff==='paper'?95:150,aoe:u.aoe,side:u.side,crit,eff:u.eff,from:u,tr:0});
+  }else{sfx('slash');sfx(crit?'crit':'hit');later(S.sync/1000,()=>{if(!target.dead&&!u.dead)hit(target,dmg,crit,u,'melee',true)})}
+}
+function defUnit(u,dt,A,E){
+  if(u.stun>0){u.mv=false;return}
+  if(u.side==='a'){
+    u.x+=(u.tx-u.x)*Math.min(1,dt*10);u.y+=(u.ty-u.y)*Math.min(1,dt*10);u.mv=Math.abs(u.tx-u.x)>1;
+    if(u.habit==='nap'&&u.sleepT>0){u.sleepT-=dt;if(u.sleepT<=0){cast(ga(u.name)+' 잠에서 깼습니다. 심기가 불편합니다.',0);u.napDone=true;addStar(u.x,u.y-8,'#ff7a7a',6)}else return}
+    if(u.napDone)u.buffAtk=Math.max(u.buffAtk,1.7);
+    if(u.habit==='raise'){u.raiseT=(u.raiseT||8)-dt;if(u.raiseT<=0){u.raiseT=11;u.stun=1.5;cast(ga(u.name)+' 시급 인상을 요구하며 작업을 멈췄습니다.',0);bump(2);return}}
+    if(u.habit==='loyal')u.buffAtk*=1+Math.min(.6,deadA*.06);
+    if(u.trait==='overtime')u.buffAtk*=1+Math.min(1,T*.03);
+    if(u.habit==='timid'&&!u.brave&&u.hp/u.max<.35){cast(u.name+': "저 잠깐 화장실…"',0);bump(1.5);u.dead=true;u.hand.on=false;u.hand.cd=5;addPuff(u.x,u.y-3,4,3);fl(u.x,u.y-14,'화장실','#aab');return}
+    if(u.trait==='roman'){u.detourT-=dt;if(u.detourT<=0){u.detourT=10+Math.random()*4;
+      const opts=[u.lane-1,u.lane+1].filter(l=>l>=0&&l<NL&&!occupied(u.col,l));
+      if(opts.length){u.lane=rnd(opts);u.ty=laneY(u.lane)+4;cast('모든 길은 로마로 통한다! 로마 병사가 '+(u.lane+1)+'번 줄로 행군합니다.',1,'burst','#ff7a7a');bump(4);impact(0)}}}
+    if(u.cd>0)return;
+    if(u.heal){let b=null,bp=.95;for(const f of A){if(f!==u&&!f.dead&&Math.abs(f.lane-u.lane)<=1&&Math.abs(f.x-u.x)<cellW*2.2&&f.hp/f.max<bp){bp=f.hp/f.max;b=f}}if(b)defAttack(u,b);return}
+    const reach=u.range<30?cellW*.85:u.range*1.25;
+    let t=null,bx=1e9;for(const e of E){if(e.dead||e.lane!==u.lane||e.x>W-2)continue;const dx=e.x-u.x;if(dx>-6&&dx<=reach&&dx<bx){bx=dx;t=e}}
+    if(!t&&u.aoe){for(const e of E){if(e.dead||Math.abs(e.lane-u.lane)!==1||e.x>W-2)continue;const dx=e.x-u.x;if(dx>-6&&dx<=reach*.8&&dx<bx){bx=dx;t=e}}}
+    if(t){u.dir=1;defAttack(u,t)}
+    return;
+  }
+  // 적
+  if(freezeT>0){u.mv=false;return}
+  const reach=u.range>30?16:(u.boss?16:9);
+  let b=null,bd=1e9;for(const a of A){if(a.dead||a.untarget||a.lane!==u.lane)continue;const dx=u.x-a.x;if(dx>-8&&dx<=reach&&dx<bd){bd=dx;b=a}}
+  if(b){u.mv=false;u.dir=-1;if(u.cd<=0)defAttack(u,b);return}
+  let blocked=false;for(const o of E){if(o!==u&&!o.dead&&o.lane===u.lane&&o.x<u.x&&u.x-o.x<10*(u.scale>1?2:1)&&!o.mv){blocked=true;break}}
+  if(blocked){u.mv=false;return}
+  u.x-=u.spd*dt*(u.slow>0?.55:1)*.75;u.mv=true;u.dir=-1;
+  if(!u.warned&&u.x<120&&!A.some(a=>!a.dead&&a.lane===u.lane&&a.x<u.x)){u.warned=1;if(laneCD[u.lane]<=0){laneCD[u.lane]=8;cast((u.lane+1)+'번 줄이 비었습니다! 누가 좀 막아 주세요!',1,'burst','#ff6b6b')}}
+  if(u.x<col0-4){
+    u.dead=true;door-=u.boss?3:1;impact(2);sfx('stamp');addBlast(6,u.y-6,14,'#ff6b6b','#fff');bump(6);
+    if(door>0)cast((u.lane+1)+'번 줄 뚫렸습니다! 사무실 문 '+door+'개 남음!',2,'burst','#ff6b6b');
+  }
+}
+function autoPlace(){
+  const ready=hand.filter(h=>!h.on&&h.cd<=0&&bud>=costOf(h.id));if(!ready.length)return;
+  const pres=[0,0,0,0],def=[0,0,0,0];
+  for(const u of units){if(u.dead)continue;if(u.side==='e')pres[u.lane]+=(u.boss?5:1)*(1+(W-u.x)/W);else if(!u.caster)def[u.lane]++}
+  let l=0,bv=-1e9;for(let i=0;i<NL;i++){const v=pres[i]*2-def[i]*1.5+Math.random()*.3;if(v>bv){bv=v;l=i}}
+  const h=ready.sort((a,b)=>costOf(b.id)-costOf(a.id))[0],s=getStaff(h.id),d=s.d;
+  const pref=d.heal?[2,1,3]:d.range>30?[1,0,2,3]:[4,5,3,6,2];
+  for(const c of pref)if(place(h,c,l))return;
+  for(let c=0;c<NC;c++)if(place(h,c,l))return;
 }
 
 /* ---------- 이펙트 ---------- */
@@ -843,7 +942,6 @@ function targetsOf(u){
   return vis.length?vis:lst;
 }
 const laneOf=y=>Math.max(0,Math.min(2,Math.floor((y-GY0)/((GY1-GY0)/3))));
-const laneY=l=>GY0+(GY1-GY0)/3*(l+.5);
 let tc={};
 function pickTarget(u,l){
   let b=null,bd=1e9;
@@ -879,11 +977,12 @@ function die(t,from){
   dying.push({look:t.look,x:t.x,y:t.y,dir:t.dir,t:0,max:t.boss?1.1:.32,scale:t.scale,boss:t.boss,ph:t.ph});
   addPuff(t.x,t.y-4,t.boss?10:3,t.boss?9:4);addSpark(t.x,t.y-6,t.side==='a'?'#7ed68a':'#ffb347',t.boss?24:7,60,.5);
   sfx('poof');bump(t.boss?15:1.6);
-  if(t.side==='a'){deadA++;deaths++;fl(t.x,t.y-14,'퇴근','#ffb347',false);
+  if(t.side==='a'){deadA++;deaths++;if(t.hand){t.hand.on=false;t.hand.cd=12}fl(t.x,t.y-14,'퇴근','#ffb347',false);
     const now=performance.now();recentD=recentD.filter(x=>now-x<1500);recentD.push(now);
     if(recentD.length>=3&&now-lastRush>6000){lastRush=now;cast('퇴근 러시! 사무실이 텅 비어갑니다.',1,'burst','#ff9f43')}
   }else{
     if(from&&from.trait==='intern')from.atk*=1.06;
+    if(state==='fight'){bud+=5;if(Math.random()<.3)fl(t.x,t.y-18,'+5','#ffd23f')}
     if(t.boss){
       impact(3);sfx('big');
       for(let i=0;i<5;i++)addBlast(t.x+(Math.random()-.5)*30,t.y-10+(Math.random()-.5)*20,10+Math.random()*10,'#ffb347','#fff');
@@ -913,6 +1012,7 @@ function step(dt){
     if(u.caster){if(state==='flee'){u.x-=44*dt;u.mv=true;u.dir=-1}else u.mv=false;continue}
     u.cd-=dt;u.anim=Math.max(0,u.anim-dt*5);u.flash=Math.max(0,u.flash-dt);u.glow=Math.max(0,(u.glow||0)-dt);u.hurt=Math.max(0,u.hurt-dt);u.stun=Math.max(0,u.stun-dt);u.slow=Math.max(0,u.slow-dt);
     if(u.meetBuff>0)u.meetBuff-=dt;
+    if(state==='fight'||state==='flee'){if(state==='fight')defUnit(u,dt,A,E);continue}
     if(lobby){
       if(u.ent){entTick(u,dt);continue}
       u.wt-=dt;if(u.wt<=0){u.wt=1.5+Math.random()*3.5;u.wx=24+Math.random()*130;u.wy=GY0+8+Math.random()*(GY1-GY0-14)}
@@ -988,7 +1088,7 @@ function step(dt){
     if(u.mv&&u.side==='a'&&u.spd>40){u.dust-=dt;if(u.dust<=0){u.dust=.12;addPuff(u.x,u.y,1,2)}}
   }
   // 겹침 방지
-  const live=units.filter(o=>!o.dead&&!o.caster);
+  const live=state==='fight'||state==='flee'?[]:units.filter(o=>!o.dead&&!o.caster);
   for(let i=0;i<live.length;i++){const a=live[i];for(let j=i+1;j<live.length;j++){const b=live[j],dx=b.x-a.x;if(dx>11||dx<-11)continue;const dy=b.y-a.y;if(dy>9||dy<-9)continue;const d=Math.hypot(dx,dy)||.1,r=8*(a.scale+b.scale)/2;if(d<r){const p=(r-d)/2*.7/d;a.x-=dx*p;a.y-=dy*p;b.x+=dx*p;b.y+=dy*p}}}
   for(const a of live){a.x=Math.max(5,Math.min(W-5,a.x));a.y=Math.max(GY0,Math.min(GY1,a.y))}
   // 투사체
@@ -1025,28 +1125,14 @@ function step(dt){
   // 로비 중계 수다
   if(lobby){lobbyTalk-=dt;if(lobbyTalk<=0){lobbyTalk=11+Math.random()*6;cast(rnd(['중계: 오늘은 조용하네요. 의뢰 게시판을 확인해 보세요.','중계: 직원들이 각자 열심히 서성이고 있습니다.','중계: 커피 머신 앞에 줄이 길군요.','중계: 면접 보러 온 지원자가 대기 중이라는 소문입니다.']),0)}}
   // 종료
-  if(state==='fight'&&T>2){
-    laneCD=laneCD.map(v=>v-dt);
-    const LN=['위쪽이','가운데가','아래쪽이'],ea=[0,0,0],aa=[0,0,0];
-    for(const e of E)if(!e.dead)ea[laneOf(e.y)]+=e.boss?4:1;
-    for(const a of A)if(!a.dead&&a.lane!==undefined)aa[a.lane]++;
-    for(let l=0;l<3;l++){
-      if(laneCD[l]>0||ea[l]<2||(aa[l]>0&&ea[l]<aa[l]+3))continue;
-      laneCD[l]=10;
-      const helpers=A.filter(a=>!a.dead&&a.lane!==l&&a.lane!==undefined&&ea[a.lane]<=aa[a.lane]).sort((p,q)=>Math.abs(p.y-laneY(l))-Math.abs(q.y-laneY(l))).slice(0,2);
-      cast(LN[l]+' 뚫렸습니다!'+(helpers.length?' '+helpers.map(h=>h.name).join(', ')+' 지원 출동!':' 지원 인력이 없습니다!'),1,'burst','#ff6b6b');bump(3);
-      for(const h of helpers){aa[h.lane]--;aa[l]++;h.lane=l;h.tgt=null;h.rt=0;h.glow=1.2;fl(h.x,h.y-16,'지원!','#ffd23f',true);addStar(h.x,h.y-10,'#ffd23f',7)}
-      if(helpers.length)sfx('ok');
-    }
-  }
-  if(state==='fight'&&waveQ.length&&(E.length<=3||T>=nextWaveT))spawnWave();
   if(state==='fight'){
-    const E2=E.filter(u=>!u.dead),A2=A.filter(u=>!u.dead);
-    if(!E.length||!A.length){
-      if(!E.length&&waveQ.length&&A.length)spawnWave();
-      else if(!E.length)finish(true);
-      else{state='flee';endTimer=2.6;cast('…어, 다들 가셨네요? 저는 이만 가보겠습니다.',2,'shrink','#ff8a8a')}
-    }
+    laneCD=laneCD.map(v=>v-dt);
+    budT+=dt;if(budT>=2){budT=0;bud+=25}
+    for(const h of hand)if(h.cd>0)h.cd=Math.max(0,h.cd-dt);
+    if(S.auto){autoT-=dt;if(autoT<=0){autoT=.8;autoPlace()}}
+    if(waveQ.length&&(T>=nextWaveT||(waveN>0&&!E.length)))spawnWave();
+    if(door<=0){state='flee';endTimer=2.6;cast('사무실이 점령당했습니다… 저는 이만 가보겠습니다.',2,'shrink','#ff8a8a')}
+    else if(!waveQ.length&&!E.length&&waveN>0)finish(true);
   }else if(state==='flee'){endTimer-=dt;if(endTimer<=0||casterU.x<-10)finish(false)}
   else if(state==='end'&&S.auto){endTimer-=dt;if(endTimer<=0)autoNext()}
 }
@@ -1104,6 +1190,20 @@ function makeJobs(){
    렌더
    ========================================================= */
 function fc(x,y,r){r=Math.round(r);for(let dy=-r;dy<=r;dy++){const w=Math.floor(Math.sqrt(r*r-dy*dy+.25));g.fillRect(Math.round(x)-w,Math.round(y)+dy,w*2+1,1)}}
+function drawGrid(){
+  const lh=(GY1-GY0+4)/NL;
+  for(let l=0;l<NL;l++){const y0=Math.round(GY0-4+lh*l);
+    g.fillStyle=l%2?'rgba(0,0,0,.06)':'rgba(255,255,255,.05)';g.fillRect(col0,y0,cellW*NC,Math.round(lh));
+    g.fillStyle='rgba(0,0,0,.18)';g.fillRect(col0,y0,cellW*NC,1);
+    const empty=!units.some(u=>!u.dead&&u.side==='a'&&!u.caster&&u.lane===l),danger=units.some(u=>!u.dead&&u.side==='e'&&u.lane===l&&u.x<W);
+    g.fillStyle=empty&&danger?(Math.floor(T*4)%2?'#ff6b6b':'#a83a3a'):'#2a2233';g.fillRect(2,y0+2,9,Math.round(lh)-4);
+    g.fillStyle='#fff';g.font='9px G9';g.textAlign='center';g.fillText(String(l+1),6.5,y0+lh/2+3);
+  }
+  for(let c=1;c<NC;c++){g.fillStyle='rgba(0,0,0,.07)';g.fillRect(col0+cellW*c,GY0-4,1,GY1-GY0+4)}
+  g.fillStyle='#7a5226';g.fillRect(0,GY0-4,2,GY1-GY0+4);
+  for(let i=0;i<3;i++){g.fillStyle=i<door?'#ff6b6b':'#3a2a3a';g.fillRect(14+i*7,GY0-10,5,4)}
+  if(selCard){for(let l=0;l<NL;l++)for(let c=0;c<NC;c++){if(occupied(c,l))continue;g.globalAlpha=.16+.08*Math.sin(T*6);g.fillStyle='#fff';g.fillRect(col0+cellW*c+2,Math.round(GY0-4+lh*l)+2,cellW-4,Math.round(lh)-4);g.globalAlpha=1}}
+}
 function drawBG(){
   const th=THEMES[job?job.theme:'papers'];
   g.fillStyle=th.sky;g.fillRect(0,0,W,H);
@@ -1155,6 +1255,7 @@ function render(){
   g.save();
   if(shakeT>0){g.translate(Math.round((Math.random()-.5)*2*shakeM),Math.round((Math.random()-.5)*2*shakeM))}else shakeM=0;
   drawBG();
+  if(state==='fight'||state==='flee')drawGrid();
   const lv=units.filter(u=>!u.dead).sort((a,b)=>a.y-b.y);
   for(const u of lv)drawUnit(u);
   for(const d of dying){
@@ -1230,6 +1331,7 @@ function hud(){
   for(const u of units){if(u.caster||u.side==='e'&&u.dead)continue;if(u.side==='a'){sa+=u.max;if(!u.dead){a++;ta+=u.hp}}else e++}
   $('ally').textContent='직원 '+a;$('foe').textContent=state==='lobby'?'대기 중':'적 '+e;$('chaos').style.width=chaos+'%';
   let ea=waveQ.reduce((a,n)=>a+n,0)*waveAvg;for(const u of units)if(u.side==='e'&&!u.dead)ea+=u.hp;
+  updHand();
   $('hpA').style.width=(sa?Math.round(ta/sa*100):0)+'%';$('hpE').style.width=(state==='lobby'?0:Math.round(Math.min(1,ea/eTot)*100))+'%';
 }
 
@@ -1257,9 +1359,28 @@ function setTab(t){
 function renderPanel(){$('panel').classList.toggle('col',curTab==='staff');({quest:renderQuest,staff:renderStaff,hire:renderHire,office:renderOffice})[curTab]();applyIcons($('panel'))}
 window.addEventListener('resize',()=>{if(curTab==='staff')renderStaff()});
 const busy=()=>state==='fight'||state==='flee'||state==='end';
+function renderHand(){
+  const p=$('panel');
+  p.innerHTML='<div class="hh"><span class="bd"><i class="ic" data-ic="coin"></i> 예산 <b id="bud">0</b></span><span class="sm mute" id="wv"></span><span class="sm" id="dr"></span></div><div class="hand" id="hand"></div><div class="sm mute" style="text-align:center;margin-top:6px" id="hhint">카드를 고른 뒤 위 화면의 칸을 누르세요</div>';
+  const box=$('hand');
+  hand.forEach(h=>{const s=getStaff(h.id),r=roleOf(s);
+    const d=document.createElement('div');d.className='hc t'+s.tier;d.dataset.id=h.id;
+    d.appendChild(pic(s));d.insertAdjacentHTML('beforeend','<div class="nm">'+s.name+'</div><div class="rl" style="color:'+roleCol(r)+'">'+r+'</div><div class="co"><i class="ic" data-ic="coin"></i>'+costOf(h.id)+'</div><div class="cdv"></div>');
+    d.onclick=()=>{if(h.on){toast(ga(s.name)+' 이미 현장에 있어요');sfx('no');return}if(h.cd>0){toast('복귀까지 '+Math.ceil(h.cd)+'초');sfx('no');return}if(bud<costOf(h.id)){toast('예산이 부족해요');sfx('no');return}selCard=selCard===h.id?null:h.id;sfx('ui');updHand()};
+    box.appendChild(d)});
+  applyIcons(p);updHand();
+}
+function updHand(){
+  if(curTab!=='quest'||state!=='fight'||!$('hand'))return;
+  $('bud').textContent=bud;$('wv').textContent='파도 '+Math.min(waveN,waveN+waveQ.length)+'/'+(waveN+waveQ.length)+(waveQ.length&&waveN===0?' · '+Math.ceil(nextWaveT-T)+'초 뒤 시작':'');$('dr').innerHTML='문 '+'<b style="color:#ff6b6b">♥</b>'.repeat(Math.max(0,door))+'<b style="color:#555">♥</b>'.repeat(Math.max(0,3-door));
+  $('hand').querySelectorAll('.hc').forEach(d=>{const h=hand.find(q=>q.id===d.dataset.id);if(!h)return;
+    d.classList.toggle('sel',selCard===h.id);d.classList.toggle('on',h.on);d.classList.toggle('poor',!h.on&&h.cd<=0&&bud<costOf(h.id));
+    const cv2=d.querySelector('.cdv');cv2.textContent=h.on?'현장':h.cd>0?Math.ceil(h.cd)+'초':'';cv2.style.display=(h.on||h.cd>0)?'flex':'none'});
+}
 function renderQuest(){
   const p=$('panel');
   if(busy()){
+    if(state==='fight'){renderHand();return}
     p.innerHTML='<div class="h">현장 진행 중</div><div class="pn sec"><b>'+(job?job.name:'')+'</b><div class="li" style="margin-top:6px">직원 수 '+S.squad.length+'명 파견 중<br>'+(syn.length?'시너지: '+synTx()+'<br>':'')+'화면 위의 직원을 누르면 정보를 볼 수 있어요.</div></div>';
     return;
   }
@@ -1466,13 +1587,14 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.data
 // 필드의 직원을 누르면 정보 보기
 cv.addEventListener('click',e=>{
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+  if(state==='fight'&&selCard){const ce=cellAt(x,y);if(ce){const h=hand.find(q=>q.id===selCard);if(occupied(ce.c,ce.l)){toast('이미 직원이 있는 칸이에요');sfx('no');return}if(h&&place(h,ce.c,ce.l)){selCard=null;updHand()}else{toast('예산이 부족해요');sfx('no')}return}}
   let b=null,bd=100;for(const u of units){if(u.dead||u.side!=='a')continue;const d=Math.hypot(u.x-x,u.y-8-y);if(d<bd){bd=d;b=u}}
-  if(b){audioInit();sfx('ui');unitSheet(b.s.id,{live:b})}
+  if(b&&(state!=='fight'||bd<14)){audioInit();sfx('ui');unitSheet(b.s.id,{live:b})}
 });
 /* =========================================================
    시작
    ========================================================= */
-window.__game={setEnt:ids=>{pendingEnt=ids;toLobby()},openIv,buildIv,closeIv,ivPick:i=>ivPick(i),ivFlipCard:i=>ivFlipCard(i),renderStaff,impact,IMP,S,units:()=>units,state:()=>state,step,startJob,makeJobs,getStaff,result:()=>result,toLobby,cast,sprite,STARTERS,genCands,hire,finish,setTab,unitSheet,settings,fx:()=>fx.length,bumpChaos:bump,showResult};
+window.__game={hand:()=>hand,place:(i,c,l)=>place(hand[i],c,l),bud:()=>bud,door:()=>door,autoPlace,setEnt:ids=>{pendingEnt=ids;toLobby()},openIv,buildIv,closeIv,ivPick:i=>ivPick(i),ivFlipCard:i=>ivFlipCard(i),renderStaff,impact,IMP,S,units:()=>units,state:()=>state,step,startJob,makeJobs,getStaff,result:()=>result,toLobby,cast,sprite,STARTERS,genCands,hire,finish,setTab,unitSheet,settings,fx:()=>fx.length,bumpChaos:bump,showResult};
 (function init(){
   applyIcons();
   const fc2=$('castFace').getContext('2d');fc2.drawImage(sprite(CASTER.look),0,0);
