@@ -1,0 +1,11 @@
+{
+  "name": "Frontline1914",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": { "Shared": { "$path": "src/shared" } },
+    "ServerScriptService": { "Server": { "$path": "src/server" } },
+    "StarterPlayer": { "StarterPlayerScripts": { "Client": { "$path": "src/client" } } },
+    "Workspace": { "$properties": { "Gravity": 196.2 }, "Terrain": { "$properties": { "Decoration": false } } },
+    "Lighting": { "$properties": { "ClockTime": 6.5, "Brightness": 1.5, "FogColor": [0.7,0.7,0.72], "FogStart": 150, "FogEnd": 900, "Ambient": [0.35,0.35,0.38] } }
+  }
+}
