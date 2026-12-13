@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>난장판 용역사무소</title>
+<meta name="claude:search" content="도트 그래픽의 코미디 자동전투 게임. 사장이 되어 엉뚱한 의뢰를 받고, 이상한 직원 수십~수백 명을 현장에 파견해 난장판을 벌인다. 직원은 정체·이력·버릇 조합으로 늘어나며 이력서 3장 중 1명을 골라 채용한다. 현장 자막으로 중계되고 정산에서 보수와 수리비가 갈린다. 방치형, 수집형, 군중 전투, 풍자 개그.">
+<style>
+:root{--bg:#1b1a24;--panel:#2a2838;--panel2:#373450;--ink:#f1ead8;--mute:#9b94ac;--acc:#ffb347;--ok:#7ed68a;--bad:#ff7a7a;--edge:#0d0c12}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;display:flex;flex-direction:column;max-width:1000px;margin:auto;user-select:none}
+.px{border:3px solid var(--edge);box-shadow:inset 0 0 0 2px #4a4668;background:var(--panel)}
+header{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px;background:var(--edge);font-size:13px}
+header .k{color:var(--mute);margin-right:4px}header b{color:var(--acc)}header .sp{flex:1}
+button{font:inherit;color:var(--ink);background:var(--panel2);border:3px solid var(--edge);box-shadow:inset 0 0 0 2px #5b5784;padding:5px 11px;cursor:pointer}
+button:hover:not(:disabled){background:#4a4670}button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default}
+button.pri{background:#b8641b;box-shadow:inset 0 0 0 2px #e89a4a}button.pri:hover:not(:disabled){background:#d27623}
+#stage{position:relative;background:#000;border-top:3px solid var(--edge);border-bottom:3px solid var(--edge)}
+canvas#cv{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
+#hud{position:absolute;left:6px;right:6px;top:5px;display:flex;gap:8px;align-items:center;font-size:12px;text-shadow:1px 1px 0 #000;pointer-events:none}
+#hud .bar{flex:1;height:8px;background:#000a;border:2px solid #000}
+#hud .bar i{display:block;height:100%}
+#caps{position:absolute;left:0;right:0;bottom:0;padding:4px 8px;background:linear-gradient(#0000,#000b 40%);font-size:13px;min-height:62px;display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none}
+#caps div{text-shadow:1px 1px 0 #000;opacity:.55}#caps div:last-child{opacity:1;color:#ffe9a8}
+#caps .tag{color:#ff8a8a;margin-right:6px}
+nav{display:flex;background:var(--edge)}
+nav button{flex:1;border-width:0 0 3px;box-shadow:none;background:transparent;padding:9px}
+nav button.on{background:var(--panel);border-color:var(--acc)}
+main{flex:1;overflow:auto;padding:8px;background:var(--panel);min-height:0}
+.tab{display:none}.tab.on{display:block}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.job{padding:10px;cursor:pointer;background:var(--panel2)}
+.job:hover{background:#4a4670}.job h4{margin:0 0 3px;font-size:15px;color:var(--acc)}
+.job .d{color:var(--mute);font-size:12px;min-height:34px}.job .m{font-size:12px;margin-top:5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
+.card{position:relative;background:var(--panel2);border:3px solid var(--edge);padding:4px 2px;text-align:center;font-size:11px;cursor:pointer;line-height:1.25}
+.card canvas{width:48px;height:48px;image-rendering:pixelated;display:block;margin:0 auto 2px}
+.card.sel{border-color:var(--ok)}.card.fix{border-color:var(--acc)}
+.card .s{color:var(--mute);font-size:10px}.card .lv{position:absolute;right:3px;top:1px;font-size:10px;color:var(--acc)}
+.resumes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:8px 0}
+.resume{padding:8px;background:#f2ead2;color:#2a2233;border:3px solid var(--edge);cursor:pointer;font-size:12px;line-height:1.4}
+.resume:hover{background:#fff6d8}.resume canvas{width:64px;height:64px;image-rendering:pixelated;float:left;margin-right:6px}
+.resume b{font-size:14px}.resume .q{clear:both;padding-top:4px;font-style:italic;color:#6b5f7a}
+.bill{background:#f2ead2;color:#2a2233;padding:10px 14px;border:3px solid var(--edge);font-size:13px;margin-bottom:8px}
+.bill .l{display:flex;justify-content:space-between;border-bottom:1px dashed #b9ad92;padding:2px 0}
+.bill .t{font-weight:800;font-size:15px;border-bottom:0;border-top:2px solid #2a2233;margin-top:4px;padding-top:4px}
+#info{margin-top:8px;padding:8px;font-size:12px;min-height:56px;background:var(--panel2)}
+small,.mute{color:var(--mute)}select{font:inherit;background:var(--panel2);color:var(--ink);border:3px solid var(--edge);padding:3px}
+h3{margin:.2em 0 .4em;font-size:15px;color:var(--acc)}
+</style>
+</head>
+<body>
+<header>
+  <span><span class="k">의뢰비</span><b id="money">0</b>원</span>
+  <span><span class="k">스테이지</span><b id="stg">1</b></span>
+  <span><span class="k">이력서</span><b id="tk">0</b></span>
+  <span><span class="k">명함</span><b id="cd">0</b></span>
+  <span class="sp"></span>
+  <button id="spd">x1</button>
+  <button id="auto">자동 OFF</button>
+</header>
+<div id="stage">
+  <canvas id="cv" width="384" height="216"></canvas>
+  <div id="hud"><span id="ally">직원 0</span><div class="bar"><i id="hpA" style="background:#7ed68a;width:100%"></i></div><span>소동</span><div class="bar"><i id="chaos" style="background:#ffb347;width:0%"></i></div><span id="foe">적 0</span></div>
+  <div id="caps"></div>
+</div>
+<nav>
+  <button data-t="quest" class="on">의뢰</button>
+  <button data-t="staff">직원</button>
+  <button data-t="office">사무실</button>
+</nav>
+<main>
+  <section id="quest" class="tab on"></section>
+  <section id="staff" class="tab">
+    <div class="row"><span>편성 <b id="sq">0</b> / <b id="cap">0</b> <small>(중계 포함)</small></span><button id="autoFill">자동 편성</button></div>
+    <div class="grid" id="staffGrid"></div>
+    <div class="px" id="info">직원을 누르면 출전/해제. 아래에 설명이 나옵니다.</div>
+  </section>
+  <section id="office" class="tab"></section>
+</main>
+
+<script>
+/* =========================================================
+   도트 스프라이트 엔진
+   - 모양만 지정하면 외곽선/음영은 자동으로 입힌다 (16x16)
+   ========================================================= */
+const K='#2a2233',N=18,OX=1,OY=2;
+function hx(c){return [1,3,5].map(i=>parseInt(c.slice(i,i+2),16))}
+function mix(c,f){const a=hx(c);return '#'+a.map(v=>Math.max(0,Math.min(255,Math.round(f>=1?v+(255-v)*(f-1):v*f))).toString(16).padStart(2,'0')).join('')}
+const dk=(c,f=.78)=>mix(c,f), lt=(c,f=1.25)=>mix(c,f);
+function run(grid,ops){
+  for(const o of ops){
+    const t=o[0];
+    if(t==='r'){for(let y=o[2]+OY;y<o[2]+OY+o[4];y++)for(let x=o[1]+OX;x<o[1]+OX+o[3];x++)if(x>=0&&y>=0&&x<N&&y<N)grid[y][x]=o[5]}
+    else if(t==='e'){for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=(x+.5-o[1]-OX)/o[3],dy=(y+.5-o[2]-OY)/o[4];if(dx*dx+dy*dy<=1)grid[y][x]=o[5]}}
+    else if(t==='p'){const x=o[1]+OX,y=o[2]+OY;if(x>=0&&y>=0&&x<N&&y<N)grid[y][x]=o[3]}
+    else if(t==='x'){const x=o[1]+OX,y=o[2]+OY;if(x>=0&&y>=0&&x<N&&y<N)grid[y][x]=null}
+  }
+}
+function build(ops,det,flash){
+  const g=Array.from({length:N},()=>Array(N).fill(null));
+  run(g,ops);
+  const f=(x,y)=>x>=0&&y>=0&&x<N&&y<N&&g[y][x];
+  const out=Array.from({length:N},()=>Array(N).fill(null));
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const c=g[y][x];if(!c)continue;
+    let r=c;
+    if(!f(x,y+1))r=dk(c,.74);else if(!f(x+1,y))r=dk(c,.88);else if(!f(x,y-1))r=lt(c,1.12);
+    out[y][x]=r;
+  }
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    if(g[y][x])continue;
+    if(f(x-1,y)||f(x+1,y)||f(x,y-1)||f(x,y+1))out[y][x]=K;
+  }
+  run(out,det);
+  const cv=document.createElement('canvas');cv.width=cv.height=N;const c=cv.getContext('2d');
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(out[y][x]){c.fillStyle=flash?'#fff':out[y][x];c.fillRect(x,y,1,1)}
+  return cv;
+}
+/* ---- 몸(정체) 정의: [ops, details, hatAnchor, handAnchor] ---- */
+const BODY={
+ human:t=>[[['r',5,8,6,4,t.cloth],['r',4,9,1,2,t.skin],['r',11,9,1,2,t.skin],['r',5,12,2,2,t.pants],['r',9,12,2,2,t.pants],
+   ['r',4,3,8,5,t.skin],['x',4,3],['x',11,3],['x',4,7],['x',11,7],['r',4,2,8,2,t.hair],['x',4,2],['x',11,2],['r',4,4,1,2,t.hair],['r',11,4,1,2,t.hair]],
+   [['p',6,5,K],['p',9,5,K],['p',5,6,'#f0a090'],['p',10,6,'#f0a090']],[8,2],[12,10]],
+ cat:t=>[[['r',5,9,6,3,t.a],['r',5,12,2,2,t.a],['r',9,12,2,2,t.a],['r',4,4,8,5,t.a],['x',4,4],['x',11,4],['x',4,8],['x',11,8],
+   ['r',4,2,2,2,t.a],['r',10,2,2,2,t.a],['r',11,10,1,2,t.a],['r',12,8,1,3,t.a],['r',6,9,4,2,t.b]],
+   [['p',5,3,'#f0a0b0'],['p',10,3,'#f0a0b0'],['p',6,6,K],['p',9,6,K],['p',8,7,'#f07a90']],[8,3],[12,10]],
+ microwave:t=>[[['r',3,5,10,8,t.a],['r',4,13,2,1,t.b],['r',10,13,2,1,t.b],['r',4,6,6,6,'#2e3a4a'],['r',11,6,1,6,t.b]],
+   [['p',11,7,'#ff6b6b'],['p',11,9,'#8be28b'],['p',5,8,'#ffe66b'],['p',8,8,'#ffe66b'],['p',5,10,'#ffe66b'],['p',6,11,'#ffe66b'],['p',7,11,'#ffe66b'],['p',8,11,'#ffe66b'],['p',9,10,'#ffe66b']],[8,4],[13,9]],
+ duck:t=>[[['e',8,10,4.5,3.5,t.a],['e',8,5,3.5,3.5,t.a],['r',11,5,3,2,'#f0a030'],['r',6,13,2,1,'#f0a030'],['r',9,13,2,1,'#f0a030'],['e',7,10,2,2,t.b],['p',8,1,t.a]],
+   [['p',9,4,K],['p',10,6,'#d88020']],[8,2],[12,10]],
+ scarecrow:t=>[[['r',7,8,2,6,'#8a6a3a'],['r',2,8,12,2,'#c9a050'],['r',5,9,6,4,t.cloth],['r',5,3,6,5,'#d8b878'],['r',6,13,1,1,'#c9a050'],['r',9,13,1,1,'#c9a050'],['p',2,10,'#c9a050'],['p',13,10,'#c9a050']],
+   [['p',7,5,K],['p',9,5,K],['p',6,7,K],['p',8,7,K],['p',10,7,K]],[8,3],[13,9]],
+ slime:t=>[[['e',8,10,6,4,t.a],['r',2,11,12,3,t.a],['x',2,11],['x',13,11],['e',8,6.5,2,2,t.a],['p',5,8,lt(t.a,1.4)]],
+   [['p',6,10,K],['p',10,10,K],['p',8,12,K]],[8,5],[13,11]],
+ roomba:t=>[[['r',2,9,12,4,t.a],['x',2,9],['x',13,9],['r',5,7,6,2,t.b],['r',4,13,3,1,'#555'],['r',10,13,3,1,'#555']],
+   [['r',6,7,4,1,'#6be3ff'],['p',5,10,'#6be3ff'],['p',10,10,'#6be3ff']],[8,6],[14,10]],
+ ghost:t=>[[['e',8,6,4,4,t.a],['r',4,6,8,7,t.a],['x',5,12],['x',8,12],['x',10,12],['x',4,12],['x',11,12]],
+   [['r',6,5,1,2,K],['r',9,5,1,2,K],['p',8,8,'#7a6a8a']],[8,2],[12,9]],
+ potato:t=>[[['e',8,8,5,5,t.a],['p',6,10,t.b],['p',10,7,t.b],['p',9,11,t.b],['p',7,2,'#6dbb4a'],['p',8,1,'#6dbb4a'],['p',9,2,'#6dbb4a']],
+   [['p',6,8,K],['p',10,8,K],['p',8,10,K],['p',5,9,'#e09a80'],['p',11,9,'#e09a80']],[8,3],[13,9]],
+ dragon:t=>[[['e',7,10,4,3.5,t.a],['e',10,6,3.5,3,t.a],['r',12,6,2,2,t.a],['p',9,2,t.b],['p',11,2,t.b],['e',5,8,2,2,t.b],['r',2,11,3,1,t.a],['p',1,10,t.a],['r',5,13,2,1,t.b],['r',9,13,2,1,t.b],['e',8,11,2,2,lt(t.a,1.35)]],
+   [['p',10,5,K],['p',13,7,'#f0c040']],[10,3],[13,10]],
+ /* 적 */
+ box:t=>[[['r',3,7,10,6,'#a9753c'],['r',3,5,10,3,'#c48a4a'],['r',4,13,2,1,'#6a4a22'],['r',10,13,2,1,'#6a4a22'],['r',3,8,10,1,'#7a5226']],
+   [['r',4,10,8,2,'#2b0f0f'],['p',5,10,'#fff'],['p',7,10,'#fff'],['p',9,10,'#fff'],['p',11,10,'#fff'],['p',5,7,'#ffe66b'],['p',10,7,'#ffe66b'],['r',7,5,2,3,'#e8dcc0']],[8,5],[13,9]],
+ zombie:t=>{const h=BODY.human({...t,skin:'#8bc07a',cloth:'#6a6f8a',pants:'#3f4a5a',hair:'#3a4a2a'});
+   return [h[0].concat([['r',11,8,3,2,'#8bc07a'],['r',11,10,4,3,'#c0c6cc'],['p',12,11,'#7a8088'],['p',14,11,'#7a8088']]),[['p',6,5,'#e03a3a'],['p',9,5,'#e03a3a'],['r',7,7,2,1,'#5a2a2a']],h[2],h[3]]},
+ papers:t=>[[['r',4,4,8,3,'#f2f2f2'],['r',3,7,10,3,'#dcdce2'],['r',4,10,8,3,'#f2f2f2'],['r',5,13,2,1,'#888'],['r',9,13,2,1,'#888']],
+   [['p',6,8,K],['p',9,8,K],['r',5,7,3,1,'#c04a4a'],['r',8,7,3,1,'#c04a4a'],['r',6,11,4,1,'#888'],['p',7,5,'#b0b0c0'],['p',10,5,'#b0b0c0']],[8,4],[12,9]],
+ stamp:t=>[[['r',6,1,4,3,'#7a4a2a'],['r',5,4,6,2,'#7a4a2a'],['r',3,6,10,5,'#c0392b'],['r',2,11,12,2,'#8a2a20']],
+   [['r',4,8,3,1,'#fff'],['r',9,8,3,1,'#fff'],['p',5,9,K],['p',10,9,K],['r',5,12,6,1,'#f2d0c8']],[8,1],[13,9]],
+};
+/* ---- 모자 / 소품 ---- */
+const HAT={
+ none:()=>[],
+ hero:(x,y)=>[['r',x-4,y+1,8,1,'#d94b4b'],['p',x-5,y+2,'#d94b4b'],['p',x-6,y+3,'#d94b4b']],
+ idol:(x,y)=>[['r',x+1,y-1,3,2,'#ff8fb8'],['p',x+4,y-1,'#ff8fb8'],['p',x+4,y,'#ff8fb8']],
+ santa:(x,y)=>[['r',x-3,y-2,6,2,'#d83a3a'],['r',x-4,y,8,1,'#fff'],['p',x+3,y-3,'#fff'],['p',x+2,y-2,'#d83a3a']],
+ wizard:(x,y)=>[['r',x-4,y,8,1,'#6a4ab0'],['r',x-2,y-2,4,2,'#6a4ab0'],['r',x-1,y-4,2,2,'#6a4ab0'],['p',x,y-5,'#ffe66b']],
+ guard:(x,y)=>[['r',x-4,y-1,8,2,'#2f4a86'],['r',x+1,y+1,4,1,'#2f4a86'],['p',x-1,y-1,'#ffe66b']],
+ rider:(x,y)=>[['r',x-4,y-1,8,3,'#f2c230'],['x',x-4,y-1],['x',x+3,y-1],['r',x+1,y+2,4,1,'#333']],
+ chef:(x,y)=>[['r',x-3,y-3,6,3,'#fff'],['r',x-2,y-4,4,1,'#fff'],['r',x-4,y,8,1,'#fff']],
+ detective:(x,y)=>[['r',x-4,y,8,1,'#8a5a3a'],['r',x-3,y-2,6,2,'#8a5a3a'],['p',x+2,y-1,'#c89a60']],
+ farmer:(x,y)=>[['r',x-5,y,10,1,'#e0c070'],['r',x-3,y-2,6,2,'#e0c070'],['r',x-3,y-1,6,1,'#c84a3a']],
+ glad:(x,y)=>[['r',x-4,y-1,8,3,'#c9a24a'],['x',x-4,y-1],['x',x+3,y-1],['r',x-1,y-4,2,3,'#c0392b']],
+ roman:(x,y)=>[['r',x-4,y-1,8,3,'#c9a24a'],['x',x-4,y-1],['x',x+3,y-1],['r',x-4,y-3,8,2,'#c0392b'],['r',x-4,y+2,1,2,'#c9a24a'],['r',x+3,y+2,1,2,'#c9a24a']],
+ beanie:(x,y)=>[['r',x-4,y-1,8,3,'#2a2a30'],['x',x-4,y-1],['x',x+3,y-1]],
+ bowpink:(x,y)=>[['r',x-3,y-1,3,2,'#ff7fb0'],['r',x+1,y-1,3,2,'#ff7fb0'],['p',x,y,'#fff']],
+ helmet:(x,y)=>[['r',x-4,y-1,8,3,'#5a7a3a'],['x',x-4,y-1],['x',x+3,y-1],['r',x-1,y,3,1,'#7a9a4a']],
+ ninja:(x,y)=>[['r',x-4,y,8,2,'#2a2a38'],['r',x-4,y+3,8,2,'#2a2a38'],['p',x-5,y+1,'#c03030'],['p',x-6,y+2,'#c03030']],
+ space:(x,y)=>[['r',x-5,y-2,10,8,'#e6eef8'],['x',x-5,y-2],['x',x+4,y-2],['r',x-3,y+1,6,4,'#46628a']],
+ visor:(x,y)=>[['r',x-4,y,8,1,'#c04040'],['r',x-4,y+1,8,2,'#2a2a38'],['p',x+2,y+1,'#6be3ff']],
+ headset:(x,y)=>[['r',x-4,y,8,1,'#333'],['r',x-5,y+2,1,3,'#333'],['r',x+4,y+2,1,3,'#333'],['r',x+3,y+4,3,1,'#333'],['p',x+5,y+5,'#ff6b6b']],
+};
+const PROP={
+ none:()=>[],
+ sword:(x,y)=>[['r',x,y-6,1,6,'#d8dde6'],['r',x-1,y,3,1,'#c9a24a']],
+ mic:(x,y)=>[['r',x,y-3,1,4,'#555'],['r',x-1,y-5,3,2,'#c8c8d0']],
+ mic2:(x,y)=>[['r',x,y-2,1,3,'#444'],['r',x-1,y-5,3,3,'#d0d0d8'],['r',x-1,y-4,3,1,'#555']],
+ gift:(x,y)=>[['r',x,y-3,4,4,'#3a9a5a'],['r',x+1,y-3,1,4,'#e8c84a']],
+ wand:(x,y)=>[['r',x,y-5,1,6,'#8a5a2a'],['p',x,y-6,'#ffe66b'],['p',x-1,y-6,'#ffe66b'],['p',x+1,y-6,'#ffe66b'],['p',x,y-7,'#ffe66b']],
+ flash:(x,y)=>[['r',x,y-3,2,4,'#444'],['r',x+2,y-3,2,2,'#ffee99']],
+ box:(x,y)=>[['r',x-1,y-4,5,5,'#d9a05b'],['r',x,y-2,3,1,'#fff']],
+ ladle:(x,y)=>[['r',x,y-5,1,6,'#888'],['r',x-1,y-7,3,2,'#aaa']],
+ magnifier:(x,y)=>[['r',x,y-1,1,3,'#7a4a2a'],['e',x+.5,y-3,2,2,'#bfe6ff']],
+ fork:(x,y)=>[['r',x,y-6,1,7,'#7a5a2a'],['r',x-1,y-7,3,1,'#aaa'],['p',x-1,y-6,'#aaa'],['p',x+1,y-6,'#aaa']],
+ scutum:(x,y)=>[['r',x-1,y-5,5,7,'#c0392b'],['r',x,y-4,3,5,'#e8c84a'],['r',x+4,y-10,1,13,'#8a5a2a'],['r',x+4,y-12,1,2,'#d8dde6']],
+ coffee:(x,y)=>[['r',x,y-2,3,3,'#fff'],['p',x+3,y-1,'#fff'],['p',x+1,y-3,'#aaa']],
+ board:(x,y)=>[['r',x,y-4,4,5,'#e8dcc0'],['r',x+1,y-5,2,1,'#888']],
+ rifle:(x,y)=>[['r',x-3,y-2,7,2,'#333'],['r',x+2,y,1,2,'#333']],
+};
+const ACC={ // 몸 위에 얹는 얼굴/옷 디테일
+ tie:t=>[['p',8,9,'#c03030'],['p',8,10,'#c03030']],
+ glasses:t=>[['r',5,5,2,1,'#9ad'],['r',8,5,2,1,'#9ad'],['p',7,5,K]],
+ badge:t=>[['p',6,9,'#ffe66b']],
+ goggles:t=>[['r',5,5,6,1,'#6be3ff']],
+ mask:t=>[['r',5,6,6,2,'#2a2a38']],
+};
+const spriteCache={};
+function sprite(look,flash){
+  const key=JSON.stringify(look)+(flash?'F':'');
+  if(spriteCache[key])return spriteCache[key];
+  const t=Object.assign({a:'#f0b060',b:'#c98a40',skin:'#f0c9a0',hair:'#5a3a22',cloth:'#4a7acb',pants:'#444a66'},look.t||{});
+  const [ops,det,ha,ho]=BODY[look.body](t);
+  let all=ops.slice();
+  if(look.hat)all=all.concat(HAT[look.hat](ha[0],ha[1]));
+  if(look.prop)all=all.concat(PROP[look.prop](ho[0],ho[1]));
+  let dd=det.slice();(look.acc||[]).forEach(a=>{dd=dd.concat(ACC[a](t))});
+  if(look.ghostly)all=all.concat([]);
+  return spriteCache[key]=build(all,dd,flash);
+}
+
+/* =========================================================
+   데이터: 부품, 시작 직원, 중계
+   ========================================================= */
+const BODIES=[ // 정체
+ {n:'사람',look:'human',hp:1,spd:1,atk:1,tier:0},
+ {n:'고양이',look:'cat',hp:.9,spd:1.2,atk:1,tier:0},
+ {n:'전자레인지',look:'microwave',hp:1.3,spd:.8,atk:1,tier:1},
+ {n:'오리',look:'duck',hp:1,spd:1.1,atk:1,tier:0},
+ {n:'허수아비',look:'scarecrow',hp:1.1,spd:.9,atk:1,tier:1},
+ {n:'슬라임',look:'slime',hp:1.2,spd:.85,atk:1,tier:0},
+ {n:'로봇청소기',look:'roomba',hp:1.1,spd:1.15,atk:1,tier:1},
+ {n:'유령',look:'ghost',hp:.8,spd:1.1,atk:1,tier:2,dodge:.15},
+ {n:'감자',look:'potato',hp:1.25,spd:.8,atk:1,tier:2},
+ {n:'알바 드래곤',look:'dragon',hp:1.1,spd:.9,atk:1.2,tier:3},
+];
+const JOBS_=[ // 이력
+ {n:'전직 용사',hat:'hero',prop:'sword',tier:1,d:{hp:110,atk:14,range:18,spd:44,as:.9,eff:'slash'}},
+ {n:'전직 아이돌',hat:'idol',prop:'mic',tier:1,d:{hp:70,atk:11,range:100,spd:40,as:1.0,aoe:18,eff:'star'}},
+ {n:'은퇴한 산타',hat:'santa',prop:'gift',tier:2,d:{hp:90,atk:12,range:95,spd:36,as:1.3,heal:true,eff:'gift'}},
+ {n:'수습 마법사',hat:'wizard',prop:'wand',tier:1,d:{hp:55,atk:19,range:100,spd:34,as:1.7,aoe:26,eff:'fire'}},
+ {n:'야간 경비',hat:'guard',prop:'flash',tier:0,d:{hp:200,atk:8,range:18,spd:34,as:1.1,eff:'slash'}},
+ {n:'배달 라이더',hat:'rider',prop:'box',tier:1,d:{hp:70,atk:20,range:16,spd:88,as:.7,eff:'slash'}},
+ {n:'요리사',hat:'chef',prop:'ladle',tier:0,d:{hp:75,atk:15,range:105,spd:38,as:1.3,heal:true,eff:'soup'}},
+ {n:'탐정',hat:'detective',prop:'magnifier',tier:0,d:{hp:65,atk:12,range:140,spd:40,as:1.0,crit:.25,eff:'bullet'}},
+ {n:'농부',hat:'farmer',prop:'fork',tier:0,d:{hp:130,atk:11,range:20,spd:40,as:1.0,knock:10,eff:'slash'}},
+ {n:'주말반 검투사',hat:'glad',prop:'sword',tier:2,d:{hp:140,atk:17,range:18,spd:42,as:1.0,eff:'slash'}},
+];
+const HABITS=[ // 버릇
+ {n:'낮잠 자는',k:'nap',tier:0,hp:1,atk:1,line:'일하다 말고 잠깐 눈 좀 붙일게요'},
+ {n:'허세 부리는',k:'brag',tier:0,hp:.9,atk:1.15,line:'제가 앞장서겠습니다. 뒤는 맡길게요'},
+ {n:'겁 많은',k:'timid',tier:0,hp:.9,atk:1,line:'저… 꼭 가야 하나요?'},
+ {n:'수다스러운',k:'chat',tier:0,hp:1,atk:1,line:'어제 있었던 일인데요, 들어보세요'},
+ {n:'깐깐한',k:'picky',tier:1,hp:1,atk:1,line:'이건 규정에 어긋납니다'},
+ {n:'덜렁대는',k:'clumsy',tier:0,hp:1,atk:1,line:'어? 이게 아닌가?'},
+ {n:'의리 있는',k:'loyal',tier:2,hp:1,atk:1,line:'동료는 제가 지킵니다!'},
+ {n:'호기심 많은',k:'curious',tier:1,hp:1,atk:1,spd:1.25,line:'저건 뭐죠? 가 봐도 되나요?'},
+ {n:'느긋한',k:'chill',tier:0,hp:1.25,atk:1,spd:.85,line:'천천히 합시다, 천천히'},
+ {n:'월급 올려달라는',k:'raise',tier:1,hp:1,atk:1.1,line:'시급 인상 건은 어떻게 됐죠?'},
+];
+const RAR=[{n:'보통',m:1,rate:50},{n:'쓸만함',m:1.3,rate:30},{n:'우수',m:1.7,rate:14},{n:'희귀',m:2.3,rate:5},{n:'전설',m:3.2,rate:1}];
+const SKINS=['#f6d2b0','#f0c9a0','#e0b088','#fbe0c8','#c89870'],HAIRS=['#3a2a1f','#8a5a2b','#e8c84a','#d8504a','#4a6fd8','#58c27d','#f19ad0','#bbb','#6a3fa0','#ff8c3a'];
+const CLOTH=['#4a7acb','#c0392b','#2f9e6a','#d68a2a','#8e44ad','#16a085','#d35400','#d86aa0','#6c5ce7'];
+const PALS=[['#f0b060','#c98a40'],['#8ecae6','#5a9ec0'],['#b5e48c','#80b85a'],['#f4a0b8','#d07090'],['#c8b0f0','#9a80c8'],['#f2e8a0','#d0c070'],['#e8e4da','#b8b0a0'],['#a08870','#7a6450']];
+const GNAME=['쪼꼬','몽','뽀','콩','밤','토','람','하루','단','솜','보리','도리','치치','나리','유리','모모','두부','깨','찰떡','밀'];
+const GNAME2=['미','리','돌','이','쿠','롱','순','실','비','깅','탱','푸','랑','삐','냥','멍','꿍','쭈','톨','빵'];
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+const STARTERS=[
+ {id:'s1',name:'로마 덕후 병사',sub:'로마에 푹 빠진 싸움꾼',tier:3,trait:'roman',q:'로마는 하루아침에 이뤄지지 않았소!',
+  look:{body:'human',hat:'roman',prop:'scutum',t:{hair:'#5a3a22',skin:'#f0c9a0',cloth:'#c0392b',pants:'#c9a24a'}},d:{hp:260,atk:23,range:18,spd:40,as:.8,eff:'slash'}},
+ {id:'s2',name:'코스플레이어',sub:'오늘의 컨셉은 매번 다름',tier:2,trait:'cosplay',q:'오늘의 컨셉은… 비밀입니다.',
+  look:{body:'human',hat:'bowpink',t:{hair:'#d070c0',skin:'#f6d2b0',cloth:'#ff9ac8',pants:'#6a4a9a'}},d:{hp:90,atk:14,range:75,spd:48,as:.9,eff:'star'}},
+ {id:'s3',name:'야근 과장',sub:'밤이 깊을수록 눈이 떠진다',tier:2,trait:'overtime',q:'퇴근요? 그게 뭐죠?',
+  look:{body:'human',prop:'coffee',acc:['tie','glasses'],t:{hair:'#2a2a2a',skin:'#f0c9a0',cloth:'#e8e8f0',pants:'#444a66'}},d:{hp:130,atk:11,range:18,spd:38,as:1.0,eff:'slash'}},
+ {id:'s4',name:'열정페이 인턴',sub:'경험이 곧 월급',tier:1,trait:'intern',q:'경험이 곧 월급이죠!',
+  look:{body:'human',acc:['badge'],t:{hair:'#8a5a2b',skin:'#fbe0c8',cloth:'#9bb8d8',pants:'#556'}},d:{hp:90,atk:8,range:18,spd:46,as:.9,eff:'slash'}},
+ {id:'s5',name:'전자레인지',sub:'돌려돌려~ 띵!',tier:2,trait:'micro',q:'따끈하게 데워 드릴게요.',
+  look:{body:'microwave',t:{a:'#d8dde6',b:'#9aa2b0'}},d:{hp:150,atk:38,range:55,spd:30,as:3.0,aoe:30,eff:'fire'}},
+ {id:'s6',name:'배달 라이더',sub:'별점 5점 부탁드립니다',tier:2,trait:'rider',q:'별점 5점 부탁드립니다!',
+  look:{body:'human',hat:'rider',prop:'box',t:{hair:'#2a2a2a',skin:'#e0b088',cloth:'#2fb8a0',pants:'#334'}},d:{hp:75,atk:18,range:16,spd:95,as:.65,eff:'slash'}},
+ {id:'s7',name:'감자',sub:'갑자기 나타난다',tier:2,trait:'potato',q:'감자기!',
+  look:{body:'potato',t:{a:'#c9a064',b:'#a07a40'}},d:{hp:85,atk:14,range:16,spd:36,as:1.0,eff:'slash'}},
+ {id:'s8',name:'오리',sub:'오리무중',tier:1,trait:'duck',q:'저 오리 맞는데요.',
+  look:{body:'duck',t:{a:'#fff3a8',b:'#e8d878'}},d:{hp:100,atk:10,range:16,spd:46,as:.9,eff:'slash'}},
+ {id:'s9',name:'유령 사원',sub:'있는 듯 없는 듯',tier:2,trait:'ghost',q:'…저 여기 있었는데요.',
+  look:{body:'ghost',acc:['tie'],t:{a:'#e8eaff',b:'#b8bce0'}},d:{hp:60,atk:10,range:45,spd:42,as:1.1,eff:'ghost'}},
+ {id:'s10',name:'회의 소집 팀장',sub:'간단히 한마디만',tier:2,trait:'meeting',q:'간단히 하겠습니다.',
+  look:{body:'human',prop:'board',acc:['glasses','tie'],t:{hair:'#444',skin:'#f0c9a0',cloth:'#7a8aa8',pants:'#2a3050'}},d:{hp:110,atk:6,range:60,spd:34,as:1.4,eff:'slash'}},
+];
+const CASTER={id:'caster',name:'신입 아나운서',sub:'마이크는 놓지 않는다',look:{body:'human',hat:'headset',prop:'mic2',acc:[],t:{hair:'#3a2a3f',skin:'#fbe0c8',cloth:'#e8506a',pants:'#2a2a40'}}};
+const COSTUMES=[
+ {n:'특수부대원풍',look:{hat:'beanie',prop:'rifle',acc:['goggles'],t:{cloth:'#3a4a38'}},eff:'bullet'},
+ {n:'마법소녀풍',look:{hat:'bowpink',prop:'wand',acc:[],t:{cloth:'#ff9ac8'}},eff:'star'},
+ {n:'군인풍',look:{hat:'helmet',prop:'rifle',acc:[],t:{cloth:'#6a7a3a'}},eff:'bullet2'},
+ {n:'닌자풍',look:{hat:'ninja',prop:'none',acc:['mask'],t:{cloth:'#2a2a38',pants:'#2a2a38'}},eff:'shuriken'},
+ {n:'우주비행사풍',look:{hat:'space',prop:'none',acc:[],t:{cloth:'#e6eef8',pants:'#cfd8e8'}},eff:'laser'},
+ {n:'로봇 파일럿풍',look:{hat:'visor',prop:'none',acc:[],t:{cloth:'#c04040',pants:'#2a2a38'}},eff:'beam'},
+];
+
+/* ---- 직원 객체 만들기 ---- */
+const staffCache={};
+function getStaff(id){
+  if(staffCache[id])return staffCache[id];
+  let s;
+  if(id[0]==='s'||id==='caster'){
+    const b=id==='caster'?CASTER:STARTERS.find(x=>x.id===id);
+    s={id,name:b.name,sub:b.sub,tier:b.tier||0,look:b.look,d:b.d,trait:b.trait,q:b.q||'',starter:true,parts:'대표 직원'};
+  }else{
+    const [b,p,j]=id.slice(2).split('.').map(Number),B=BODIES[b],J=JOBS_[j],H=HABITS[p];
+    const r=rng(b*1000+p*100+j+7),pal=PALS[Math.floor(r()*PALS.length)];
+    const tier=Math.min(4,Math.round((B.tier+H.tier+J.tier)/2.2));
+    const t={skin:SKINS[Math.floor(r()*SKINS.length)],hair:HAIRS[Math.floor(r()*HAIRS.length)],cloth:CLOTH[Math.floor(r()*CLOTH.length)],a:pal[0],b:pal[1]};
+    const name=GNAME[Math.floor(r()*20)]+GNAME2[Math.floor(r()*20)];
+    s={id,b,p,j,tier,name,sub:H.n+' '+J.n+' '+B.n,look:{body:B.look,hat:J.hat,prop:J.prop,t},d:J.d,q:H.line,parts:'조합 직원',habit:H.k};
+  }
+  return staffCache[id]=s;
+}
+function stats(s,lv){
+  const m=RAR[s.tier].m*(1+.14*(lv-1));let d=Object.assign({},s.d);
+  let hp=d.hp*m,atk=d.atk*m,spd=d.spd;
+  if(!s.starter){const B=BODIES[s.b],H=HABITS[s.p];hp*=B.hp*H.hp;atk*=B.atk*H.atk;spd*=B.spd*(H.spd||1)}
+  return Object.assign(d,{hp,atk,spd});
+}
+const power=id=>{const s=getStaff(id),d=stats(s,lvOf(id));return Math.round(d.hp*d.atk/d.as/10)};
+
+/* ---- 저장 ---- */
+const SAVE='office_v1';
+let S;try{S=JSON.parse(localStorage.getItem(SAVE))}catch(e){}
+S=Object.assign({money:300,stage:1,owned:{},squad:[],cap:14,tickets:5,cards:1,auto:false,spd:1,wins:0,cands:[],lastPick:null},S||{});
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+STARTERS.forEach(x=>{if(!S.owned[x.id]){S.owned[x.id]=1;if(!S.squad.includes(x.id)&&S.squad.length<S.cap-1)S.squad.push(x.id)}});
+const lvOf=id=>Math.min(30,S.owned[id]||1);
+
+/* =========================================================
+   전투
+   ========================================================= */
+const cv=document.getElementById('cv'),g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+const W=384,H=216,GY0=96,GY1=200;
+let units=[],shots=[],fx=[],floats=[],T=0,state='idle',endTimer=0,job=null,chaos=0,deaths=0,casterU=null,deadA=0,caps=[],capCD=0,spdMul=1,meetT=8,syn=[];
+const $=id=>document.getElementById(id);
+
+const THEMES={
+ box:{sky:'#9ec8e8',wall:'#c9b79a',floor:'#7a8a6a',floor2:'#6e7d60',name:'이삿짐 현장'},
+ zombie:{sky:'#3a3a4a',wall:'#5a5f78',floor:'#a8b0b8',floor2:'#98a0a8',name:'심야 마트'},
+ ghost:{sky:'#22203a',wall:'#4a3f66',floor:'#6a5a4a',floor2:'#5e4f40',name:'아파트 복도'},
+ papers:{sky:'#cfd6e0',wall:'#b8c0cc',floor:'#8a7a5a',floor2:'#7e6e50',name:'결재 사무실'},
+ stamp:{sky:'#5a1a1a',wall:'#7a2a2a',floor:'#5a4a4a',floor2:'#4e3e3e',name:'본사 대회의실'},
+};
+function mkUnit(side,s,lv,x,y,extra){
+  const d=stats(s,lv),u=Object.assign({side,s,name:s.name,x,y,hp:d.hp,max:d.hp,atk:d.atk,range:d.range,spd:d.spd,as:d.as,aoe:d.aoe,heal:d.heal,knock:d.knock,crit:d.crit||.08,eff:d.eff||'slash',
+    cd:Math.random()*.6,tgt:null,rt:0,ph:Math.random()*9,mv:false,anim:0,flash:0,scale:1,dead:false,stun:0,slow:0,buffAtk:1,dir:side==='a'?1:-1,untarget:false,habit:s.habit,trait:s.trait,t0:0,look:s.look,dodge:0},extra||{});
+  if(!s.starter){const B=BODIES[s.b];u.dodge=B.dodge||0}
+  return u;
+}
+function say(txt,pri){
+  if(!pri&&capCD>0)return;
+  capCD=.9;caps.push(txt);if(caps.length>3)caps.shift();renderCaps();
+}
+function renderCaps(){$('caps').innerHTML=caps.map((c,i)=>'<div>'+(i===caps.length-1?'<span class="tag">중계</span>':'')+c+'</div>').join('')}
+const DEATHL=['님이 퇴근하셨습니다','님이 조용히 업무를 종료했습니다','님의 오늘 일정이 끝났습니다','님이 반차를 쓰셨습니다'];
+const ga=n=>{const c=n.charCodeAt(n.length-1)-44032;return n+((c>=0&&c<11172&&c%28)?'이':'가')};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+
+function calcSyn(list){
+  const cb={},cp={},cj={},res=[],rules=[];
+  list.forEach(s=>{if(s.starter)return;cb[s.b]=(cb[s.b]||0)+1;cp[s.p]=(cp[s.p]||0)+1;cj[s.j]=(cj[s.j]||0)+1});
+  for(const k in cj)if(cj[k]>=4){res.push(JOBS_[k].n+' 부서 ×'+cj[k]);rules.push(s=>!s.starter&&s.j==k?{atk:1.15}:null)}
+  for(const k in cb)if(cb[k]>=4){res.push(BODIES[k].n+' 동호회 ×'+cb[k]);rules.push(s=>!s.starter&&s.b==k?{hp:1.2}:null)}
+  if(Object.keys(cb).length>=6){res.push('잡탕 회식');rules.push(s=>({hp:1.1}))}
+  if((cp[2]||0)>=3){res.push('겁쟁이 합창');rules.push(s=>!s.starter&&s.p==2?{atk:1.25,brave:true}:null)}
+  if((cp[9]||0)>=2){res.push('월급루팍');rules.push(s=>({atk:1.05}))}
+  return {res,rules};
+}
+function startJob(j){
+  if(state==='fight')return;
+  job=j;units=[];shots=[];fx=[];floats=[];T=0;chaos=0;deaths=0;deadA=0;caps=[];meetT=8;
+  const ids=S.squad.filter(id=>S.owned[id]&&id!=='caster');
+  const list=ids.map(getStaff);
+  const sy=calcSyn(list);syn=sy.res;
+  ids.forEach((id,i)=>{
+    const s=getStaff(id),d=s.d,front=d.range<30,mid=d.range<110;
+    const col=Math.floor(i/9);
+    const x=(front?150:mid?105:70)+col*10+Math.random()*10,y=GY0+8+Math.random()*(GY1-GY0-16);
+    const u=mkUnit('a',s,lvOf(id),x,y);
+    sy.rules.forEach(r=>{const m=r(s);if(m){if(m.hp){u.hp*=m.hp;u.max=u.hp}if(m.atk)u.atk*=m.atk;if(m.brave)u.brave=true}});
+    setupTrait(u);units.push(u);
+  });
+  casterU=mkUnit('a',getStaff('caster'),1,26,GY1-4,{caster:true,untarget:true,hp:999,max:999,atk:0,spd:60});units.push(casterU);
+  // 적
+  const st=S.stage,boss=j.boss,mul=Math.pow(1.11,st-1)*j.diff;
+  const cnt=Math.round(Math.min(10+st*2.4,170)*j.cnt*(boss?.55:1));
+  for(let i=0;i<cnt;i++){
+    const kind=boss?rnd(['papers','box','zombie']):j.kind;
+    const e=makeEnemy(kind,mul,st);
+    e.x=W-30-Math.random()*50-Math.floor(i/14)*12;e.y=GY0+8+Math.random()*(GY1-GY0-16);units.push(e);
+  }
+  if(boss){const e=makeEnemy('stamp',mul*12,st,true);e.x=W-48;e.y=(GY0+GY1)/2;units.push(e);say('결재 도장 괴수가 나타났습니다. "반려입니다."',1)}
+  syn.length&&say('편성 시너지: '+syn.join(', '),1);
+  state='fight';chaosLast=0;
+  say(j.name+'. 현장에 도착했습니다.',1);ui();renderQuest();
+}
+let chaosLast=0;
+const EKIND={
+ box:{d:{hp:70,atk:9,range:16,spd:40,as:1.0},look:'box'},
+ zombie:{d:{hp:90,atk:8,range:16,spd:34,as:1.1},look:'zombie'},
+ ghost:{d:{hp:55,atk:10,range:60,spd:44,as:1.4,eff:'ghost'},look:'ghost',tint:{a:'#c9a0e8',b:'#9a70c0'}},
+ papers:{d:{hp:50,atk:11,range:110,spd:36,as:1.3,eff:'paper'},look:'papers'},
+ stamp:{d:{hp:60,atk:12,range:20,spd:26,as:1.2},look:'stamp'},
+};
+function makeEnemy(kind,mul,st,boss){
+  const E=EKIND[kind],d=E.d;
+  const s={id:'e',name:kind,starter:true,tier:0,look:{body:E.look,t:E.tint||{}},d};
+  const u=mkUnit('e',s,1,0,0,{enemy:true});
+  u.hp=u.max=d.hp*mul*(boss?1:1);u.atk=d.atk*mul*.62;u.dir=-1;u.kind=kind;
+  if(boss){u.boss=true;u.scale=3;u.name='결재 도장 괴수';u.atk=d.atk*mul*.25;u.range=34}
+  return u;
+}
+let COSTUME=null;
+function setupTrait(u){
+  const t=u.trait;
+  if(t==='cosplay'){COSTUME=rnd(COSTUMES);u.look=Object.assign({},u.look,COSTUME.look,{t:Object.assign({},u.look.t,COSTUME.look.t)});u.eff=COSTUME.eff;u.costume=COSTUME.n;say(ga(u.name)+' 오늘의 컨셉 「'+COSTUME.n+'」으로 입장합니다.',0)}
+  if(t==='potato'){u.untarget=true;u.hidden=true}
+  if(t==='ghost')u.untarget=true;
+  if(t==='roman')u.detourT=4+Math.random()*3;
+  if(u.habit==='nap'){u.sleepT=8}
+}
+
+function targetsOf(u){
+  const lst=units.filter(o=>!o.dead&&o.side!==u.side&&!o.caster);
+  const vis=lst.filter(o=>!o.untarget);
+  return vis.length?vis:lst;
+}
+function nearest(u,l){let b=null,bd=1e9;for(const o of l){const d=(o.x-u.x)**2+(o.y-u.y)**2;if(d<bd){bd=d;b=o}}return b}
+function bump(n){chaos=Math.min(100,chaos+n)}
+
+function step(dt){
+  T+=dt;capCD-=dt;
+  const A=units.filter(u=>!u.dead&&u.side==='a'&&!u.caster),E=units.filter(u=>!u.dead&&u.side==='e');
+  // 팀장 회의
+  if(state==='fight'){
+    const tm=A.find(u=>u.trait==='meeting');
+    if(tm){meetT-=dt;if(meetT<=0){meetT=14;units.forEach(u=>{if(!u.dead&&!u.caster)u.stun=Math.max(u.stun,2.5)});A.forEach(a=>a.meetBuff=8);bump(6);say('팀장이 "간단히 한마디만 하겠습니다"를 시전했습니다. 현장이 전부 멈췄습니다.',1)}}
+  }
+  // 오라
+  if(Math.floor((T-dt)*2)!==Math.floor(T*2)){
+    for(const u of A){u.buffAtk=1;if(u.meetBuff>0)u.buffAtk*=1.15}
+    for(const c of A)if(c.habit==='chat')for(const o of A)if(o!==c&&(o.x-c.x)**2+(o.y-c.y)**2<3600)o.buffAtk*=1.06;
+  }
+  for(const u of units){
+    if(u.dead||u.caster)continue;
+    u.ph+=dt;u.cd-=dt;u.anim=Math.max(0,u.anim-dt*5);u.flash=Math.max(0,u.flash-dt);u.stun=Math.max(0,u.stun-dt);u.slow=Math.max(0,u.slow-dt);
+    if(u.meetBuff>0)u.meetBuff-=dt;
+    if(u.stun>0){u.mv=false;continue}
+    if(u.trait==='duck'){let n=0;for(const o of A)if(o!==u&&Math.abs(o.x-u.x)<22&&Math.abs(o.y-u.y)<22)n++;const was=u.untarget;u.untarget=n>=2;if(u.untarget&&!was)say('오리가 무리 속으로 사라집니다. 오리무중입니다.',0)}
+    if(u.trait==='potato'&&u.hidden&&T>5){reveal(u)}
+    // 버릇
+    if(u.side==='a'){
+      const hp=u.hp/u.max;
+      if(u.habit==='nap'&&u.sleepT>0){u.sleepT-=dt;u.mv=false;if(u.sleepT<=0){say(ga(u.name)+' 잠에서 깼습니다. 심기가 불편합니다.',0);u.buffAtk*=1.7;u.napDone=true}else continue}
+      if(u.napDone)u.buffAtk=Math.max(u.buffAtk,1.7);
+      if(u.habit==='timid'&&!u.brave){
+        if(hp<.45&&!u.fleeing){u.fleeing=true;say(u.name+': "저 잠깐 화장실…"',0);bump(1.5)}
+        if(hp>.7)u.fleeing=false;
+        if(u.fleeing){u.x-=u.spd*dt*1.1;u.mv=true;u.dir=-1;continue}
+      }
+      if(u.habit==='raise'){u.raiseT=(u.raiseT||6)-dt;if(u.raiseT<=0){u.raiseT=9;u.stun=1.5;say(ga(u.name)+' 시급 인상을 요구하며 작업을 멈췄습니다.',0);bump(2);continue}}
+      if(u.habit==='loyal')u.buffAtk*=1+Math.min(.6,deadA*.06);
+      if(u.trait==='overtime')u.buffAtk*=1+Math.min(1,T*.03);
+      if(u.trait==='roman'){
+        u.detourT-=dt;
+        if(u.detourT<=0&&!u.detour){u.detour=1.0;u.detourDir=Math.random()<.5?-1:1;say(ga(u.name)+' "모든 길은 로마로 통한다"며 엉뚱한 길로 달려갑니다.',1);bump(4)}
+        if(u.detour>0){u.detour-=dt;u.y+=u.detourDir*u.spd*dt*1.1;u.x-=u.spd*dt*.5;u.mv=true;u.y=Math.max(GY0,Math.min(GY1,u.y));if(u.detour<=0){u.detourT=7+Math.random()*4;u.detour=0}continue}
+      }
+    }
+    // 타깃
+    const foes=targetsOf(u),friends=u.side==='a'?A:E;
+    u.rt-=dt;
+    if(u.heal){
+      if(u.rt<=0||!u.tgt||u.tgt.dead||u.tgt.hp>=u.tgt.max*.98){u.rt=.3;let b=null,bp=.92;for(const f of friends){if(f!==u&&f.hp/f.max<bp&&(f.x-u.x)**2+(f.y-u.y)**2<240*240){bp=f.hp/f.max;b=f}}u.tgt=b;u.foe=nearest(u,foes)}
+    }else if(u.rt<=0||!u.tgt||u.tgt.dead){
+      u.rt=.3+Math.random()*.25;
+      if(u.habit==='picky'){let b=null,m=1e9;for(const o of foes){const d=(o.x-u.x)**2+(o.y-u.y)**2;if(d<200*200&&o.hp<m){m=o.hp;b=o}}u.tgt=b||nearest(u,foes)}
+      else if(u.habit==='curious'&&Math.random()<.5){u.tgt=foes[Math.floor(Math.random()*foes.length)]}
+      else u.tgt=nearest(u,foes);
+      if(u.trait==='micro'&&u.tgt&&u.cd>0)u.cd=Math.max(u.cd,0);
+    }
+    let target=u.tgt;
+    if(!target||target.dead){if(u.heal&&u.foe&&!u.foe.dead)target=u.foe;else{u.mv=false;continue}}
+    const dx=target.x-u.x,dy=target.y-u.y,d=Math.hypot(dx,dy)||1,reach=u.range+(target.scale>1?target.scale*4:0);
+    if(d>reach){
+      if(u.heal&&target===u.foe&&d<u.range*1.3){u.mv=false}
+      else{const sp=u.spd*dt*(u.slow>0?.55:1);u.x+=dx/d*sp;u.y+=dy/d*sp*.9;u.mv=true;u.dir=dx>=0?1:-1}
+    }else{
+      u.mv=false;u.dir=dx>=0?1:-1;
+      if(u.cd<=0){
+        u.cd=u.as;u.anim=1;
+        let crit=Math.random()<u.crit,dmg=u.atk*u.buffAtk*(.9+Math.random()*.2);
+        if(u.habit==='clumsy'){if(Math.random()<.22){say(ga(u.name)+' 허공에 대고 열심히 휘두릅니다.',0);bump(1.2);continue}crit=Math.random()<.3}
+        if(u.trait==='potato'&&u.hidden){reveal(u);dmg*=3;crit=true}
+        if(crit)dmg*=2;
+        if(u.heal&&u.tgt&&target===u.tgt)shots.push({x:u.x,y:u.y-6,t:u.tgt,heal:true,dmg:dmg*1.7,sp:200,eff:u.eff});
+        else if(u.range>30){
+          if(u.trait==='micro'){say('전자레인지가 "띵!" 소리와 함께 주변을 데웁니다.',0);bump(2)}
+          shots.push({x:u.x,y:u.y-6,t:target,dmg,sp:u.eff==='fire'||u.eff==='paper'?170:260,aoe:u.aoe,side:u.side,crit,eff:u.eff,from:u});
+        }else{hit(target,dmg,crit,u)}
+      }
+    }
+  }
+  // 겹침 방지
+  const live=units.filter(o=>!o.dead&&!o.caster);
+  for(let i=0;i<live.length;i++){const a=live[i];for(let j=i+1;j<live.length;j++){const b=live[j],dx=b.x-a.x;if(dx>9||dx<-9)continue;const dy=b.y-a.y;if(Math.abs(dy)>7)continue;const d=Math.hypot(dx,dy)||.1,r=7*(a.scale+b.scale)/2;if(d<r){const p=(r-d)/2*.4/d;a.x-=dx*p;a.y-=dy*p;b.x+=dx*p;b.y+=dy*p}}}
+  for(const a of live){a.x=Math.max(6,Math.min(W-6,a.x));a.y=Math.max(GY0,Math.min(GY1,a.y))}
+  // 투사체
+  for(const s of shots){
+    if(s.done)continue;const t=s.t;
+    if(!t||t.dead){s.done=true;continue}
+    const tx=t.x,ty=t.y-5,dx=tx-s.x,dy=ty-s.y,d=Math.hypot(dx,dy);
+    if(d<4){
+      s.done=true;
+      if(s.heal){t.hp=Math.min(t.max,t.hp+s.dmg);fl(t.x,t.y-14,'+'+Math.round(s.dmg),'#7ed68a');pfx(t.x,t.y-6,'#7ed68a',4)}
+      else if(s.aoe){
+        fx.push({x:t.x,y:t.y-4,r:s.aoe,life:.3,max:.3,c:s.eff==='fire'?'#ff9a3a':'#ffd0f0',ring:1});
+        for(const o of units){if(!o.dead&&!o.caster&&o.side!==s.side&&Math.hypot(o.x-t.x,o.y-t.y)<s.aoe){hit(o,s.dmg*(o===t?1:.6),s.crit,s.from);bump(.15)}}
+      }else hit(t,s.dmg,s.crit,s.from);
+    }else{s.x+=dx/d*s.sp*dt;s.y+=dy/d*s.sp*dt;s.ang=Math.atan2(dy,dx)}
+  }
+  shots=shots.filter(s=>!s.done);
+  for(const f of fx){f.life-=dt;if(f.p){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=120*dt}}fx=fx.filter(f=>f.life>0);
+  for(const p of floats){p.y-=12*dt;p.life-=dt}floats=floats.filter(p=>p.life>0);
+  // 종료
+  if(state==='fight'){
+    const A2=units.filter(u=>!u.dead&&u.side==='a'&&!u.caster),E2=units.filter(u=>!u.dead&&u.side==='e');
+    if(!A2.length||!E2.length){
+      if(!E2.length)finish(true);
+      else{state='flee';endTimer=3;say('중계: …어, 다들 가셨네요? 저는 이만 가보겠습니다. 수고하세요.',1)}
+    }
+  }else if(state==='flee'){
+    casterU.x-=70*dt;casterU.mv=true;casterU.dir=-1;endTimer-=dt;
+    if(endTimer<=0||casterU.x<-10)finish(false);
+  }else if(state==='end'){
+    endTimer-=dt;
+    if(endTimer<=0){state='idle';if(S.auto)autoNext()}
+  }
+}
+function reveal(u){u.hidden=false;u.untarget=false;say('감자기 감자가 나타났습니다.',1);bump(3)}
+function hit(t,dmg,crit,from){
+  if(t.dead)return;
+  if(t.dodge&&Math.random()<t.dodge){fl(t.x,t.y-12,'MISS','#aab');return}
+  if(t.brave)dmg*=.85;
+  t.hp-=dmg;t.flash=.09;
+  if(from&&t.side==='e'&&from.knock){t.x+=from.dir*from.knock}
+  if(crit){fl(t.x,t.y-12*t.scale,Math.round(dmg)+'!','#ffd23f');bump(.6);if(from&&from.side==='a'&&Math.random()<.4)say(from.name+'의 회심의 일격! 본인도 놀란 눈치입니다.',0)}
+  pfx(t.x,t.y-5,'#fff',2);
+  if(t.hp<=0)die(t,from);
+}
+function die(t,from){
+  t.dead=true;pfx(t.x,t.y-5,t.side==='a'?'#7ed68a':'#ff8a8a',8);fx.push({x:t.x,y:t.y,r:10*t.scale,life:.3,max:.3,c:'#fff',ring:1});
+  bump(t.boss?15:1.6);
+  if(t.side==='a'){deadA++;deaths++;say(t.name+rnd(DEATHL).replace('님','')  ,0);fl(t.x,t.y-14,'퇴근','#ffb347')}
+  else if(from&&from.trait==='intern'){from.atk*=1.06}
+}
+function fl(x,y,s,c){if(floats.length<40)floats.push({x,y,s,c,life:.8})}
+function pfx(x,y,c,n){if(fx.length>260)return;for(let i=0;i<n;i++)fx.push({x,y,vx:(Math.random()-.5)*50,vy:-Math.random()*40,life:.35,max:.35,c,p:1})}
+
+/* ---- 정산 ---- */
+let result=null;
+const BILL=['깨진 화분 3개','누군가의 자존심','현장에서 사라진 슬리퍼','무너진 선반','유통기한이 지난 사과(원래부터)','망가진 카드 단말기','"어쩌다 보니" 부서진 문','전자레인지 내부 청소','도장 자국이 남은 벽','직원 1명분 간식','사라진 영수증','출처를 알 수 없는 얼룩'];
+function finish(win){
+  state='end';endTimer=win?2:3;const c=chaos/100;
+  let pay=0,rep=0;
+  if(win){
+    pay=Math.round(job.base*(1+.6*c));rep=Math.round(job.base*.5*c+deaths*job.base*.02);
+    const net=Math.max(Math.round(job.base*.1),pay-rep);
+    result={win,pay,rep,net,chaos:Math.round(chaos),deaths,job,bills:[rnd(BILL),rnd(BILL),rnd(BILL)],tk:job.boss?3:1,cd:job.boss?2:(S.wins%3===2?1:0)};
+    S.money+=net;S.tickets=Math.min(30,S.tickets+result.tk);S.cards+=result.cd;S.stage++;S.wins++;
+    say('의뢰 완료! 정산서가 도착했습니다.',1);
+  }else{
+    result={win,pay:0,rep:0,net:Math.round(job.base*.05),chaos:Math.round(chaos),deaths,job,bills:['중계 도주 사건','남은 건 빈 사무실'],tk:0,cd:0};S.money+=result.net;
+    say('의뢰 실패. 중계는 이미 집에 갔습니다.',1);
+  }
+  S.cands=[];save();ui();renderQuest();
+}
+function autoNext(){
+  // 자동: 이력서 있으면 최고 등급 채용, 다음은 보통 의뢰
+  if(S.tickets>0&&!S.cands.length){genCands(3,{});}
+  if(S.cands.length){hire(S.cands.reduce((b,id)=>getStaff(id).tier>=getStaff(b).tier?id:b,S.cands[0]));}
+  startJob(makeJobs()[1]);
+}
+
+/* ---- 의뢰 생성 ---- */
+let jobPool=[];
+function makeJobs(){
+  const st=S.stage,out=[];
+  if(st%5===0){out.push({kind:'stamp',boss:true,name:'최종 결재: 반려 대왕',d:'서류에 도장이 찍히기 전에 막아 주세요. 도장이 사람을 찍습니다.',diff:1.15,cnt:1.1,base:260+st*70,theme:'stamp',risk:'보스'});return out}
+  const T4=[['box','미믹이 든 이삿짐','이삿짐 상자가 물었습니다. 말 그대로.'],['zombie','마트 좀비 재고 정리','유통기한이 지난 건 상품만이 아니었다.'],['ghost','층간소음 항의 방문','윗집 유령이 쿵쿵. 가봤더니 아랫집이었음.'],['papers','결재 서류 산 정리','결재선이 끝이 없다. 말 그대로.']];
+  const tiers=[['쉬움',.8,.75,.7],['보통',1,1,1],['어려움',1.25,1.25,1.5]];
+  const used=new Set();
+  for(const [lab,diff,cnt,pay] of tiers){
+    let k;do{k=Math.floor(Math.random()*4)}while(used.has(k)&&used.size<4);used.add(k);
+    const t=T4[k];
+    out.push({kind:t[0],name:t[1],d:t[2],diff,cnt,base:Math.round((120+st*45)*pay),theme:t[0],risk:lab});
+  }
+  return out;
+}
+
+/* =========================================================
+   렌더
+   ========================================================= */
+function drawBG(){
+  const th=THEMES[job?job.theme:'box']||THEMES.box;
+  g.fillStyle=th.sky;g.fillRect(0,0,W,H);
+  g.fillStyle=th.wall;g.fillRect(0,14,W,GY0-12);
+  g.fillStyle='rgba(0,0,0,.10)';for(let x=0;x<W;x+=24)g.fillRect(x,14,1,GY0-14);
+  g.fillStyle='rgba(0,0,0,.18)';g.fillRect(0,14,W,2);g.fillRect(0,GY0-4,W,4);
+  // 창문
+  for(let x=20;x<W;x+=72){g.fillStyle='#0004';g.fillRect(x-1,25,26,30);g.fillStyle=job&&(job.theme==='ghost'||job.theme==='zombie')?'#1a1830':'#bfe3ff';g.fillRect(x,26,24,28);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x+2,28,6,24);g.fillStyle='#0004';g.fillRect(x+11,26,2,28);g.fillRect(x,38,24,2)}
+  // 테마 소품
+  const tm=job?job.theme:'box';
+  if(tm==='papers'||tm==='stamp'){g.fillStyle='#fff6';for(let x=8;x<W;x+=72)g.fillRect(x+30,64,14,18)}
+  if(tm==='zombie'){g.fillStyle='#8a4a4a';for(let x=6;x<W;x+=72){g.fillRect(x+32,60,30,3);g.fillRect(x+32,72,30,3);g.fillStyle='#c8c0b0';g.fillRect(x+34,53,5,7);g.fillRect(x+42,55,5,5);g.fillRect(x+34,65,6,7);g.fillRect(x+44,66,6,6);g.fillStyle='#8a4a4a'}}
+  if(tm==='box'){g.fillStyle='#a9753c';for(let x=10;x<W;x+=90){g.fillRect(x+40,70,16,14);g.fillStyle='#7a5226';g.fillRect(x+40,76,16,2);g.fillStyle='#a9753c'}}
+  if(tm==='ghost'){g.fillStyle='#d8b86a';for(let x=0;x<W;x+=72)g.fillRect(x+50,54,10,16)}
+  g.fillStyle=th.floor;g.fillRect(0,GY0,W,H-GY0);
+  g.fillStyle=th.floor2;for(let y=GY0;y<H;y+=12)for(let x=((y-GY0)/12%2)*16;x<W;x+=32)g.fillRect(x,y,16,12);
+  g.fillStyle='#0003';g.fillRect(0,GY0,W,2);
+}
+function drawUnit(u){
+  const flash=u.flash>0;
+  const sp=sprite(u.look,flash);
+  const bob=u.mv?(Math.floor(u.ph*10)%2):(Math.floor(u.ph*2)%2)*0;
+  const lunge=u.anim>0?Math.round(u.anim*2)*u.dir:0;
+  const fy=(u.s&&u.s.look.body==='ghost')||(u.look&&u.look.body==='ghost')?-2-(Math.floor(u.ph*3)%2):0;
+  const sc=u.scale||1,w=18*sc;
+  const px=Math.round(u.x+lunge-w/2),py=Math.round(u.y-16*sc-bob+fy);
+  g.fillStyle='rgba(0,0,0,.25)';g.fillRect(Math.round(u.x-4*sc),Math.round(u.y+1),Math.round(8*sc),Math.max(1,sc));
+  g.save();
+  if(u.dir<0){g.translate(px+w,py);g.scale(-1,1);g.drawImage(sp,0,0,w,w)}
+  else g.drawImage(sp,px,py,w,w);
+  g.restore();
+  if(!u.caster&&(u.hp<u.max||u.boss)){
+    const bw=Math.round(10*sc),bx=Math.round(u.x-bw/2),by=py-1;
+    g.fillStyle='#000';g.fillRect(bx-1,by-1,bw+2,3);
+    g.fillStyle=u.side==='a'?'#7ed68a':'#ff7a7a';g.fillRect(bx,by,Math.round(bw*Math.max(0,u.hp/u.max)),1);
+  }
+  if(u.hidden){g.fillStyle='#fff8';g.fillRect(Math.round(u.x)-1,py-3,2,2)}
+}
+function render(){
+  drawBG();
+  const lv=units.filter(u=>!u.dead).sort((a,b)=>a.y-b.y);
+  for(const u of lv)drawUnit(u);
+  for(const s of shots){
+    const x=Math.round(s.x),y=Math.round(s.y);
+    switch(s.eff){
+      case 'star':g.fillStyle='#ff9ad0';g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3);break;
+      case 'fire':g.fillStyle='#ff9a3a';g.fillRect(x-1,y-1,3,3);g.fillStyle='#ffe66b';g.fillRect(x,y,1,1);break;
+      case 'bullet':case 'bullet2':g.fillStyle=s.eff==='bullet'?'#ffe66b':'#fff';g.fillRect(x-1,y,3,1);break;
+      case 'shuriken':g.fillStyle='#bfc4d0';g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3);if(Math.floor(T*20)%2){g.fillRect(x-1,y-1,1,1);g.fillRect(x+1,y+1,1,1)}break;
+      case 'laser':g.fillStyle='#6be3ff';g.fillRect(x-3,y,6,1);break;
+      case 'beam':g.fillStyle='#ff5a5a';g.fillRect(x-2,y-1,5,2);break;
+      case 'gift':g.fillStyle='#3a9a5a';g.fillRect(x-1,y-1,3,3);g.fillStyle='#ffe66b';g.fillRect(x,y-1,1,3);break;
+      case 'soup':g.fillStyle='#f0b060';g.fillRect(x-1,y-1,3,3);break;
+      case 'paper':g.fillStyle='#fff';g.fillRect(x-2,y-1,4,3);g.fillStyle='#bbb';g.fillRect(x-1,y,2,1);break;
+      case 'ghost':g.fillStyle='#d8d0ff';g.fillRect(x-1,y-1,3,3);break;
+      default:g.fillStyle='#fff';g.fillRect(x-1,y,3,1);
+    }
+  }
+  for(const f of fx){
+    if(f.p){g.globalAlpha=Math.max(0,f.life/f.max);g.fillStyle=f.c;g.fillRect(Math.round(f.x),Math.round(f.y),1,1);g.globalAlpha=1}
+    else{g.globalAlpha=Math.max(0,f.life/f.max);g.strokeStyle=f.c;g.lineWidth=1;const r=f.r*(1.2-f.life/f.max*.8);g.strokeRect(Math.round(f.x-r),Math.round(f.y-r*.6),Math.round(r*2),Math.round(r*1.2));g.globalAlpha=1}
+  }
+  g.font='bold 8px "Malgun Gothic",sans-serif';g.textAlign='center';
+  for(const p of floats){g.globalAlpha=Math.min(1,p.life*2);g.fillStyle='#000';g.fillText(p.s,Math.round(p.x)+1,Math.round(p.y)+1);g.fillStyle=p.c;g.fillText(p.s,Math.round(p.x),Math.round(p.y));g.globalAlpha=1}
+}
+let last=performance.now(),acc=0;
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(state!=='idle')for(let i=0;i<S.spd;i++)step(dt);
+  // 이력서 서서히 충전
+  acc+=dt;if(acc>50){acc=0;if(S.tickets<30){S.tickets++;ui();save()}}
+  render();
+  if(loop.f++%6===0)hud();
+  requestAnimationFrame(loop);
+}
+loop.f=0;
+function hud(){
+  const A=units.filter(u=>!u.dead&&u.side==='a'&&!u.caster),E=units.filter(u=>!u.dead&&u.side==='e');
+  $('ally').textContent='직원 '+A.length;$('foe').textContent='적 '+E.length;
+  const sa=units.filter(u=>u.side==='a'&&!u.caster),se=units.filter(u=>u.side==='e');
+  $('hpA').style.width=(A.reduce((s,u)=>s+u.hp,0)/Math.max(1,sa.reduce((s,u)=>s+u.max,0))*100)+'%';
+  $('chaos').style.width=chaos+'%';
+}
+
+/* =========================================================
+   UI
+   ========================================================= */
+const cap=()=>S.cap;
+const capCost=()=>Math.round(300*Math.pow(1.3,(S.cap-14)/2));
+function ui(){
+  $('money').textContent=S.money.toLocaleString();$('stg').textContent=S.stage;$('tk').textContent=S.tickets;$('cd').textContent=S.cards;
+  $('spd').textContent='x'+S.spd;$('auto').textContent='자동 '+(S.auto?'ON':'OFF');
+  $('sq').textContent=S.squad.length+1;$('cap').textContent=S.cap;
+}
+function icon(s,sz){
+  const c=document.createElement('canvas');c.width=c.height=18;const x=c.getContext('2d');x.drawImage(sprite(s.look),0,0);return c;
+}
+function stars(t){return '★'.repeat(t+1)}
+function infoText(s){
+  const d=stats(s,lvOf(s.id));
+  return '<b>'+s.name+'</b> <small>'+(s.starter?'':(stars(s.tier)+' · '))+s.sub+'</small><br>HP '+Math.round(d.hp)+' · 공격 '+Math.round(d.atk)+' · 사거리 '+d.range+' · 속도 '+Math.round(d.spd)+(d.heal?' · 아군 치유':'')+(d.aoe?' · 범위':'')+'<br><i>“'+(s.q||'')+'”</i>';
+}
+function renderStaff(){
+  const box=$('staffGrid');box.innerHTML='';
+  const c=document.createElement('div');c.className='card fix';c.appendChild(icon(CASTER));c.insertAdjacentHTML('beforeend','<div>신입 아나운서</div><div class="s">중계 · 고정</div>');
+  c.onclick=()=>{$('info').innerHTML='<b>신입 아나운서</b> <small>중계 · 고정</small><br>전투에는 참여하지 않고 현장을 중계합니다. 편성에서 뺄 수 없고, 정원 1칸을 차지합니다. 직원이 전부 퇴근하면 혼자 도망갑니다.'};
+  box.appendChild(c);
+  const ids=Object.keys(S.owned).filter(id=>id!=='caster').sort((a,b)=>(getStaff(b).starter?1:0)-(getStaff(a).starter?1:0)||getStaff(b).tier-getStaff(a).tier||power(b)-power(a));
+  const frag=document.createDocumentFragment();
+  ids.forEach(id=>{
+    const s=getStaff(id),on=S.squad.includes(id),d=document.createElement('div');d.className='card'+(on?' sel':'');
+    d.appendChild(icon(s));
+    d.insertAdjacentHTML('beforeend','<div>'+s.name+'</div><div class="s">'+(s.starter?'대표':stars(s.tier))+'</div>'+(lvOf(id)>1?'<span class="lv">근속'+lvOf(id)+'</span>':''));
+    d.onclick=()=>{
+      $('info').innerHTML=infoText(s);
+      if(state==='fight')return;
+      const i=S.squad.indexOf(id);
+      if(i>=0)S.squad.splice(i,1);else if(S.squad.length+1<S.cap)S.squad.push(id);else return;
+      save();renderStaff();ui();
+    };
+    frag.appendChild(d);
+  });
+  box.appendChild(frag);
+}
+function renderOffice(){
+  const own=Object.keys(S.owned).filter(i=>i[0]==='c').map(getStaff);
+  const hb=new Set(own.map(s=>s.b)),hp=new Set(own.map(s=>s.p)),hj=new Set(own.map(s=>s.j));
+  $('office').innerHTML='<h3>사무실</h3><div class="row"><span>책상 <b>'+S.cap+'</b>개 (중계 1칸 포함)</span><button class="pri" id="capUp">책상 +2 ('+capCost().toLocaleString()+'원)</button></div>'+
+   '<div class="px" style="padding:8px;font-size:12px;margin-bottom:8px"><b>직원 부품 도감</b> (채용한 직원 기준)<br>정체 '+hb.size+'/'+BODIES.length+' · 이력 '+hj.size+'/'+JOBS_.length+' · 버릇 '+hp.size+'/'+HABITS.length+'<br>가능한 조합 '+(BODIES.length*JOBS_.length*HABITS.length).toLocaleString()+'종 중 '+own.length+'종 채용</div>'+
+   '<div class="px" style="padding:8px;font-size:12px"><b>시너지</b><br>같은 이력 4명 → 부서 공격↑ · 같은 정체 4명 → 동호회 체력↑ · 서로 다른 정체 6종 → 잡탕 회식 · 겁쟁이 3명 → 겁쟁이 합창 · 월급 요구 2명 → 월급루팍</div>';
+  $('capUp').disabled=S.money<capCost()||S.cap>=300;
+  $('capUp').onclick=()=>{const c=capCost();if(S.money>=c){S.money-=c;S.cap+=2;save();ui();renderOffice()}};
+}
+/* ---- 면접 ---- */
+function pickPart(list,forced){
+  if(forced!==undefined&&forced!==''&&forced!==null)return +forced;
+  const tot=list.map((x,i)=>RAR[x.tier].rate/list.filter(y=>y.tier===x.tier).length);
+  let r=Math.random()*tot.reduce((a,b)=>a+b,0);
+  for(let i=0;i<list.length;i++){r-=tot[i];if(r<=0)return i}
+  return list.length-1;
+}
+function genCands(n,f){
+  S.cands=[];
+  for(let i=0;i<n;i++){S.cands.push('c:'+pickPart(BODIES,f.b)+'.'+pickPart(HABITS,f.p)+'.'+pickPart(JOBS_,f.j))}
+}
+function hire(id){
+  S.owned[id]=(S.owned[id]||0)+1;
+  const isNew=S.owned[id]===1;
+  if(isNew&&S.squad.length+1<S.cap)S.squad.push(id);
+  S.cands=[];S.lastPick=id;save();ui();renderQuest();renderStaff();
+  const s=getStaff(id);say(ga(s.name)+' 채용되었습니다. '+(isNew?'':'근속 '+lvOf(id)+'년차가 되었습니다.'),1);
+}
+function resumeCard(id){
+  const s=getStaff(id),d=stats(s,lvOf(id)),own=S.owned[id];
+  const el=document.createElement('div');el.className='resume';
+  el.appendChild(icon(s));
+  el.insertAdjacentHTML('beforeend','<b>'+s.name+'</b><br>'+stars(s.tier)+' '+(own?'<span style="color:#b8641b">단골 근속'+(own+1)+'</span>':'<span style="color:#2f9e6a">신규</span>')+'<br>'+s.sub+'<br>HP '+Math.round(d.hp)+' · 공격 '+Math.round(d.atk)+'<div class="q">“'+s.q+'”</div>');
+  el.onclick=()=>hire(id);
+  return el;
+}
+function renderQuest(){
+  const q=$('quest');q.innerHTML='';
+  if(state==='fight'||state==='flee'){q.innerHTML='<div class="px" style="padding:12px"><b>'+(job?job.name:'')+'</b> 진행 중입니다.<br><small>중계를 보며 기다려 주세요. 직원 구성은 다음 의뢰부터 바꿀 수 있습니다.</small></div>';return}
+  if(result){
+    const r=result,b=document.createElement('div');b.className='bill';
+    b.innerHTML='<b>'+(r.win?'정산서':'실패 보고서')+'</b> — '+r.job.name+'<div class="l"><span>의뢰비 (소동 지수 '+r.chaos+')</span><span>'+r.pay.toLocaleString()+'원</span></div><div class="l"><span>수리비 청구</span><span>-'+r.rep.toLocaleString()+'원</span></div>'+r.bills.map(x=>'<div class="l" style="color:#7a6f88;font-size:12px"><span>└ '+x+'</span><span></span></div>').join('')+'<div class="l"><span>퇴근한 직원</span><span>'+r.deaths+'명</span></div><div class="l t"><span>정산액</span><span>'+r.net.toLocaleString()+'원</span></div>'+(r.win?'<div class="l"><span>이력서 +'+r.tk+(r.cd?' · 명함 +'+r.cd:'')+'</span><span></span></div>':'');
+    q.appendChild(b);
+    if(S.cands.length){
+      q.insertAdjacentHTML('beforeend','<h3>면접 — 1명을 고르세요</h3>');
+      const rs=document.createElement('div');rs.className='resumes';S.cands.forEach(id=>rs.appendChild(resumeCard(id)));q.appendChild(rs);
+    }else{
+      const row=document.createElement('div');row.className='row';
+      row.innerHTML='<button class="pri" id="iv">면접 보기 (이력서 1장)</button>';
+      q.appendChild(row);$('iv').disabled=S.tickets<1;
+      $('iv').onclick=()=>{if(S.tickets<1)return;S.tickets--;genCands(3,{});save();ui();renderQuest()};
+      const sp=document.createElement('div');sp.className='row';
+      const mk=(l,arr)=>'<select id="f'+l+'"><option value="">'+({b:'정체',p:'버릇',j:'이력'})[l]+' 상관없음</option>'+arr.map((x,i)=>'<option value="'+i+'">'+x.n+'</option>').join('')+'</select>';
+      sp.innerHTML='<small>지정 면접(명함 1)</small>'+mk('b',BODIES)+mk('p',HABITS)+mk('j',JOBS_)+'<button id="iv2">지정 면접</button>';
+      q.appendChild(sp);$('iv2').disabled=S.cards<1;
+      $('iv2').onclick=()=>{const f={b:$('fb').value,p:$('fp').value,j:$('fj').value};if(S.cards<1||(f.b===''&&f.p===''&&f.j===''))return;S.cards--;genCands(3,f);save();ui();renderQuest()};
+    }
+  }
+  const nx=document.createElement('div');
+  if(!S.cands.length){nx.innerHTML='<h3>오늘의 의뢰 — 스테이지 '+S.stage+'</h3>';q.appendChild(nx);
+    const jb=document.createElement('div');jb.className='jobs';
+    if(!jobPool.length||jobPool._st!==S.stage||jobPool._r!==result){jobPool=makeJobs();jobPool._st=S.stage;jobPool._r=result}
+    jobPool.forEach(j=>{
+      const c=document.createElement('div');c.className='job px';
+      c.innerHTML='<h4>'+j.name+'</h4><div class="d">'+j.d+'</div><div class="m">난이도 <b>'+j.risk+'</b> · 기본 의뢰비 '+j.base.toLocaleString()+'원</div>';
+      c.onclick=()=>{if(state==='fight'||state==='flee')return;result=null;startJob(j)};
+      jb.appendChild(c);
+    });
+    q.appendChild(jb);
+  }
+}
+$('spd').onclick=()=>{S.spd=S.spd>=4?1:S.spd*2;save();ui()};
+$('auto').onclick=()=>{S.auto=!S.auto;save();ui();if(S.auto&&state==='idle'){result=null;autoNext()}};
+$('autoFill').onclick=()=>{if(state==='fight')return;S.squad=Object.keys(S.owned).filter(i=>i!=='caster').sort((a,b)=>power(b)-power(a)).slice(0,S.cap-1);save();renderStaff();ui()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id===b.dataset.t));
+  if(b.dataset.t==='staff')renderStaff();if(b.dataset.t==='office')renderOffice();if(b.dataset.t==='quest')renderQuest();
+});
+window.__game={S,units:()=>units,state:()=>state,step,startJob,makeJobs,getStaff,result:()=>result,sprite,STARTERS,BODIES,JOBS_,HABITS,CASTER,COSTUMES,BODY};
+ui();renderQuest();say('중계 시작합니다. 오늘도 사무실은 평화롭습니다. (아마도)',1);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
