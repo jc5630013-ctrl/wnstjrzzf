@@ -691,6 +691,7 @@ function spawnAllies(forBattle){
     const s=getStaff(id),d=s.d,front=d.range<30,mid=d.range<110,col=Math.floor(i/10);
     const x=forBattle?((front?78:mid?54:30)+col*6+Math.random()*8):(20+Math.random()*120),y=GY0+8+Math.random()*(GY1-GY0-14);
     const u=mkUnit('a',s,lvOf(id),x,y);
+    if(forBattle){u.lane=[1,0,2][i%3];u.y=laneY(u.lane)+(Math.random()-.5)*14;u.wy=u.y}
     sy.rules.forEach(r=>{const m=r(s);if(m){if(m.hp){u.hp*=m.hp;u.max=u.hp}if(m.atk)u.atk*=m.atk;if(m.brave)u.brave=true}});
     setupTrait(u,forBattle);units.push(u);
   });
@@ -751,8 +752,15 @@ function toLobby(){
 }
 let waveQ=[],waveN=0,waveMul=1,waveBoss=false,waveKind='box',nextWaveT=9,waveAvg=1,UID=1;
 function spawnWave(){
-  const n=waveQ.shift();waveN++;
-  for(let i=0;i<n;i++){const e=makeEnemy(waveBoss?rnd(['papers','box','zombie']):waveKind,waveMul,false);e.x=W-6-Math.random()*22;e.y=GY0+6+Math.random()*(GY1-GY0-12);units.push(e)}
+  const n=waveQ.shift();waveN++;const wm=UID;
+  for(let i=0;i<n;i++){const e=makeEnemy(waveBoss?rnd(['papers','box','zombie']):waveKind,waveMul,false);const pr=waveN===1?[.7,.85,1,1]:[.35,.6,.85,1],r=Math.random(),edge=r<pr[0]?0:r<pr[1]?1:r<pr[2]?2:3;
+    e.seek=Math.random()<.3;e.edge=edge;
+    if(edge===0){e.x=W-6-Math.random()*22;e.y=GY0+6+Math.random()*(GY1-GY0-12)}
+    else if(edge===1){e.x=70+Math.random()*120;e.y=GY0+1+Math.random()*4}
+    else if(edge===2){e.x=70+Math.random()*120;e.y=GY1-1-Math.random()*4}
+    else{e.x=6+Math.random()*8;e.y=GY0+6+Math.random()*(GY1-GY0-12)}
+    units.push(e)}
+  {const ee=units.filter(u=>u.side==='e'&&!u.dead&&u.edge>0&&u.uid>=wm).length;if(ee&&waveN===1)setTimeout(()=>cast(ee>2?'사방에서 적이 몰려옵니다!':'옆구리에서도 적이 나타났습니다!',0),2200)}
   nextWaveT=T+9;
   if(waveN>1){cast(waveN+'차 파도 도착! 이번엔 사방에서 몰려옵니다.',waveQ.length?0:1,'burst','#ff9a6a');sfx('whoosh')}
 }
@@ -834,6 +842,19 @@ function targetsOf(u){
   const lst=units.filter(o=>!o.dead&&o.side!==u.side&&!o.caster),vis=lst.filter(o=>!o.untarget);
   return vis.length?vis:lst;
 }
+const laneOf=y=>Math.max(0,Math.min(2,Math.floor((y-GY0)/((GY1-GY0)/3))));
+const laneY=l=>GY0+(GY1-GY0)/3*(l+.5);
+let tc={};
+function pickTarget(u,l){
+  let b=null,bd=1e9;
+  for(const o of l){
+    let d=(o.x-u.x)**2+(o.y-u.y)**2+((u.uid*7+o.uid*13)%17)*45+(tc[o.uid]||0)*700;
+    if(u.side==='a'){if(u.lane!==undefined&&laneOf(o.y)!==u.lane)d+=2200}
+    else if(u.seek&&(o.range>50||o.heal))d-=5000;
+    if(d<bd){bd=d;b=o}
+  }
+  return b;
+}
 function nearest(u,l){let b=null,bd=1e9;for(const o of l){const d=(o.x-u.x)**2+(o.y-u.y)**2+((u.uid*7+o.uid*13)%17)*45;if(d<bd){bd=d;b=o}}return b}
 function reveal(u){u.hidden=false;u.untarget=false;cast('감자기 감자가 나타났습니다!',1,'burst','#ffd23f');bump(3);addStar(u.x,u.y-6,'#ffd23f',9);addPuff(u.x,u.y-4,5,4);impact(1)}
 function hit(t,dmg,crit,from,kind,quiet){
@@ -885,6 +906,7 @@ function step(dt){
     for(const c of A)if(c.habit==='chat')for(const o of A)if(o!==c&&(o.x-c.x)**2+(o.y-c.y)**2<900)o.buffAtk*=1.06;
   }
   const lobby=state==='lobby';
+  tc={};if(state==='fight')for(const u of units)if(!u.dead&&u.tgt&&!u.tgt.dead)tc[u.tgt.uid]=(tc[u.tgt.uid]||0)+1;
   for(const u of units){
     if(u.dead)continue;
     u.ph+=dt;
@@ -930,7 +952,7 @@ function step(dt){
       u.rt=.3+Math.random()*.25;
       if(u.habit==='picky'){let b=null,m=1e9;for(const o of foes){const d=(o.x-u.x)**2+(o.y-u.y)**2;if(d<110*110&&o.hp<m){m=o.hp;b=o}}u.tgt=b||nearest(u,foes)}
       else if(u.habit==='curious'&&Math.random()<.5)u.tgt=foes[Math.floor(Math.random()*foes.length)];
-      else u.tgt=nearest(u,foes);
+      else u.tgt=pickTarget(u,foes);
     }
     let target=u.tgt;
     if(!target||target.dead){if(u.heal&&u.foe&&!u.foe.dead)target=u.foe;else{u.mv=false;continue}}
@@ -967,7 +989,7 @@ function step(dt){
   }
   // 겹침 방지
   const live=units.filter(o=>!o.dead&&!o.caster);
-  for(let i=0;i<live.length;i++){const a=live[i];for(let j=i+1;j<live.length;j++){const b=live[j],dx=b.x-a.x;if(dx>7||dx<-7)continue;const dy=b.y-a.y;if(dy>6||dy<-6)continue;const d=Math.hypot(dx,dy)||.1,r=6*(a.scale+b.scale)/2;if(d<r){const p=(r-d)/2*.4/d;a.x-=dx*p;a.y-=dy*p;b.x+=dx*p;b.y+=dy*p}}}
+  for(let i=0;i<live.length;i++){const a=live[i];for(let j=i+1;j<live.length;j++){const b=live[j],dx=b.x-a.x;if(dx>11||dx<-11)continue;const dy=b.y-a.y;if(dy>9||dy<-9)continue;const d=Math.hypot(dx,dy)||.1,r=8*(a.scale+b.scale)/2;if(d<r){const p=(r-d)/2*.7/d;a.x-=dx*p;a.y-=dy*p;b.x+=dx*p;b.y+=dy*p}}}
   for(const a of live){a.x=Math.max(5,Math.min(W-5,a.x));a.y=Math.max(GY0,Math.min(GY1,a.y))}
   // 투사체
   for(const s of shots){
