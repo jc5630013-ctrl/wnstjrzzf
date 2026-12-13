@@ -233,7 +233,18 @@ body{font:14px/1.45 G14,"Malgun Gothic",sans-serif;color:var(--ink);user-select:
 .hc.sel{transform:translateY(-6px);box-shadow:0 0 0 3px #ffd23f,0 6px 0 #000}
 .hc.poor .co{color:#ff6b6b}.hc.poor canvas{filter:grayscale(.7) brightness(.7)}
 .hc .cdv{position:absolute;inset:0;background:#000b;display:none;align-items:center;justify-content:center;font:12px G11;color:#fff;border-radius:2px}
-#stage.def #cast{top:58px;bottom:auto}
+#stage.def #cast{top:54px;bottom:auto;justify-content:flex-start;padding-left:6px}
+#stage.def #castBox{max-width:calc(100% - 70px)}
+
+.hinfo{padding:7px 9px;margin-bottom:7px;min-height:76px}
+.hinfo .ht{display:flex;gap:5px;align-items:center;flex-wrap:wrap;font-size:14px}
+.hinfo .ht .pc{font:11px G11;padding:1px 6px;margin:0}
+.hinfo .hs{font:11px/1.4 G11;color:#d8d2ee;margin-top:3px}
+.hinfo .hr{display:flex;align-items:center;gap:8px;margin-top:5px;font:12px G11}
+.hinfo .hr .btn{min-height:36px}
+#hq{margin-left:4px;min-width:36px}
+.ht2{width:100%;border-collapse:collapse;margin:8px 0;font:12px/1.4 G11}
+.ht2 td{border-bottom:1px solid #3a3d70;padding:5px 4px;vertical-align:top}
 </style>
 </head>
 <body>
@@ -794,7 +805,8 @@ function startJob(j){
   state='fight';startBGM('battle');castQ=[];$('stage').classList.add('def');
   cast(j.name+'! 6초 뒤 첫 손님이 옵니다. 아래 카드를 골라 줄에 배치하세요.',1);
   if(syn.length)setTimeout(()=>cast('시너지 발동: '+synTx(),0),2600);
-  ui();setTab('quest');
+  ui();setTab('quest');prev=null;selU=null;
+  if(!S.tutDef){S.tutDef=1;save();setTimeout(defHelp,500)}
 }
 const NL=4,DA=5,DE=5;let hand=[],selCard=null,bud=150,budT=0,door=3,synRules=[],autoT=1;
 const COST_S={s1:100,s2:75,s3:75,s4:50,s5:100,s6:75,s7:75,s8:50,s9:75,s10:100};
@@ -1202,7 +1214,11 @@ function drawGrid(){
   for(let c=1;c<NC;c++){g.fillStyle='rgba(0,0,0,.07)';g.fillRect(col0+cellW*c,GY0-4,1,GY1-GY0+4)}
   g.fillStyle='#7a5226';g.fillRect(0,GY0-4,2,GY1-GY0+4);
   for(let i=0;i<3;i++){g.fillStyle=i<door?'#ff6b6b':'#3a2a3a';g.fillRect(14+i*7,GY0-10,5,4)}
-  if(selCard){for(let l=0;l<NL;l++)for(let c=0;c<NC;c++){if(occupied(c,l))continue;g.globalAlpha=.16+.08*Math.sin(T*6);g.fillStyle='#fff';g.fillRect(col0+cellW*c+2,Math.round(GY0-4+lh*l)+2,cellW-4,Math.round(lh)-4);g.globalAlpha=1}}
+  if(selCard){const ss=getStaff(selCard),rc=recCols(ss),pl=performance.now()/1000;
+    for(let l=0;l<NL;l++)for(let c=0;c<NC;c++){if(occupied(c,l))continue;const rec=rc.includes(c);g.globalAlpha=rec?.3+.12*Math.sin(pl*6):.1;g.fillStyle=rec?'#ffd23f':'#fff';g.fillRect(col0+cellW*c+2,Math.round(GY0-4+lh*l)+2,cellW-4,Math.round(lh)-4);g.globalAlpha=1}
+    if(prev){const x=cellX(prev.c),y=laneY(prev.l)+4;drawRange(ss,x,prev.l,true);g.globalAlpha=.65;g.drawImage(sprite(ss.look),Math.round(x-9),Math.round(y-16),18,18);g.globalAlpha=1;
+      g.strokeStyle='#ffd23f';g.lineWidth=1;g.strokeRect(col0+cellW*prev.c+1.5,Math.round(GY0-4+lh*prev.l)+1.5,cellW-3,Math.round(lh)-3)}}
+  if(selU&&!selU.dead){drawRange(selU.s,selU.x,selU.lane,false);g.strokeStyle='#fff';g.lineWidth=1;g.strokeRect(Math.round(selU.x-8)+.5,Math.round(selU.y-18)+.5,16,19)}
 }
 function drawBG(){
   const th=THEMES[job?job.theme:'papers'];
@@ -1310,14 +1326,14 @@ function render(){
   g.restore();
   if(flashA>0){g.globalAlpha=Math.min(1,flashA);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.globalAlpha=1}
 }
-let last=performance.now(),acc=0;
+let last=performance.now(),acc=0;const SHEET=$('sheet');
 function loop(now){
   let dt=Math.min(.05,(now-last)/1000);last=now;
   if(state!=='boot'){
     if(hs>0){hs-=dt}
     else{
       let sdt=dt;if(slow>0){slow-=dt;sdt=dt*.3}
-      if(state==='lobby')step(sdt);else if(state!=='idle')for(let i=0;i<S.spd;i++)step(sdt*BT);
+      if(state==='lobby')step(sdt);else if(state==='fight'&&SHEET.classList.contains('on')){}else if(state!=='idle')for(let i=0;i<S.spd;i++)step(sdt*BT);
     }
     acc+=dt;if(acc>50){acc=0;if(S.tickets<30){S.tickets++;ui();save()}}
     render();
@@ -1361,14 +1377,48 @@ window.addEventListener('resize',()=>{if(curTab==='staff')renderStaff()});
 const busy=()=>state==='fight'||state==='flee'||state==='end';
 function renderHand(){
   const p=$('panel');
-  p.innerHTML='<div class="hh"><span class="bd"><i class="ic" data-ic="coin"></i> 예산 <b id="bud">0</b></span><span class="sm mute" id="wv"></span><span class="sm" id="dr"></span></div><div class="hand" id="hand"></div><div class="sm mute" style="text-align:center;margin-top:6px" id="hhint">카드를 고른 뒤 위 화면의 칸을 누르세요</div>';
+  p.innerHTML='<div class="hh"><span class="bd"><i class="ic" data-ic="coin"></i> 예산 <b id="bud">0</b></span><span class="sm mute" id="wv"></span><span class="sm" id="dr"></span><button class="btn sq" id="hq">?</button></div><div class="hinfo pn" id="hinfo"></div><div class="hand" id="hand"></div>';
+  $('hq').onclick=()=>{sfx('ui');defHelp()};
   const box=$('hand');
   hand.forEach(h=>{const s=getStaff(h.id),r=roleOf(s);
     const d=document.createElement('div');d.className='hc t'+s.tier;d.dataset.id=h.id;
-    d.appendChild(pic(s));d.insertAdjacentHTML('beforeend','<div class="nm">'+s.name+'</div><div class="rl" style="color:'+roleCol(r)+'">'+r+'</div><div class="co"><i class="ic" data-ic="coin"></i>'+costOf(h.id)+'</div><div class="cdv"></div>');
-    d.onclick=()=>{if(h.on){toast(ga(s.name)+' 이미 현장에 있어요');sfx('no');return}if(h.cd>0){toast('복귀까지 '+Math.ceil(h.cd)+'초');sfx('no');return}if(bud<costOf(h.id)){toast('예산이 부족해요');sfx('no');return}selCard=selCard===h.id?null:h.id;sfx('ui');updHand()};
+    d.appendChild(pic(s));d.insertAdjacentHTML('beforeend','<div class="nm">'+s.name+'</div><div class="rl" style="color:'+roleCol(r)+'">'+r+' · '+(s.d.heal?'치유':s.d.range<30?'1칸':(Math.round(reachPx(s)/cellW*2)/2)+'칸')+'</div><div class="co"><i class="ic" data-ic="coin"></i>'+costOf(h.id)+'</div><div class="cdv"></div>');
+    d.onclick=()=>{if(h.on){toast(ga(s.name)+' 이미 현장에 있어요');sfx('no');return}if(h.cd>0){toast('복귀까지 '+Math.ceil(h.cd)+'초');sfx('no');return}if(bud<costOf(h.id)){toast('예산이 부족해요');sfx('no');return}selCard=selCard===h.id?null:h.id;prev=null;selU=null;sfx('ui');updHand();updInfo()};
     box.appendChild(d)});
-  applyIcons(p);updHand();
+  applyIcons(p);updHand();updInfo();
+}
+let prev=null,selU=null;
+const SKL_S={s1:'최강 근접. 가끔 멋대로 옆 줄로 행군합니다',s2:'원거리. 판마다 공격 모양이 바뀝니다',s3:'근접. 시간이 갈수록 강해집니다',s4:'근접. 적을 잡을수록 강해집니다',s5:'느리지만 강한 범위 공격. 옆 줄까지 데웁니다',s6:'아주 빠른 연타 근접',s7:'숨어 있다가 첫 공격 3배. 숨은 동안 적이 그냥 지나갑니다',s8:'근접. 꽥꽥거리며 버팁니다',s9:'적이 못 때리지만, 적을 막지도 못합니다(통과)',s10:'14초마다 회의 소집: 적·아군 모두 2.5초 정지'};
+function sklOf(s){if(s.starter)return SKL_S[s.id]||'';let t=JDESC[s.j];if(BODIES[s.b].look==='ghost')t+='. 유령이라 가끔 회피';return t+'. 버릇: '+HABITS[s.p].n.replace(/는$/,'')}
+const reachPx=s=>s.d.range<30?cellW*.85:s.d.range*.5*1.25;
+const rangeTx=s=>s.d.heal?'위·아래 줄 2칸':s.d.range<30?'바로 앞 1칸':'앞으로 '+(Math.round(reachPx(s)/cellW*2)/2)+'칸'+(s.d.aoe?' · 옆 줄':'');
+function recCols(s){const r=roleOf(s);if(s.d.heal)return[2,3];if(s.id==='s9'||s.id==='s7')return[6,7];if(s.d.range>=30)return[0,1,2];return r==='탱커'?[5,6]:[4,5]}
+const recTx=s=>{const c=recCols(s);return (c[0]+1)+'~'+(c[c.length-1]+1)+'번째 칸 ('+(c[0]>=4?'앞쪽에서 막기':c[0]>=2?'근접 직원 바로 뒤':'뒤쪽에서 사격')+')'};
+function drawRange(s,x,l,strong){
+  const lh=(GY1-GY0+4)/NL,y0=L=>Math.round(GY0-4+lh*L);g.globalAlpha=strong?.32:.24;
+  if(s.d.heal){g.fillStyle='#7ed68a';for(let L=Math.max(0,l-1);L<=Math.min(NL-1,l+1);L++)g.fillRect(Math.round(x-cellW*2.2),y0(L)+1,Math.round(cellW*4.4),Math.round(lh)-2)}
+  else{const r=reachPx(s);g.fillStyle='#6be3ff';g.fillRect(Math.round(x-6),y0(l)+1,Math.round(r+6),Math.round(lh)-2);
+    if(s.d.aoe){g.globalAlpha*=.55;for(const L of [l-1,l+1])if(L>=0&&L<NL)g.fillRect(Math.round(x-6),y0(L)+1,Math.round(r*.8+6),Math.round(lh)-2)}
+    g.globalAlpha=.9;g.fillStyle='#6be3ff';g.fillRect(Math.round(x+r),y0(l)+2,1,Math.round(lh)-4)}
+  g.globalAlpha=1;
+}
+function updInfo(){
+  const el=$('hinfo');if(!el)return;
+  if(selCard){const s=getStaff(selCard),r=roleOf(s);
+    el.innerHTML='<div class="ht"><b>'+s.name+'</b><span class="pc" style="color:'+roleCol(r)+'">'+r+'</span><span class="pc">사거리: '+rangeTx(s)+'</span></div><div class="hs">'+sklOf(s)+'</div><div class="hr">'+(prev?'<button class="btn pri" id="hiOk">여기에 배치 <i class="ic" data-ic="coin"></i>'+costOf(selCard)+'</button><span class="sm mute">같은 칸을 한 번 더 눌러도 돼요</span>':'<span class="gold">추천: '+recTx(s)+'</span>')+'</div>';
+    if($('hiOk'))$('hiOk').onclick=confirmPlace;applyIcons(el);return}
+  if(selU&&!selU.dead){const s=selU.s,r=roleOf(s);
+    el.innerHTML='<div class="ht"><b>'+s.name+'</b><span class="pc" style="color:'+roleCol(r)+'">'+r+'</span><span class="pc">'+(selU.lane+1)+'번 줄 · '+(selU.col+1)+'번째 칸</span></div><div class="hs">'+sklOf(s)+'</div><div class="hr"><span class="sm">사거리: '+rangeTx(s)+'</span><button class="btn sq" id="hiMore">자세히</button></div>';
+    $('hiMore').onclick=()=>{sfx('ui');unitSheet(s.id,{live:selU})};return}
+  el.innerHTML='<div class="hs">① 카드를 고르면 <b class="gold">추천 칸이 금색</b>으로 빛나요<br>② 칸을 누르면 <b style="color:#6be3ff">사거리</b>가 보이고, 한 번 더 누르면 배치<br>③ 배치한 직원을 누르면 정보와 사거리를 볼 수 있어요</div>';
+}
+function confirmPlace(){const h=hand.find(q=>q.id===selCard);if(!h||!prev)return;if(place(h,prev.c,prev.l)){selCard=null;prev=null;updHand();updInfo()}else{toast(bud<costOf(h.id)?'예산이 부족해요':'배치할 수 없어요');sfx('no')}}
+function defHelp(){
+  const row=(c,n,t)=>'<tr><td style="color:'+c+';white-space:nowrap">'+n+'</td><td>'+t+'</td></tr>';
+  $('sheetBody').innerHTML='<h3 style="margin:0 0 6px;font-size:18px">현장 방어 안내</h3><div class="li">적은 오른쪽에서 걸어와 왼쪽 <b style="color:#ff6b6b">사무실 문(♥3)</b>으로 들어가려 해요. 문이 다 깨지면 패배, 파도 3번을 막으면 승리!</div>'+
+   '<table class="ht2">'+row('#ff9a6a','근접·탱커·암살','사거리 <b>1칸</b>. 같은 줄 적을 <b>막고</b> 때림 → <b>앞쪽(5~7번째 칸)</b>')+row('#6be3ff','원거리','같은 줄 <b>2~4칸 앞</b>까지 사격. 막지는 못함 → <b>뒤쪽(1~3번째 칸)</b>')+row('#ffd23f','범위 공격','맞은 곳 주변 + <b>옆 줄</b>까지 → 뒤쪽 가운데 줄')+row('#7ed68a','치유','<b>자기 줄과 위·아래 줄</b>, 좌우 2칸 아군 회복 → 근접 바로 뒤')+row('#c58cff','특수','카드 설명을 보세요 (유령은 적이 통과)')+'</table>'+
+   '<div class="li"><b>예산</b> 2초마다 +25, 적 처치 +5 · <b>퇴근</b>한 직원은 12초 뒤 다시 배치 가능<br><b>줄 번호가 빨갛게 깜빡이면</b> 빈 줄로 적이 오는 중! · 이 창이 열려 있는 동안 전투는 멈춰요</div><button class="btn big pri" id="hx" style="margin-top:10px">알겠어요 (전투 계속)</button>';
+  $('sheet').classList.add('on');$('hx').onclick=()=>{sfx('ok');closeSheet()};
 }
 function updHand(){
   if(curTab!=='quest'||state!=='fight'||!$('hand'))return;
@@ -1587,7 +1637,13 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.data
 // 필드의 직원을 누르면 정보 보기
 cv.addEventListener('click',e=>{
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
-  if(state==='fight'&&selCard){const ce=cellAt(x,y);if(ce){const h=hand.find(q=>q.id===selCard);if(occupied(ce.c,ce.l)){toast('이미 직원이 있는 칸이에요');sfx('no');return}if(h&&place(h,ce.c,ce.l)){selCard=null;updHand()}else{toast('예산이 부족해요');sfx('no')}return}}
+  if(state==='fight'){
+    const ce=cellAt(x,y);
+    if(selCard&&ce){if(occupied(ce.c,ce.l)){toast('이미 직원이 있는 칸이에요');sfx('no');return}
+      if(prev&&prev.c===ce.c&&prev.l===ce.l)confirmPlace();else{prev=ce;sfx('ui');updInfo()}return}
+    let b=null,bd=14;for(const u of units){if(u.dead||u.side!=='a'||u.caster)continue;const d=Math.hypot(u.x-x,u.y-8-y);if(d<bd){bd=d;b=u}}
+    selU=b;selCard=null;prev=null;if(b)sfx('ui');updHand();updInfo();return;
+  }
   let b=null,bd=100;for(const u of units){if(u.dead||u.side!=='a')continue;const d=Math.hypot(u.x-x,u.y-8-y);if(d<bd){bd=d;b=u}}
   if(b&&(state!=='fight'||bd<14)){audioInit();sfx('ui');unitSheet(b.s.id,{live:b})}
 });
