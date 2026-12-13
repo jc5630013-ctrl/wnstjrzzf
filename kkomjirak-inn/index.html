@@ -494,7 +494,8 @@ const power=id=>{const s=getStaff(id),d=stats(s,lvOf(id));return Math.round(d.hp
 /* ---- 저장 ---- */
 const SAVE='office_v1';
 let S;try{S=JSON.parse(localStorage.getItem(SAVE))}catch(e){}
-S=Object.assign({calm:false,money:300,stage:1,owned:{},squad:[],cap:14,tickets:5,cards:1,auto:false,spd:1,wins:0,cands:[],lastPick:null},S||{});
+S=Object.assign({calm:false,sync:90,money:300,stage:1,owned:{},squad:[],cap:8,tickets:5,cards:1,auto:false,spd:1,wins:0,cands:[],lastPick:null},S||{});
+if(!S.v6){S.v6=1;S.cap=8;S.squad=S.squad.filter(i=>i!=='caster').slice(0,7)}
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
 STARTERS.forEach(x=>{if(!S.owned[x.id]){S.owned[x.id]=1;if(!S.squad.includes(x.id)&&S.squad.length<S.cap-1)S.squad.push(x.id)}});
 const lvOf=id=>Math.min(30,S.owned[id]||1);
@@ -551,7 +552,7 @@ const AU={ctx:null,mg:null,bg:null,sg:null,nb:null,last:{},song:null,step:0,next
 function audioInit(){
   if(AU.ctx)return;
   try{
-    const C=window.AudioContext||window.webkitAudioContext;AU.ctx=new C({latencyHint:'interactive'});
+    const C=window.AudioContext||window.webkitAudioContext;AU.ctx=new C({latencyHint:'interactive'});if(AU.ctx.state==='suspended')AU.ctx.resume();
     AU.mg=AU.ctx.createGain();AU.mg.gain.value=.9;AU.mg.connect(AU.ctx.destination);
     AU.bg=AU.ctx.createGain();AU.bg.connect(AU.mg);AU.sg=AU.ctx.createGain();AU.sg.connect(AU.mg);
     const len=AU.ctx.sampleRate,b=AU.ctx.createBuffer(1,len,AU.ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;AU.nb=b;
@@ -606,6 +607,7 @@ const SFX={
  for(let t=0;t<5;t++)SFX['rv'+t]=()=>{st[t].forEach((f,i)=>tone(f,.16,'square',.2,1,i*.07));if(t>=3){noise(.4,.5,'highpass',3000,8000);tone(80,.4,'sawtooth',.4,.4)}if(t===4)tone(2093,.7,'triangle',.2,1,.3)};
 })();
 function sfx(n){
+  if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();
   if(!S.snd.sfx||!AU.ctx||AU.ctx.state!=='running')return;
   const now=performance.now();if(now-(AU.last[n]||0)<(GAP[n]||40))return;AU.last[n]=now;
   try{SFX[n]()}catch(e){}
@@ -642,7 +644,7 @@ document.addEventListener('visibilitychange',()=>{if(!AU.ctx)return;document.hid
 const cv=$('cv'),g=cv.getContext('2d');g.imageSmoothingEnabled=false;
 const W=200,H=160,GY0=62,GY1=148;
 let units=[],shots=[],fx=[],dying=[],floats=[],T=0,state='boot',endTimer=0,job=null,chaos=0,deaths=0,casterU=null,deadA=0,meetT=8,syn=[],result=null,jobPool=[];
-const DM=.17,BT=.6;let eTot=1,pendingEnt=[],hs=0,slow=0,shakeT=0,shakeM=0,flashA=0,freezeT=0,chaosStep=0,recentD=[],lastRush=0,lobbyTalk=6,COSTUME=null;
+const DM=.11,BT=.6;let eTot=1,pendingEnt=[],hs=0,slow=0,shakeT=0,shakeM=0,flashA=0,freezeT=0,chaosStep=0,recentD=[],lastRush=0,lobbyTalk=6,COSTUME=null;
 const THEMES={
  box:{sky:'#9ec8e8',wall:'#c9b79a',floor:'#7a8a6a',floor2:'#6e7d60'},
  zombie:{sky:'#2a2a3a',wall:'#4a4f68',floor:'#a8b0b8',floor2:'#98a0a8'},
@@ -658,8 +660,9 @@ const EKIND={
  stamp:{d:{hp:60,atk:12,range:20,spd:26,as:1.2},look:'stamp'},
 };
 function mkUnit(side,s,lv,x,y,extra){
+  const uid=UID++;
   const d=stats(s,lv);
-  const u=Object.assign({side,s,name:s.name,x,y,hp:d.hp,max:d.hp,atk:d.atk*DM,range:d.range<30?d.range*.8:d.range*.5,spd:d.spd*.55,as:d.as,aoe:d.aoe?d.aoe*.65:0,heal:d.heal,knock:d.knock?d.knock*.5:0,crit:d.crit||.08,eff:d.eff||'slash',
+  const u=Object.assign({uid,side,s,name:s.name,x,y,hp:d.hp,max:d.hp,atk:d.atk*DM,range:d.range<30?d.range*.8:d.range*.5,spd:d.spd*.55,as:d.as,aoe:d.aoe?d.aoe*.65:0,heal:d.heal,knock:d.knock?d.knock*.5:0,crit:d.crit||.08,eff:d.eff||'slash',
     cd:Math.random()*.6,tgt:null,rt:0,ph:Math.random()*9,mv:false,anim:0,flash:0,hurt:0,scale:1,dead:false,stun:0,slow:0,buffAtk:1,dir:side==='a'?1:-1,untarget:false,habit:s.habit,trait:s.trait,look:s.look,dodge:0,wt:0,wx:x,wy:y,dust:0},extra||{});
   if(!s.starter){u.dodge=BODIES[s.b].dodge||0;if(JOBS_[s.j].deye)u.deye=true}
   return u;
@@ -746,18 +749,25 @@ function toLobby(){
   job=null;state='lobby';fx=[];shots=[];dying=[];floats=[];chaos=0;
   spawnAllies(false);startBGM('lobby');ui();renderPanel();
 }
+let waveQ=[],waveN=0,waveMul=1,waveBoss=false,waveKind='box',nextWaveT=9,waveAvg=1,UID=1;
+function spawnWave(){
+  const n=waveQ.shift();waveN++;
+  for(let i=0;i<n;i++){const e=makeEnemy(waveBoss?rnd(['papers','box','zombie']):waveKind,waveMul,false);e.x=W-6-Math.random()*22;e.y=GY0+6+Math.random()*(GY1-GY0-12);units.push(e)}
+  nextWaveT=T+9;
+  if(waveN>1){cast(waveN+'차 파도 도착! 이번엔 사방에서 몰려옵니다.',waveQ.length?0:1,'burst','#ff9a6a');sfx('whoosh')}
+}
 function startJob(j){
   if(state==='fight'||state==='flee')return;
   sfx('ok');job=j;result=null;shots=[];fx=[];dying=[];floats=[];T=0;chaos=0;chaosStep=0;deaths=0;deadA=0;meetT=8;freezeT=0;recentD=[];
   spawnAllies(true);
   const st=S.stage,boss=j.boss,mul=Math.pow(1.11,st-1)*j.diff;
-  const cnt=Math.round(Math.min(10+st*2.4,170)*j.cnt*(boss?.55:1));
-  for(let i=0;i<cnt;i++){
-    const e=makeEnemy(boss?rnd(['papers','box','zombie']):j.kind,mul,false);
-    e.x=W-16-Math.random()*26-Math.floor(i/12)*7;e.y=GY0+8+Math.random()*(GY1-GY0-14);units.push(e);
-  }
+  const total=Math.max(4,Math.round(Math.min(5+st*1.4,70)*j.cnt*(boss?.5:1)));
+  const w1=Math.ceil(total*.4),w2=Math.ceil(total*.35);
+  waveQ=[w1,w2,total-w1-w2].filter(n=>n>0);waveN=0;waveMul=mul;waveBoss=boss;waveKind=j.kind;nextWaveT=9;
+  spawnWave();
   if(boss){const e=makeEnemy("stamp",mul*5,true);e.x=W-30;e.y=(GY0+GY1)/2+6;units.push(e)}
-  eTot=units.filter(u=>u.side==='e').reduce((a,u)=>a+u.max,0)||1;
+  const m0=units.filter(u=>u.side==='e').reduce((a,u)=>a+u.max,0);waveAvg=m0/Math.max(1,units.filter(u=>u.side==='e'&&!u.boss).length);
+  eTot=m0+waveQ.reduce((a,n)=>a+n,0)*waveAvg||1;
   state='fight';startBGM('battle');
   castQ=[];
   if(boss){cast('결재 도장 괴수 등장! "반려입니다."',2,'grow','#ff7a7a');sfx('stamp')}
@@ -824,9 +834,9 @@ function targetsOf(u){
   const lst=units.filter(o=>!o.dead&&o.side!==u.side&&!o.caster),vis=lst.filter(o=>!o.untarget);
   return vis.length?vis:lst;
 }
-function nearest(u,l){let b=null,bd=1e9;for(const o of l){const d=(o.x-u.x)**2+(o.y-u.y)**2;if(d<bd){bd=d;b=o}}return b}
+function nearest(u,l){let b=null,bd=1e9;for(const o of l){const d=(o.x-u.x)**2+(o.y-u.y)**2+((u.uid*7+o.uid*13)%17)*45;if(d<bd){bd=d;b=o}}return b}
 function reveal(u){u.hidden=false;u.untarget=false;cast('감자기 감자가 나타났습니다!',1,'burst','#ffd23f');bump(3);addStar(u.x,u.y-6,'#ffd23f',9);addPuff(u.x,u.y-4,5,4);impact(1)}
-function hit(t,dmg,crit,from,kind){
+function hit(t,dmg,crit,from,kind,quiet){
   if(t.dead)return;
   if(t.dodge&&Math.random()<t.dodge){fl(t.x,t.y-12,'MISS','#aab');return}
   if(t.brave)dmg*=.85;
@@ -837,7 +847,7 @@ function hit(t,dmg,crit,from,kind){
   if(kind==='melee'){addSlash(t.x-dir*2,t.y-6,dir,col,crit)}
   else addStar(t.x,t.y-6,crit?'#ffd23f':(from&&from.eff==='fire'?'#ff9a3a':'#fff'),crit?8:4);
   addSpark(t.x,t.y-6,col,crit?10:3,55);
-  sfx(crit?'crit':'hit');
+  if(!quiet)sfx(crit?'crit':'hit');
   if(crit||units.length<60||Math.random()<.3)fl(t.x+(Math.random()-.5)*6,t.y-12*Math.min(2,t.scale),Math.round(dmg),crit?'#ffd23f':'#fff',crit);
   if(crit){impact(1);bump(.5);if(from&&from.side==='a'&&Math.random()<.25)cast(from.name+'의 회심의 일격! 본인도 놀란 눈치입니다.',0)}
   if(t.boss)impact(0);
@@ -860,8 +870,10 @@ function die(t,from){
     }
   }
 }
+let pend=[];const later=(t,fn)=>pend.push({t,fn});
 function step(dt){
   T+=dt;
+  for(const q of pend)q.t-=dt;{const rd=pend.filter(q=>q.t<=0);pend=pend.filter(q=>q.t>0);rd.forEach(q=>q.fn())}
   const A=[],E=[];for(const u of units){if(u.dead||u.caster)continue;(u.side==='a'?A:E).push(u)}
   if(state==='fight'){
     const tm=A.find(u=>u.trait==='meeting');
@@ -923,7 +935,8 @@ function step(dt){
     let target=u.tgt;
     if(!target||target.dead){if(u.heal&&u.foe&&!u.foe.dead)target=u.foe;else{u.mv=false;continue}}
     const dx=target.x-u.x,dy=target.y-u.y,d=Math.hypot(dx,dy)||1,reach=u.range+(target.scale>1?target.scale*3:0);
-    if(d>reach){
+    if(u.side==='a'&&!u.heal&&u.range>55&&d<u.range*.45){const sp=u.spd*dt*.8;u.x-=dx/d*sp;u.y-=dy/d*sp*.5;u.mv=true;u.dir=dx>=0?1:-1}
+    else if(d>reach){
       if(u.heal&&target===u.foe&&d<u.range*1.3){u.mv=false}
       else{const sp=u.spd*dt*(u.slow>0?.55:1);u.x+=dx/d*sp;u.y+=dy/d*sp*.9;u.mv=true;u.dir=dx>=0?1:-1}
     }else{
@@ -947,7 +960,7 @@ function step(dt){
           else addSpark(u.x+u.dir*7,u.y-7,'#fff',2,25,.15);
           sfx('shoot');
           shots.push({x:u.x+u.dir*5,y:u.y-7,t:target,dmg,sp:u.eff==='fire'||u.eff==='paper'?95:150,aoe:u.aoe,side:u.side,crit,eff:u.eff,from:u,tr:0});
-        }else{sfx('slash');hit(target,dmg,crit,u,'melee')}
+        }else{sfx('slash');sfx(crit?'crit':'hit');later(S.sync/1000,()=>{if(!target.dead&&!u.dead)hit(target,dmg,crit,u,'melee',true)})}
       }
     }
     if(u.mv&&u.side==='a'&&u.spd>40){u.dust-=dt;if(u.dust<=0){u.dust=.12;addPuff(u.x,u.y,1,2)}}
@@ -961,14 +974,15 @@ function step(dt){
     if(s.done)continue;const t=s.t;
     if(!t||t.dead){s.done=true;continue}
     const tx=t.x,ty=t.y-5,dx=tx-s.x,dy=ty-s.y,d=Math.hypot(dx,dy);
+    if(!s.pre&&!s.heal&&d<=s.sp*S.sync/1000+3){s.pre=1;sfx(s.aoe?'boom':(s.crit?'crit':'hit'))}
     if(d<3){
       s.done=true;
       if(s.heal){t.hp=Math.min(t.max,t.hp+s.dmg);fl(t.x,t.y-14,'+'+Math.round(s.dmg),'#7ed68a');for(let i=0;i<3;i++)addPlus(t.x,t.y-6-i*2);sfx('heal')}
       else if(s.aoe){
         addBlast(t.x,t.y-4,s.aoe,s.eff==='fire'?'#ff9a3a':'#ffd0f0',s.eff==='fire'?'#ffe66b':'#fff');addPuff(t.x,t.y-3,4,s.aoe*.4);
-        addSpark(t.x,t.y-4,s.eff==='fire'?'#ffb347':'#ff9ad0',10,70);sfx('boom');impact(1);
-        for(const o of units){if(!o.dead&&!o.caster&&o.side!==s.side&&Math.hypot(o.x-t.x,o.y-t.y)<s.aoe){hit(o,s.dmg*(o===t?1:.6),s.crit,s.from,'aoe');bump(.12)}}
-      }else hit(t,s.dmg,s.crit,s.from,'ranged');
+        addSpark(t.x,t.y-4,s.eff==='fire'?'#ffb347':'#ff9ad0',10,70);impact(1);
+        for(const o of units){if(!o.dead&&!o.caster&&o.side!==s.side&&Math.hypot(o.x-t.x,o.y-t.y)<s.aoe){hit(o,s.dmg*(o===t?1:.6),s.crit,s.from,'aoe',true);bump(.12)}}
+      }else hit(t,s.dmg,s.crit,s.from,'ranged',true);
     }else{
       s.x+=dx/d*s.sp*dt;s.y+=dy/d*s.sp*dt;s.ang=Math.atan2(dy,dx);
       s.tr=(s.tr||0)-dt;if(s.tr<=0&&!s.heal){s.tr=.03;fx.push({k:'s',x:s.x,y:s.y,vx:0,vy:0,life:.18,max:.18,c:s.eff==='fire'?'#ff9a3a':s.eff==='star'?'#ff9ad0':'#ffffffaa',sz:1})}
@@ -989,10 +1003,12 @@ function step(dt){
   // 로비 중계 수다
   if(lobby){lobbyTalk-=dt;if(lobbyTalk<=0){lobbyTalk=11+Math.random()*6;cast(rnd(['중계: 오늘은 조용하네요. 의뢰 게시판을 확인해 보세요.','중계: 직원들이 각자 열심히 서성이고 있습니다.','중계: 커피 머신 앞에 줄이 길군요.','중계: 면접 보러 온 지원자가 대기 중이라는 소문입니다.']),0)}}
   // 종료
+  if(state==='fight'&&waveQ.length&&(E.length<=3||T>=nextWaveT))spawnWave();
   if(state==='fight'){
     const E2=E.filter(u=>!u.dead),A2=A.filter(u=>!u.dead);
     if(!E.length||!A.length){
-      if(!E.length)finish(true);
+      if(!E.length&&waveQ.length&&A.length)spawnWave();
+      else if(!E.length)finish(true);
       else{state='flee';endTimer=2.6;cast('…어, 다들 가셨네요? 저는 이만 가보겠습니다.',2,'shrink','#ff8a8a')}
     }
   }else if(state==='flee'){endTimer-=dt;if(endTimer<=0||casterU.x<-10)finish(false)}
@@ -1177,7 +1193,7 @@ function hud(){
   let a=0,e=0,sa=0,ta=0;
   for(const u of units){if(u.caster||u.side==='e'&&u.dead)continue;if(u.side==='a'){sa+=u.max;if(!u.dead){a++;ta+=u.hp}}else e++}
   $('ally').textContent='직원 '+a;$('foe').textContent=state==='lobby'?'대기 중':'적 '+e;$('chaos').style.width=chaos+'%';
-  let ea=0;for(const u of units)if(u.side==='e'&&!u.dead)ea+=u.hp;
+  let ea=waveQ.reduce((a,n)=>a+n,0)*waveAvg;for(const u of units)if(u.side==='e'&&!u.dead)ea+=u.hp;
   $('hpA').style.width=(sa?Math.round(ta/sa*100):0)+'%';$('hpE').style.width=(state==='lobby'?0:Math.round(Math.min(1,ea/eTot)*100))+'%';
 }
 
@@ -1382,25 +1398,27 @@ function closeIv(){
   save();ui();toLobby();renderPanel();
 }
 /* ---- 사무실 ---- */
-const capCost=()=>Math.round(300*Math.pow(1.3,(S.cap-14)/2));
+const capCost=()=>Math.round(250*Math.pow(1.22,S.cap-8));
 function renderOffice(){
   const own=Object.keys(S.owned).filter(i=>i[0]==='c').map(getStaff);
   const hb=new Set(own.map(s=>s.b)),hp=new Set(own.map(s=>s.p)),hj=new Set(own.map(s=>s.j));
   const pr=(l,v,m)=>'<div class="prog"><span>'+l+'</span><div class="b"><i style="width:'+(v/m*100)+'%"></i></div><b>'+v+'/'+m+'</b></div>';
-  $('panel').innerHTML='<div class="pn sec"><div class="row2"><div style="flex:1"><h3>책상</h3><div class="li">현재 <b>'+S.cap+'</b>개 (중계 1칸 포함)</div></div><button class="btn pri" id="capUp"><i class="ic" data-ic="coin"></i> +2  '+capCost().toLocaleString()+'</button></div></div>'+
+  $('panel').innerHTML='<div class="pn sec"><div class="row2"><div style="flex:1"><h3>책상</h3><div class="li">현재 <b>'+S.cap+'</b>개 (중계 1칸 포함)</div></div><button class="btn pri" id="capUp"><i class="ic" data-ic="coin"></i> +1  '+capCost().toLocaleString()+'</button></div></div>'+
    '<div class="pn sec"><h3>직원 도감</h3>'+pr('정체',hb.size,BODIES.length)+pr('이력',hj.size,JOBS_.length)+pr('버릇',hp.size,HABITS.length)+'<div class="li" style="margin-top:4px">조합 '+(BODIES.length*JOBS_.length*HABITS.length).toLocaleString()+'종 중 <b>'+own.length+'</b>종 채용</div></div>'+
    '<div class="pn sec"><div class="row2"><div style="flex:1"><h3>시너지</h3><div class="li">'+(syn.length?'<span class="gold">'+synTx()+'</span>':'발동 중인 시너지 없음')+'</div></div><button class="btn" id="synB">종류 보기</button></div></div>';
-  $('capUp').disabled=S.money<capCost()||S.cap>=300;
-  $('capUp').onclick=()=>{const c=capCost();if(S.money>=c){S.money-=c;S.cap+=2;sfx('coin');save();ui();renderOffice();applyIcons($('panel'))}};
+  $('capUp').disabled=S.money<capCost()||S.cap>=40;
+  $('capUp').onclick=()=>{const c=capCost();if(S.money>=c){S.money-=c;S.cap+=1;sfx('coin');save();ui();renderOffice();applyIcons($('panel'))}};
   $('synB').onclick=()=>{sfx('ui');$('sheetBody').innerHTML='<h3 style="margin:0 0 8px;font-size:18px">시너지 종류</h3><div class="li"><b>부서</b> 같은 이력 4명 → 공격↑<br><b>동호회</b> 같은 정체 4명 → 체력↑<br><b>잡탕 회식</b> 서로 다른 정체 6종 → 체력↑<br><b>겁쟁이 합창</b> 겁쟁이 3명 → 도망 안 침<br><b>월급루팍</b> 월급 요구 2명 → 공격↑</div><button class="btn big" id="sx" style="margin-top:12px">닫기</button>';$('sheet').classList.add('on');$('sx').onclick=closeSheet};
 }
 function settings(){
   const h='<h3 style="margin:0 0 10px;font-size:18px">설정</h3><div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn big '+(S.snd.bgm?'ok':'')+'" id="sB" style="flex:1">배경음악 '+(S.snd.bgm?'ON':'OFF')+'</button><button class="btn big '+(S.snd.sfx?'ok':'')+'" id="sS" style="flex:1">효과음 '+(S.snd.sfx?'ON':'OFF')+'</button></div>'+
+   '<div class="row2" style="margin-bottom:8px"><div style="flex:1">효과음 싱크 <b class="gold">'+S.sync+'ms</b><div class="sm mute">소리가 늦으면 올리세요</div></div><button class="btn sq" id="sy-" style="min-width:48px;min-height:44px">-</button><button class="btn sq" id="sy+" style="min-width:48px;min-height:44px">+</button></div>'+
    '<button class="btn big '+(S.calm?'ok':'')+'" id="sC">화면 효과 줄이기 '+(S.calm?'ON':'OFF')+'</button><div class="sm mute" style="margin:4px 0 10px">화면 흔들림·번쩍임·멈칫함을 크게 줄입니다.</div>'+
    '<button class="btn big red" id="sR">저장 데이터 초기화</button><div class="sm mute" style="margin-top:10px;text-align:center">난장판 용역사무소 · 프로토타입<br>폰트: Galmuri (OFL)</div><button class="btn big" id="sX" style="margin-top:10px">닫기</button>';
   $('sheetBody').innerHTML=h;$('sheet').classList.add('on');
   $('sB').onclick=()=>{S.snd.bgm=!S.snd.bgm;save();setSnd();sfx('ui');settings()};
   $('sS').onclick=()=>{S.snd.sfx=!S.snd.sfx;save();setSnd();sfx('ui');settings()};
+  $('sy-').onclick=()=>{S.sync=Math.max(0,S.sync-30);save();sfx('hit');settings()};$('sy+').onclick=()=>{S.sync=Math.min(300,S.sync+30);save();sfx('hit');settings()};
   $('sC').onclick=()=>{S.calm=!S.calm;save();sfx('ui');settings()};
   $('sR').onclick=()=>{$('sR').textContent='정말 지울까요? 한 번 더 누르면 삭제';$('sR').onclick=()=>{try{localStorage.removeItem(SAVE)}catch(e){}location.reload()}};
   $('sX').onclick=()=>closeSheet();
