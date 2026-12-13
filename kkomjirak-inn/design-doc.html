@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>꼼지락 여관 (가제) — 게임 기획서</title>
-<meta name="claude:search" content="모바일 방치형 게임 기획서. 작은 손님 수백 명이 모이는 여관을 운영하며, 캐릭터를 몸·성격·재주 부품 조합으로 만들어 수만 종까지 확장하는 구조를 설명한다. 게임 루프, 군중 전투, 성장·경제, 콘텐츠 확장 로드맵과 아직 정해지지 않은 질문이 있고, 부품을 골라 조합 수를 계산해 보는 도구가 들어 있다.">
+<title>난장판 용역사무소 (가제) — 게임 기획서</title>
+<meta name="claude:search" content="코미디 방치형 자동전투 게임 기획서. 쓸모없어 보이는 직원 수백 명을 의뢰 현장에 파견해 난장판을 벌이는 파견 사무소 이야기. 직원은 정체·이력·버릇 세 부품의 조합으로 만들어 수천 종까지 늘어나며, 이력서 3장 중 한 명을 고르는 면접 방식으로 모은다. 이력서 면접을 체험하는 도구와 게임 루프, 정산, 확장 계획, 남은 질문이 들어 있다.">
 <style>
 :root{--bg:#fbf6ec;--ink:#2d2a26;--mute:#7a7268;--line:#e6dcc8;--acc:#d9622b;--acc2:#2f7d6b;--card:#fff}
 *{box-sizing:border-box}
@@ -13,156 +13,198 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,"App
 h1{font-size:34px;line-height:1.25;margin:.2em 0}
 h2{font-size:22px;margin:2.2em 0 .5em;padding-top:.4em;border-top:2px solid var(--line)}
 h3{font-size:17px;margin:1.4em 0 .3em;color:var(--acc)}
-.tag{display:inline-block;font-size:12px;background:var(--acc);color:#fff;border-radius:99px;padding:2px 10px;font-weight:700;letter-spacing:.03em}
+.tag{display:inline-block;font-size:12px;background:var(--acc);color:#fff;border-radius:99px;padding:2px 10px;font-weight:700}
 .sub{color:var(--mute);margin:0}
 .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:12px 0}
-.box.warn{border-left:5px solid var(--acc)}
-.box.ok{border-left:5px solid var(--acc2)}
+.box.warn{border-left:5px solid var(--acc)}.box.ok{border-left:5px solid var(--acc2)}
 table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden;font-size:14.5px;margin:10px 0}
 th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{background:#f3ead8}
-ul{padding-left:1.2em}li{margin:.25em 0}
+ul,ol{padding-left:1.2em}li{margin:.25em 0}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .tool{background:#fff8e8;border:2px dashed #e8c98a;border-radius:14px;padding:16px;margin:14px 0}
-.tool select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);width:100%;background:#fff}
-.tool .who{font-size:22px;font-weight:800;margin:10px 0 2px}
+button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:9px;padding:8px 14px;cursor:pointer;font-weight:700}
+button:hover{filter:brightness(1.08)}
+.resumes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}
+.resume{background:#fff;border:2px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;font-size:14px;line-height:1.5}
+.resume:hover{border-color:var(--acc)}
+.resume .nm{font-weight:800;font-size:16px;margin-bottom:4px}
+.resume .ln{color:var(--mute);font-style:italic;margin-top:6px}
+.resume.pick{border-color:var(--acc2);background:#eaf7f2}
+.hired{margin-top:10px;padding:8px 12px;background:#eaf7f2;border-radius:8px;font-size:14px}
 .big{font-size:30px;font-weight:800;color:var(--acc)}
 code{background:#f1e8d4;border-radius:5px;padding:1px 6px;font-size:.9em}
 pre{background:#2d2a26;color:#f6ead2;border-radius:10px;padding:12px 14px;overflow:auto;font-size:13px;line-height:1.5}
-.q{counter-increment:q}
-.q::before{content:"Q" counter(q) " ";color:var(--acc);font-weight:800}
+.cap{background:#2d2a26;color:#ffe9a8;border-radius:8px;padding:8px 12px;font-size:14px;margin:6px 0;font-weight:700}
+.q{counter-increment:q}.q::before{content:"Q" counter(q) " ";color:var(--acc);font-weight:800}
 </style>
 </head>
 <body>
 <div class="wrap">
-<span class="tag">기획 초안 v0.1</span>
-<h1>꼼지락 여관 (가제)</h1>
-<p class="sub">작은 손님이 끝없이 늘어나는 여관 운영 · 군중 방어 게임</p>
+<span class="tag">기획 초안 v0.2</span>
+<h1>난장판 용역사무소 (가제)</h1>
+<p class="sub">쓸모없어 보이는 직원 수백 명을 의뢰 현장에 던져 넣는 코미디 자동전투 게임</p>
 
-<div class="box warn">
-<b>이 문서의 전제.</b> "캐릭터를 엄청 많이 추가할 수 있는 게임"이라는 <b>취향의 핵심만</b> 가져오고, 기존 게임의 시스템·세계관·캐릭터·이름은 가져오지 않는다.
-앞서 만든 프로토타입(<code>chocomi-mercs/index.html</code>)은 구조가 기존 장르 문법에 너무 가까워서 <b>폐기 후보</b>로 둔다.
+<div class="box ok">
+<b>지금까지 정해진 것</b>
+<ul>
+<li>핵심 재미: <b>군중 구경</b> + <b>수집·조합</b></li>
+<li>분위기: <b>난장판 코미디</b></li>
+<li>캐릭터 획득: <b>후보 3명 중 고르기</b> (뽑기 확률 아님)</li>
+<li>플랫폼: <b>웹 먼저</b>, 이후 앱</li>
+</ul>
 </div>
 
 <h2>1. 한 줄 요약</h2>
-<p>낮에는 길 잃은 꼬마 손님을 받아 방을 내주고, 밤에는 여관 앞마당으로 몰려오는 <b>밤손님(몬스터) 무리</b>를 수백 명의 손님이 한꺼번에 막아내는 게임.</p>
+<p>도시 변두리의 허름한 <b>파견 용역사무소</b>. 사장인 플레이어는 이상한 의뢰를 받아, 더 이상한 직원들을 현장에 쏟아 붓는다. 일은 어떻게든 끝나는데, <b>과정은 항상 난장판</b>이다.</p>
 
-<h2>2. 왜 "캐릭터가 많은" 게임이 되는가 — 핵심 설계</h2>
-<p>캐릭터를 한 명씩 만드는 방식은 콘텐츠 양에서 금방 한계가 온다. 그래서 <b>캐릭터를 "완성품"이 아니라 "부품의 조합"으로 정의</b>한다.</p>
+<h2>2. 세계관 · 톤</h2>
+<ul>
+<li>의뢰가 전부 엉뚱하다: <i>"옆집 용이 이사를 가는데 짐을 같이 날라 주세요"</i>, <i>"마트 좀비 재고 정리"</i>, <i>"유령이 밤마다 층간소음 항의"</i>.</li>
+<li>직원들은 하나같이 어딘가 모자라다. 능력은 있는데 <b>쓸 데 없이 특이하다</b>.</li>
+<li>전투도 "싸움"이 아니라 <b>"현장 처리"</b>다. 폭력적이지 않고, 결과가 엉뚱해서 웃기다. (피 없음, 쓰러지면 "퇴근" 처리)</li>
+<li>웃음 포인트는 <b>이름 조합</b>과 <b>현장 자막</b>에서 나온다.</li>
+</ul>
+
+<h2>3. 직원(캐릭터) — 조합으로 만든다</h2>
+<p>직원 한 명 = <b>정체 + 이력 + 버릇</b>. 부품 하나를 추가하면 기존 부품과 곱해져서 직원이 대량으로 늘어난다.</p>
 <div class="cols">
-  <div class="box"><b>① 몸</b><br>종족·체형·기본 능력치와 외형. 예: 말랑이, 뿔토끼, 도토리, 구름이</div>
-  <div class="box"><b>② 성격</b><br>전투 AI와 말투를 정한다. 예: 겁쟁이(뒤로 빠짐), 허세(앞장섬), 낮잠꾼</div>
-  <div class="box"><b>③ 재주</b><br>스킬·직업 성격. 예: 불꽃 던지기, 수프 끓이기, 방패 두드리기</div>
+<div class="box"><b>① 정체 (몸)</b><br>무엇이냐. 사람, 고양이, 전자레인지, 오리, 허수아비, 슬라임, 로봇청소기, 유령, 감자, 알바 드래곤…<br><span class="sub">외형·체력·속도</span></div>
+<div class="box"><b>② 이력 (재주)</b><br>전직이 뭐냐. 전직 용사, 전직 아이돌, 은퇴한 산타, 수습 마법사, 야간 경비, 배달 라이더…<br><span class="sub">공격 방식·스킬</span></div>
+<div class="box"><b>③ 버릇 (성격)</b><br>못 말리는 점. 낮잠, 허세, 겁쟁이, 수다, 월급인상 요구…<br><span class="sub">전투 중 행동 패턴</span></div>
 </div>
-<p>손님 한 명 = <code>몸 + 성격 + 재주 (+ 소지품 1개)</code>. 부품 하나를 추가하면 <b>기존 부품과 곱해져서</b> 새 캐릭터가 한꺼번에 생긴다.</p>
+<p>이름은 자동으로 이어 붙는다 → <code>[버릇] [이력] [정체]</code> &nbsp; 예) <b>"낮잠 자는 전직 용사 전자레인지"</b></p>
 
-<div class="tool" id="combo">
-  <b>🧪 조합 계산기</b> <span class="sub">— 부품을 골라 보고, 부품 수에 따른 캐릭터 종류를 확인</span>
-  <div class="cols" style="margin-top:10px">
-    <div>몸<select id="sb"></select></div>
-    <div>성격<select id="sp"></select></div>
-    <div>재주<select id="sj"></select></div>
-  </div>
-  <div class="who" id="who"></div>
-  <div id="desc" class="sub"></div>
-  <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-  <div class="cols">
-    <div>몸 개수 <input type="range" id="nb" min="5" max="60" value="20"> <b id="vb"></b></div>
-    <div>성격 개수 <input type="range" id="np" min="5" max="60" value="15"> <b id="vp"></b></div>
-    <div>재주 개수 <input type="range" id="nj" min="5" max="100" value="30"> <b id="vj"></b></div>
-  </div>
-  <div>서로 다른 손님 종류 <span class="big" id="tot"></span> 종</div>
-  <div class="sub" id="work"></div>
+<div class="tool" id="interview">
+<b>📄 면접 체험</b> <span class="sub">— 이력서 3장이 오고, 한 명만 고른다 (실제 게임의 획득 방식 예시)</span><br>
+<button id="bi" style="margin-top:10px">면접 보기</button>
+<div class="resumes" id="rs"></div>
+<div class="hired" id="hr" style="display:none"></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+<div class="cols">
+<div>정체 수 <input type="range" id="nb" min="5" max="50" value="10"> <b id="vb"></b></div>
+<div>이력 수 <input type="range" id="np" min="5" max="60" value="10"> <b id="vp"></b></div>
+<div>버릇 수 <input type="range" id="nj" min="5" max="40" value="10"> <b id="vj"></b></div>
+</div>
+<div>서로 다른 직원 <span class="big" id="tot"></span> 명</div>
+<div class="sub" id="work"></div>
 </div>
 
 <h3>"많다"가 의미 있으려면</h3>
 <ul>
-  <li><b>도감이 아니라 쓸모</b>: 모든 손님이 여관 안에서 역할(요리, 정찰, 수리, 응원…)을 가져서, 수집이 곧 여관 성장이 된다.</li>
-  <li><b>겹침 허용</b>: 같은 손님이 또 와도 버려지지 않고 "단골"이 되어 호감도가 오른다. (중복=레벨업 방식 대신)</li>
-  <li><b>이름과 한마디</b>: 손님마다 성격에서 나온 대사 한 줄이 붙는다. 숫자가 많아도 정이 간다.</li>
+<li><b>이름만 봐도 웃김</b>: 숫자가 아무리 많아도 한 명 한 명이 기억에 남는다.</li>
+<li><b>쓸모가 있음</b>: 모두 현장에서 각자 다르게 행동해서, 수집이 곧 전력이 된다.</li>
+<li><b>중복은 "근속"</b>: 같은 직원이 또 오면 근속연수(레벨)가 오른다. 승진 연출 포함.</li>
+<li><b>대표 직원은 따로</b>: 스토리용 핵심 직원 10명 내외는 직접 설계한다 (조합 직원과 구분).</li>
 </ul>
 
-<h2>3. 게임 루프</h2>
+<h2>4. 게임 루프</h2>
 <table>
-<tr><th>시간</th><th>하는 일</th></tr>
-<tr><td>1분</td><td>새 손님 맞이 → 방 배정 → 소지품 쥐여주기. 군중이 마당에서 꼼지락거리는 모습을 보는 재미.</td></tr>
-<tr><td>10분</td><td>밤 전투 1회(자동). 조합·배치를 바꿔 다음 밤을 대비. 전투 후 새 부품(몸/성격/재주)을 얻는다.</td></tr>
-<tr><td>하루</td><td>여관 건물 증축, 특별 손님 이벤트, 단골 호감도 대사 해금.</td></tr>
-<tr><td>장기</td><td>여관 → 마을 → 성채로 확장. 마을 규모가 커질수록 한 화면의 손님 수가 늘어남(수백 → 수천).</td></tr>
+<tr><th>단계</th><th>하는 일</th></tr>
+<tr><td>① 의뢰 게시판</td><td>오늘의 의뢰 3개 중 선택. 의뢰마다 현장 종류, 필요 인원, 보수가 다르다.</td></tr>
+<tr><td>② 파견</td><td>책상 수(정원)만큼 직원을 편성. 자동 편성도 가능. <i>구성 고민은 가볍게.</i></td></tr>
+<tr><td>③ 난장판 현장</td><td>자동 군중전. 수백 명이 우르르 몰려가 일을 벌임. 화면 아래로 <b>현장 자막</b>이 계속 뜬다.</td></tr>
+<tr><td>④ 정산</td><td><b>보수 − 수리비</b>. 직원들이 부순 것만큼 청구서가 날아온다. 청구서 항목이 웃김.</td></tr>
+<tr><td>⑤ 면접</td><td>정산 후 이력서 3장 중 1명 채용. 그날 현장 활약상에 따라 후보가 달라질 수 있음.</td></tr>
+<tr><td>⑥ 사무실 확장</td><td>책상(정원), 탕비실(회복), 회의실(시너지 해금), 사장실(꾸미기).</td></tr>
 </table>
 
-<h2>4. 전투: 군중 방어전</h2>
+<h2>5. 군중 현장 — 구경의 재미</h2>
+<div class="cap">📣 "낮잠 자는 전직 용사 전자레인지가 용의 발가락에 돌진합니다!"</div>
+<div class="cap">📣 "겁쟁이 전직 아이돌 3명이 팬서비스 중입니다. 적도 박수 치는 중."</div>
 <ul>
-  <li>밤마다 마당 오른쪽에서 밤손님이 밀려온다. 손님은 <b>직접 조종하지 않고</b>, 성격에 따라 알아서 움직인다.</li>
-  <li><b>플레이어의 결정</b>은 전투 전에 있다: 누구를 앞/뒤에 둘지, 어떤 성격끼리 붙여둘지, 어떤 소지품을 줄지.</li>
-  <li><b>군중 시너지</b>: 같은 몸 N명 → 합체 공격, 겁쟁이 3명 이상이 모이면 용기 버프, 요리사가 있으면 밤새 체력 회복 등. 시너지는 부품 태그로 자동 계산되므로 부품만 추가해도 새 시너지가 생긴다.</li>
-  <li>성능 목표: 한 화면 300명 → 장기적으로 1,000명(Canvas/WebGL, 동일 외형은 스프라이트 배치).</li>
+<li><b>현장 자막</b>: 직원의 버릇·이력에서 자동 생성. 한 줄씩 흘러감 → 정신없이 웃김.</li>
+<li><b>소동 지수</b>: 현장이 엉망일수록 게이지가 올라가고, 수리비와 보너스 보수가 같이 증가 (위험 vs 보상).</li>
+<li><b>성능 목표</b>: 화면 300명 → 장기 1,000명. 같은 부품은 스프라이트 배치로 처리.</li>
+<li>플레이어 개입은 <b>최소</b>: 전투 중에는 응원(가속·소동 유도) 정도만.</li>
 </ul>
 
-<h2>5. 성장 · 경제</h2>
+<h2>6. 시너지 — "부서" 시스템</h2>
+<p>부품 태그로 자동 계산되므로 부품만 추가해도 새 시너지가 생긴다.</p>
+<table>
+<tr><th>이름</th><th>조건</th><th>효과</th></tr>
+<tr><td>○○ 부서</td><td>같은 이력 4명 이상</td><td>해당 이력 직원 공격↑</td></tr>
+<tr><td>동호회</td><td>같은 정체 4명 이상</td><td>해당 직원 체력↑</td></tr>
+<tr><td>잡탕 회식</td><td>서로 다른 정체 6종 이상</td><td>전원 체력↑, 소동 지수↑</td></tr>
+<tr><td>겁쟁이 합창</td><td>겁쟁이 3명 이상</td><td>도망 안 치고 공격↑</td></tr>
+<tr><td>월급루팍</td><td>월급인상 요구 직원 2명 이상</td><td>보수↑ 하지만 수리비도↑</td></tr>
+</table>
+
+<h2>7. 경제</h2>
 <table>
 <tr><th>재화</th><th>얻는 법</th><th>쓰는 곳</th></tr>
-<tr><td>도토리 (기본)</td><td>밤 방어 성공, 손님 일</td><td>방 증축, 소지품 제작</td></tr>
-<tr><td>별조각 (희귀)</td><td>보스 밤, 단골 호감도 달성</td><td>특별 손님 초대, 부품 합성</td></tr>
-<tr><td>소문 (시간)</td><td>시간이 지나면 쌓임</td><td>새 손님 방문 빈도(= 무료 소환)</td></tr>
+<tr><td>의뢰비 (기본)</td><td>의뢰 성공 − 수리비</td><td>사무실 확장, 책상 추가</td></tr>
+<tr><td>이력서 (시간)</td><td>시간이 지나면 쌓임, 의뢰 완료 시 보너스</td><td>면접 보기</td></tr>
+<tr><td>명함 (희귀)</td><td>보스 의뢰, 근속 달성</td><td>원하는 부품 지정 면접, 대표 직원 초대</td></tr>
 </table>
-<div class="box ok"><b>소환 방식 제안:</b> 뽑기 확률 대신 "소문" 게이지로 손님이 <b>찾아오는</b> 방식. 원하는 부품(예: 성격)을 한 가지 지정해서 "그런 손님이 올 확률"을 올리는 선택지를 준다.</div>
+<div class="box ok"><b>"지정 면접"</b>: 정체·이력·버릇 중 원하는 하나를 정해서 면접 → 3명 모두 그 부품을 가진 후보가 온다. 뽑기 운에 덜 휘둘리고, 도감 채우기가 쉬워진다.</div>
 
-<h2>6. 콘텐츠 확장 계획</h2>
+<h2>8. 콘텐츠 확장 계획</h2>
 <table>
-<tr><th>단계</th><th>부품 (몸/성격/재주)</th><th>조합 수</th><th>작업량</th></tr>
-<tr><td>출시</td><td>12 / 10 / 20</td><td>2,400</td><td>부품 42개</td></tr>
-<tr><td>1개월 후</td><td>20 / 15 / 35</td><td>10,500</td><td>+31개</td></tr>
-<tr><td>3개월 후</td><td>30 / 20 / 60</td><td>36,000</td><td>+57개</td></tr>
+<tr><th>단계</th><th>부품 (정체/이력/버릇)</th><th>조합 수</th><th>작업량</th></tr>
+<tr><td>출시</td><td>12 / 16 / 12</td><td>2,304</td><td>부품 40개</td></tr>
+<tr><td>1개월 후</td><td>20 / 28 / 18</td><td>10,080</td><td>+26개</td></tr>
+<tr><td>3개월 후</td><td>30 / 50 / 25</td><td>37,500</td><td>+47개</td></tr>
 </table>
-<p class="sub">직접 만든 캐릭터는 3개월에 100명 정도지만, 부품 조합이면 같은 작업량으로 <b>수만 종</b>. 대표 캐릭터(스토리용)는 손으로 따로 만든다.</p>
+<pre>{ "kind":"이력", "id":"ex_hero", "name":"전직 용사",
+  "role":"melee", "tags":["영웅","과거"],
+  "subtitle":"예전엔 잘나갔죠",
+  "captions":["{name}이(가) 갑자기 옛날 얘기를 시작합니다"] }</pre>
+<p>부품 파일 한 줄 → 도감, 전투, 시너지, 현장 자막까지 자동 반영.</p>
 
-<h3>데이터 구조 예시</h3>
-<pre>{ "kind":"재주", "id":"soup", "name":"수프 끓이기",
-  "tags":["요리","회복"], "role":"support",
-  "effect":{"heal_aura":3}, "line":"뜨끈할 때 드세요!" }</pre>
-<p>부품 파일 한 줄 추가 → 도감, 전투, 시너지, 대사까지 자동 반영. (이미 프로토타입에서 검증한 방식)</p>
-
-<h2>7. 기존 게임과 겹치지 않기 위한 원칙</h2>
+<h2>9. 기존 게임과 겹치지 않기 위한 원칙</h2>
 <ul>
-  <li>"작고 귀여운 캐릭터가 자동으로 싸운다"는 <b>장르 공통 요소</b>만 쓰고, 그 외는 새로 설계한다.</li>
-  <li><b>차별 포인트</b>: 부품 조합 캐릭터 / 여관 운영 + 밤 방어 이중 구조 / 뽑기 없는 방문 시스템 / 성격 기반 AI.</li>
-  <li>이름, 로고, 캐릭터 디자인, 용어는 모두 독자 제작. 출시 전 상표·스토어 검색 필수.</li>
+<li>"작은 캐릭터가 자동으로 싸운다"는 <b>장르 공통 요소</b>만 쓰고, 나머지는 독자 설계.</li>
+<li><b>차별 포인트</b>: 코미디 용역 세계관 / 부품 조합 직원과 자동 이름 / 3명 중 고르는 면접 / 정산(보수−수리비) / 현장 자막.</li>
+<li>이름·로고·캐릭터·용어는 모두 독자 제작. 출시 전 상표·스토어 검색 필수.</li>
+<li>앞서 논의한 「꼼지락 여관」안은 <b>보류</b>(필요하면 다른 게임으로 살릴 수 있음).</li>
 </ul>
 
-<h2>8. 정해야 할 것 (질문)</h2>
+<h2>10. 남은 질문</h2>
 <div style="counter-reset:q">
-<p class="q"><b>플랫폼</b>: 모바일 앱이 목표인가요, 웹에서 가볍게 노는 게임인가요?</p>
-<p class="q"><b>분위기</b>: 따뜻하고 잔잔한 여관 감성 vs 정신없이 웃긴 코미디?</p>
+<p class="q"><b>웃음의 결</b>: 말장난·상황 개그 중심인가요, 패러디·시사까지 가나요? (제안: 말장난+상황, 패러디는 피함)</p>
+<p class="q"><b>사장 캐릭터</b>: 플레이어 분신(얼굴 있음)? 아니면 명패만 보이는 사장?</p>
+<p class="q"><b>그림 방식</b>: 코드로 생성(지금 방식, 빠름) / 직접 그림 / AI 이미지 활용 중 어느 쪽?</p>
 <p class="q"><b>과금</b>: 혼자 즐기는 게임인가요, 과금 모델까지 고려하나요?</p>
-<p class="q"><b>세계관</b>: 판타지 / 현대 / 동물 마을 중 끌리는 방향이 있나요?</p>
-<p class="q"><b>그림</b>: 직접 그리는지, 코드로 생성(지금 방식)할지, AI 이미지 활용 여부?</p>
+<p class="q"><b>스토리</b>: 의뢰만 이어지면 충분한가요, 사무실을 노리는 라이벌/본사 같은 큰 줄거리도 필요한가요?</p>
 </div>
 
-<h2>9. 다음 단계</h2>
+<h2>11. 다음 단계</h2>
 <ol>
-  <li>위 질문에 답 → 컨셉 확정</li>
-  <li>부품 시트 초안 (몸 12 · 성격 10 · 재주 20) 작성</li>
-  <li>"조합 → 밤 전투" 한 판짜리 플레이 가능한 프로토타입 제작</li>
+<li>위 질문에 답 → 컨셉 확정</li>
+<li>부품 시트 초안 (정체 12 · 이력 16 · 버릇 12) 작성</li>
+<li>첫 의뢰 1개 + 군중 현장 + 정산 + 면접까지 플레이 가능한 최소 프로토타입</li>
 </ol>
 </div>
 
 <script>
-const BODY=[['말랑이','체력↑'],['뿔토끼','속도↑'],['도토리','작지만 단단'],['구름이','공중 이동'],['두더지','땅속 기습'],['솜뭉치','가벼움'],['버섯돌이','독 면역'],['고슴이','반사 피해']];
-const PERS=[['겁쟁이','위험하면 뒤로 빠짐'],['허세','맨 앞에서 돌진'],['낮잠꾼','밤 후반에 강해짐'],['수다쟁이','주변 사기 상승'],['깐깐이','약한 적 우선 공격'],['덜렁이','가끔 크게 빗나가고 가끔 크게 맞음'],['의리파','쓰러진 동료 곁에서 강해짐'],['호기심','적진 정찰']];
-const JAE=[['불꽃 던지기','원거리 범위 피해'],['수프 끓이기','주변 회복'],['방패 두드리기','도발'],['덫 놓기','적 이동 방해'],['피리 불기','아군 속도 증가'],['도토리 투척','원거리 단일'],['등불 들기','야간 시야 확장'],['이불 덮어주기','피해 감소']];
+const B=['사람','고양이','전자레인지','오리','허수아비','슬라임','로봇청소기','유령','감자','알바 드래곤'];
+const P=['전직 용사','전직 아이돌','은퇴한 산타','수습 마법사','야간 경비','배달 라이더','요리사','탐정','농부','주말반 검투사'];
+const Q=[['낮잠 자는','일하다 말고 잠깐 눈 좀 붙일게요'],['허세 부리는','제가 앞장서겠습니다. 뒤는 맡길게요'],['겁 많은','저… 꼭 가야 하나요?'],['수다스러운','어제 있었던 일인데요, 들어보세요'],['깐깐한','이건 규정에 어긋납니다'],['덜렁대는','어? 이게 아닌가?'],['의리 있는','동료는 제가 지킵니다!'],['호기심 많은','저건 뭐죠? 가 봐도 되나요?'],['느긋한','천천히 합시다, 천천히'],['월급 올려달라는','시급 인상 건은 어떻게 됐죠?']];
+const R=a=>a[Math.floor(Math.random()*a.length)];
 const $=id=>document.getElementById(id);
-for(const [id,arr] of [['sb',BODY],['sp',PERS],['sj',JAE]])$(id).innerHTML=arr.map((a,i)=>`<option value="${i}">${a[0]}</option>`).join('');
-function show(){
-  const b=BODY[$('sb').value],p=PERS[$('sp').value],j=JAE[$('sj').value];
-  $('who').textContent=p[0]+' '+j[0]+' '+b[0];
-  $('desc').textContent=`몸: ${b[1]} · 성격: ${p[1]} · 재주: ${j[1]}`;
-  const nb=+$('nb').value,np=+$('np').value,nj=+$('nj').value;
+function gen(){const q=R(Q);return{n:q[0]+' '+R(P)+' '+R(B),l:q[1]}}
+$('bi').onclick=()=>{
+  $('hr').style.display='none';
+  $('rs').innerHTML='';
+  for(let i=0;i<3;i++){
+    const g=gen(),d=document.createElement('div');d.className='resume';
+    d.innerHTML='<div class="nm"></div><div>지원서 #'+(i+1)+'</div><div class="ln"></div>';
+    d.querySelector('.nm').textContent=g.n;d.querySelector('.ln').textContent='“'+g.l+'”';
+    d.onclick=()=>{
+      document.querySelectorAll('.resume').forEach(x=>x.classList.remove('pick'));
+      d.classList.add('pick');$('hr').style.display='block';$('hr').textContent='✅ '+g.n+' 채용! 다음 현장에 투입됩니다.';
+    };
+    $('rs').appendChild(d);
+  }
+};
+function calc(){
+  const nb=+$('nb').value,np=+$('np').value,nj=+$('nj').value,t=nb*np*nj;
   $('vb').textContent=nb;$('vp').textContent=np;$('vj').textContent=nj;
-  $('tot').textContent=(nb*np*nj).toLocaleString();
-  $('work').textContent=`부품 ${nb+np+nj}개만 만들면 됩니다. (직접 캐릭터를 만들면 ${(nb*np*nj).toLocaleString()}개 필요)`;
+  $('tot').textContent=t.toLocaleString();
+  $('work').textContent='부품 '+(nb+np+nj)+'개만 만들면 됩니다. (직접 만들면 '+t.toLocaleString()+'명 분량)';
 }
-document.querySelectorAll('#combo select,#combo input').forEach(e=>e.oninput=show);show();
+document.querySelectorAll('#interview input').forEach(e=>e.oninput=calc);calc();$('bi').click();
 </script>
 </body>
 </html>
