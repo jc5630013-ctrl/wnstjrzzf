@@ -329,6 +329,7 @@ const HAT={
  chef:(x,y)=>[['r',x-3,y-3,6,3,'#fff'],['r',x-2,y-4,4,1,'#fff'],['r',x-4,y,8,1,'#fff']],
  detective:(x,y)=>[['r',x-4,y,8,1,'#8a5a3a'],['r',x-3,y-2,6,2,'#8a5a3a'],['p',x+2,y-1,'#c89a60']],
  farmer:(x,y)=>[['r',x-5,y,10,1,'#e0c070'],['r',x-3,y-2,6,2,'#e0c070'],['r',x-3,y-1,6,1,'#c84a3a']],
+ cowboy:(x,y)=>[['r',x-3,y-3,6,3,'#a8743a'],['r',x-3,y-1,6,1,'#5a3a1a'],['r',x-6,y,12,1,'#a8743a'],['p',x-6,y-1,'#a8743a'],['p',x+5,y-1,'#a8743a']],
  glad:(x,y)=>[['r',x-4,y-1,8,3,'#c9a24a'],['x',x-4,y-1],['x',x+3,y-1],['r',x-1,y-4,2,3,'#c0392b']],
  roman:(x,y)=>[['r',x-4,y-1,8,3,'#c9a24a'],['x',x-4,y-1],['x',x+3,y-1],['r',x-4,y-3,8,2,'#c0392b'],['r',x-4,y+2,1,2,'#c9a24a'],['r',x+3,y+2,1,2,'#c9a24a']],
  beanie:(x,y)=>[['r',x-4,y-1,8,3,'#2a2a30'],['x',x-4,y-1],['x',x+3,y-1]],
@@ -346,6 +347,7 @@ const PROP={
  mic2:(x,y)=>[['r',x,y-2,1,3,'#444'],['r',x-1,y-5,3,3,'#d0d0d8'],['r',x-1,y-4,3,1,'#555']],
  gift:(x,y)=>[['r',x,y-3,4,4,'#3a9a5a'],['r',x+1,y-3,1,4,'#e8c84a']],
  wand:(x,y)=>[['r',x,y-5,1,6,'#8a5a2a'],['p',x,y-6,'#ffe66b'],['p',x-1,y-6,'#ffe66b'],['p',x+1,y-6,'#ffe66b'],['p',x,y-7,'#ffe66b']],
+ revolver:(x,y)=>[['r',x,y-3,4,2,'#666'],['r',x,y-1,1,2,'#8a5a3a'],['p',x+4,y-3,'#ccc']],
  flash:(x,y)=>[['r',x,y-3,2,4,'#444'],['r',x+2,y-3,2,2,'#ffee99']],
  box:(x,y)=>[['r',x-1,y-4,5,5,'#d9a05b'],['r',x,y-2,3,1,'#fff']],
  ladle:(x,y)=>[['r',x,y-5,1,6,'#888'],['r',x-1,y-7,3,2,'#aaa']],
@@ -403,6 +405,7 @@ const JOBS_=[ // 이력
  {n:'탐정',hat:'detective',prop:'magnifier',tier:0,d:{hp:65,atk:12,range:140,spd:40,as:1.0,crit:.25,eff:'bullet'}},
  {n:'농부',hat:'farmer',prop:'fork',tier:0,d:{hp:130,atk:11,range:20,spd:40,as:1.0,knock:10,eff:'slash'}},
  {n:'주말반 검투사',hat:'glad',prop:'sword',tier:2,d:{hp:140,atk:17,range:18,spd:42,as:1.0,eff:'slash'}},
+ {n:'서부시대 총잡이',hat:'cowboy',prop:'revolver',tier:3,deye:true,d:{hp:95,atk:22,range:130,spd:42,as:1.2,crit:.3,eff:'bullet'}},
 ];
 const HABITS=[ // 버릇
  {n:'낮잠 자는',k:'nap',tier:0,hp:1,atk:1,line:'일하다 말고 잠깐 눈 좀 붙일게요'},
@@ -511,7 +514,7 @@ const SDESC={
  s10:'14초마다 회의를 소집합니다. 현장 전체가 2.5초 멈추고, 이후 아군 공격이 오릅니다.',
 };
 const BDESC=['평범함. 그래서 믿음이 감.','재빠르지만 약함','튼튼하고 느림','무난하게 빠름','조금 튼튼','말랑해서 튼튼, 느림','빠르고 단단','공격을 가끔 통과시킴 (회피 15%)','매우 튼튼, 느림','공격력 20%↑'];
-const JDESC=['근접 공격. 옛날 얘기를 자주 함','원거리 범위 공격 (별 모양)','아군 치유 (선물)','원거리 범위 불꽃','매우 튼튼한 근접','엄청 빠른 근접 암살','아군 치유 (수프)','긴 사거리, 치명타 25%','근접, 적을 밀어냄','강한 근접 공격'];
+const JDESC=['근접 공격. 옛날 얘기를 자주 함','원거리 범위 공격 (별 모양)','아군 치유 (선물)','원거리 범위 불꽃','매우 튼튼한 근접','엄청 빠른 근접 암살','아군 치유 (수프)','긴 사거리, 치명타 25%','근접, 적을 밀어냄','강한 근접 공격','데드아이: 다섯 번 쏘면 눈 깜짝할 새 6명 동시 저격'];
 const HDESC=['8초간 잠들었다가 깨면 공격 +70%','체력 -10%, 공격 +15%','HP 45% 이하면 도망 (겁쟁이 합창 시 방지)','주변 아군 공격 +6%','체력 낮은 적부터 공격','22% 헛스윙, 대신 치명타 30%','동료가 퇴근할수록 공격↑ (최대 +60%)','속도 +25%, 목표를 자주 바꿈','체력 +25%, 속도 -15%','9초마다 1.5초 파업, 대신 공격 +10%'];
 const IM={
  coin:["...kkkk...","..kYYyyk..",".kYyyoyyk.","kYyyyoyyyk","kYyyyoyyyk","kYyyyoyyyk","kYyyyoyyok",".kyyyoyok.","..kooook..","...kkkk..."],
@@ -542,7 +545,7 @@ const AU={ctx:null,mg:null,bg:null,sg:null,nb:null,last:{},song:null,step:0,next
 function audioInit(){
   if(AU.ctx)return;
   try{
-    const C=window.AudioContext||window.webkitAudioContext;AU.ctx=new C();
+    const C=window.AudioContext||window.webkitAudioContext;AU.ctx=new C({latencyHint:'interactive'});
     AU.mg=AU.ctx.createGain();AU.mg.gain.value=.9;AU.mg.connect(AU.ctx.destination);
     AU.bg=AU.ctx.createGain();AU.bg.connect(AU.mg);AU.sg=AU.ctx.createGain();AU.sg.connect(AU.mg);
     const len=AU.ctx.sampleRate,b=AU.ctx.createBuffer(1,len,AU.ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;AU.nb=b;
@@ -553,7 +556,7 @@ function setSnd(){if(!AU.ctx)return;AU.bg.gain.value=S.snd.bgm?.32:0;AU.sg.gain.
 function tone(f,dur,type,vol,slide,when,dest){
   const c=AU.ctx;if(!c)return;const t=c.currentTime+(when||0),o=c.createOscillator(),gn=c.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(slide&&slide!==1)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+dur);
-  gn.gain.setValueAtTime(0.0001,t);gn.gain.linearRampToValueAtTime(vol,t+.008);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  gn.gain.setValueAtTime(0.0001,t);gn.gain.linearRampToValueAtTime(vol,t+.003);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);
   o.connect(gn);gn.connect(dest||AU.sg);o.start(t);o.stop(t+dur+.02);
 }
 function noise(dur,vol,ft,f0,f1,when,dest){
@@ -652,7 +655,7 @@ function mkUnit(side,s,lv,x,y,extra){
   const d=stats(s,lv);
   const u=Object.assign({side,s,name:s.name,x,y,hp:d.hp,max:d.hp,atk:d.atk,range:d.range<30?d.range*.8:d.range*.5,spd:d.spd*.55,as:d.as,aoe:d.aoe?d.aoe*.65:0,heal:d.heal,knock:d.knock?d.knock*.5:0,crit:d.crit||.08,eff:d.eff||'slash',
     cd:Math.random()*.6,tgt:null,rt:0,ph:Math.random()*9,mv:false,anim:0,flash:0,hurt:0,scale:1,dead:false,stun:0,slow:0,buffAtk:1,dir:side==='a'?1:-1,untarget:false,habit:s.habit,trait:s.trait,look:s.look,dodge:0,wt:0,wx:x,wy:y,dust:0},extra||{});
-  if(!s.starter)u.dodge=BODIES[s.b].dodge||0;
+  if(!s.starter){u.dodge=BODIES[s.b].dodge||0;if(JOBS_[s.j].deye)u.deye=true}
   return u;
 }
 function makeEnemy(kind,mul,boss){
@@ -689,7 +692,7 @@ function spawnAllies(forBattle){
 /* ---------- 신입 입장 연출 ---------- */
 const ENT_S={s1:'march',s2:'poof',s3:'drop',s4:'hop',s5:'ding',s6:'dash',s7:'sprout',s8:'hop',s9:'float',s10:'warp'};
 const ENT_B={human:'drop',cat:'hop',microwave:'ding',duck:'march',scarecrow:'sprout',slime:'splat',roomba:'dash',ghost:'float',potato:'sprout',dragon:'drop'};
-const ENT_J={0:'march',1:'warp',3:'poof',5:'dash',9:'march'};
+const ENT_J={0:'march',1:'warp',3:'poof',5:'dash',9:'march',10:'dash'};
 const ENT_D={drop:.95,splat:1,dash:.8,ding:1.2,hop:1.3,sprout:1.2,float:1.5,poof:1.1,march:1.7,warp:1};
 function entType(s){return s.starter?(ENT_S[s.id]||'drop'):(ENT_J[s.j]||ENT_B[BODIES[s.b].look]||'drop')}
 function entPose(u){
@@ -924,6 +927,12 @@ function step(dt){
         if(u.habit==='clumsy'){if(Math.random()<.22){cast(ga(u.name)+' 허공에 대고 열심히 휘두릅니다.',0);bump(1.2);fl(u.x,u.y-12,'헛','#aab');continue}crit=Math.random()<.3}
         if(u.trait==='potato'&&u.hidden){reveal(u);dmg*=3;crit=true}
         if(crit)dmg*=2;
+        if(u.deye&&(u.deyeN=(u.deyeN||0)+1)>=5){
+          u.deyeN=0;const tg=units.filter(o=>!o.dead&&!o.caster&&o.side!==u.side).sort((a,b)=>(a.x-u.x)**2+(a.y-u.y)**2-((b.x-u.x)**2+(b.y-u.y)**2)).slice(0,6);
+          cast(ga(u.name)+' 데드아이 발동! 전원 조준 완료.',1,'burst','#ff6b4a');sfx('crit');if(!S.calm)slow=Math.max(slow,.5);
+          tg.forEach((o,i)=>{addStar(o.x,o.y-8,'#ff4a3a',9);hit(o,u.atk*u.buffAtk*1.6,true,u,'ranged')});
+          impact(1);continue;
+        }
         if(u.heal&&u.tgt&&target===u.tgt)shots.push({x:u.x,y:u.y-6,t:u.tgt,heal:true,dmg:dmg*1.7,sp:110,eff:u.eff});
         else if(u.range>20){
           if(u.trait==='micro'){cast('전자레인지가 "띵!" 소리와 함께 주변을 데웁니다.',0);bump(2);addBlast(u.x+u.dir*4,u.y-6,5,'#ffe66b','#fff')}
@@ -1165,11 +1174,12 @@ function hud(){
 let curTab='quest',selCand=null,filter='all',rfilter='all',spage=0,toastT=0;
 const ROLES=[['탱커','#6fa8ff'],['근접','#ff9a6a'],['암살','#c58cff'],['원거리','#6be3ff'],['치유','#7ed68a'],['특수','#ffd23f']];
 const ROLE_S={s1:'근접',s2:'원거리',s3:'근접',s4:'근접',s5:'원거리',s6:'암살',s7:'암살',s8:'근접',s9:'특수',s10:'특수'};
-const ROLE_J=['근접','원거리','치유','원거리','탱커','암살','치유','원거리','근접','근접'];
+const ROLE_J=['근접','원거리','치유','원거리','탱커','암살','치유','원거리','근접','근접','원거리'];
 const roleOf=s=>s.id==='caster'?'중계':s.starter?ROLE_S[s.id]:ROLE_J[s.j];
 const roleCol=r=>(ROLES.find(x=>x[0]===r)||['','#ff8a8a'])[1];
 function toast(s){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
 function ui(){
+  S.tickets=7;S.cards=1;
   $('money').textContent=S.money.toLocaleString();$('stg').textContent='STAGE '+S.stage;$('tk').textContent=S.tickets;$('cd').textContent=S.cards;
   $('spd').textContent='x'+S.spd;$('auto').classList.toggle('on',S.auto);
   const d=$('hdot'),n=S.cands.length?'!':S.tickets;d.style.display=(S.tickets>0||S.cands.length)?'block':'none';d.textContent=n;
