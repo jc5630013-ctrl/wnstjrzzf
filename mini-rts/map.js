@@ -21,6 +21,14 @@ const SITES = both([
   { k: 'gold', x: 25.4, y: 68 }, { k: 'gold', x: 56.6, y: 65.4 }, { k: 'gold', x: 53, y: 44 }
 ]).concat({ k: 'gold', x: GOLD.x, y: GOLD.y, big: true });
 for (const s of SITES) s.r = s.big ? [2.5, 1.15] : s.k === 'coal' ? [1.9, 1.05] : [.55, .5];
+/* 부대가 모이는 자리. 기지에서 큰길로 나가는 어귀다 */
+const RALLY = both([{ x: 37.1, y: 62.7 }]);
+/* 작은 금맥은 도적이 지킨다. 가까운 곳일수록 수가 적다. ore는 광물 번호, side는 금맥의 어느 쪽에 천막을 쳤는가 */
+const POSTS = [[1.75, -.5], [2.15, .35], [1.55, 1.2], [2.75, 1.1], [2.95, -.15]];
+const CAMPS = both([{ x: 25.4, y: 68, n: 4, side: -1 }, { x: 56.6, y: 65.4, n: 3, side: 1 }, { x: 53, y: 44, n: 5, side: 1 }]).map((c, i) => {
+  const far = i > 2, side = far ? -c.side : c.side, men = POSTS.slice(0, c.n).map(([x, y]) => ({ x: c.x + x * side, y: c.y + (far ? -y : y) }));
+  return { ore: SITES.findIndex(s => s.x === c.x && s.y === c.y), x: c.x + 2.1 * side, y: c.y + (far ? -.4 : .4), side, men };
+});
 const HOUSES = both([
   { x: 16.5, y: 59.95, k: 'row' }, { x: 12.9, y: 58.15, k: 'cot' }, { x: 9.5, y: 56.45, k: 'cot' }, { x: 11.1, y: 61.05, k: 'cot' }, { x: 6.7, y: 58.85, k: 'row' },
   { x: 68.3, y: 45.75, k: 'row' }, { x: 71.9, y: 47.55, k: 'cot' }, { x: 72.8, y: 44.9, k: 'cot' }, { x: 65.5, y: 48.15, k: 'cot' }
@@ -92,7 +100,7 @@ function kindAt(x, y) {
   if (dr < HALF) return road < .8 ? GRASS : WATER;
   if (road < (thin[c] ? 1.2 : 1.7) || dr < 2.5) return GRASS;
   if (SITES.some(s => inOval(x, y, s, s.big ? 7 : wide(s) ? 4.6 : 3, s.big ? 5 : wide(s) ? 3.4 : 2.3))) return GRASS;
-  if (HOUSES.some(h => inOval(x, y, h, 3, 2.2)) || FIELDS.some(f => inOval(x, y, f, 3.5, 2.2))) return GRASS;
+  if (CAMPS.some(c => inOval(x, y, c, 2.6, 2.4)) || HOUSES.some(h => inOval(x, y, h, 3, 2.2)) || FIELDS.some(f => inOval(x, y, f, 3.5, 2.2))) return GRASS;
   /* 숲과 바위 무리도 비스듬히 보아 가로로 납작하다 */
   const wood = noise(x / 8, y / 5.4, 3) * .62 + noise(x / 3.4, y / 2.6, 5) * .38;
   if (inOval(x, y, b, 7.6, 6.4)) return x > b.x + 3.6 && hash(x, y, 8) < .26 ? TREE : GRASS;
@@ -196,7 +204,7 @@ function guide(x, y, tx, ty) {
   return way && Math.hypot(way.x - x, way.y - y) > .05 ? way : { x: tx, y: ty };
 }
 
-const api = { SEC, N, E, FLAT, GRASS, TREE, ROCK, WATER, HOUSE, GOLD, BASES, SITES, HOUSES, FIELDS, ROADS, TRAILS, RIVERS, BRIDGES, FORDS, HALF, T, open, roadD, hash, noise, cell, nearest, clear, guide };
+const api = { SEC, N, E, FLAT, GRASS, TREE, ROCK, WATER, HOUSE, GOLD, BASES, RALLY, SITES, CAMPS, HOUSES, FIELDS, ROADS, TRAILS, RIVERS, BRIDGES, FORDS, HALF, T, open, roadD, hash, noise, cell, nearest, clear, guide };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.World = api;
 })(typeof self !== 'undefined' ? self : this);
