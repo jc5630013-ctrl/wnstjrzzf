@@ -8,10 +8,12 @@ Node.js 24 이상이 필요하다. 처음 한 번 `npm install`을 한다.
 | --- | --- |
 | `npm start` | 컴퓨터용 창으로 바로 켠다 |
 | `npm run steam` | 스팀에 올릴 윈도우용 폴더 `dist/win-unpacked`를 만든다 |
-| `npm run android` | 안드로이드 프로젝트 `android`를 만든다. 이미 있으면 안에 든 게임만 새것으로 바꾼다. Android Studio에서 연다 |
-| `npm run ios` | 아이폰 프로젝트 `ios`를 같은 방식으로 만든다. 맥의 Xcode에서 연다 |
+| `npm run android` | 안드로이드 프로젝트 `android`를 만든다. 이미 있으면 안에 든 게임만 새것으로 바꾼다 |
+| `npm run ios` | 아이폰 프로젝트 `ios`를 같은 방식으로 만든다 |
 
-컴퓨터용은 전체 화면으로 뜬다. F11이나 Alt+Enter로 창과 전체 화면을 바꾸고, 끝내기는 멈춤 창에 있다. 휴대폰 앱은 세로로만 쥔다.
+안드로이드는 Android Studio에서 `android`를 열거나, JDK 21과 안드로이드 SDK를 두고 `android` 폴더에서 바로 묶는다. `./gradlew assembleDebug`는 휴대폰에 깔아 보는 시험용 APK를, `./gradlew bundleRelease`는 구글 플레이에 올릴 AAB를 만든다. AAB는 본인 키로 서명해야 올릴 수 있다. 아이폰은 맥의 Xcode에서 `ios`를 연다.
+
+컴퓨터용은 전체 화면으로 뜬다. F11이나 Alt+Enter로 창과 전체 화면을 바꾸고, 끝내기는 멈춤 창에 있다. 휴대폰 앱은 세로로만 쥔다. 안드로이드에서 뒤로 가기를 하면 먼저 멈추고, 멈춘 채로 다시 하면 나간다.
 
 ## 올리기 전에 정할 것
 

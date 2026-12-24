@@ -321,9 +321,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { sto
 addEventListener('pagehide', keep);
 $('go').addEventListener('click', () => { if (S.over >= 0) begin(); else { paused = false; $('cover').hidden = true; } });
 $('again').addEventListener('click', () => begin());
-/* 앱으로 묶었을 때만 있는 것. 전체 화면에는 닫는 단추가 없어서 끝내기를 여기에 둔다 */
-const desk = window.desktop;
+/* 앱으로 묶었을 때만 있는 것들. 컴퓨터의 전체 화면에는 닫는 단추가 없어서 끝내기를 여기에 둔다 */
+const desk = window.desktop, phone = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
 $('quit').addEventListener('click', () => { keep(); desk.quit(); });
+/* 안드로이드의 뒤로 가기는 화면 가장자리에서 지도를 끌다가 눌리기 쉽다. 먼저 멈추기만 하고, 멈춘 채로 다시 하면 나간다 */
+if (phone) phone.addListener('backButton', () => { if (paused || S.over >= 0) { keep(); phone.minimizeApp(); } else stop(); });
 function cover(title, msg, go, again) {
   $('ttl').textContent = title; $('msg').textContent = msg; $('go').textContent = go;
   $('again').hidden = !again; $('quit').hidden = !desk; $('more2').hidden = !again && !desk; $('cover').hidden = false; $('go').focus({ preventScroll: true });
