@@ -154,8 +154,6 @@ const toolPic = (id, w = 150, h = 100, how = 'on', cls = '') => pic('tool' + id 
 /* 가운데가 (0,0)이고 -10~10 크기인 작은 그림 */
 const SMALL = {
   coin: drawCoin,
-  ore(g) { cut(g, [-10, -9.2, 1, -10, 9.8, -9, 10, 9.4, -2, 10, -9.6, 9.2], look.shade); cut(g, [-10, -9.2, 1, -10, 9.8, -9, 9.8, 7.2, -2, 7.8, -9.8, 7], look.floor); g.translate(0, -0.6); cut(g, [-5, 4.6, 8, 4.2, 9.6, 6.6, -2, 7], DIM); drawGem(g, 'gold'); },
-  bug(g) { cut(g, [-10, -9, -1, -10, 10, -9.2, 9.6, 9.4, 2, 10, -10, 9], look.shade); cut(g, [-10, -9, -1, -10, 10, -9.2, 9.8, 7, 2, 7.8, -10, 6.8], look.floor); g.translate(-0.6, 0.2); g.scale(0.74, 0.74); castBug(g, 'spider', { turn: 0.5 }, DIM); drawBug(g, 'spider', { ...FOE, turn: 0.5, run: 0.2 }); },
 };
 for (const o of ORES) SMALL[o.id] = g => { g.scale(1.2, 1.2); drawGem(g, o.id); };
 SMALL.spider = g => { g.scale(0.84, 0.84); drawBug(g, 'spider', { ...FOE, turn: 0.5, run: 0.2 }); };
@@ -175,7 +173,7 @@ function dress(f) {
     const c = ROLES[k].color;
     root.setProperty('--' + k, c); root.setProperty(`--${k}-l`, mix(c, look.glow, 0.42)); root.setProperty(`--${k}-d`, mix(c, look.face, 0.5));
   }
-  for (const el of document.querySelectorAll('[data-pic]')) el.src = srcOf(small(el.dataset.pic, +el.getAttribute('width'), el.dataset.pic === 'pause' ? PAPER : INK));
+  for (const el of document.querySelectorAll('[data-pic]')) el.src = srcOf(small(el.dataset.pic, +el.getAttribute('width'), PAPER));
   $('mute').innerHTML = small(save.mute ? 'still' : 'loud', 26, PAPER);
 }
 
@@ -185,18 +183,19 @@ let mode = 'lobby', tab = 'home', sel = save.deck[0] || HEROES[0].id, swap = nul
 const statOf = h => ({ mine: h.mine, atk: h.atk / h.gap, hp: h.hp });
 const BEST = Object.fromEntries(['mine', 'atk', 'hp'].map(k => [k, Math.max(...HEROES.map(h => statOf(h)[k]))]));
 const FULL = grow(CFG.maxLv);
+/* 아래 메뉴 줄. 이름, 그림, 글자 */
+const TABS = [['box', 'box', '연장통'], ['home', 'mine', '광산'], ['help', 'help', '보는 법']];
 const labelOf = (h, lv) => `${h.name}, ${ROLES[h.role].name}, ${lv ? `${lv}단계` : `${h.price}냥`}`;
 function lobby() {
   const f = save.floor, n = CFG.deck.size - save.deck.length, home = tab === 'home';
   dress(f);
   $('gold').textContent = save.gold;
-  $('home').hidden = !home; $('box').hidden = home;
-  $('floor').textContent = `지하 ${f}층`;
-  $('goal').innerHTML = `${small('gold', 26)}${CFG.ore(f)}${small('spider', 30)}${CFG.mon(f)}${f % CFG.boss ? '' : `<span>${BOSS.name}</span>`}`;
-  $('goal').setAttribute('aria-label', `광물 ${CFG.ore(f)}개, 몬스터 ${CFG.mon(f)}마리`);
+  $('home').hidden = $('go').hidden = !home; $('box').hidden = home;
+  $('bar').innerHTML = TABS.map(([k, p, name]) => `<button data-tab="${k}" ${k === tab ? 'class="now" aria-current="page"' : ''}>${small(p, 28, k === tab ? GOLD : PAPER)}${name}</button>`).join('');
+  $('floor').innerHTML = `지하 ${f}층${f % CFG.boss ? '' : ` <span class="role boss">${BOSS.name}</span>`}`;
+  $('goal').innerHTML = `<span class="goal" aria-label="광물 ${CFG.ore(f)}개">${small('gold', 28)}${CFG.ore(f)}</span><span class="goal" aria-label="몬스터 ${CFG.mon(f)}마리">${small('spider', 30)}${CFG.mon(f)}</span>`;
   $('up').disabled = f <= 1;
   $('down').disabled = f > save.top;
-  $('tab').innerHTML = home ? `${small('box', 34, PAPER)}연장통` : `${small('mine', 34, PAPER)}광산`;
   $('enter').disabled = !save.deck.length;
   if (home) return;
   $('count').textContent = swap ? '무엇을 뺄지 눌러라' : n ? `${n}개 더 넣을 수 있다` : '';
@@ -263,7 +262,14 @@ for (const [id, d] of [['up', -1], ['down', 1]]) $(id).addEventListener('click',
   save.floor = clamp(save.floor + d, 1, save.top + 1);
   wake(); play('tick'); keep(); lobby(); fit();
 });
-$('tab').addEventListener('click', () => { tab = tab === 'home' ? 'box' : 'home'; swap = null; wake(); play('tick'); lobby(); fit(); });
+$('bar').addEventListener('click', e => {
+  const to = e.target.closest('[data-tab]')?.dataset.tab;
+  if (!to) return;
+  wake(); play('tick');
+  if (to === 'help') return guide('닫기');
+  tab = to; swap = null; lobby(); fit();
+  $('bar').querySelector('.now').focus({ preventScroll: true });
+});
 
 /* 첫 화면 가운데의 방. 광산과 똑같은 굴에 데려갈 연장들이 서 있다 */
 const ROOM = ['#######', '#.....#', '.......'];
@@ -1002,13 +1008,13 @@ function plate(g, str, x, y, px) {
   g.font = `800 ${px}px Yeonjang,sans-serif`;
   const w = g.measureText(str).width / 2 + px * 0.55, h = px * 0.82;
   x = clamp(x, w + 2 - ox, vw - ox - w - 2); y = Math.max(roof + h + 1, y);
-  cut(g, [-w, -h + 0.6, w * 0.2, -h, w, -h + 0.8, w - 0.6, h, -w * 0.3, h + 0.6, -w + 0.5, h - 0.2], INK, x, y);
+  cut(g, block(-w, -h, w, h, 1.6), INK, x, y);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = PAPER; g.fillText(str, x, y + px * 0.06);
 }
 const bar = (g, x, y, w, rate, col) => {
   x = clamp(x, w / 2 + 3 - ox, vw - ox - w / 2 - 3); y = Math.max(roof + 1.5, y);
-  cut(g, [x - w / 2 - 1, y + 0.3, x + w / 2 + 1, y, x + w / 2 + 0.7, y + 3.4, x - w / 2 - 0.8, y + 3.7], INK);
-  const e = x - w / 2 + Math.max(0.6, w * rate); cut(g, [x - w / 2, y + 1.1, e, y + 1, e, y + 2.6, x - w / 2, y + 2.8], col);
+  cut(g, block(x - w / 2 - 1, y, x + w / 2 + 1, y + 3.7, 0.7), INK);
+  cut(g, block(x - w / 2, y + 1, x - w / 2 + Math.max(0.6, w * rate), y + 2.7), col);
 };
 
 /* 연장이 지금 어떤 자세인지. 맞는 순간(q=0) 앞으로 확 쏠렸다가 다시 쳐든다 */
@@ -1134,9 +1140,7 @@ function drawRing(g, r) {
 function drawBand(g, big, sub, q, y = H * T / 2) {
   const l = -ox - 2, r = vw - ox + 2, h = sub ? 21 : 15, slide = (1 - ease(q * 4)) * -vw;
   g.save(); g.translate(slide, 0);
-  cut(g, [l, y - h, W * T * 0.4, y - h - 2, r, y - h + 1.6, r, y + h + 4, W * T * 0.6, y + h + 6, l, y + h + 3], run.th.face);
-  cut(g, [l, y - h, W * T * 0.4, y - h - 2, r, y - h + 1.6, r, y + h - 1, W * T * 0.6, y + h + 1, l, y + h - 2], run.th.rock);
-  cut(g, [l, y - h, W * T * 0.4, y - h - 2, r, y - h + 1.6, r, y - h + 2.8, W * T * 0.4, y - h - 0.6, l, y - h + 1.3], run.th.edge);
+  cut(g, block(l, y - h, r, y + h + 3), run.th.face); cut(g, block(l, y - h, r, y + h), run.th.rock); cut(g, block(l, y - h, r, y - h + 1.2), run.th.edge);
   carve(g, big, W * T / 2, sub ? y - 6 : y, 17, PAPER, run.th.face);
   if (sub) { g.font = '800 8.6px Yeonjang,sans-serif'; g.fillStyle = PAPER; g.fillText(sub, W * T / 2, y + 10.5); }
   g.restore();
@@ -1255,7 +1259,7 @@ function hud() {
   put('cock', run.nap > 0 ? 0 : run.time <= 0 ? 2 : hot ? 1 : 0, v => $('cock').src = cockPic(v));
   for (const k of ['ore', 'mon']) {
     const n = run.need[k] - Math.min(run.need[k], run.got[k] - run.loot.filter(l => l.to === k).length);
-    put('g' + k, n, v => { $('g-' + k).lastElementChild.innerHTML = v ? v : small('check', 28, GOLD); });
+    put('g' + k, n, v => { $('g-' + k).lastElementChild.innerHTML = v ? v : small('check', 26, INK); });
   }
   for (const u of run.heroes) {
     const el = $('hand-' + u.id), state = u.down ? 'dead' : u.cool > 0 ? 'wait' : 'ready';
@@ -1287,6 +1291,7 @@ mapCv.addEventListener('pointerdown', e => {
   if (best) use(best.id);
 });
 addEventListener('keydown', e => {
+  if (mode === 'lobby' && e.code === 'Escape') resume();
   if (mode !== 'play') return;
   if (e.code === 'Escape' || e.code === 'KeyP') { if (!run.end) paused ? resume() : pause(); return; }
   if (paused || e.repeat || !/^Digit[1-9]$/.test(e.code)) return;
@@ -1311,17 +1316,17 @@ function start() {
   fit();
   newRun(save.floor);
   hud();
-  if (save.know < KNOW) guide();
+  if (save.know < KNOW) guide('시작하기');
 }
-/* 처음 한 번만, 시작하기 전에 멈춘 채로 보는 법을 알려 준다 */
-function guide() {
+/* 보는 법. 처음 한 번은 시작하기 전에 멈춘 채로 보여 주고, 그 뒤로는 아래 메뉴에서 다시 볼 수 있다 */
+function guide(go) {
   paused = true;
   const role = Object.keys(ROLES).map(k => `<span class="role ${k}">${ROLES[k].name}</span>`).join('');
   sheet(`<h2>보는 법</h2>
-    <ul class="how"><li>${toolPic(save.deck[0], 84, 74)}<span>연장은 역할대로 알아서 움직인다. 몸 색이 역할이다.<span class="chips">${role}</span></span></li>
+    <ul class="how"><li>${toolPic(save.deck[0] || sel, 84, 74)}<span>연장은 역할대로 알아서 움직인다. 몸 색이 역할이다.<span class="chips">${role}</span></span></li>
     <li>${pic('demo', 82, 88, g => { g.scale(1.5, 1.5); g.fillStyle = look.face; g.fillRect(0, 0, 26, 56); g.fillStyle = look.floor; g.fillRect(29, 0, 25, 56); g.fillStyle = look.lamp; g.fillRect(29, 0, 25, 3); for (const x of [0, 29]) { g.fillStyle = ROLES.dig.color; g.fillRect(x, 44, 26, 12); } g.translate(13, 38); g.scale(0.9, 0.9); drawTool(g, 'miner', { ...inks(mix(ROLES.dig.color, look.face, 0.42), look), lid: 1 }); g.translate(32, 0); drawTool(g, 'miner', { ...inks(ROLES.dig.color, look), look: [0.5, 0] }); })}<span>아래 카드가 밝아지면 눌러서 스킬을 쓴다.</span></li>
     <li><img src="${cockPic(2)}" width="74" height="74" alt=""><span>${CFG.time}초가 지나면 닭이 운다. 그 전에 위쪽의 광물과 몬스터 수를 모두 채워라.</span></li></ul>
-    <div class="act"><button class="stone btn" data-do="ready">시작하기</button></div>`, '[data-do=ready]');
+    <div class="act"><button class="stone btn" data-do="ready">${go}</button></div>`, '[data-do=ready]');
 }
 function sheet(html, first) {
   $('sheet').innerHTML = html;
