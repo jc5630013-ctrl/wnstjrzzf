@@ -546,6 +546,7 @@ function rig(ctx, x, y, o) {
     const turn = () => live(ctx, x, y - high, () => q.spin(a, o.k)), back = q.front && Math.sin(a) < 0;
     if (back) turn(); draw(); if (!back) turn(); return;
   }
+  if (o.kind === 'loco' && !o.car && !o.burnt) { draw(); const p = lay(a, 11, 0, 29); return live(ctx, x, y, () => puffs(p[0], p[1], 5, o.time || 0, 5, 1)); }
   if (!q.crew || o.burnt) return draw();
   /* 끄는 대포는 두 사람이 붙어서 민다 */
   const men = [-1, 1].map(s => lay(a, -9.4, s * 5.6)).sort((p, q) => p[1] - q[1]), hand = p => soldier(ctx, x + p[0] / U, y + p[1] / U, { team: o.team, era: o.era, pose: 'crew', k: o.walk ? Math.floor(o.k) % 8 : 0, face: Math.cos(a) < -.1 ? -1 : 1 });
@@ -1073,6 +1074,8 @@ const ICONS = {
   iron: [() => { ingot(-4, 0); ingot(4, 4); ingot(0, -2.4); }, .52, .47, .73],
   coal: [() => [[-6, 1, 4.4], [6, 1, 4.2], [0, -5, 4.6], [-2.6, 4.6, 4.2], [4, 5.6, 3.8]].forEach(([a, b, r], i) => lump(a, b, r, i * 4 + 1)), .52, .47, .73],
   gold: [() => { coins(-4, 0, 4); coins(4.6, 4.4, 2); }, .52, .47, .73],
+  /* 탄약 상자. 장갑열차를 부순 쪽이 얻는다 */
+  ammo: [() => { box(0, 0, 13, 9, 7, '#8a7a4c'); for (let i = 0; i < 3; i++) { const x = -3.6 + i * 3.4, y = -8.6 + i * 1.7; rect(x - 1.1, y - 4, 2.2, 5, '#c0923f'); fillIn([[x - 1.1, y - 4], [x, y - 7.4], [x + 1.1, y - 4]], '#8b5a3c'); } }, .56, .48, .74],
   pick: [() => pick(0, 0, -.82, 15.5, 1), .78, .26, .84],
   miner: [() => miner(0, 'walk', 0), .84, .4, .95],
   hammer: [() => { g.rotate(-.72); g.lineCap = 'round'; line([[0, 0], [15, 0]], '#7a5434', 2.6); poly([[13, -5.2], [18, -5.2], [18, 5.2], [13, 5.2]], '#8f999e'); }, .68, .24, .84],

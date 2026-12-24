@@ -23,7 +23,7 @@ em{font-style:normal}
 .call{animation:call 1.1s ease-in-out infinite}
 @keyframes call{50%{border-color:var(--text)}}
 /* 단축키는 마우스가 있을 때만 적는다 */
-kbd{display:none;position:absolute;left:calc(var(--u)*5);top:calc(var(--u)*4);font:inherit;font-size:calc(var(--u)*10);line-height:1;color:var(--dim)}
+kbd{display:none;position:absolute;z-index:1;left:calc(var(--u)*5);top:calc(var(--u)*4);font:inherit;font-size:calc(var(--u)*10);line-height:1;color:var(--dim)}
 
 header{grid-area:race;display:grid;grid-template:"me time foe pause" / 1fr calc(var(--u)*76) 1fr var(--tap);gap:calc(var(--u)*12);align-items:center;padding:calc(var(--u)*6) calc(var(--u)*2) calc(var(--u)*6) calc(var(--u)*14)}
 .team{display:grid;grid-template-columns:calc(var(--u)*16) 1fr;gap:calc(var(--u)*8);align-items:center}
@@ -34,7 +34,9 @@ header{grid-area:race;display:grid;grid-template:"me time foe pause" / 1fr calc(
 .team b{display:block;font-size:calc(var(--u)*13);line-height:1.15;white-space:nowrap}
 .team.foe{grid-area:foe}
 .time{grid-area:time;display:grid;gap:calc(var(--u)*5);text-align:center}
-#clock{font-size:calc(var(--u)*20);line-height:1;font-variant-numeric:tabular-nums}
+/* 시계를 앞에 달아 남은 시간인 것을 알게 한다 */
+#clock{display:flex;justify-content:center;align-items:center;gap:calc(var(--u)*6);font-size:calc(var(--u)*21);line-height:1;font-variant-numeric:tabular-nums}
+#clock::before{content:"";width:calc(var(--u)*15);height:calc(var(--u)*15);border:calc(var(--u)*2) solid;border-radius:50%;background:linear-gradient(currentColor,currentColor) 50% 15%/calc(var(--u)*1.8) 45% no-repeat,linear-gradient(currentColor,currentColor) 86% 55%/45% calc(var(--u)*1.8) no-repeat}
 #clock.late{color:var(--poor)}
 /* 모은 양을 저울처럼 견준다. 가운데 눈금보다 푸른 쪽이 길면 우리가 앞선다 */
 #lead{position:relative;display:block;height:calc(var(--u)*4);background:var(--foe)}
@@ -58,7 +60,7 @@ header{grid-area:race;display:grid;grid-template:"me time foe pause" / 1fr calc(
 #crew button{height:100%;font-size:calc(var(--u)*24);line-height:1}
 #crew button:disabled{opacity:.3}
 /* 부대 칸은 병과마다 하나씩, 전장 왼쪽 아래에 늘어선다 */
-#squads{grid-area:field;place-self:end start;z-index:1;margin:calc(var(--u)*10);display:flex;gap:calc(var(--u)*6);align-items:flex-end}
+#squads{grid-area:field;place-self:end start;position:relative;z-index:1;margin:calc(var(--u)*10);display:flex;gap:calc(var(--u)*6);align-items:flex-end}
 .sq{width:calc(var(--u)*60);height:calc(var(--u)*72);overflow:hidden}
 .sq>canvas{position:absolute;left:50%;top:calc(var(--u)*-4);width:calc(var(--u)*51);height:calc(var(--u)*51);margin-left:calc(var(--u)*-26)}
 .sq.empty>canvas{opacity:.45}
@@ -70,6 +72,10 @@ header{grid-area:race;display:grid;grid-template:"me time foe pause" / 1fr calc(
 .sq.on{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass)}
 .sq>i{position:absolute;left:0;bottom:0;height:calc(var(--u)*4);width:calc(var(--p,0)*100%);background:var(--me)}
 #back{height:var(--tap);padding:0 calc(var(--u)*13)}
+/* 장갑열차에서 얻은 탄약. 줄이 다 줄면 끝난다 */
+#boon{position:absolute;left:0;bottom:calc(100% + var(--u)*6);width:calc(var(--u)*60);height:calc(var(--u)*24);background:var(--panel);border:1.5px solid var(--rule)}
+#boon canvas{position:absolute;left:calc(var(--u)*2);top:calc(var(--u)*-1);width:calc(var(--u)*24);height:calc(var(--u)*24)}
+#boon i{position:absolute;left:calc(var(--u)*28);top:50%;width:calc(var(--p,0)*var(--u)*26);height:calc(var(--u)*5);margin-top:calc(var(--u)*-2.5);background:var(--me)}
 /* 건설 창. 버튼 바로 위로 열리고, 지을 수 있는 것만 한 줄씩 적는다 */
 #yard{grid-area:field;place-self:end stretch;z-index:3;background:var(--panel);border-top:1.5px solid var(--rule)}
 #yard button{display:grid;grid-template-columns:calc(var(--u)*54) 1fr auto;align-items:center;gap:calc(var(--u)*8);width:100%;height:calc(var(--u)*58);padding:0 calc(var(--u)*14) 0 calc(var(--u)*8);text-align:left}
@@ -134,8 +140,10 @@ footer,.side{display:contents}
 .stock{grid-area:stock}
 #acts{grid-area:acts}
 #acts button>canvas{margin-top:calc(var(--u)*6)}
-#squads{grid-area:squads;place-self:start stretch;margin:0;gap:calc(var(--u)*8);align-items:stretch}
-#squads>*{flex:0 0 calc((100% - var(--u)*16)/3);width:auto}
+#squads{grid-area:squads;place-self:start stretch;position:relative;margin:0;gap:calc(var(--u)*6);align-items:stretch}
+#squads>button{flex:0 0 calc((100% - var(--u)*18)/4);width:auto}
+#boon{position:fixed;left:auto;bottom:auto;top:calc(var(--u)*13);right:calc(var(--u)*32 + max(40px,var(--u)*30))}
+body:has(#boon:not([hidden])) #lead{margin-right:calc(var(--u)*66)}
 #back{height:auto;padding:0}
 #yard{grid-area:map;border:1.5px solid var(--rule)}
 #yard button{grid-template-columns:calc(var(--u)*46) 1fr auto;gap:calc(var(--u)*5);padding:0 calc(var(--u)*9) 0 calc(var(--u)*5)}
@@ -154,7 +162,7 @@ footer,.side{display:contents}
 <body>
 <header aria-label="적 기지를 부수면 이긴다. 10분이 지나면 더 많이 모은 쪽이 이긴다">
   <div class="team" style="--c:var(--me)" aria-label="우리 기지"><i></i><div><s><i id="hpMe"></i></s><b id="eraMe"></b></div></div>
-  <div class="time"><b id="clock" aria-label="남은 시간"></b><s id="lead" role="img"><i></i></s></div>
+  <div class="time"><b id="clock" role="timer" aria-label="남은 시간"></b><s id="lead" role="img" hidden><i></i></s></div>
   <div class="team foe" style="--c:var(--foe)" aria-label="적 기지"><i></i><div><s><i id="hpFoe"></i></s><b id="eraFoe"></b></div></div>
   <button id="pause" type="button" aria-label="일시정지"></button>
 </header>
@@ -171,10 +179,12 @@ footer,.side{display:contents}
 <div id="squads">
   <button id="rifle" class="sq flat" type="button" hidden><canvas></canvas><kbd>1</kbd><b></b><span class="cost"></span><i></i></button>
   <button id="gun" class="sq flat" type="button" hidden><canvas></canvas><kbd>2</kbd><b></b><span class="cost"></span><i></i></button>
+  <button id="horse" class="sq flat" type="button" hidden><canvas></canvas><kbd>3</kbd><b></b><span class="cost"></span><i></i></button>
   <button id="back" class="flat" type="button" hidden><kbd>R</kbd>후퇴</button>
+  <div id="boon" role="img" aria-label="두 배로 빨리 쏘는 동안" hidden><canvas data-ic="ammo"></canvas><i></i></div>
 </div>
 
-<div id="yard" role="group" aria-label="건설" hidden></div>
+<div id="yard" role="group" aria-label="고르기" hidden></div>
 
 <footer>
   <canvas id="map" role="img" aria-label="전체 지도. 누른 곳으로 화면이 옮겨 간다."></canvas>
@@ -208,6 +218,7 @@ footer,.side{display:contents}
 <script src="map.js"></script>
 <script src="sim.js"></script>
 <script src="art.js"></script>
+<script src="lobby.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
