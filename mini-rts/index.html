@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>세로 RTS 프로토타입</title>
-<meta name="claude:search" content="세로 화면 모바일 실시간 전략(RTS) 게임의 첫 프로토타입. 한 화면을 가로세로 9장씩 이어 붙인 큰 지도를 손가락으로 끌어 보고, 가 보지 않은 곳은 검은 안개로 덮여 있다. 기지에서 광부를 뽑아 본진 광물을 캐고, 어둠을 밝혀 한가운데 금광을 찾아 컴퓨터 적보다 먼저 1500을 캐면 이긴다.">
+<meta name="claude:search" content="세로 화면 모바일 실시간 전략(RTS) 게임의 프로토타입. 비스듬히 내려다본 큰 지도를 손가락으로 끌어 보고, 가 보지 않은 곳은 검은 안개로 덮여 있다. 광부를 뽑아 철을 캐고, 어둠 속에서 석탄을 찾아 공장을 돌리고, 한가운데 금을 캐서 곡괭이를 강화한다. 컴퓨터 적보다 먼저 6000을 모으면 이긴다.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
-:root{color-scheme:dark;--deep:#2b393e;--well:#1b2529;--key:#3d5057;--pale:#c6d0c9;--sun:#dcb65c;--sun-l:#eed79d;--sun-d:#a47e3a;--ink:#2c1f10;--me:#6388bd;--foe:#bd5f4d}
+:root{color-scheme:dark;--u:clamp(.8px,min(100vw / 390,100vh / 680),1.06px);--deep:#2b393e;--well:#1b2529;--key:#3d5057;--pale:#c6d0c9;--sun:#dcb65c;--sun-l:#eed79d;--sun-d:#a47e3a;--ink:#2c1f10;--me:#6388bd;--foe:#bd5f4d}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--deep);color:#fff;font:17px/1.25 Jua,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
-header,footer{padding:8px 14px}
+header{padding:8px 14px}
 .col{width:100%;max-width:532px;margin:auto;display:flex;align-items:center;gap:12px}
 
 .race{flex:1;display:grid;gap:4px}
-.race div{display:grid;grid-template-columns:18px minmax(0,1fr) 88px;align-items:center;gap:8px}
+.race div{display:grid;grid-template-columns:18px minmax(0,1fr) 101px;align-items:center;gap:8px}
 .race s{height:15px;border-radius:8px;background:var(--well);overflow:hidden;text-decoration:none}
 .race i{display:block;height:100%;width:0;border-radius:8px;transition:width .35s ease-out}
 .race b{font-weight:400;text-align:right;white-space:nowrap}
@@ -29,33 +29,42 @@ header,footer{padding:8px 14px}
 #field canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #home{position:absolute;right:12px;bottom:12px;height:44px;padding:0 16px;border-radius:14px;background:var(--deep);box-shadow:0 0 0 2px #ffffff30}
 
-footer{padding-bottom:14px}
-#hint{height:24px;margin-bottom:8px;text-align:center;line-height:24px;white-space:nowrap;color:var(--pale)}
+/* 아래쪽 크기는 모두 --u에 비례한다. 390×680 화면에서 1px이다 */
+footer{padding:calc(var(--u)*8) calc(var(--u)*14) calc(var(--u)*14)}
+footer .col{gap:calc(var(--u)*12)}
+#hint{height:24px;margin-bottom:calc(var(--u)*8);text-align:center;line-height:24px;white-space:nowrap;color:var(--pale)}
 #hint.warn{color:#f0b3a4}
 #hint.now{color:var(--sun)}
-#map{flex:none;width:108px;height:108px;border-radius:12px;background:#0b0d11;box-shadow:0 0 0 2px var(--key);touch-action:none;cursor:pointer}
-.side{flex:1;display:grid;gap:6px}
-.stats{display:flex;justify-content:space-between;align-items:center;height:32px;padding:0 4px}
-.stats p{margin:0;display:flex;align-items:center;gap:5px;white-space:nowrap}
-.stats canvas{width:32px;height:32px;flex:none}
-#money{font-size:30px;line-height:1}
-#pop{font-size:20px}
-#train{height:70px;padding:0 14px 0 4px;display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:6px;border-radius:18px;background:var(--sun);color:var(--ink);box-shadow:inset 0 -6px var(--sun-d),inset 0 3px var(--sun-l);text-align:left;transition:transform .08s,box-shadow .08s}
-#train:active{transform:translateY(3px);box-shadow:inset 0 -3px var(--sun-d),inset 0 3px var(--sun-l)}
-#train.no{background:#b9ad8b;box-shadow:inset 0 -6px #82775a,inset 0 3px #cfc5a8}
-#train>canvas{width:58px;height:58px;margin-top:-4px}
-#train .tx{display:grid;gap:7px;margin-top:-5px}
-#train .top{display:flex;align-items:center;justify-content:space-between;gap:6px;line-height:1;white-space:nowrap}
-#train b{font-weight:400;font-size:23px}
-#train .cost{display:flex;align-items:center;gap:2px;font-size:20px}
-#train .cost canvas{width:24px;height:24px}
-#train.poor .cost em{color:#a02c1c}
+#map{flex:none;width:calc(var(--u)*108);height:calc(var(--u)*108);border-radius:12px;background:#0b0d11;box-shadow:0 0 0 2px var(--key);touch-action:none;cursor:pointer}
+.side{flex:1;display:grid;gap:calc(var(--u)*6)}
+/* 재화 칸은 자리를 미리 잡아 두고, 찾을 때마다 하나씩 나타난다 */
+.stock{display:grid;grid-template-columns:1.14fr 1fr 1.1fr;height:calc(var(--u)*32)}
+.stock p{margin:0;display:flex;align-items:center;gap:calc(var(--u)*3);white-space:nowrap;transition:opacity .25s,transform .45s cubic-bezier(.3,1.9,.5,1)}
+.stock p.off{opacity:0;transform:scale(.3)}
+.stock p.out{color:#f0a595}
+.stock canvas{width:calc(var(--u)*27);height:calc(var(--u)*27);flex:none}
+.stock b{font-weight:400;font-size:calc(var(--u)*21);line-height:1}
+#acts{display:flex}
+#acts button{position:relative;flex:1 1 0;height:calc(var(--u)*70);padding:0 calc(var(--u)*9) 0 calc(var(--u)*3);display:flex;align-items:center;gap:calc(var(--u)*3);overflow:hidden;border-radius:calc(var(--u)*18);background:var(--sun);color:var(--ink);box-shadow:inset 0 -6px var(--sun-d),inset 0 3px var(--sun-l);text-align:left;line-height:1;white-space:nowrap;transition:flex-grow .4s ease,margin .4s ease,padding .4s ease,opacity .3s,transform .08s,box-shadow .08s}
+#acts button:active{transform:translateY(3px);box-shadow:inset 0 -3px var(--sun-d),inset 0 3px var(--sun-l)}
+#acts button.no{background:#b9ad8b;box-shadow:inset 0 -6px #82775a,inset 0 3px #cfc5a8}
+#acts button>canvas{flex:none;width:calc(var(--u)*56);height:calc(var(--u)*56);margin-top:calc(var(--u)*-16);transition:width .4s,height .4s}
+#acts .nm{flex:1 1 auto;max-width:calc(var(--u)*120);margin-top:calc(var(--u)*-20);overflow:hidden;font-size:calc(var(--u)*22);line-height:1.2;transition:max-width .4s,opacity .2s}
+#acts .in{flex:none;margin:calc(var(--u)*-17) 0 0 auto;display:grid;gap:calc(var(--u)*4);justify-items:end;font-size:calc(var(--u)*16)}
+.cost{display:flex;align-items:center;gap:1px;font-size:calc(var(--u)*20)}
+.cost canvas{width:calc(var(--u)*21);height:calc(var(--u)*21)}
+.poor .cost em{color:#a02c1c}
 em{font-style:normal}
-#queue{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-#queue i{height:9px;border-radius:5px;background:#2c1f1028;overflow:hidden}
-#queue i.on{background:#2c1f1060}
-#queue i::before{content:"";display:block;height:100%;border-radius:5px;background:#3d5f92;width:calc(var(--p,0)*100%)}
-#train.call{animation:call 1s ease-in-out infinite}
+.bar{position:absolute;left:calc(var(--u)*10);right:calc(var(--u)*10);bottom:calc(var(--u)*12);height:calc(var(--u)*8);display:flex;gap:calc(var(--u)*4)}
+.bar i{flex:1;border-radius:4px;background:#2c1f1028;overflow:hidden}
+.bar i.on{background:#2c1f1060}
+.bar i::before{content:"";display:block;height:100%;border-radius:4px;background:#3d5f92;width:calc(var(--p,0)*100%)}
+#upBar::before{background:#8a5f1c;transition:width .3s}
+#acts:not(.two) #up{flex-grow:0;padding:0;opacity:0;pointer-events:none}
+#acts.two #up{margin-left:calc(var(--u)*8)}
+#acts.two .nm{max-width:0;opacity:0}
+#acts.two button>canvas{width:calc(var(--u)*44);height:calc(var(--u)*44)}
+#acts button.call{animation:call 1s ease-in-out infinite}
 @keyframes call{50%{transform:scale(1.03)}}
 
 #cover{position:fixed;inset:0;display:grid;place-items:center;background:#0b0d11c4;z-index:5}
@@ -65,16 +74,15 @@ em{font-style:normal}
 .box button{height:50px;border-radius:16px;font-size:20px}
 .box .pri{background:var(--sun);color:var(--ink);box-shadow:inset 0 -5px var(--sun-d)}
 .box .sub{background:var(--key)}
-@media(max-height:620px){header{padding:6px 14px}footer{padding-bottom:8px}#hint{margin-bottom:4px}#map{width:96px;height:96px}.side{gap:4px}.stats{height:28px}#money{font-size:26px}#train{height:64px}}
-@media(max-width:350px){.col{gap:9px}#map{width:92px;height:92px}#train{height:60px;padding-right:9px;grid-template-columns:42px minmax(0,1fr);gap:3px}#train>canvas{width:46px;height:46px}#train b{font-size:19px}#train .cost{font-size:18px}#train .cost canvas{width:20px;height:20px}#pop{font-size:17px}.stats canvas{width:27px;height:27px}#hint{font-size:15px}}
-@media(prefers-reduced-motion:reduce){#train.call{animation:none;outline:3px solid #fff}.race i{transition:none}}
+@media(max-height:620px){header{padding:6px 14px}}
+@media(prefers-reduced-motion:reduce){#acts button.call{animation:none;outline:3px solid #fff}.race i,.stock p,#acts *,#acts button{transition:none}}
 </style>
 </head>
 <body>
 <header><div class="col">
-  <div class="race" aria-label="먼저 1500을 캐면 이긴다">
-    <div><span>나</span><s><i id="barMe" style="background:var(--me)"></i></s><b id="numMe">0 / 1500</b></div>
-    <div><span>적</span><s><i id="barFoe" style="background:var(--foe)"></i></s><b id="numFoe">0 / 1500</b></div>
+  <div class="race" aria-label="먼저 6000을 모으면 이긴다">
+    <div><span>나</span><s><i id="barMe" style="background:var(--me)"></i></s><b id="numMe">0 / 6000</b></div>
+    <div><span>적</span><s><i id="barFoe" style="background:var(--foe)"></i></s><b id="numFoe">0 / 6000</b></div>
   </div>
   <button id="pause" type="button" aria-label="일시정지"></button>
 </div></header>
@@ -90,14 +98,23 @@ em{font-style:normal}
   <div class="col">
     <canvas id="map" role="img" aria-label="전체 지도. 누른 곳으로 화면이 옮겨 간다."></canvas>
     <div class="side">
-      <div class="stats">
-        <p aria-label="가진 광물"><canvas data-ic="ore"></canvas><span id="money">0</span></p>
-        <p aria-label="광부 수"><canvas data-ic="cap"></canvas><span id="pop">0 / 12</span></p>
+      <div class="stock">
+        <p id="iron" aria-label="철"><canvas data-ic="iron"></canvas><b>0</b></p>
+        <p id="coal" class="off" aria-label="석탄"><canvas data-ic="coal"></canvas><b>0</b></p>
+        <p id="gold" class="off" aria-label="금"><canvas data-ic="gold"></canvas><b>0</b></p>
       </div>
-      <button id="train" type="button">
-        <canvas data-ic="miner"></canvas>
-        <span class="tx"><span class="top"><b>광부 뽑기</b><span class="cost"><canvas data-ic="ore"></canvas><em id="cost">50</em></span></span><span id="queue"><i></i><i></i><i></i><i></i><i></i></span></span>
-      </button>
+      <div id="acts">
+        <button id="train" type="button">
+          <canvas data-ic="miner"></canvas><span class="nm">광부 뽑기</span>
+          <span class="in"><span class="cost"><canvas data-ic="iron"></canvas><em id="cost">50</em></span><span id="pop">0 / 12</span></span>
+          <span class="bar" id="queue"><i></i><i></i><i></i><i></i><i></i></span>
+        </button>
+        <button id="up" type="button" aria-label="곡괭이 강화" disabled>
+          <canvas data-ic="pick"></canvas>
+          <span class="in"><span class="cost"><canvas data-ic="gold"></canvas><em id="upCost">100</em></span><span id="lvl">0 / 3</span></span>
+          <span class="bar"><i id="upBar"></i></span>
+        </button>
+      </div>
     </div>
   </div>
 </footer>

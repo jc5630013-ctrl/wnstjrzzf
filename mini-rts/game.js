@@ -1,7 +1,7 @@
 /* 화면, 입력, 연출. 규칙은 sim.js, 지도는 map.js, 그림은 art.js에 있다. */
 (function () {
 'use strict';
-const { R, HOME, MID } = Sim, { N, E, SEC, T } = World, ROWS = N / SEC, ME = 0, FOE = 1;
+const { R } = Sim, { N, E, SEC, T, FLAT, SITES } = World, ROWS = N / SEC, ME = 0, FOE = 1;
 const $ = id => document.getElementById(id);
 const field = $('field'), bg = $('bg'), fg = $('fg'), map = $('map'), b2 = bg.getContext('2d', { alpha: false }), g = fg.getContext('2d'), m2 = map.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -9,10 +9,11 @@ const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const DARK = '#0b0d11', CREAM = '#efe6d0', INK = '#241a12';
 
-/* 광물밭 옆 인원 표시 자리 */
-const TAG = { mid: { x: 43, y: 38.2 }, home: { x: 35.7, y: 62.6 } };
+/* 처음에 찾아 나설 탄광과 한가운데 금광, 그리고 인원 표시를 띄울 자리. 본진 철은 세 덩이에 하나만 띄운다 */
+const PIT = SITES.findIndex(p => p.k === 'coal'), HILL = SITES.length - 1, KINDS = ['iron', 'coal', 'gold'];
+const TAG = SITES.map(p => p.k === 'iron' ? { x: 35.7, y: 62.6 } : p.big ? { x: p.x + 2.4, y: p.y - 2 } : { x: p.x - (p.k === 'coal' ? 1.1 : 0), y: p.y - 2.1 });
 
-let S, cmds, prev, at, eyes, view, fx, bounce, shake, wheel, paused, acc, last, clock, toast, shown, plus;
+let S, cmds, prev, at, eyes, view, fx, bounce, shake, wheel, spin, heat, gear, ranAt, paused, acc, last, clock, toast, shown, plus;
 let W = 0, H = 0, C = 40, DPR = 1, X0 = 0, Y0 = 0;
 /* cam은 화면 한가운데가 보는 칸. fly는 카메라가 날아갈 곳, follow는 따라가는 광부 */
 const cam = { x: 40, y: 64 }, slide = { x: 0, y: 0 };
@@ -22,9 +23,10 @@ let fly = null, follow = 0, grab = null;
 function begin(state) {
   S = state || Sim.newGame();
   cmds = []; prev = new Map(); at = new Map(); view = new Map(); fx = [];
-  bounce = [0, 0]; shake = S.ores.map(() => 0); wheel = 0; plus = 0;
+  bounce = [0, 0]; shake = S.ores.map(() => 0); wheel = S.ores.map(() => 0); spin = S.ores.map(() => 0); plus = 0;
+  heat = S.teams.map(t => t.have.coal ? 1 : 0); gear = [0, 0]; ranAt = S.teams[ME].got.coal ? 0 : -1;
   paused = false; acc = 0; last = 0; clock = 0; toast = null;
-  shown = { money: S.teams[ME].money, ore: S.ores.map(o => o.max) };
+  shown = { have: Object.assign({}, S.teams[ME].have), ore: S.ores.map(o => o.max) };
   known.fill(0); spread();
   Object.assign(cam, homeView()); slide.x = slide.y = 0; fly = null; follow = 0; grab = null;
   $('cover').hidden = true;
@@ -82,7 +84,7 @@ function spread() {
   }
 }
 /* 지금 눈에 보이는 자리인가 */
-const lit = (x, y) => eyes.some(e => (x - e.x) ** 2 + (y - e.y) ** 2 < (e.r - .3) ** 2);
+const lit = (x, y) => eyes.some(e => Sim.reach(x - e.x, y - e.y) < e.r - .3);
 function fog(dt) {
   const k = 1 - Math.exp(-dt * 7);
   for (let i = 0; i < N * N; i++) known[i] += (soft[i] - known[i]) * k;
@@ -100,7 +102,7 @@ function fog(dt) {
       const been = clamp((lerp(lerp(known[c], known[c + 1], u), lerp(known[c + N], known[c + N + 1], u), v) + r * .22 - .2) / .6, 0, 1);
       let see = 0;
       for (const e of near) {
-        const dx = x - e.x, dy = y - e.y, d = dx * dx + dy * dy, far = e.r + .5;
+        const dx = x - e.x, dy = (y - e.y) / FLAT, d = dx * dx + dy * dy, far = e.r + .5;
         if (d < far * far) see = Math.max(see, (e.r + r * .8 - Math.sqrt(d)) / 1.5);
       }
       dots.data[(j * w + i) * 4 + 3] = 255 * (1 - ease(been) * .46) * (1 - ease(clamp(see, 0, 1)));
@@ -143,6 +145,7 @@ function ground() {
 /* ---------- 입력. 끌면 화면이 움직이고, 짧게 누르면 명령이다 ---------- */
 const order = c => { if (S.over < 0 && !paused) cmds.push(Object.assign({ team: ME }, c)); };
 $('train').addEventListener('click', () => order({ k: 'train' }));
+$('up').addEventListener('click', () => order({ k: 'upgrade' }));
 fg.addEventListener('pointerdown', e => {
   if (grab) return;
   grab = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, lx: e.clientX, ly: e.clientY, t: e.timeStamp };
@@ -180,24 +183,24 @@ function tap(x, y) {
   const test = (score, act) => { if (score < best) { best = score; hit = act; } };
   for (const o of S.ores) {
     if (!Sim.seen(S, ME, o)) continue;
-    if (o.gold) test(near(o.x, o.y - .6, 2.7, 2.6), () => send(MID));
-    else test(near(o.x, o.y - .3, 1, 1), () => o.home === ME ? send(HOME) : say('적 진영의 광물은 아직 못 캔다', 'warn'));
+    const act = o.k === 'iron' && o.side !== ME ? () => say('적 진영의 철은 아직 못 캔다', 'warn') : () => send(o.id);
+    test(o.big ? near(o.x, o.y - .8, 2.9, 2.6) : o.k === 'coal' ? near(o.x, o.y - .8, 2.2, 2.2) : near(o.x, o.y - .3, 1, 1), act);
+    if (o.k !== 'iron' || o.id === 0) test(near(TAG[o.id].x, TAG[o.id].y, 1, .6), act);
   }
-  for (const f of [MID, HOME]) if (f === HOME || S.teams[ME].found) test(near(TAG[f].x, TAG[f].y, 1, .6), () => send(f));
   test(near(my.x, my.y - .7, 2.2, 2), () => order({ k: 'train' }));
   if (Sim.seen(S, ME, foe)) test(near(foe.x, foe.y - .7, 2.2, 2), () => say('적 기지는 아직 칠 수 없다', 'warn'));
   if (hit) hit();
-  else if (Math.hypot(x - my.x, y - my.y) < R.sight.base - .8) say('어두운 곳을 눌러라. 광부가 밝히러 간다');
+  else if (Sim.reach(x - my.x, y - my.y) < R.sight.base - .8) say('어두운 곳을 눌러라. 광부가 밝히러 간다');
   else order({ k: 'scout', x, y });
 }
-function send(f) {
-  for (const o of S.ores) if (o.amt > 0 && Sim.inField(o, ME, f)) fx.push({ k: 'ring', x: o.x, y: o.y + .2, r: o.gold ? 2.6 : .95, t: 0, life: .45 });
-  order({ k: 'send', field: f });
+function send(id) {
+  for (const o of S.ores) if (o.amt > 0 && Sim.kin(o, S.ores[id])) fx.push({ k: 'ring', x: o.x, y: o.y + .2, r: o.big ? 3 : o.k === 'coal' ? 2.5 : .95, t: 0, life: .45 });
+  order({ k: 'send', ore: id });
 }
 $('pause').addEventListener('click', () => {
   if (S.over >= 0) return;
   paused = true;
-  cover('멈춤', '적보다 먼저\n광물 ' + R.goal + '을 캐면 이긴다.', '계속하기', true);
+  cover('멈춤', '적보다 먼저\n' + R.goal + '을 모으면 이긴다.', '계속하기', true);
 });
 $('go').addEventListener('click', () => { if (S.over >= 0) begin(); else { paused = false; $('cover').hidden = true; } });
 $('again').addEventListener('click', () => begin());
@@ -207,30 +210,45 @@ function cover(title, msg, go, again) {
 }
 function finish() {
   const s = Math.round(S.tick / R.tps), time = (s >= 60 ? Math.floor(s / 60) + '분 ' : '') + s % 60 + '초';
-  if (S.over === ME) cover('승리', time + ' 만에\n광물 ' + R.goal + '을 캤다.', '한 판 더', false);
-  else cover('패배', '적이 먼저 ' + R.goal + '을 캤다.\n' + (S.teams[ME].found ? '광부를 더 많이 뽑아라.' : '가운데 금광을 찾아라.'), '다시 하기', false);
+  const t = S.teams[ME], tip = !t.got.coal ? '석탄을 찾아 공장을 돌려라.' : !t.found[HILL] ? '가운데서 금을 찾아라.' : !t.lvl ? '금으로 곡괭이를 강화해라.' : '광부를 더 많이 뽑아라.';
+  if (S.over === ME) cover('승리', time + ' 만에\n' + R.goal + '을 모았다.', '한 판 더', false);
+  else cover('패배', '적이 먼저 ' + R.goal + '을 모았다.\n' + tip, '다시 하기', false);
 }
 
 /* ---------- 규칙에서 온 일들을 연출로 ---------- */
-const SAY = { poor: '광물이 모자란다', cap: '광부는 ' + R.cap + '명까지다', queueFull: '한 번에 ' + R.queueMax + '명까지 예약한다', full: '그 광물은 자리가 다 찼다', nobody: '보낼 광부가 없다', empty: '광물이 바닥났다' };
-function say(text, cls) { toast = { text, cls, until: clock + 1.8 }; }
+const SAY = { poor: '철이 모자란다', noGold: '금이 모자란다', best: '더 강화할 수 없다', cap: '광부는 ' + R.cap + '명까지다', queueFull: '한 번에 ' + R.queueMax + '명까지 예약한다', full: '거기는 자리가 다 찼다', nobody: '보낼 광부가 없다', empty: '다 캐서 남은 것이 없다' };
+const TIMES = ['', '', '두', '세', '네'];
+function say(text, cls) { toast = { text, cls, until: clock + (cls === 'now' ? 2.6 : 1.8) }; }
 function handle(e) {
   const mine = e.team === ME;
   if (e.k === 'drop') {
     const b = S.teams[e.team].base;
     if (!lit(e.x, e.y) || !lit(b.x, b.y - 2)) return;
-    fx.push({ k: 'throw', team: e.team, gold: e.gold, n: e.n, x: e.x, y: e.y, bx: b.x - .2, by: b.y - .5, t: 0, life: .34 });
+    fx.push({ k: 'throw', team: e.team, kind: e.kind, hot: e.hot, n: e.n, x: e.x, y: e.y, bx: b.x - .2, by: b.y - .5, t: 0, life: .34 });
   } else if (e.k === 'born') {
     if (lit(e.x, e.y)) { puff(e.x, e.y, 7); bounce[e.team] = 1; }
   } else if (e.k === 'sent' && mine) fx.push({ k: 'mark', unit: e.unit, t: 0, life: 1 });
   else if (e.k === 'scouted' && mine) { follow = e.unit; fx.push({ k: 'ring', x: e.x, y: e.y, r: .9, t: 0, life: .5 }); }
-  else if (e.k === 'found' && mine) { const p = World.GOLD; say('금광을 찾았다!', 'now'); for (let i = 0; i < 3; i++) fx.push({ k: 'ring', x: p.x, y: p.y, r: 3.4, t: -i * .22, life: .8 }); }
-  else if (e.k === 'gone') { const o = S.ores[e.ore]; if (lit(o.x, o.y)) for (let i = 0; i < 12; i++) chip(o.x, o.y - .2, o.gold); }
+  else if (e.k === 'found' && mine) {
+    const p = S.ores[e.ore];
+    if (p.k === 'iron') return;
+    say(p.k === 'coal' ? '석탄을 찾았다!' : p.big ? '금광을 찾았다!' : '숨은 금맥을 찾았다!', 'now');
+    for (let i = 0; i < 3; i++) fx.push({ k: 'ring', x: p.x, y: p.y, r: p.big || p.k === 'coal' ? 3.2 : 1.6, t: -i * .22, life: .8 });
+  } else if (e.k === 'run' && mine) {
+    if (ranAt < 0) { say('공장이 돈다! 이제 두 배로 들어온다', 'now'); bounce[ME] = 1; }
+    ranAt = clock;
+  } else if (e.k === 'stop' && mine) {
+    if (clock - ranAt > 12) say('석탄이 떨어져 공장이 멈췄다', 'warn');
+    ranAt = Math.max(ranAt, 0);
+  } else if (e.k === 'upgraded' && mine) {
+    say('이제 한 번에 ' + TIMES[e.lvl + 1] + ' 배로 캔다', 'now');
+    for (const u of Sim.myUnits(S, ME)) fx.push({ k: 'star', unit: u.id, t: -u.id % 5 * .05, life: .8 });
+  } else if (e.k === 'gone') { const o = S.ores[e.ore]; if (lit(o.x, o.y)) for (let i = 0; i < 12; i++) chip(o.x, o.y - .2, o.k); }
   else if (e.k === 'over') finish();
   else if (SAY[e.k] && mine) say(SAY[e.k], 'warn');
 }
 function puff(x, y, n) { for (let i = 0; i < n; i++) { const a = i / n * 7; fx.push({ k: 'dust', x, y, vx: Math.cos(a) * .9, vy: Math.sin(a) * .5, t: 0, life: .45 }); } }
-function chip(x, y, gold) { fx.push({ k: 'chip', x, y, z: 0, vx: (Math.random() - .5) * 2.2, vy: (Math.random() - .3) * .7, vz: 1.6 + Math.random() * 1.4, r: Math.random() * 6, gold, t: 0, life: .5 }); }
+function chip(x, y, kind) { fx.push({ k: 'chip', x, y, z: 0, vx: (Math.random() - .5) * 2.2, vy: (Math.random() - .3) * .7, vz: 1.6 + Math.random() * 1.4, r: Math.random() * 6, kind, t: 0, life: .5 }); }
 
 /* ---------- 그리기 ---------- */
 const oval = (x, y, rx, ry) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); };
@@ -244,16 +262,31 @@ function label(x, y, str, px, color, edge) {
   g.fillStyle = color; g.fillText(str, X0 + x * C, Y0 + y * C);
   g.restore();
 }
-/* 광물밭마다 내 광부가 몇 명 붙었는지 */
-let cap = null;
-function pill(f) {
-  const i = Sim.fieldInfo(S, ME, f), { x, y } = TAG[f];
-  if (!i.max || (f === MID && !S.teams[ME].found) || !onScreen(TAG[f], 2)) return;
-  if (!cap) { cap = sheet(96, 96); Art.icon(cap.getContext('2d'), 'cap', 96); }
+const pics = {};
+function pic(name) {
+  if (!pics[name]) Art.icon((pics[name] = sheet(96, 96)).getContext('2d'), name, 96);
+  return pics[name];
+}
+/* 캐는 곳마다 내 광부가 몇 명 붙었는지 */
+function pill(id) {
+  const { x, y } = TAG[id];
+  if (!S.teams[ME].found[id] || !onScreen(TAG[id], 2)) return;
+  const i = Sim.crew(S, ME, id);
+  if (!i.max) return;
   const px = clamp(C * .36, 13, 21), w = px * 4.3 / C, h = px * 1.5 / C;
   pillBox(x - w / 2, y - h / 2, w, h, 'rgba(27,37,41,.88)');
-  g.drawImage(cap, x - w / 2 + h * .12, y - h * .47, h * .92, h * .92);
+  g.drawImage(pic('cap'), x - w / 2 + h * .12, y - h * .47, h * .92, h * .92);
   label(x + h * .46, y + px * .05 / C, i.used + ' / ' + i.max, px, i.used >= i.max ? '#e6c67c' : '#fff');
+}
+/* 석탄이 없어 멈춘 공장 위에 뜨는 풍선 */
+function hungry() {
+  const t = S.teams[ME];
+  if (t.have.coal || heat[ME] > .3 || !S.ores.some(o => o.k === 'coal' && t.found[o.id]) || !onScreen(t.base, 5)) return;
+  const x = t.base.x + .12, y = t.base.y - 3.7 - (calm ? 0 : Math.abs(Math.sin(clock * 2.6)) * .12), r = .5;
+  shape([[x - .16, y + r * .8], [x + .16, y + r * .8], [x, y + r + .24]], CREAM, .16);
+  oval(x, y, r, r); g.strokeStyle = INK; g.lineWidth = .16; g.stroke(); g.fillStyle = CREAM; g.fill();
+  shape([[x - .14, y + r * .8], [x + .14, y + r * .8], [x, y + r + .2]], CREAM);
+  g.drawImage(pic('coal'), x - .37, y - .4, .74, .74);
 }
 /* 곡괭이질. 천천히 들고(0) 빠르게 내려친다(11) */
 const swing = k => k < .5 ? 11 * (1 - ease(k / .5)) : k < .66 ? 0 : k < .82 ? 11 * Math.pow((k - .66) / .16, 1.6) : 11;
@@ -266,18 +299,18 @@ function drawUnit(u, x, y, dt, a) {
   const lane = going && d > 0 ? (u.st === 'back' ? -.2 : .2) / d : 0, k = 1 - Math.exp(-dt * 5);
   v.ox = lerp(v.ox, -dy * lane, k); v.oy = lerp(v.oy, dx * lane * .6, k);
   if (v.st !== u.st) { v.st = u.st; v.hits = 0; }
-  let pose = u.load ? u.gold ? 'gold' : 'iron' : u.st === 'mine' ? 'mine' : going ? 'walk' : 'idle', f = v.ph;
+  let pose = u.load ? u.kind : u.st === 'mine' ? 'mine' : going ? 'walk' : 'idle', f = v.ph;
   if (u.st === 'mine' && u.ore >= 0) {
-    const o = S.ores[u.ore], sec = (o.gold ? R.gold : R.blue).sec, n = Math.round(sec / .66), c = clamp((sec - u.t + a / R.tps) / sec, 0, 1) * n;
+    const o = S.ores[u.ore], sec = R[o.k].sec, n = Math.round(sec / .66), c = clamp((sec - u.t + a / R.tps) / sec, 0, 1) * n;
     f = swing(c % 1);
     if (Math.floor(c + .18) > v.hits) {
       v.hits = Math.floor(c + .18); shake[o.id] = 1;
-      for (let i = 0; i < 3; i++) chip(x + u.face * .62, y - .12, o.gold);
+      for (let i = 0; i < 3; i++) chip(x + u.face * .62, y - .12, o.k);
     }
   }
   const grow = u.born ? clamp((S.tick + a - u.born) / R.tps / .2, .2, 1) : 1;
   g.save(); g.translate(x + v.ox, y + v.oy); g.scale(grow, grow);
-  Art.unit(g, 0, 0, { team: u.team, pose, k: f, face: u.face });
+  Art.unit(g, 0, 0, { team: u.team, pose, k: f, face: u.face, lvl: S.teams[u.team].lvl });
   g.restore();
 }
 function drawFx(f, dt, under) {
@@ -293,18 +326,23 @@ function drawFx(f, dt, under) {
   } else if (f.k === 'chip') {
     f.x += f.vx * dt; f.y += f.vy * dt; f.vz -= 9 * dt; f.z = Math.max(0, f.z + f.vz * dt);
     const s = .065 * (1 - k * .5);
-    g.save(); g.translate(f.x, f.y - f.z); g.rotate(f.r + f.t * 9); shape([[-s, s * .7], [0, -s * 1.1], [s, s * .7]], (f.gold ? Art.GOLD : Art.IRON).a, .035); g.restore();
+    g.save(); g.translate(f.x, f.y - f.z); g.rotate(f.r + f.t * 9); shape([[-s, s * .7], [0, -s * 1.1], [s, s * .7]], Art.STUFF[f.kind].a, .035); g.restore();
   } else if (f.k === 'throw') {
-    const c = f.gold ? Art.GOLD : Art.IRON, s = f.gold ? .2 : .15;
+    const c = Art.STUFF[f.kind], s = f.kind === 'gold' ? .2 : .15;
     g.save(); g.translate(lerp(f.x, f.bx, k), lerp(f.y - .7, f.by, k) - Math.sin(k * Math.PI) * .6); g.rotate(k * 5);
     shape([[-s, s * .6], [-s * .6, -s * .7], [s * .3, -s], [s, -s * .1], [s * .7, s * .8]], c.a, .06); g.restore();
     if (k >= 1) {
       bounce[f.team] = 1;
-      fx.push({ k: 'plus', x: f.bx + [-.7, .6, -.1, 1.1, -1.2][plus++ % 5], y: f.by - 1.5, n: f.n, gold: f.gold, t: 0, life: .95 });
+      fx.push({ k: 'plus', x: f.bx + [-.7, .6, -.1, 1.1, -1.2][plus++ % 5], y: f.by - 1.5, n: f.n, kind: f.kind, hot: f.hot, t: 0, life: .95 });
     }
   } else if (f.k === 'plus') {
     g.globalAlpha = k > .6 ? (1 - k) / .4 : 1;
-    label(f.x, f.y - k * .7, '+' + f.n, clamp(C * (f.gold ? .56 : .44), 15, 34), f.gold ? '#f0d48a' : '#f4f1e6', INK);
+    label(f.x, f.y - k * .7, '+' + f.n, clamp(C * (f.kind === 'gold' ? .56 : f.hot ? .5 : .42), 14, 34), f.kind === 'gold' ? '#f0d48a' : f.kind === 'coal' ? '#b9bcc6' : '#f4f1e6', INK);
+  } else if (f.k === 'star') {
+    const v = view.get(f.unit), r = Math.sin(Math.min(1, k * 1.3) * Math.PI) * .42, p = [];
+    if (!v || r < .02) return;
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + k * 1.2, q = i % 2 ? r * .3 : r; p.push([v.x + v.ox + Math.cos(a) * q, v.y + v.oy - 1.5 - k * .3 + Math.sin(a) * q]); }
+    shape(p, '#ffe39a', .07);
   } else if (f.k === 'mark') {
     const u = S.units.find(n => n.id === f.unit), v = u && view.get(u.id);
     if (!u || !v || u.ore < 0) return;
@@ -336,18 +374,21 @@ function draw(a, dt) {
   World.HOUSES.forEach((h, i) => { if (onScreen(h, 4) && saw(h)) list.push([h.y + .3, () => Art.house(g, h.x, h.y, h.k, i * 5 + 1, time + i)]); });
   S.teams.forEach((t, i) => {
     bounce[i] = Math.max(0, bounce[i] - dt * 4);
-    if (onScreen(t.base, 5) && saw(t.base)) list.push([t.base.y + .3, () => Art.base(g, t.base.x, t.base.y, i, { time, bounce: Math.sin(bounce[i] * Math.PI), busy: lit(t.base.x, t.base.y) && t.queue })]);
+    if (i === ME || lit(t.base.x, t.base.y)) heat[i] += ((t.have.coal ? 1 : 0) - heat[i]) * (1 - Math.exp(-dt * (t.have.coal ? 4 : 1.2)));
+    if (!calm) gear[i] += dt * 1.5 * heat[i];
+    if (onScreen(t.base, 5) && saw(t.base)) list.push([t.base.y + .3, () => Art.base(g, t.base.x, t.base.y, i, { time, turn: gear[i], heat: heat[i], bounce: Math.sin(bounce[i] * Math.PI) })]);
   });
-  let digging = 0;
+  World.BRIDGES.forEach((b, i) => { if (onScreen(b, 4) && saw(b)) for (const k of [0, 1]) list.push([Art.railY(i, k), () => Art.rail(g, i, k)]); });
+  const dug = new Set(S.units.filter(u => u.st === 'mine').map(u => u.ore));
   S.ores.forEach((o, i) => {
-    shake[i] = Math.max(0, shake[i] - dt * 6); digging = Math.max(digging, o.gold ? shake[i] : 0);
+    shake[i] = Math.max(0, shake[i] - dt * 6);
     /* 안개 속 광물은 마지막으로 본 만큼만 보인다 */
     if (lit(o.x, o.y)) shown.ore[i] = o.amt;
     if (!onScreen(o, 5) || !saw(o)) return;
+    spin[i] += ((dug.has(i) && !calm ? 1 : 0) - spin[i]) * (1 - Math.exp(-dt * 2)); wheel[i] += dt * 1.8 * spin[i];
     const x = o.x + Math.sin(shake[i] * 14) * shake[i] * .025, left = shown.ore[i] / o.max;
-    list.push([o.y + .2, () => o.gold ? Art.pit(g, o.x, o.y, left, { turn: wheel }) : Art.ore(g, x, o.y, left)]);
+    list.push([o.y + .2, () => o.big ? Art.hill(g, o.x, o.y, left, time) : o.k === 'coal' ? Art.mine(g, o.x, o.y, left, { turn: wheel[i] }) : Art.ore(g, x, o.y, left, o.k, time)]);
   });
-  wheel += dt * (digging ? 1.8 : 0);
   for (const u of S.units) { const p = at.get(u.id); if (onScreen(p, 2) && (u.team === ME || lit(p.x, p.y))) list.push([p.y, () => drawUnit(u, p.x, p.y, dt, a)]); }
   list.sort((p, q) => p[0] - q[0]);
   for (const it of list) it[1]();
@@ -355,7 +396,7 @@ function draw(a, dt) {
 
   const t = S.teams[ME];
   if (t.queue) {
-    const x = t.base.x - .8, y = t.base.y + 1.75, k = clamp(t.prog + a / R.tps / R.trainSec, 0, 1);
+    const x = t.base.x - .8, y = t.base.y + 1.75, k = clamp(t.prog + a / R.tps / R.trainSec * (t.have.coal ? R.boost : 1), 0, 1);
     pillBox(x - .05, y - .12, 1.7, .24, INK); pillBox(x, y - .07, Math.max(.14, 1.6 * k), .14, '#8fb0d6');
   }
   for (const u of S.units) if (u.team === ME && u.to) {
@@ -363,14 +404,16 @@ function draw(a, dt) {
     if (u.st === 'scout') { path(p.x + v.ox, p.y + v.oy, u.to.x, u.to.y); Art.mark(g, u.to.x, u.to.y, time); }
     arrow(p.x + v.ox, p.y + v.oy - 1.25 - (calm ? 0 : Math.abs(Math.sin(clock * 4)) * .1), .17, '#dcb65c');
   }
-  pill(MID); pill(HOME);
+  hungry();
+  SITES.forEach((p, i) => { if (p.k !== 'iron' || !i) pill(i); });
   for (const f of fx.slice()) drawFx(f, dt, false);
   fx = fx.filter(f => f.t < f.life);
-  if (step() === 'scout' && !grab) signpost();
+  const to = goal(step());
+  if (to && !grab) signpost(to);
 }
-/* 금광을 찾기 전에는 화면 가장자리에서 지도 한가운데 쪽을 가리킨다. 가운데가 화면에 들어오면 그 자리를 짚는다 */
-function signpost() {
-  const p = World.GOLD, dx = p.x - cam.x, dy = p.y - cam.y, hx = W / 2 / C - .8, hy = H / 2 / C - 1.1, far = Math.max(Math.abs(dx) / hx, Math.abs(dy) / hy), hop = calm ? 0 : Math.abs(Math.sin(clock * 3.2)) * .22;
+/* 화면 가장자리에서 찾아갈 쪽을 가리킨다. 그 자리가 화면에 들어오면 바로 짚는다 */
+function signpost(p) {
+  const dx = p.x - cam.x, dy = p.y - cam.y, hx = W / 2 / C - .8, hy = H / 2 / C - 1.1, far = Math.max(Math.abs(dx) / hx, Math.abs(dy) / hy), hop = calm ? 0 : Math.abs(Math.sin(clock * 3.2)) * .22;
   g.save();
   if (far > 1) { g.translate(cam.x + dx / far, cam.y + dy / far); g.rotate(Math.atan2(dy, dx) + Math.PI / 2); } else { g.translate(p.x, p.y - .3); g.rotate(Math.PI); g.translate(0, .2); }
   g.translate(0, -hop + .2); shape([[-.36, .3], [0, -.1], [.36, .3], [.14, .3], [.14, .72], [-.14, .72], [-.14, .3]], '#dcb65c', .11); g.restore();
@@ -394,26 +437,42 @@ function drawMap() {
   m2.imageSmoothingEnabled = false; m2.drawImage(mini, 0, 0, map.width, map.width);
   m2.fillStyle = 'rgba(255,255,255,.09)';
   for (let i = 1; i < ROWS; i++) { m2.fillRect(i * SEC * s, 0, DPR, map.width); m2.fillRect(0, i * SEC * s, map.width, DPR); }
-  for (const o of S.ores) if (Sim.seen(S, ME, o) && shown.ore[o.id] > 0) dotAt(o, o.gold ? 2.6 : 1.2, o.gold ? '#dcb65c' : '#9cc0d0');
+  for (const o of S.ores) if (Sim.seen(S, ME, o) && shown.ore[o.id] > 0) { const r = o.big ? 2.6 : o.k === 'coal' ? 1.9 : 1.3; if (o.k !== 'iron') dotAt(o, r + .7, o.k === 'coal' ? '#e4ddca' : INK); dotAt(o, r, { iron: '#9cc0d0', coal: '#33363d', gold: '#dcb65c' }[o.k]); }
   S.teams.forEach((t, i) => {
     if (i !== ME && !Sim.seen(S, ME, t.base)) return;
     m2.fillStyle = INK; m2.fillRect((t.base.x - 2.6) * s, (t.base.y - 2.6) * s, 6.2 * s, 6.2 * s); m2.fillStyle = i ? '#c9604e' : '#6f95cc'; m2.fillRect((t.base.x - 1.8) * s, (t.base.y - 1.8) * s, 4.6 * s, 4.6 * s);
   });
   for (const u of S.units) { const p = at.get(u.id); if (u.team === ME) dotAt(p, u.to ? 1.7 : 1, u.to ? '#ffe39a' : '#dbe7f7'); else if (lit(p.x, p.y)) dotAt(p, 1, '#f0937f'); }
-  if (step() === 'scout' && !calm) { m2.globalAlpha = .4 + .6 * Math.abs(Math.sin(clock * 3)); dotAt(World.GOLD, 2.2, '#dcb65c'); m2.globalAlpha = 1; }
+  const to = goal(step());
+  if (to) { m2.globalAlpha = calm ? 1 : .4 + .6 * Math.abs(Math.sin(clock * 3)); dotAt(to, 2.2, '#dcb65c'); m2.globalAlpha = 1; }
   m2.strokeStyle = '#fff'; m2.lineWidth = 1.5 * DPR; m2.strokeRect((cam.x + .5 - W / 2 / C) * s, (cam.y + .5 - H / 2 / C) * s, W / C * s, H / C * s);
 }
 
 /* ---------- 글자와 버튼 ---------- */
-/* 처음 하는 사람에게 다음에 할 일 하나만 알려 준다 */
+/* 처음 하는 사람에게 다음에 할 일 하나만 알려 준다. 재화도 이 차례로 하나씩 나온다 */
 function step() {
-  const t = S.teams[ME];
+  const t = S.teams[ME], n = Sim.myUnits(S, ME), away = n.some(u => u.to);
   if (S.over >= 0) return '';
-  if (!t.trained && !t.queue && t.money >= R.cost) return 'train';
-  if (!t.found && Sim.myUnits(S, ME).length >= 4) return S.units.some(u => u.team === ME && u.to) ? 'wait' : 'scout';
+  if (!t.trained && !t.queue && t.have.iron >= R.cost) return 'train';
+  if (!t.found[PIT] && n.length >= 5) return away ? 'wait' : 'coal';
+  if (t.got.coal && !t.found[HILL] && n.length >= 7) return away ? 'wait' : 'gold';
+  if (!t.lvl && t.have.gold >= R.up[0]) return 'up';
   return '';
 }
+const goal = now => now === 'coal' ? SITES[PIT] : now === 'gold' ? SITES[HILL] : null;
 const put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+const GUIDE = { train: '광부를 뽑아라. 알아서 철을 캔다', coal: '화살표 쪽 어둠을 눌러라. 석탄이 있다', gold: '화살표 쪽 어둠을 눌러라. 금이 있다', up: '금이 모였다. 곡괭이를 강화해라', wait: '광부가 어둠을 밝히고 있다' };
+function advice(t, full) {
+  const men = id => t.found[id] && S.ores[id].amt > 0 ? Sim.crew(S, ME, id).used : 9, up = R.up[t.lvl];
+  return men(PIT) === 0 && !t.have.coal ? '탄광을 눌러라. 석탄이 공장을 돌린다'
+    : men(PIT) === 1 && !t.sent ? '탄광을 누를 때마다 한 명씩 간다'
+    : t.got.gold && !t.lvl && t.have.gold < up ? '금 ' + up + '이 모이면 곡괭이를 강화한다'
+    : men(HILL) < 3 && t.sent < 4 ? '금광을 누를 때마다 한 명씩 간다'
+    : up && t.have.gold >= up ? '금이 모였다. 곡괭이를 더 강화해라'
+    : t.have.iron >= R.cost * 2 && !full ? '철이 남는다. 광부를 더 뽑아라'
+    : t.lvl && !S.ores.some(o => o.k === 'gold' && !o.big && t.found[o.id]) ? '어둠 속에 금맥이 더 숨어 있다'
+    : '적보다 먼저 ' + R.goal + '을 모아라';
+}
 function hud(dt) {
   const t = S.teams[ME], n = Sim.myUnits(S, ME).length, now = step();
   for (const [i, bar, num] of [[ME, 'barMe', 'numMe'], [FOE, 'barFoe', 'numFoe']]) {
@@ -421,27 +480,29 @@ function hud(dt) {
     $(bar).style.width = (m / R.goal * 100).toFixed(1) + '%';
     put($(num), m + ' / ' + R.goal);
   }
-  const gap = t.money - shown.money;
-  shown.money = Math.abs(gap) < .6 ? t.money : shown.money + gap * (1 - Math.exp(-dt * 14));
-  put($('money'), String(Math.round(shown.money)));
+  for (const k of KINDS) {
+    const gap = t.have[k] - shown.have[k], e = $(k);
+    shown.have[k] = Math.abs(gap) < .6 ? t.have[k] : shown.have[k] + gap * (1 - Math.exp(-dt * 14));
+    put(e.lastElementChild, String(Math.round(shown.have[k])));
+    e.className = !S.ores.some(o => o.k === k && t.found[o.id]) ? 'off' : k === 'coal' && ranAt >= 0 && !t.have.coal ? 'out' : '';
+  }
+  const poor = t.have.iron < R.cost, full = n + t.queue >= R.cap;
   put($('pop'), n + ' / ' + R.cap);
-  const poor = t.money < R.cost, full = n + t.queue >= R.cap;
   $('train').className = (poor || full || t.queue >= R.queueMax ? 'no ' : '') + (poor ? 'poor ' : '') + (now === 'train' ? 'call' : '');
   [...$('queue').children].forEach((e, i) => {
     e.className = i < t.queue ? 'on' : '';
     e.style.setProperty('--p', i === 0 && t.queue ? t.prog.toFixed(3) : 0);
   });
+  /* 금이 처음 들어오면 강화 버튼이 옆에 자라난다 */
+  const up = R.up[t.lvl], can = up && t.have.gold >= up, two = t.got.gold > 0;
+  $('acts').className = two ? 'two' : ''; $('up').disabled = !two;
+  put($('upCost'), up ? String(up) : '최고'); put($('lvl'), t.lvl + ' / ' + R.up.length);
+  $('up').className = (can ? '' : 'no ') + (up && !can ? 'poor ' : '') + (now === 'up' ? 'call' : '');
+  $('upBar').style.setProperty('--p', up ? Math.min(1, t.have.gold / up).toFixed(3) : 1);
   $('home').hidden = onScreen(t.base, 0);
   if (toast && toast.until < clock) toast = null;
-  const mid = Sim.fieldInfo(S, ME, MID), h = $('hint');
-  const text = toast ? toast.text
-    : now === 'train' ? '광부를 뽑아라. 알아서 광물을 캔다'
-    : now === 'scout' ? '화살표 쪽 어둠을 눌러라. 금광이 있다'
-    : now === 'wait' ? '광부가 어둠을 밝히고 있다'
-    : t.found && t.sent < 2 && mid.used < mid.max ? '금광을 누를 때마다 한 명씩 간다'
-    : t.money >= R.cost * 2 && !full ? '광물이 남는다. 광부를 더 뽑아라'
-    : '적보다 먼저 ' + R.goal + '을 캐라';
-  put(h, text);
+  const h = $('hint');
+  put(h, toast ? toast.text : GUIDE[now] || advice(t, full));
   h.className = toast ? toast.cls || '' : now && now !== 'wait' ? 'now' : '';
 }
 
@@ -477,10 +538,10 @@ function frame(now) {
 }
 
 $('cost').textContent = R.cost;
-$('train').setAttribute('aria-label', '광부 뽑기. 광물 ' + R.cost);
+$('train').setAttribute('aria-label', '광부 뽑기. 철 ' + R.cost);
 icons();
 /* 글꼴은 쓰는 글자만 나눠 받는다. 게임 중에 글자가 바뀌어 보이지 않게 미리 받아 둔다 */
-if (document.fonts) document.fonts.load('17px Jua', [begin, tap, hud, finish, cover, pill].join('') + Object.values(SAY).join('')).catch(() => {});
+if (document.fonts) document.fonts.load('17px Jua', [begin, tap, handle, hud, advice, finish, cover, pill].join('') + JSON.stringify([SAY, TIMES, GUIDE])).catch(() => {});
 const boot = saved => {
   eyes = [];
   begin(saved && saved.v === R.version && saved.units ? saved : null);
