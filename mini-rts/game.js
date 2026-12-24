@@ -30,7 +30,7 @@ const picked = new Set();
 let W = 0, H = 0, DPR = 1, C0 = 1, C = 1, zoom = 1, want = 1, X0 = 0, Y0 = 0;
 /* cam은 화면 한가운데가 보는 칸. fly는 날아갈 곳, follow는 따라가는 광부나 부대이고 off는 아직 못 따라붙은 거리 */
 const cam = { x: 40, y: 64 }, slide = { x: 0, y: 0 }, off = { x: 0, y: 0 }, ZOOM = [.5, 1.9];
-let fly = null, follow = 0, pin = null;
+let fly = null, follow = 0, pin = null, sharp = 0;
 
 /* ---------- 시작과 배치 ---------- */
 const RECENT = 'mini-rts-map';
@@ -53,7 +53,8 @@ function begin(state) {
   for (const b of Object.keys(t.site)) shown.site[b] = { lvl: 0, up: -1 };
   land.clear(); spots = []; painted = ''; known.fill(0); spread();
   Object.assign(cam, homeView()); slide.x = slide.y = 0; fly = pin = null; follow = 0; touch.clear(); grab = pinch = null;
-  $('cover').hidden = true; $('era').className = '';
+  /* 로비가 제 크기로 그려 둔 그림을 전장 크기로 다시 그린다 */
+  sharp = 0; $('cover').hidden = true; $('era').className = '';
   eyes = []; survey(); between(1);
   if (S.over >= 0) finish();
 }
@@ -79,7 +80,7 @@ function pic(c, name) {
 /* ---------- 카메라 ---------- */
 function setZoom(z) { zoom = clamp(z, ...ZOOM); C = C0 * zoom; }
 /* 확대하는 동안은 있던 그림을 늘려 쓰고, 멈추면 그 크기로 다시 또렷하게 그린다 */
-let sharp = 0, still = 0, lastC = 0;
+let still = 0, lastC = 0;
 function refine(dt) {
   still = C === lastC ? still + dt : 0; lastC = C;
   const px = Math.ceil(C * DPR);
