@@ -14,11 +14,11 @@ const both = list => list.concat(list.map(turn));
 const GOLD = { x: 40, y: 40 };
 const BASES = both([{ x: 40, y: 67, r: [1.95, 1.1] }]);
 /* 건물 터. 고를 것은 자리가 아니라 순서뿐이라서 건물마다 자리가 정해져 있다. 넷 다 휴대폰 첫 화면에 들어온다 */
-const YARD = [{ b: 'home', x: 42.5, y: 70.5 }, { b: 'hall', x: 42.3, y: 61.9 }, { b: 'mill', x: 37.7, y: 58.3 }, { b: 'shop', x: 42.2, y: 57.9 }].map(p => Object.assign(p, { r: [1.6, .85] }));
+const YARD = [{ b: 'home', x: 42.9, y: 70.3 }, { b: 'hall', x: 42.7, y: 62.5 }, { b: 'mill', x: 38.3, y: 59 }, { b: 'shop', x: 42.7, y: 58.9 }].map(p => Object.assign(p, { r: [1.6, .85] }));
 const PLOTS = [YARD, YARD.map(turn)];
-/* 부대가 모이는 자리. 앞이 소총, 뒤가 대포다. 기지에서 큰길로 나가는 어귀다 */
-const RALLY = [{ rifle: { x: 37.1, y: 62.7 }, gun: { x: 38.8, y: 60.8 } }];
-RALLY.push({ rifle: turn(RALLY[0].rifle), gun: turn(RALLY[0].gun) });
+/* 부대가 모이는 자리. 기지에서 큰길로 나가는 어귀다 */
+const RALLY = [{ rifle: { x: 36.6, y: 62.5 }, gun: { x: 38.9, y: 61.1 }, horse: { x: 33.4, y: 61 } }];
+RALLY.push(Object.fromEntries(Object.entries(RALLY[0]).map(([k, p]) => [k, turn(p)])));
 
 /* 캘 것이 나올 수 있는 자리. 빈터는 늘 그대로 있고, 판마다 그 가운데 몇 군데에만 광물이 묻힌다.
    way는 기지에서 온 사람이 그 자리로 들어서는 방향이다. 도적은 그 너머에 천막을 쳐서, 정찰 간 광부가 도적보다 금을 먼저 본다 */
@@ -27,17 +27,24 @@ const SPOTS = {
   ce: { x: 48.8, y: 61.6 }, cw: { x: 28.8, y: 66.4 }, cs: { x: 47.6, y: 73 }, cf: { x: 21, y: 42.4 },
   e1: { x: 54.6, y: 65.6, way: [.88, -.48] }, e2: { x: 53.8, y: 59.6, way: [.75, -.66] }, e3: { x: 54.6, y: 71.6, way: [.89, .45] },
   w1: { x: 25.4, y: 68, way: [-.93, .36] }, w2: { x: 26.6, y: 56.4, way: [-.2, -.98] }, w3: { x: 21.6, y: 72.6, way: [-1, 0] },
-  n1: { x: 53, y: 44, way: [.79, -.61] }, n2: { x: 29.6, y: 41.6, way: [-.92, -.4] }
+  n1: { x: 53, y: 44, way: [.79, -.61] }, n2: { x: 29.6, y: 41.6, way: [-.92, -.4] },
+  fw: { x: 11.4, y: 66.2, way: [-.92, .38] }, fe: { x: 69.2, y: 61.6, way: [.95, .3] }
 };
 /* p에서 way 쪽으로 a, 거기서 옆으로 b만큼 간 자리 */
 const beyond = (p, [dx, dy], a, b) => ({ x: p.x + dx * a - dy * b, y: p.y + (dy * a + dx * b) * FLAT });
-/* 한 판에 쓰는 자리. 기지에서 가까운 탄광 하나와 금맥 셋이고, 금맥은 앞에 적은 것일수록 도적이 적다.
-   도적이 지키는 금맥은 탄광에서 떨어져 있어야 탄광의 광부가 겁먹지 않는다 */
+/* 한 판에 쓰는 자리. 기지에서 가까운 탄광 하나와 금맥 셋이고, 금맥은 앞에 적은 것일수록 가깝고 도적이 적다. 맨 끝은
+   지도 구석(f)의 큰 금맥이라 양옆까지 나갈 까닭이 된다. 도적이 지키는 금맥은 탄광에서 떨어져 있어야 탄광의 광부가 겁먹지 않는다 */
 const LAYOUTS = [
-  ['ce', 'e1', 'w1', 'n1'], ['cw', 'e2', 'w2', 'n2'], ['cs', 'w1', 'e1', 'n1'],
-  ['ce', 'w2', 'e3', 'n2'], ['cw', 'e1', 'w3', 'n1'], ['cs', 'e2', 'w1', 'n2'],
-  ['ce', 'w1', 'e3', 'n1'], ['cw', 'w2', 'e3', 'n1'], ['cs', 'w2', 'e1', 'n2']
+  ['ce', 'e1', 'n2', 'fw'], ['cw', 'e2', 'n1', 'fw'], ['cs', 'w1', 'n1', 'fe'],
+  ['ce', 'w2', 'e3', 'fw'], ['cw', 'e1', 'w3', 'fe'], ['cs', 'e2', 'w1', 'fw'],
+  ['ce', 'w1', 'e3', 'fe'], ['cw', 'w2', 'n1', 'fe'], ['cs', 'w2', 'e1', 'fw']
 ];
+/* 지도 양쪽 가운데로 들어오는 철길. 앞에 적은 점이 지도 밖이고 뒤가 멈추는 역이다. 버려진 역이라 장갑열차만 가끔 들어온다 */
+const TRACKS = [[[-3, 45.5], [10, 39]]];
+TRACKS.push(TRACKS[0].map(([x, y]) => [E - x, E - y]));
+/* 역에서 a칸만큼 물러난 철길 위의 자리 */
+const berth = (side, a) => { const [p, q] = TRACKS[side], L = Math.hypot(p[0] - q[0], p[1] - q[1]); return { x: q[0] + (p[0] - q[0]) * a / L, y: q[1] + (p[1] - q[1]) * a / L }; };
+const offTrack = (x, y) => Math.min(...TRACKS.map(([p, q]) => { const dx = q[0] - p[0], dy = q[1] - p[1], k = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - p[0] - dx * k, y - p[1] - dy * k); }));
 /* 도적이 서는 자리와 수 */
 const POSTS = [[1.75, -.5], [2.15, .35], [1.55, 1.2], [2.75, 1.1], [2.95, -.15]], BAND = [3, 4, 5], TENT = [2.1, .4], FIRE = [2.4, -.6];
 /* r은 뚫고 지나갈 수 없는 크기 */
@@ -59,7 +66,8 @@ function plan(n) {
 }
 const HOUSES = both([
   { x: 16.5, y: 59.95, k: 'row' }, { x: 12.9, y: 58.15, k: 'cot' }, { x: 9.5, y: 56.45, k: 'cot' }, { x: 11.1, y: 61.05, k: 'cot' }, { x: 6.7, y: 58.85, k: 'row' },
-  { x: 68.3, y: 45.75, k: 'row' }, { x: 71.9, y: 47.55, k: 'cot' }, { x: 72.8, y: 44.9, k: 'cot' }, { x: 65.5, y: 48.15, k: 'cot' }
+  { x: 68.3, y: 45.75, k: 'row' }, { x: 71.9, y: 47.55, k: 'cot' }, { x: 72.8, y: 44.9, k: 'cot' }, { x: 65.5, y: 48.15, k: 'cot' },
+  { x: 6.6, y: 38.3, k: 'stop' }
 ]);
 const FIELDS = both([{ x: 18.6, y: 65.8 }, { x: 5.4, y: 63.2 }, { x: 62, y: 41.4 }, { x: 77.4, y: 43.8 }]);
 
@@ -83,7 +91,11 @@ const TRAILS = [
   [[54.8, 65.4], [57.6, 64], [58.2, 61.7], [61, 60.3], [62, 55.5], [73, 50]],
   [[48, 47.5], [50, 45.6], [52.8, 44.2]],
   [[39.4, 41.1], [31, 45.3], [25, 42.3], [22.6, 43.5]],
-  [[7, 57.1], [3, 55.1], [2.6, 52.2], [17, 45], [19.4, 43.8]]
+  [[7, 57.1], [3, 55.1], [2.6, 52.2], [17, 45], [19.4, 43.8]],
+  [[9.4, 49], [6.6, 47.4], [6.8, 44.2]],
+  [[19, 60.9], [15, 62.9], [14.4, 65.2], [12.4, 65.8]],
+  [[61, 60.3], [65.4, 62.5], [68.2, 61.4]],
+  [[73, 50.2], [69, 48.2], [68.8, 43.6]]
 ].map(bend);
 for (const list of [ROADS, TRAILS]) for (const r of list.slice()) list.push(r.map(([x, y]) => [E - x, E - y]));
 function bend(p) {
@@ -139,7 +151,7 @@ function kindAt(x, y) {
   const c = y * N + x, dr = Math.abs(y - lower(x)), road = roadD[c], b = BASES[0];
   if (HOUSES.some(h => inOval(x, y, h, h.k === 'row' ? 1.7 : 1.3, .9))) return HOUSE;
   if (dr < HALF) return road < .8 ? GRASS : WATER;
-  if (road < (thin[c] ? 1.2 : 1.7) || dr < 2.5) return GRASS;
+  if (road < (thin[c] ? 1.2 : 1.7) || dr < 2.5 || offTrack(x, y) < 2.6) return GRASS;
   if (GLADES.some(([p, rx, ry]) => inOval(x, y, p, rx, ry)) || HOUSES.some(h => inOval(x, y, h, 3, 2.2)) || FIELDS.some(f => inOval(x, y, f, 3.5, 2.2))) return GRASS;
   /* 숲과 바위 무리도 비스듬히 보아 가로로 납작하다 */
   const wood = noise(x / 8, y / 5.4, 3) * .62 + noise(x / 3.4, y / 2.6, 5) * .38;
@@ -166,6 +178,9 @@ const open = new Uint8Array(N * N);
   }
   for (let k = 0; k < N * N; k++) if (!T[k] && !open[k] && RIVERS.every(f => Math.abs((k - k % N) / N - f(k % N)) > 2.5)) T[k] = TREE;
 }
+/* 나무 바로 옆이라 몸을 숨길 만한 칸 */
+const leaf = new Uint8Array(N * N);
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (open[y * N + x]) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (T[(y + j) * N + x + i] === TREE && x + i >= 0 && x + i < N) leaf[y * N + x] = 1;
 const cell = (x, y) => Math.max(0, Math.min(E, Math.round(y))) * N + Math.max(0, Math.min(E, Math.round(x)));
 const blocked = (x, y) => x < -.5 || y < -.5 || x > E + .5 || y > E + .5 || !open[cell(x, y)];
 /* (x, y)에서 가장 가까운, 걸어서 갈 수 있는 자리 */
@@ -250,7 +265,7 @@ function guide(x, y, tx, ty) {
   return way && Math.hypot(way.x - x, way.y - y) > .05 ? way : { x: tx, y: ty };
 }
 
-const api = { SEC, N, E, FLAT, GRASS, TREE, ROCK, WATER, HOUSE, GOLD, BASES, PLOTS, RALLY, SPOTS, LAYOUTS, plan, use, HOUSES, FIELDS, ROADS, TRAILS, RIVERS, BRIDGES, FORDS, HALF, T, open, roadD, hash, noise, cell, nearest, clear, guide };
+const api = { SEC, N, E, FLAT, GRASS, TREE, ROCK, WATER, HOUSE, GOLD, BASES, PLOTS, RALLY, SPOTS, LAYOUTS, TRACKS, berth, plan, use, HOUSES, FIELDS, ROADS, TRAILS, RIVERS, BRIDGES, FORDS, HALF, T, open, leaf, roadD, hash, noise, cell, nearest, clear, guide };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.World = api;
 })(typeof self !== 'undefined' ? self : this);

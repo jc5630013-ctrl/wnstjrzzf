@@ -1,18 +1,18 @@
 /* 게임 규칙. 화면을 모르고, 상태(S)는 순수 JSON이다.
    나도 적도 명령으로만 움직이고 같은 명령이면 항상 같은 결과가 나온다.
-   광부 명령은 train, send, pull, scout, 기지 명령은 build, upgrade, advance, 부대 명령은 draft, march, retreat이다.
-   재화마다 쓸 곳이 둘이다. 철은 광부와 건물에 쓸지 부대에 쓸지, 석탄은 제철소에서 태울지 대포를 뽑을지, 금은 곡괭이와 시대 가운데 무엇을 올릴지 고른다. */
+   광부 명령은 train, send, pull, scout, 기지 명령은 build, upgrade, advance, 부대 명령은 draft, branch, march, retreat이다.
+   재화마다 쓸 곳이 갈린다. 철은 광부와 건물에 쓸지 부대에 쓸지, 석탄은 제철소에서 태울지 대포를 뽑을지, 금은 곡괭이와 시대를 올릴지 기병을 뽑을지 고른다. */
 (function (root) {
 'use strict';
 const World = typeof module !== 'undefined' && module.exports ? require('./map.js') : root.World;
 const { N, E, FLAT, GOLD, BASES, PLOTS, RALLY } = World;
 
 const R = {
-  version: 5,
+  version: 6,
   tps: 20,
   /* 적 기지를 부수면 이긴다. limit초가 지나면 더 많이 모은 쪽이 이긴다 */
   limit: 600,
-  baseHp: 9000,
+  baseHp: 10000,
   start: { iron: 100, coal: 0, gold: 0 },
   startMiners: 2,
   cost: 50,
@@ -42,39 +42,70 @@ const R = {
   /* 곡괭이 강화 값. 한 단계마다 한 번에 캐는 양이 처음 양의 절반씩 는다 */
   up: [{ gold: 80 }, { gold: 160 }, { gold: 320 }],
   /* 시대를 올리는 값과 걸리는 시간. 0 가스등 시대, 1 1차 대전, 2 2차 대전, 3 현대 */
-  era: { sec: 12, cost: [{ iron: 300, gold: 100 }, { iron: 800, gold: 200 }, { iron: 1600, gold: 320 }] },
+  era: { sec: 12, cost: [{ iron: 300, gold: 100 }, { iron: 600, gold: 150 }, { iron: 1100, gold: 220 }] },
   /* 광부는 총 든 적이 fear 안에 들어오면 달아나고, 그 일터에는 alarm초 동안 안 간다 */
   miner: { hp: 50, fear: 5, alarm: 25 },
-  /* 병과의 시대별 능력. 앞 시대에서 달라진 것만 적는다. 숫자보다 싸우는 법이 달라져야 한다.
+  /* 시대가 올라야 열리는 것. 주택과 곡괭이를 몇 단계째 올리려면 어느 시대여야 하는가 */
+  need: { home: [0, 0, 1], up: [0, 1, 2] },
+  /* 병과의 능력. 병과마다 갈래(lines)가 있고 갈래마다 시대 순서로 적되, 앞 시대에서 달라진 것만 적는다. null이면 아직 없는 갈래다.
+     첫 갈래는 누구나 쓰고, 나머지는 로비에서 연 사람만 고를 수 있다. 숫자보다 싸우는 법이 달라야 한다.
      적이 near 안에 들어오면 멈춰 서서 range 안을 쏜다. 멈춘 뒤 set초가 지나야 겨누고, 걷는 동안에는 hurt배로 아프게 맞는다.
-     그래서 먼저 자리 잡고 기다린 쪽이 이긴다. clip발을 gap초마다 쏘고 load초 동안 다시 잰다. roam이면 걸으면서도 쏜다.
-     shell은 포탄이 날아가는 시간이다. wall은 기지를 때릴 때, skin은 총알을 맞을 때 곱하는 값이다 */
+     clip발을 gap초마다 쏘고 load초 동안 다시 잰다. roam이면 걸으면서도 쏜다. shell은 포탄이 날아가는 시간이다.
+     wall은 기지를 때릴 때, skin은 총알을 맞을 때, edge는 그 병과(miner는 광부)를 때릴 때 곱하는 값이다.
+     steady는 오래 서 있으면 재는 시간이 줄고, hide는 숲가에 서면 안 보이고, least 안쪽은 너무 가까워 못 쏜다.
+     melee는 달려들어 베고 멀리서 달려온 첫 칼이 charge배로 아프다. raid는 광부부터 노리고, fly는 물과 숲을 넘고 포탄에 안 맞는다 */
   arms: {
-    rifle: [
-      { men: 6, cost: { iron: 120 }, sec: 10, refill: { iron: 15 }, fillSec: 1.5, hp: 120, dmg: 25, wall: .5, skin: 1, near: 4.4, range: 6.2, sight: 6.6, aim: .7, clip: 1, gap: 0, load: 2.2, set: 1.2, speed: 2, back: 2.6, hurt: 1.5 },
-      { cost: { iron: 180 }, refill: { iron: 25 }, hp: 135, dmg: 15, clip: 5, gap: .55, load: 2.6 },
-      { cost: { iron: 300 }, refill: { iron: 40 }, hp: 150, dmg: 8, clip: 10, gap: .24, load: 2.2, hurt: 1, roam: true },
-      { cost: { iron: 450 }, refill: { iron: 60 }, hp: 180, dmg: 10, near: 6.4, range: 8.4, sight: 9 }
-    ],
-    gun: [
-      { men: 2, cost: { iron: 200, coal: 100 }, sec: 14, refill: { iron: 60, coal: 30 }, fillSec: 5, hp: 170, dmg: 42, wall: 3, skin: 1, near: 7, range: 8.4, sight: 8.4, aim: 1.2, clip: 1, gap: 0, load: 4.6, set: 2.2, speed: 1.6, back: 2, hurt: 1.5, shell: .55 },
-      { cost: { iron: 300, coal: 120 }, refill: { iron: 90, coal: 40 }, hp: 220, load: 2.6, aim: .9 },
-      { cost: { iron: 600, coal: 160 }, refill: { iron: 180, coal: 50 }, hp: 420, dmg: 56, skin: .6, near: 5.6, range: 7.4, sight: 7.4, load: 2.4, speed: 2.2, back: 2.8, hurt: 1, roam: true, shell: .2 },
-      { cost: { iron: 900, coal: 200 }, refill: { iron: 270, coal: 60 }, hp: 560, dmg: 78, near: 6.6, range: 9, sight: 9, load: 1.9, speed: 2.5, back: 3 }
-    ],
-    bandit: [{ hp: 80, dmg: 16, wall: 0, skin: 1, near: 4.4, range: 6.2, sight: 6.6, aim: .7, clip: 1, gap: 0, load: 2.2, set: 1.2, speed: 2, back: 2.6, hurt: 1.5 }]
+    rifle: {
+      root: { men: 6, sec: 10, fillSec: 1.5, wall: .5, skin: 1, aim: .7, clip: 1, gap: 0, set: 1.2, speed: 2, back: 2.6, hurt: 1.5, edge: { horse: 1.5 } },
+      cost: [{ iron: 120 }, { iron: 180 }, { iron: 300 }, { iron: 450 }], refill: [{ iron: 15 }, { iron: 25 }, { iron: 40 }, { iron: 60 }],
+      lines: [
+        [{ hp: 120, dmg: 25, near: 4.4, range: 6.2, sight: 6.6, load: 2.2, steady: .6 }, { hp: 145, dmg: 9, wall: .4, near: 3.6, range: 5.2, clip: 8, gap: .22, load: 2, hurt: 1, roam: true, steady: 0 }, { hp: 165, dmg: 10, near: 4.2, range: 5.8, clip: 10, gap: .2 }, { hp: 195, dmg: 12, near: 5.4, range: 7.2, sight: 8, speed: 2.2, back: 2.8 }],
+        [{ hp: 95, dmg: 24, near: 5.8, range: 7.6, sight: 8, load: 2.6, speed: 2.2, hide: true }, { hp: 105, dmg: 48, wall: .25, near: 7.2, range: 9, sight: 9.4, aim: 1, load: 3.4 }, { hp: 120, dmg: 62, near: 7.8, range: 9.8, sight: 10 }, { hp: 145, dmg: 84, near: 8.6, range: 11, sight: 11 }],
+        [null, { hp: 135, dmg: 6, wall: .3, near: 5.4, range: 7, sight: 7.4, aim: .9, clip: 20, gap: .12, load: 3.4, set: 2.6, speed: 1.8 }, { hp: 150, dmg: 8 }, { hp: 180, dmg: 11, near: 6, range: 7.8, sight: 8.2, set: 1.8 }]
+      ]
+    },
+    gun: {
+      root: { men: 2, sec: 14, fillSec: 5, wall: 3, skin: 1, aim: 1.2, clip: 1, gap: 0, hurt: 1.5, edge: { rifle: 1.25 } },
+      cost: [{ iron: 200, coal: 100 }, { iron: 300, coal: 120 }, { iron: 600, coal: 160 }, { iron: 900, coal: 200 }], refill: [{ iron: 60, coal: 30 }, { iron: 90, coal: 40 }, { iron: 180, coal: 50 }, { iron: 270, coal: 60 }],
+      lines: [
+        [{ hp: 180, dmg: 42, near: 7, range: 8.4, sight: 8.4, load: 4.2, set: 1.4, speed: 1.6, back: 2, shell: .55 }, { hp: 340, dmg: 46, skin: .5, near: 4.6, range: 6.4, sight: 6.6, aim: .9, load: 2.9, set: .6, hurt: 1, roam: true, shell: .2 }, { hp: 430, dmg: 60, near: 5.6, range: 7.4, sight: 7.4, load: 2.4, speed: 2.2, back: 2.8 }, { hp: 520, dmg: 70, near: 6.6, range: 9, sight: 9, load: 1.9, speed: 2.5, back: 3 }],
+        [{ hp: 150, dmg: 46, wall: 5.6, near: 8.4, range: 9.8, sight: 9.8, load: 6, set: 3, least: 3, speed: 1.3, back: 1.7, shell: .9 }, { hp: 190, dmg: 58, near: 9, range: 10.6, sight: 10.6, load: 4.8 }, { hp: 300, dmg: 74, skin: .8, near: 9.6, range: 11.2, sight: 11.2, load: 4.2, set: 1.8, speed: 2, back: 2.6 }, { hp: 360, dmg: 50, near: 10, range: 12, sight: 12, clip: 6, gap: .24, load: 9, speed: 2.5, back: 3 }],
+        [null, { hp: 300, dmg: 15, wall: .8, near: 6.4, range: 8.2, sight: 8.4, aim: .5, clip: 8, gap: .18, load: 2.2, set: .8, speed: 1.8, back: 2.4, edge: { horse: 3.8, rifle: .6 } }, { hp: 370, dmg: 17, skin: .6, edge: { horse: 3, rifle: .65 }, hurt: 1, roam: true, speed: 2.3, back: 2.9 }, { hp: 460, dmg: 24, near: 6.8, range: 9, sight: 9, speed: 2.6, back: 3.1 }]
+      ]
+    },
+    horse: {
+      root: { men: 3, sec: 12, fillSec: 3, wall: .3, skin: 1, aim: .3, clip: 1, gap: 0, set: 0, hurt: 1, roam: true, edge: { gun: 1.7, rifle: .55, miner: 1.5 } },
+      cost: [{ iron: 150, gold: 30 }, { iron: 240, gold: 40 }, { iron: 420, gold: 60 }, { iron: 700, gold: 80 }], refill: [{ iron: 40, gold: 8 }, { iron: 60, gold: 10 }, { iron: 105, gold: 15 }, { iron: 175, gold: 20 }],
+      lines: [
+        [{ hp: 230, dmg: 29, skin: .85, edge: { gun: 2.4, rifle: .55, miner: 1.5 }, melee: true, charge: 2, near: 3.8, range: 4.6, sight: 6.6, gap: 1.1, speed: 3, back: 3.6 }, { hp: 300, dmg: 8, edge: { gun: 1.7, rifle: .55, miner: 1.5 }, melee: false, skin: .7, near: 3.8, range: 5.4, sight: 7, clip: 12, gap: .16, load: 2, speed: 2.8, back: 3.4 }, { hp: 380, dmg: 11, near: 4.4, range: 6, sight: 7.4 }, { hp: 480, dmg: 15, near: 5.4, range: 7.2, sight: 8.4, speed: 3, back: 3.6 }],
+        [{ hp: 170, dmg: 26, edge: { gun: 2.4, rifle: .55, miner: 2 }, melee: true, charge: 1.5, near: 3.8, range: 5, sight: 7.4, gap: .9, speed: 3.8, back: 4.4, raid: true }, { hp: 220, dmg: 7, edge: { gun: 1.7, rifle: .55, miner: 2 }, melee: false, near: 3.4, range: 5, sight: 7.6, clip: 10, gap: .16, load: 1.8, speed: 3.9 }, { hp: 280, dmg: 10, near: 3.8, range: 5.6, speed: 4 }, { hp: 360, dmg: 13, near: 4.8, range: 6.8, sight: 9, speed: 4.2, back: 4.6 }],
+        [null, { hp: 210, dmg: 8, skin: .75, near: 3.4, range: 4.8, sight: 9, clip: 14, gap: .1, load: 2.6, speed: 4, back: 4.6, fly: true }, { hp: 270, dmg: 11, speed: 4.6, back: 5 }, { hp: 370, dmg: 14, near: 4.8, range: 6.6, sight: 9.6, speed: 4 }]
+      ]
+    },
+    bandit: { lines: [[{ hp: 80, dmg: 16, wall: 0, skin: 1, near: 4.4, range: 6.2, sight: 6.6, aim: .7, clip: 1, gap: 0, load: 2.2, set: 1.2, speed: 2, back: 2.6, hurt: 1.5 }]] },
+    loco: { lines: [[{ hp: 900, dmg: 7, wall: 0, skin: .8, near: 6.2, range: 6.8, sight: 7, aim: .9, clip: 6, gap: .16, load: 2.6, set: 0, speed: 0, back: 0, hurt: 1, roam: true }]] }
   },
+  /* 숲가에 숨은 사람이 보이는 거리 */
+  veil: 3.2,
+  /* 도적의 장갑열차. first초에 처음 들어오고, 부서지면 gap초 뒤 반대쪽 역으로 다시 온다. 부순 쪽은 다친 병사가 다 낫고, boon초 동안 탄약이 넉넉해 두 배로 빨리 쏜다.
+     본진에서 멀리 떨어진 양옆에 서서, 부대를 옆으로 보낼 까닭이 된다 */
+  loco: { first: 225, gap: 80, boon: 90, cars: 3, span: 2.5, from: 15, speed: 2.4 },
   /* 포탄이 터지는 넓이. core 안은 다 맞고, 그 바깥은 rim배만 맞는다 */
   blast: { r: 1.25, core: .45, rim: .6 },
   /* 적은 쉬운 상대다. 광부도 부대도 우리보다 적고, 건물도 시대도 느지막이 올린다. plan은 [몇 초에, 무엇을] 짓는가 */
   ai: {
     gap: 26, cap: 9, coalAt: 90, goldAt: 210, sendGap: 45, goldMen: 3, upAt: 360, upGap: 90,
     plan: [[70, 'home'], [105, 'hall'], [160, 'mill'], [240, 'home'], [290, 'shop'], [420, 'home']],
-    era: [350, 480, 590], men: { rifle: 5, gun: 1 }, draftAt: { rifle: 120, gun: 400 }, redraft: 20, stay: 18, raidAt: 190, siegeAt: 440
+    era: [350, 480, 590], men: { rifle: 5, gun: 1, horse: 2 }, draftAt: { rifle: 120, gun: 400, horse: 320 }, redraft: 20, stay: 18, raidAt: 190, siegeAt: 440, locoAt: 370
   }
 };
-const KINDS = ['rifle', 'gun'], ARMS = {};
-for (const k of Object.keys(R.arms)) { let a = {}; ARMS[k] = R.arms[k].map(v => a = Object.assign({}, a, v)); }
+/* ARMS[병과][갈래][시대] */
+const KINDS = ['rifle', 'gun', 'horse'], ARMS = {};
+for (const k of Object.keys(R.arms)) {
+  const { root, cost = [], refill = [], lines } = R.arms[k];
+  ARMS[k] = lines.map(line => { let a = root; return line.map((v, era) => v && (a = Object.assign({}, a, v, { cost: cost[era], refill: refill[era] }))); });
+}
+const each = f => Object.fromEntries(KINDS.map(k => [k, f(k)]));
 
 const DT = 1 / R.tps, DOCK_R = [2.15, 1.3];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -82,14 +113,15 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const reach = (dx, dy) => Math.hypot(dx, dy / FLAT), far = (a, b) => reach(a.x - b.x, a.y - b.y);
 const IRON = o => o.k === 'iron', COAL = o => o.k === 'coal', isGold = o => o.k === 'gold';
 
-/* map은 광물 배치 번호 */
-function newGame(map = 0) {
+/* map은 광물 배치 번호, open은 편마다 병과별로 고를 수 있는 갈래 */
+function newGame(map = 0, open = []) {
   const { sites, camps } = World.use(map), half = (sites.length - 1) / 2;
-  const S = { v: R.version, map, tick: 0, over: -1, how: '', nextId: 1, aiAt: R.ai.gap * R.tps, teams: [], ores: [], units: [], squads: [], men: [], shells: [] };
-  for (const { x, y } of BASES) {
+  /* 첫 열차는 우리 큰 금맥의 반대쪽으로 들어온다. 그래야 양옆을 다 쓰게 된다 */
+  const S = { v: R.version, map, loco: { side: World.LAYOUTS[map][3] === 'fw' ? 1 : 0, due: R.loco.first * R.tps }, tick: 0, over: -1, how: '', nextId: 1, aiAt: R.ai.gap * R.tps, teams: [], ores: [], units: [], squads: [], men: [], shells: [] };
+  for (const [team, { x, y }] of BASES.entries()) {
     const site = {}, zeros = () => sites.map(() => 0);
     for (const b of Object.keys(R.build)) site[b] = { lvl: 0, up: -1, by: 0 };
-    const t = { base: { x, y }, have: Object.assign({}, R.start), got: { iron: 0, coal: 0, gold: 0 }, mined: 0, lvl: 0, era: 0, study: -1, site, lit: false, queue: 0, prog: 0, sent: 0, scouted: 0, trained: 0, hp: R.baseHp, hit: 0, drill: { rifle: -1, gun: -1 }, rest: { rifle: 0, gun: 0 }, marched: 0, alarm: zeros(), found: zeros(), seen: new Array(N * N).fill(0) };
+    const t = { base: { x, y }, have: Object.assign({}, R.start), got: { iron: 0, coal: 0, gold: 0 }, mined: 0, lvl: 0, era: 0, study: -1, site, lit: false, queue: 0, prog: 0, sent: 0, scouted: 0, trained: 0, hp: R.baseHp, hit: 0, drill: each(() => -1), rest: each(() => 0), line: each(() => 0), open: each(k => (open[team] || {})[k] || [0]), fork: each(() => 0), boon: 0, marched: 0, alarm: zeros(), found: zeros(), seen: new Array(N * N).fill(0) };
     see(t, t.base, R.sight.base);
     S.teams.push(t);
   }
@@ -135,6 +167,10 @@ const lacks = (t, cost) => Object.keys(cost).find(k => t.have[k] < cost[k]);
 const pay = (t, cost) => { for (const k of Object.keys(cost)) t.have[k] -= cost[k]; };
 const LACK = { iron: 'poor', coal: 'noCoal', gold: 'noGold' };
 const cap = t => R.cap + R.room * t.site.home.lvl;
+/* 다음 단계를 올리려면 와 있어야 하는 시대. 이미 와 있으면 0 */
+const early = (t, what) => { const lvl = what === 'up' ? t.lvl : t.site[what].lvl, e = (R.need[what] || [])[lvl] || 0; return e > t.era ? e : 0; };
+/* 그 병과를 뽑는 건물 */
+const FROM = { rifle: 'hall', horse: 'hall', gun: 'shop' };
 const burning = t => t.site.mill.lvl > 0 && t.have.coal > 0;
 /* 짓는 사람이 서는 자리. 건물에 가려지지 않게 앞쪽 왼편이다 */
 const plot = (team, b) => PLOTS[team].find(p => p.b === b), porch = (team, b) => { const p = plot(team, b); return { x: p.x - 1.25, y: p.y + .75 }; };
@@ -247,6 +283,7 @@ function apply(S, c, ev) {
     const s = t.site[c.b], cost = R.build[c.b].cost[s.lvl];
     if (!cost) return say('done');
     if (s.up >= 0) return say('busy');
+    if (early(t, c.b)) return say('early', { era: early(t, c.b) });
     if (!buy(cost)) return;
     s.up = 0; hire(S, c.team, c.b);
     return say('building', { b: c.b });
@@ -254,6 +291,7 @@ function apply(S, c, ev) {
   if (c.k === 'upgrade') {
     if (!t.site.mill.lvl) return say('noMill');
     if (t.lvl >= R.up.length) return say('done');
+    if (early(t, 'up')) return say('early', { era: early(t, 'up') });
     if (!buy(R.up[t.lvl])) return;
     t.lvl++;
     return say('upgraded', { lvl: t.lvl });
@@ -303,22 +341,31 @@ function apply(S, c, ev) {
     return say('scouted', { unit: pick.id, x: p.x, y: p.y });
   }
   if (c.k === 'draft') {
-    const from = c.kind === 'gun' ? 'shop' : 'hall';
-    if (!t.site[from].lvl) return say(from === 'shop' ? 'noShop' : 'noHall');
+    const line = c.line || 0;
+    if (!t.site[FROM[c.kind]].lvl) return say(FROM[c.kind] === 'shop' ? 'noShop' : 'noHall');
     if (t.drill[c.kind] >= 0 || squadOf(S, c.team, c.kind)) return say('hasSquad');
-    if (!buy(ARMS[c.kind][t.era].cost)) return;
-    t.drill[c.kind] = 0;
-    return say('drafted', { kind: c.kind });
+    if (!choices(S, c.team, c.kind).includes(line)) return say('shut');
+    if (!buy(ARMS[c.kind][line][t.era].cost)) return;
+    t.drill[c.kind] = 0; t.line[c.kind] = line;
+    return say('drafted', { kind: c.kind, line });
   }
-  /* 병과를 안 적으면 있는 부대 모두에게 하는 말이다 */
-  const list = S.squads.filter(q => q.team === c.team && (!c.kind || q.kind === c.kind));
+  /* 시대가 올라 갈라진 자리에서 어느 갈래로 갈지 정한다. 한번 정하면 그 부대가 쓰러질 때까지 그대로다 */
+  if (c.k === 'branch') {
+    const q = squadOf(S, c.team, c.kind);
+    if (!q || !t.fork[c.kind] || !choices(S, c.team, c.kind).includes(c.line)) return say('shut');
+    t.fork[c.kind] = 0;
+    if (c.line !== q.line) refit(S, q, c.line, t.era, t.era);
+    return say('branched', { kind: c.kind, line: c.line, squad: q.id });
+  }
+  /* 병과를 안 적으면 있는 부대 모두에게 하는 말이다. 여럿을 적어도 된다 */
+  const list = S.squads.filter(q => q.team === c.team && (!c.kind || [].concat(c.kind).includes(q.kind)));
   if (!list.length) return say('noSquad');
   if (c.k === 'march') {
-    /* 같이 가면 느린 쪽에 걸음을 맞추고, 대포는 두어 걸음 뒤에 선다 */
-    const pace = Math.min(...list.map(q => arm(S, q).speed)), p = front(S, list[0], c);
+    /* 같이 가면 느린 쪽에 걸음을 맞춘다. 대포는 두어 걸음 뒤에, 기병은 그 뒤에 선다 */
+    const pace = Math.min(...list.map(q => arm(S, q).speed)), p = spot(S, list[0], c);
     for (const q of list) {
-      const L = dist(q, p), back = list.length > 1 && q.kind === 'gun' && L > 4 ? 2.4 / L : 0;
-      depart(S, q, 'move', back ? front(S, q, { x: p.x + (q.x - p.x) * back, y: p.y + (q.y - p.y) * back }) : p);
+      const L = dist(q, p), gap = list.length > 1 && L > 5 ? BEHIND[q.kind] / L : 0;
+      depart(S, q, 'move', gap ? spot(S, q, { x: p.x + (q.x - p.x) * gap, y: p.y + (q.y - p.y) * gap }) : spot(S, q, p));
       q.pace = pace;
     }
     t.marched++;
@@ -326,6 +373,14 @@ function apply(S, c, ev) {
   }
   if (c.k === 'retreat') { for (const q of list) depart(S, q, 'back', RALLY[c.team][q.kind]); return say('retreated', { squad: list[0].id }); }
 }
+const BEHIND = { rifle: 0, gun: 2.4, horse: 4.2 };
+/* 지금 고를 수 있는 갈래. 부대가 살아 있으면 갈라지는 때에만 고른다 */
+function choices(S, team, kind) {
+  const t = S.teams[team], q = squadOf(S, team, kind), ok = t.open[kind].filter(l => ARMS[kind][l][t.era]);
+  return q ? ok.filter(l => l === q.line || (q.line === 0 && !ARMS[kind][l][0])) : ok;
+}
+/* 하늘을 나는 부대는 물 위든 숲 위든 간다 */
+const spot = (S, q, c) => arm(S, q).fly ? { x: Math.max(1, Math.min(E - 1, c.x)), y: Math.max(1, Math.min(E - 1, c.y)) } : front(S, q, c);
 /* 갈 수 있는 자리 가운데 찍은 곳에서 가장 가까운 곳. 건물이나 광산 위를 찍었으면 그 앞까지 간다 */
 function front(S, from, c) {
   let p = World.nearest(c.x, c.y);
@@ -439,22 +494,28 @@ function stepUnit(S, u, walls, ev) {
    대포와 전차도 병사 하나로 친다 */
 const squadOf = (S, team, kind = 'rifle') => S.squads.find(q => q.team === team && q.kind === kind), menOf = (S, q) => S.men.filter(m => m.sq === q.id);
 /* 부대나 병사가 지금 시대에 지닌 능력 */
-const arm = (S, q) => ARMS[q.kind][q.team > 1 ? 0 : S.teams[q.team].era];
-const full = (team, kind) => team ? R.ai.men[kind] : ARMS[kind][0].men;
-function squad(S, team, kind, p, ore) {
-  const q = { id: S.nextId++, team, kind, ore, x: p.x, y: p.y, st: 'hold', to: null, way: null, pace: 0, wide: false, dir: { x: 0, y: team ? 1 : -1 }, trail: [], quiet: 0, since: S.tick, fill: 0 };
+const arm = (S, q) => ARMS[q.kind][q.line][q.team > 1 ? 0 : S.teams[q.team].era];
+const full = (team, kind) => team ? R.ai.men[kind] : R.arms[kind].root.men;
+function squad(S, team, kind, p, ore, line = 0) {
+  const q = { id: S.nextId++, team, kind, line, ore, x: p.x, y: p.y, st: 'hold', to: null, way: null, pace: 0, wide: false, dir: { x: 0, y: team ? 1 : -1 }, trail: [], quiet: 0, since: S.tick, fill: 0 };
   S.squads.push(q);
   return q;
 }
 function enlist(S, q, i, p) {
-  const A = arm(S, q), m = { id: S.nextId++, team: q.team, kind: q.kind, sq: q.id, i, x: p.x, y: p.y, hp: A.hp, st: 'stand', t: 0, load: 0, n: A.clip, at: 0, face: q.ore >= 0 ? Math.sign(S.ores[q.ore].x - p.x) || 1 : q.team ? -1 : 1 };
+  const A = arm(S, q), m = { id: S.nextId++, team: q.team, kind: q.kind, line: q.line, sq: q.id, i, x: p.x, y: p.y, hp: A.hp, st: 'stand', t: 0, load: 0, n: A.clip, at: 0, run: 0, shown: 0, face: q.ore >= 0 ? Math.sign(S.ores[q.ore].x - p.x) || 1 : q.team ? -1 : 1 };
   S.men.push(m);
   return m;
 }
-/* 새 시대의 무기를 든다. 다친 만큼은 그대로 다친 채다 */
+/* 새 무기를 든다. 다친 만큼은 그대로 다친 채다 */
+function refit(S, q, line, from, to) {
+  const A = ARMS[q.kind][q.line][from], B = ARMS[q.kind][line][to];
+  q.line = line;
+  for (const m of menOf(S, q)) { m.line = line; m.hp = Math.max(1, m.hp + B.hp - A.hp); m.n = B.clip; m.load = 0; m.t = Math.min(m.t, 0); }
+}
+/* 시대가 오르면 가던 갈래로 그대로 올라간다. 옆 갈래가 열려 있으면 고를 수 있다고 적어 둔다 */
 function equip(S, team) {
-  const e = S.teams[team].era;
-  for (const m of S.men) if (m.team === team) { const A = ARMS[m.kind]; m.hp += A[e].hp - A[e - 1].hp; m.n = A[e].clip; m.load = 0; m.t = Math.min(m.t, 0); }
+  const t = S.teams[team];
+  for (const q of S.squads) if (q.team === team) { refit(S, q, q.line, t.era - 1, t.era); t.fork[q.kind] = t.era === 1 && choices(S, team, q.kind).length > 1 ? 1 : 0; }
 }
 function depart(S, q, st, to) {
   q.st = st; q.to = { x: to.x, y: to.y }; q.way = null; q.quiet = 0; q.pace = 0;
@@ -466,17 +527,26 @@ function halt(S, q, p) {
   if (L > .1) q.dir = { x: (p.x - q.x) / L, y: (p.y - q.y) / L };
   q.st = 'hold'; q.way = null; q.quiet = 0; q.since = S.tick; q.wide = beside(S, q);
 }
-/* 같이 다니는 소총 부대가 서 있거나 설 자리 */
-const escort = (S, q) => { const s = q.kind === 'gun' && squadOf(S, q.team); return s ? s.to || s : null; };
-/* 소총 부대와 자리가 겹치면 대포는 그 양옆으로 벌려 선다. 싸우는 도중에는 자리를 바꾸지 않는다 */
+/* 같이 다니는 부대가 서 있거나 설 자리. 대포는 소총을, 기병은 소총이나 대포를 앞세운다 */
+const escort = (S, q) => { const s = q.kind !== 'rifle' && (squadOf(S, q.team) || (q.kind === 'horse' && squadOf(S, q.team, 'gun'))); return s ? s.to || s : null; };
+/* 앞세운 부대와 자리가 겹치면 대포는 그 양옆으로 벌려 서고 기병은 뒤로 물러선다. 싸우는 도중에는 자리를 바꾸지 않는다 */
 const beside = (S, q) => { const p = escort(S, q); return !!p && dist(p, q) < 2.8; };
+/* 숲가에 가만히 서 있어서 안 보이는가. 쏘고 나면 잠깐 들킨다 */
+const veiled = (S, m) => !!arm(S, m).hide && m.st !== 'walk' && S.tick > m.shown && !!World.leaf[World.cell(m.x, m.y)];
 /* 부대 q에서 r 안에 있는 적 가운데 m이 쏠 가장 가까운 상대. 사거리는 부대끼리 한가운데로 재서, 뒷줄도 같이 쏘고
-   앞줄이 쓰러진 부대의 뒷줄도 맞는다. 총 든 적이 먼저고, 그다음이 광부, 마지막이 기지다. 포탄은 광부에게 쓰지 않는다 */
+   앞줄이 쓰러진 부대의 뒷줄도 맞는다. 총 든 적이 먼저고, 그다음이 광부, 마지막이 기지다. 광부를 노리는 부대만 광부가 먼저다.
+   포탄은 광부에게 쓰지 않고 하늘을 나는 것에는 닿지 않는다 */
 function target(S, q, r, m = q) {
+  const A = arm(S, q);
   let best = null, bd = 1e9;
-  const pick = e => { const d = far(e, m); if (d < bd) { bd = d; best = e; } };
-  for (const s of S.squads) if (s.team !== q.team) { const all = far(s, q) < r; for (const e of menOf(S, s)) if (e.hp > 0 && (all || far(e, q) < r)) pick(e); }
-  if (!best && q.kind !== 'gun') for (const u of S.units) if (u.team !== q.team && u.hp > 0 && !u.hid && far(u, q) < r) pick(u);
+  const pick = e => { const d = far(e, m); if (d < bd && !(A.least && far(e, q) < A.least)) { bd = d; best = e; } };
+  const folk = () => { for (const u of S.units) if (u.team !== q.team && u.hp > 0 && !u.hid && far(u, q) < r) pick(u); };
+  if (A.raid) folk();
+  if (!best) for (const s of S.squads) if (s.team !== q.team && !(A.shell && arm(S, s).fly)) {
+    const all = far(s, q) < r;
+    for (const e of menOf(S, s)) if (e.hp > 0 && (all || far(e, q) < r) && !(veiled(S, e) && far(e, q) > R.veil)) pick(e);
+  }
+  if (!best && !A.shell && !A.raid) folk();
   if (best || q.team > 1) return best;
   const b = S.teams[1 - q.team].base, w = BASES[1 - q.team].r, p = rim(b, m, w);
   return far(rim(b, q, w), q) < r ? { id: -1, team: 1 - q.team, x: p.x, y: p.y } : null;
@@ -491,21 +561,29 @@ function along(q, back) {
   }
   return { x: q.x, y: q.y, dx: q.dir.x, dy: q.dir.y };
 }
-/* 병사가 설 자리. 걸을 때는 두 줄로 길을 따라가고, 서면 적을 보고 앞뒤 두 줄로 벌려 선다. 대포는 한 줄로 가서 나란히 선다.
+/* 병사가 설 자리. 걸을 때는 두 줄로 길을 따라가고, 서면 적을 보고 앞뒤 두 줄로 벌려 선다. 대포와 기병은 한 줄로 가서 나란히 선다.
    나무나 물이면 안쪽으로 당긴다 */
 function post(S, q, m, walls) {
-  if (q.ore >= 0) return m;
-  const big = q.kind === 'gun';
+  if (q.team > 1) return m;
+  const foot = q.kind === 'rifle', gun = q.kind === 'gun', fly = arm(S, q).fly;
   let c = q, x, y;
   if (q.st !== 'hold') {
-    const side = big ? 0 : m.i % 2 ? .36 : -.36;
-    c = along(q, .15 + (big ? m.i * 2 : (m.i >> 1) * .82)); x = -c.dy * side; y = c.dx * side * .85;
+    const side = foot ? m.i % 2 ? .36 : -.36 : 0;
+    c = along(q, .15 + (foot ? (m.i >> 1) * .82 : m.i * (gun ? 2 : 1.6))); x = -c.dy * side; y = c.dx * side * .85;
   } else {
-    const f = q.dir, file = big ? (m.i - .5) * (q.wide ? 4.6 : 1.8) : m.i % 3 - 1, rank = big || m.i < 3 ? 0 : 1, lean = Math.abs(f.x) > Math.abs(f.y) ? -Math.sign(f.x) * file * .3 : 0;
+    const f = q.dir, file = foot ? m.i % 3 - 1 : gun ? (m.i - .5) * (q.wide ? 4.6 : 1.8) : (m.i - 1) * 1.6, rank = foot ? m.i < 3 ? 0 : 1 : gun ? 0 : (q.wide ? 2.6 : 0) + (m.i === 1 ? 0 : .5), lean = Math.abs(f.x) > Math.abs(f.y) ? -Math.sign(f.x) * file * .3 : 0;
     x = -f.y * file * .95 - f.x * rank * 1.05 + lean; y = (f.x * file * .95 - f.y * rank * 1.05) * .88;
   }
+  if (fly) return { x: c.x + x, y: c.y + y };
   for (const k of [1, .6, .3]) { const p = { x: c.x + x * k, y: c.y + y * k }; if (World.open[World.cell(p.x, p.y)] && !walls.some(w => inside(p, w))) return p; }
   return { x: c.x, y: c.y };
+}
+/* 하늘에서는 곧장 간다 */
+function soar(q, p, speed) {
+  const dx = p.x - q.x, dy = p.y - q.y, L = Math.hypot(dx, dy), d = speed * DT;
+  if (L <= d) { q.x = p.x; q.y = p.y; return true; }
+  q.x += dx / L * d; q.y += dy / L * d;
+  return false;
 }
 function stepSquad(S, q, walls, ev) {
   if (q.team > 1) return;
@@ -516,10 +594,10 @@ function stepSquad(S, q, walls, ev) {
     if (q.quiet > 1) q.wide = beside(S, q);
     if (q.to && q.quiet > .9) { const pace = q.pace; depart(S, q, 'move', q.to); q.pace = pace; }
   } else {
-    const foe = q.st === 'move' && target(S, q, A.near), on = q.way || q.to;
-    /* 적 쪽으로 가다가 만나면 선다. 물러나는 길이면 그냥 간다 */
-    if (foe && (foe.x - x) * (on.x - x) + (foe.y - y) * (on.y - y) > 0) halt(S, q, foe);
-    else if (!men.some(m => dist(m, q) > 3.4) && walk(q, q.to, walls, q.st === 'back' ? A.back : q.pace || A.speed)) {
+    const foe = q.st === 'move' && target(S, q, A.near), on = q.way || q.to, v = q.st === 'back' ? A.back : q.pace || A.speed;
+    /* 적 쪽으로 가다가 만나면 선다. 물러나는 길이면 그냥 간다. 기병은 광부를 만나도 서지 않고 지나가며 친다 */
+    if (foe && !(q.kind === 'horse' && !foe.sq && foe.id > 0) && (foe.x - x) * (on.x - x) + (foe.y - y) * (on.y - y) > 0) halt(S, q, foe);
+    else if (!men.some(m => dist(m, q) > (q.kind === 'rifle' ? 3.4 : 5)) && (A.fly ? soar(q, q.to, v) : walk(q, q.to, walls, v))) {
       const home = dist(q, camp) < 1, lead = escort(S, q);
       /* 볼 적이 없으면 대포는 앞에 선 소총 부대 쪽을 본다 */
       q.to = null; halt(S, q, target(S, q, A.sight) || (home ? { x: q.x, y: q.y + (q.team ? 1 : -1) } : lead && dist(lead, q) < 4 ? lead : null));
@@ -539,9 +617,12 @@ function stepSquad(S, q, walls, ev) {
   enlist(S, q, i, rim(t.base, q, BASES[q.team].r));
   ev.push({ k: 'refill', team: q.team, kind: q.kind, cost: A.refill });
 }
-/* 얼마나 다치는가. 걷는 중이면 더 아프고, 전차는 총알에 강하다 */
-function wound(S, e, dmg, shell) {
-  if (e.sq) { const A = arm(S, e); dmg *= (e.st === 'walk' ? A.hurt : 1) * (shell ? 1 : A.skin); }
+/* 얼마나 다치는가. by는 때린 쪽이다. 병과끼리 물고 물리고, 총알은 걷는 사람에게 더 아프고 장갑에는 약하다.
+   포탄은 걷는다고 더 아프지 않아서, 움직이면 덜 맞는다 */
+function wound(S, e, dmg, by) {
+  dmg *= by.edge && by.edge[e.sq ? e.kind : 'miner'] || 1;
+  if (e.sq && !by.shell) { const A = arm(S, e); dmg *= (e.st === 'walk' ? A.hurt : 1) * A.skin; }
+  if (e.kind === 'loco') S.loco.by = by.team;
   e.hp -= dmg;
 }
 function batter(S, from, dmg, ev) {
@@ -549,38 +630,63 @@ function batter(S, from, dmg, ev) {
   t.hp = Math.max(0, t.hp - dmg); t.hit = S.tick;
   if (!t.hp) win(S, from, 'base', ev);
 }
+/* p 쪽으로 한 걸음. 간 거리를 돌려준다. 물이나 집 모서리는 옆으로 비껴가되, 너무 뒤처지면 그냥 질러간다 */
+function stride(m, p, v, fly) {
+  const d = dist(m, p), k = d > .01 ? Math.min(d, v) / d : 0, dx = p.x - m.x, ok = (x, y) => World.open[World.cell(x, y)];
+  let x = m.x + dx * k, y = m.y + (p.y - m.y) * k;
+  if (!fly && d < 1.2 && !ok(x, y) && ok(m.x, m.y)) { if (ok(x, m.y)) y = m.y; else if (ok(m.x, y)) x = m.x; else { x = m.x; y = m.y; } }
+  m.x = x; m.y = y; m.st = 'walk';
+  if (Math.abs(dx) > d * .25) m.face = dx > 0 ? 1 : -1;
+  return d * k;
+}
+/* 칼을 든 기병. 서서 쏘지 않고 상대에게 달려들었다가 끝나면 제자리로 돌아온다 */
+function slash(S, m, q, A, walls, ev) {
+  const e = q.st === 'back' ? null : target(S, q, A.range, m), c = e ? rimOf(e, m) : post(S, q, m, walls), d = dist(m, c);
+  m.at = e ? e.id : 0;
+  if (d > .07) m.run += stride(m, c, (e ? A.back : (q.st === 'back' ? A.back : q.pace || A.speed) * (1 + Math.min(.8, d * .6))) * DT);
+  else { m.st = e ? 'aim' : 'stand'; if (!e) { m.x = c.x; m.y = c.y; m.run = 0; if (Math.abs(q.dir.x) > .3) m.face = q.dir.x > 0 ? 1 : -1; } }
+  m.t += DT * (S.teams[m.team].boon > S.tick ? 2 : 1);
+  if (!e || d > .45 || m.t < A.gap) return;
+  const dmg = A.dmg * (m.run > 2.5 ? A.charge : 1);
+  m.t = 0; m.run = 0; m.face = e.x < m.x ? -1 : 1;
+  ev.push({ k: 'slash', team: m.team, man: m.id, x: m.x, y: m.y, face: m.face, tx: e.x, ty: e.y, foe: e.team, unit: e.id });
+  if (e.id < 0) batter(S, m.team, dmg * A.wall, ev); else wound(S, e, dmg, { team: m.team, edge: A.edge });
+}
+/* 상대 바로 옆, 내가 달려온 쪽 */
+const rimOf = (e, m) => { const L = dist(e, m) || 1, k = Math.min(1, .7 / L); return { x: e.x + (m.x - e.x) * k, y: e.y + (m.y - e.y) * k }; };
 function stepMan(S, m, walls, ev) {
-  if (m.hp <= 0) return;
-  const q = S.squads.find(s => s.id === m.sq), A = arm(S, q), p = post(S, q, m, walls), d = dist(m, p), going = q.st !== 'hold' || d > .07;
+  if (m.hp <= 0 || m.kind === 'loco' && S.loco.a > 0) return;
+  const q = S.squads.find(s => s.id === m.sq), A = arm(S, q);
+  if (A.melee) return slash(S, m, q, A, walls, ev);
+  const p = post(S, q, m, walls), d = dist(m, p), going = q.st !== 'hold' || d > .07, dt = m.team < 2 && S.teams[m.team].boon > S.tick ? DT * 2 : DT;
   if (going) {
     /* 뒤처졌으면 조금 서둘러 걷는다. 걸으면서 못 쏘는 무기는 멈춘 뒤에 다시 겨눈다 */
-    const v = Math.min(d, (q.st === 'back' ? A.back : q.pace || A.speed) * (1 + Math.min(.8, d * .6)) * DT), dx = d > .01 ? (p.x - m.x) / d : 0, dy = d > .01 ? (p.y - m.y) / d : 0;
-    m.x += dx * v; m.y += dy * v; m.st = 'walk';
-    if (Math.abs(dx) > .25) m.face = dx > 0 ? 1 : -1;
+    stride(m, p, (q.st === 'back' ? A.back : q.pace || A.speed) * (1 + Math.min(.8, d * .6)) * DT, A.fly);
     if (!A.roam) { m.t = -A.set; m.at = 0; return; }
   } else { m.x = p.x; m.y = p.y; }
-  if (m.load > 0 && (m.load -= DT) <= 0) m.n = A.clip;
-  if (m.t < 0) m.t += DT;
+  if (m.load > 0 && (m.load -= dt) <= 0) m.n = A.clip;
+  if (m.t < 0) m.t += dt;
   const e = target(S, q, A.range, m);
   m.at = e ? e.id : 0;
   if (!going) m.st = m.load > 0 ? 'load' : e ? 'aim' : 'stand';
-  if (e) m.face = e.x < m.x ? -1 : 1; else if (!going && Math.abs(q.dir.x) > .3 && q.ore < 0) m.face = q.dir.x > 0 ? 1 : -1;
+  if (e) m.face = e.x < m.x ? -1 : 1; else if (!going && Math.abs(q.dir.x) > .3 && q.team < 2) m.face = q.dir.x > 0 ? 1 : -1;
   /* 쓰다 남은 탄은 쉴 때 채워 둔다 */
   if (!e && m.n < A.clip && m.load <= 0) m.load = A.load;
   if (!e || m.load > 0) { m.t = Math.min(m.t, 0); return; }
   /* 첫 발은 겨눈 다음에 쏘고, 한꺼번에 쏘지 않고 차례로 번진다. 이어지는 발은 gap초마다 나간다 */
-  if ((m.t += DT) < (m.n < A.clip ? A.gap : A.aim + m.i * .11)) return;
-  m.t = 0; if (--m.n <= 0) m.load = A.load;
-  ev.push({ k: 'shot', team: m.team, arm: m.kind, man: m.id, x: m.x, y: m.y, face: m.face, tx: e.x, ty: e.y, foe: e.team, unit: e.id });
-  if (A.shell) S.shells.push({ team: m.team, x: e.x, y: e.y, wall: e.id < 0, dmg: A.dmg * (e.id < 0 ? A.wall : 1), t: A.shell });
+  if ((m.t += dt) < (m.n < A.clip ? A.gap : A.aim + m.i * .11)) return;
+  m.t = 0; m.shown = S.tick + 1.6 * R.tps;
+  if (--m.n <= 0) m.load = A.load * (A.steady && S.tick - q.since > 4 * R.tps ? A.steady : 1);
+  ev.push({ k: 'shot', team: m.team, arm: m.kind, line: m.line, man: m.id, x: m.x, y: m.y, face: m.face, tx: e.x, ty: e.y, foe: e.team, unit: e.id });
+  if (A.shell) S.shells.push({ team: m.team, x: e.x, y: e.y, wall: e.id < 0, dmg: A.dmg * (e.id < 0 ? A.wall : 1), t: A.shell, edge: A.edge });
   else if (e.id < 0) batter(S, m.team, A.dmg * A.wall, ev);
-  else wound(S, e, A.dmg);
+  else wound(S, e, A.dmg, { team: m.team, edge: A.edge });
 }
 /* 날아가던 포탄이 떨어진다. 쏠 때 보던 자리에 떨어지므로 그사이 움직인 부대는 덜 맞는다 */
 function land(S, ev) {
   for (const s of S.shells) if ((s.t -= DT) <= 0) {
     if (s.wall) batter(S, s.team, s.dmg, ev);
-    else for (const e of S.men.concat(S.units)) if (e.team !== s.team && !e.hid) { const d = far(e, s); if (d < R.blast.r) wound(S, e, s.dmg * (d < R.blast.core ? 1 : R.blast.rim), true); }
+    else for (const e of S.men.concat(S.units)) if (e.team !== s.team && !e.hid && !(e.sq && arm(S, e).fly)) { const d = far(e, s); if (d < R.blast.r) wound(S, e, s.dmg * (d < R.blast.core ? 1 : R.blast.rim), { team: s.team, edge: s.edge, shell: true }); }
     ev.push({ k: 'burst', team: s.team, x: s.x, y: s.y, wall: s.wall });
   }
   S.shells = S.shells.filter(s => s.t > 0);
@@ -588,47 +694,94 @@ function land(S, ev) {
 /* 쓰러진 사람을 치우고, 아무도 안 남은 부대는 없앤다 */
 function bury(S, ev) {
   const dead = e => e.hp <= 0;
-  for (const e of S.men.filter(dead)) ev.push({ k: 'fall', team: e.team, man: 1, arm: e.kind, unit: e.id, x: e.x, y: e.y, face: e.face });
+  for (const e of S.men.filter(dead)) ev.push({ k: 'fall', team: e.team, man: 1, arm: e.kind, line: e.line, unit: e.id, x: e.x, y: e.y, face: e.face });
   for (const u of S.units.filter(dead)) { release(S, u); ev.push({ k: 'fall', team: u.team, man: 0, unit: u.id, x: u.x, y: u.y, face: u.face }); }
   S.men = S.men.filter(e => !dead(e)); S.units = S.units.filter(u => !dead(u));
   for (const q of S.squads.slice()) if (!menOf(S, q).length) {
     S.squads.splice(S.squads.indexOf(q), 1);
-    if (q.team < 2) S.teams[q.team].rest[q.kind] = S.tick + R.ai.redraft * R.tps;
+    if (q.team < 2) { const t = S.teams[q.team]; t.rest[q.kind] = S.tick + R.ai.redraft * R.tps; t.fork[q.kind] = 0; }
     ev.push({ k: 'wiped', team: q.team, kind: q.kind, ore: q.ore, x: q.x, y: q.y });
+    if (q.kind !== 'loco') continue;
+    const L = S.loco;
+    S.teams[L.by].boon = S.tick + R.loco.boon * R.tps;
+    for (const m of S.men) if (m.team === L.by) m.hp = arm(S, m).hp;
+    ev.push({ k: 'boon', team: L.by, side: L.side, x: q.x, y: q.y });
+    S.loco = { side: 1 - L.side, due: S.tick + R.loco.gap * R.tps };
   }
+}
+
+/* ---------- 장갑열차 ---------- */
+/* 역에 선 열차의 i번째 칸. a는 역까지 남은 거리다 */
+const car = (side, a, i) => World.berth(side, a + .6 + i * R.loco.span);
+/* 부대가 열차를 치러 갈 때 설 자리. 선로 안쪽이다 */
+const depot = side => { const b = car(side, 0, 1), k = side ? -1 : 1; return World.nearest(b.x + k * 1.6, b.y + k * 3); };
+function rails(S, ev) {
+  const L = S.loco;
+  let q = S.squads.find(s => s.kind === 'loco');
+  if (!q) {
+    if (S.tick < L.due) return;
+    L.a = R.loco.from; L.by = 0;
+    q = squad(S, 2, 'loco', car(L.side, L.a, 1), -1);
+    for (let i = 0; i < R.loco.cars; i++) enlist(S, q, i, car(L.side, L.a, i));
+    ev.push(Object.assign({ k: 'loco', team: 2, side: L.side }, car(L.side, 0, 1)));
+  }
+  if (!L.a) return;
+  /* 역에 다가올수록 느려진다 */
+  L.a = Math.max(0, L.a - Math.max(.5, R.loco.speed * Math.min(1, L.a / 4)) * DT);
+  Object.assign(q, car(L.side, L.a, 1), { since: S.tick });
+  for (const m of menOf(S, q)) Object.assign(m, car(L.side, L.a, m.i));
 }
 
 /* ---------- 적 ---------- */
 /* 적 부대. 먼저 자기 땅 금맥을 되찾고, 그다음에는 우리가 석탄이나 금을 캐는 곳 가운데 저희 쪽에서 가까운 데부터 치고,
-   때가 되면 우리 기지로 온다. 대포는 소총 부대를 따라다닌다 */
+   때가 되면 우리 기지로 온다. 대포는 소총 부대를 따라다니고, 기병은 따로 나가 우리 기지에서 가장 먼 일터를 덮친다 */
 function general(S, give) {
-  const t = S.teams[1], a = R.ai, sec = S.tick / R.tps;
-  for (const kind of KINDS) if (!squadOf(S, 1, kind) && sec >= a.draftAt[kind] && S.tick >= t.rest[kind] && t.drill[kind] < 0 && t.site[kind === 'gun' ? 'shop' : 'hall'].lvl && !lacks(t, ARMS[kind][t.era].cost)) give('draft', { kind });
+  const t = S.teams[1], a = R.ai, sec = S.tick / R.tps, main = ['rifle', 'gun'];
+  for (const [n, kind] of KINDS.entries()) {
+    if (!squadOf(S, 1, kind) && sec >= a.draftAt[kind] && S.tick >= t.rest[kind] && t.drill[kind] < 0 && t.site[FROM[kind]].lvl && !lacks(t, ARMS[kind][0][t.era].cost)) give('draft', { kind, line: taste(S, kind, n) });
+    if (t.fork[kind]) give('branch', { kind, line: taste(S, kind, n) });
+  }
+  cavalry(S, give);
   const q = squadOf(S, 1), g = squadOf(S, 1, 'gun');
-  if (!q) { if (g && g.st !== 'back' && dist(g, RALLY[1].gun) > 2.5) give('retreat'); return; }
-  const men = menOf(S, q), home = dist(q, RALLY[1].rifle) < 2.5;
+  if (!q) { if (g && g.st !== 'back' && dist(g, RALLY[1].gun) > 2.5) give('retreat', { kind: 'gun' }); return; }
+  const men = menOf(S, q), home = dist(q, RALLY[1].rifle) < 2.5, march = p => give('march', { kind: main, x: p.x, y: p.y });
   if (q.st === 'back') return;
-  if (men.length < 3 && !home) return give('retreat');
+  if (men.length < 3 && !home) return give('retreat', { kind: main });
   if (q.to || men.some(m => m.at)) return;
   /* 보이는 부대에는 다가가고, 기지가 맞으면 돌아와 막는다 */
-  const foe = S.men.filter(m => !m.team && far(m, q) < arm(S, q).sight + 2)[0];
-  if (foe) return give('march', { x: foe.x, y: foe.y });
-  if (t.hit && S.tick - t.hit < 4 * R.tps && far(q, t.base) > 6) return give('march', { x: t.base.x, y: t.base.y + 3 });
+  const foe = S.men.filter(m => !m.team && far(m, q) < arm(S, q).sight + 2 && !veiled(S, m))[0];
+  if (foe) return march(foe);
+  if (t.hit && S.tick - t.hit < 4 * R.tps && far(q, t.base) > 6) return march({ x: t.base.x, y: t.base.y + 3 });
   if (men.length < a.men.rifle && home && !lacks(t, arm(S, q).refill)) return;
   if (S.tick - q.since < (home ? 4 : a.stay) * R.tps) return;
-  if (men.length < a.men.rifle - 1) return give('march', RALLY[1].rifle);
+  if (men.length < a.men.rifle - 1) return march(RALLY[1].rifle);
   const camp = S.squads.filter(s => s.ore >= 0 && S.ores[s.ore].side === 1 && menOf(S, s).length < 5).sort((c, d) => menOf(S, c).length - menOf(S, d).length)[0];
-  if (camp) return give('march', S.ores[camp.ore]);
-  if (sec >= a.siegeAt) return give('march', { x: S.teams[0].base.x, y: S.teams[0].base.y - 3.4 });
-  const dig = sec < a.raidAt ? [] : S.ores.filter(o => !IRON(o) && o.slots.some(s => s.by && S.units.some(u => u.id === s.by && !u.team))).sort((o, p) => dist(o, RALLY[1].rifle) - dist(p, RALLY[1].rifle));
-  give('march', dig[0] || { x: GOLD.x, y: GOLD.y - 3.6 });
+  if (camp) return march(S.ores[camp.ore]);
+  /* 우리가 한참 내버려 둔 장갑열차는 적이 챙긴다 */
+  const rail = S.squads.find(s => s.kind === 'loco');
+  if (rail && g && t.era && sec >= a.locoAt && S.tick - rail.since > 50 * R.tps) return march(depot(S.loco.side));
+  if (sec >= a.siegeAt) return march({ x: S.teams[0].base.x, y: S.teams[0].base.y - 3.4 });
+  march(digs(S, sec).sort((o, p) => dist(o, RALLY[1].rifle) - dist(p, RALLY[1].rifle))[0] || { x: GOLD.x, y: GOLD.y - 3.6 });
+}
+/* 우리가 캐고 있는 석탄과 금 */
+const digs = (S, sec) => sec < R.ai.raidAt ? [] : S.ores.filter(o => !IRON(o) && o.slots.some(s => s.by && S.units.some(u => u.id === s.by && !u.team)));
+/* 적이 고르는 갈래. 열린 것 가운데 배치마다 다르게 고른다 */
+const taste = (S, kind, n) => { const list = choices(S, 1, kind); return list[(S.map + n) % list.length]; };
+function cavalry(S, give) {
+  const h = squadOf(S, 1, 'horse');
+  if (!h || h.to || h.st !== 'hold') return;
+  const men = menOf(S, h), home = dist(h, RALLY[1].horse) < 2.5, wait = S.tick - h.since;
+  if (men.some(m => m.at) || wait < (home ? 15 : 7) * R.tps) return;
+  if (men.length < 2 || !home) { if (!home) give('retreat', { kind: 'horse' }); return; }
+  const o = digs(S, 1e9).sort((c, d) => dist(d, S.teams[0].base) - dist(c, S.teams[0].base))[0];
+  if (o) give('march', { kind: 'horse', x: o.x, y: o.y });
 }
 /* 쉬운 적. 1초에 한 번 생각한다. 정해 둔 때가 되면 건물을 하나씩 짓고, 석탄과 금에 한 명씩 더 보내고, 느지막이 시대를 올린다 */
 function think(S, ev) {
   if (S.tick % R.tps) return;
   const t = S.teams[1], a = R.ai, sec = S.tick / R.tps, due = (from, gap) => sec >= from && (sec - from) % gap === 0, give = (k, more) => apply(S, Object.assign({}, more, { k, team: 1 }), ev);
   /* 지을 때가 됐는데 값이 모자라면 광부를 뽑지 않고 모은다 */
-  const next = a.plan[Object.values(t.site).reduce((n, s) => n + s.lvl + (s.up >= 0 ? 1 : 0), 0)], save = next && sec >= next[0] && t.site[next[1]].up < 0;
+  const next = a.plan[Object.values(t.site).reduce((n, s) => n + s.lvl + (s.up >= 0 ? 1 : 0), 0)], save = next && sec >= next[0] && t.site[next[1]].up < 0 && !early(t, next[1]);
   if (save) { if (!lacks(t, R.build[next[1]].cost[t.site[next[1]].lvl])) give('build', { b: next[1] }); }
   else if (S.tick >= S.aiAt && t.have.iron >= R.cost && myUnits(S, 1).length + t.queue < Math.min(a.cap, cap(t))) { give('train'); S.aiAt = S.tick + a.gap * R.tps; }
   const coal = S.ores.find(o => COAL(o) && o.side === 1), vein = S.ores.find(o => isGold(o) && o.side === 1 && usable(S, o, 1)), gold = vein || S.ores[S.ores.length - 1];
@@ -637,24 +790,24 @@ function think(S, ev) {
     if (t.found[o.id]) give('send', { ore: o.id }); else give('scout', { x: o.x, y: o.y - 2.6 });
   }
   if (sec >= a.era[t.era] && t.site.shop.lvl && t.study < 0 && !lacks(t, R.era.cost[t.era])) give('advance');
-  else if (due(a.upAt, a.upGap) && t.site.mill.lvl && R.up[t.lvl] && t.have.gold >= R.up[t.lvl].gold + 150) give('upgrade');
+  else if (due(a.upAt, a.upGap) && t.site.mill.lvl && R.up[t.lvl] && !early(t, 'up') && t.have.gold >= R.up[t.lvl].gold + 150) give('upgrade');
   general(S, give);
 }
 
 /* 우리 눈에 보이는데 적이 없으면 그 일터는 다시 안전하다 */
 function calm(S) {
   S.teams.forEach((t, team) => S.ores.forEach(o => {
-    if (t.alarm[o.id] > S.tick && !threat(S, team, o, ARMS.rifle[0].range + 1) && eyes(S, team).some(e => far(o, e) < e.r)) t.alarm[o.id] = 0;
+    if (t.alarm[o.id] > S.tick && !threat(S, team, o, ARMS.rifle[0][0].range + 1) && eyes(S, team).some(e => far(o, e) < e.r)) t.alarm[o.id] = 0;
   }));
 }
 
 /* 기지에서 시간이 걸리는 일. 부대와 광부를 뽑고, 시대를 올리고, 짓던 사람이 달아났으면 다른 사람을 붙인다 */
 function toil(S, t, team, ev) {
-  for (const kind of KINDS) if (t.drill[kind] >= 0 && (t.drill[kind] += DT / ARMS[kind][t.era].sec) >= 1) {
-    const camp = RALLY[team][kind], b = rim(t.base, camp, BASES[team].r), q = squad(S, team, kind, b, -1);
+  for (const kind of KINDS) if (t.drill[kind] >= 0 && (t.drill[kind] += DT / R.arms[kind].root.sec) >= 1) {
+    const camp = RALLY[team][kind], b = rim(t.base, camp, BASES[team].r), q = squad(S, team, kind, b, -1, t.line[kind]);
     t.drill[kind] = -1;
     for (let i = 0; i < full(team, kind); i++) enlist(S, q, i, { x: b.x + (i % 3 - 1) * .4, y: b.y + (i < 3 ? 0 : .3) });
-    depart(S, q, 'move', camp); ev.push({ k: 'mustered', team, kind, squad: q.id, x: b.x, y: b.y });
+    depart(S, q, 'move', camp); ev.push({ k: 'mustered', team, kind, line: q.line, squad: q.id, x: b.x, y: b.y });
   }
   if (t.study >= 0 && (t.study += DT / R.era.sec) >= 1) { t.study = -1; t.era++; equip(S, team); ev.push({ k: 'era', team, era: t.era }); }
   if (S.tick % R.tps === 0) for (const b of Object.keys(t.site)) if (t.site[b].up >= 0 && !t.site[b].by && !threat(S, team, plot(team, b), R.miner.fear + 2)) hire(S, team, b);
@@ -672,6 +825,7 @@ function step(S, cmds) {
   S.tick++;
   for (const c of cmds || []) apply(S, c, ev);
   think(S, ev);
+  rails(S, ev);
   S.teams.forEach((t, team) => toil(S, t, team, ev));
   const walls = solids(S);
   for (const q of S.squads) stepSquad(S, q, walls, ev);
@@ -689,7 +843,7 @@ function step(S, cmds) {
   return ev;
 }
 
-const api = { R, ARMS, KINDS, newGame, step, crew, cap, lacks, burning, porch, arm, myUnits, squadOf, menOf, guarded, seen, eyes, reach };
+const api = { R, ARMS, KINDS, FROM, newGame, step, crew, cap, early, choices, veiled, depot, lacks, burning, porch, arm, myUnits, squadOf, menOf, guarded, seen, eyes, reach };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.Sim = api;
 })(typeof self !== 'undefined' ? self : this);
