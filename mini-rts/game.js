@@ -3,12 +3,12 @@
 'use strict';
 const { R, ARMS, KINDS } = Sim, { N, E, SEC, T, PLOTS, RALLY, TRACKS } = World, { ERA, TROOPS } = Lobby, ROWS = N / SEC, ME = 0, FOE = 1;
 const $ = id => document.getElementById(id);
-const field = $('field'), bg = $('bg'), fg = $('fg'), map = $('map'), b2 = bg.getContext('2d', { alpha: false }), g = fg.getContext('2d'), m2 = map.getContext('2d');
+const field = $('field'), bg = $('bg'), fg = $('fg'), map = $('map'), g = fg.getContext('2d'), m2 = map.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => k * k * (3 - 2 * k), len = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const count = n => n.toLocaleString('en-US');
-const DARK = '#0b0d11', PAPER = '#eadfc6', INK = '#241a12', BRASS = '#d0a748', HUE = ['#5f86bd', '#bb5a44'];
+const PAPER = '#eadfc6', INK = '#241a12', BRASS = '#d0a748', HUE = ['#5f86bd', '#bb5a44'];
 
 /* 안내에 나오는 곳. 가까운 탄광, 도적이 가장 적은 금맥, 한가운데 금광. 어느 배치든 번호는 같다 */
 const FIRST = World.plan(0), PIT = FIRST.sites.findIndex(p => p.k === 'coal'), VEIN = FIRST.camps[0].ore, HILL = FIRST.sites.length - 1, STOCK = ['iron', 'coal', 'gold'];
@@ -51,8 +51,8 @@ function begin(state) {
   crewAt = -1; crewEnd = 0; paused = false; endAt = 0; acc = 0; last = 0; clock = 0; toast = null; eraEnd = 0; guide = ''; guideAt = 0;
   shown = { have: Object.assign({}, t.have), ore: S.ores.map(o => o.max), camp: TENTS.map(c => Sim.guarded(S, c.ore)), site: {}, era: 0 };
   for (const b of Object.keys(t.site)) shown.site[b] = { lvl: 0, up: -1 };
-  land.clear(); spots = []; painted = ''; known.fill(0); spread();
-  Object.assign(cam, homeView()); slide.x = slide.y = 0; fly = pin = null; follow = 0; touch.clear(); grab = pinch = null;
+  land.clear(); bg.textContent = ''; spots = []; memo = {}; readied = ''; known.fill(0); spread(); fogAt = mapAt = miniAt = hudAt = hudOn = plotAt = 0;
+  Object.assign(cam, homeView()); want = 1; setZoom(1); slide.x = slide.y = 0; fly = pin = null; follow = 0; touch.clear(); grab = pinch = null;
   /* 로비가 제 크기로 그려 둔 그림을 전장 크기로 다시 그린다 */
   sharp = 0; $('cover').hidden = true; $('era').className = '';
   eyes = []; survey(); between(1);
@@ -60,16 +60,37 @@ function begin(state) {
 }
 /* 기지와 건물 터 넷, 본진 철이 한눈에 들어오는 자리 */
 const homeView = () => ({ x: S.teams[ME].base.x - .5, y: S.teams[ME].base.y - 2.7 });
+/* 휴대폰의 세 배 해상도를 그대로 칠하면 화소가 너무 많아 밀린다. 두 배까지만 칠하고, 그래도 벅찬 기계에서는 한 단계씩 거칠게 그린다 */
+const FINE = [1, .75, .55], dense = () => Math.min(window.devicePixelRatio || 1, 2), fine = () => dense() * FINE[coarse];
+let coarse = 0, tried = 0, gaps = [], sized = false;
+/* 화면 사이가 자꾸 벌어지면 한 단계 낮춘다. 낮춰도 그대로면 그림 탓이 아니므로 되돌리고 그만둔다 */
+function pace(ms) {
+  if (tried < 0 || ms > 250) { gaps.length = 0; return; }
+  gaps.push(ms);
+  if (gaps.length < 100) return;
+  /* 바꾼 직후와 어쩌다 한 번 멈칫한 것은 빼고 본다 */
+  const list = gaps.slice(25).sort((a, b) => a - b).slice(0, 64), mean = list.reduce((a, b) => a + b, 0) / list.length;
+  gaps.length = 0; sized = false;
+  if (tried && mean > tried * .93) { coarse--; tried = -1; }
+  else if (mean > 21 && coarse < FINE.length - 1) { coarse++; tried = mean; }
+  else tried = 0;
+}
+/* 크기는 바뀌었을 때만 잰다. 매 화면 재면 그때마다 글자 자리까지 다시 셈한다 */
+const sizer = new ResizeObserver(() => { sized = false; });
+sizer.observe(field); sizer.observe(map);
 function layout() {
-  const w = field.clientWidth, h = field.clientHeight, d = Math.min(window.devicePixelRatio || 1, 3), m = Math.round(map.clientWidth * d);
+  if (sized) return;
+  const w = field.clientWidth, h = field.clientHeight, d = fine(), m = Math.round(map.clientWidth * dense());
   /* 캔버스의 처음 크기가 300×150이라 너비만 견주면 높이가 틀린 채로 남는 화면이 있다 */
-  if (map.width !== m || map.height !== m) map.width = map.height = m;
-  if (!w || !h || (w === W && h === H && d === DPR)) return;
+  if (map.width !== m || map.height !== m) { map.width = map.height = m; mapAt = 0; }
+  if (!w || !h) return;
+  sized = true;
+  if (w === W && h === H && d === DPR) return;
   W = w; H = h; DPR = d;
-  for (const c of [bg, fg]) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }
+  fg.width = Math.round(W * DPR); fg.height = Math.round(H * DPR);
   /* 처음 보이는 넓이. 가로로 열한 칸이면 터 넷이 다 들어온다. 누운 휴대폰처럼 낮은 화면에서는 사람이 너무 작아지지 않게 여덟 칸까지만 본다 */
   C0 = Math.min(W / 11, Math.max(H / 15.4, Math.min(H / 8, 48)));
-  setZoom(zoom); painted = '';
+  setZoom(zoom);
 }
 /* 버튼에 그림을 넣는다. 바뀔 때만 다시 그린다 */
 function pic(c, name) {
@@ -121,14 +142,21 @@ function moveCam(dt) {
 const UNSEEN = .76, FADED = .46, FR = 3;
 const soft = new Float32Array(N * N), known = new Float32Array(N * N), rough = new Float32Array(N * FR * N * FR);
 for (let j = 0; j < N * FR; j++) for (let i = 0; i < N * FR; i++) rough[j * N * FR + i] = World.noise(i / 5, j / 5, 71) + World.noise(i / 2.2, j / 2.2, 72) * .4 - .7;
-let mist = null, dots = null;
+let mist = null, dots = null, fogAt = 0, fogged = 0, fx0 = 0, fy0 = 0;
 function spread() {
   const s = S.teams[ME].seen, px = (x, y) => s[World.cell(x, y)];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) soft[y * N + x] = (px(x, y) * 4 + (px(x - 1, y) + px(x + 1, y) + px(x, y - 1) + px(x, y + 1)) * 2 + px(x - 1, y - 1) + px(x + 1, y - 1) + px(x - 1, y + 1) + px(x + 1, y + 1)) / 16;
 }
 /* 지금 눈에 보이는 자리인가 */
 const lit = (x, y) => eyes.some(e => Sim.reach(x - e.x, y - e.y) < e.r - .3);
-function fog(dt) {
+/* 셈은 1초에 스무 번만 하고, 그 사이에는 있던 자리에 그대로 다시 찍는다 */
+function fog() {
+  const l = cam.x - W / 2 / C, t = cam.y - H / 2 / C;
+  if (!mist || clock >= fogAt || l < fx0 - .5 || t < fy0 - .5 || l + W / C > fx0 - .5 + mist.width / FR || t + H / C > fy0 - .5 + mist.height / FR) { haze(fogAt ? clock - fogged : 0); fogged = clock; fogAt = clock + .045; }
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'low';
+  g.drawImage(mist, fx0 - .5, fy0 - .5, mist.width / FR, mist.height / FR);
+}
+function haze(dt) {
   const k = 1 - Math.exp(-dt * 7);
   for (let i = 0; i < N * N; i++) known[i] += (soft[i] - known[i]) * k;
   const x0 = Math.floor(cam.x - W / 2 / C) - 1, y0 = Math.floor(cam.y - H / 2 / C) - 1, w = (Math.ceil(W / C) + 3) * FR, h = (Math.ceil(H / C) + 3) * FR;
@@ -136,7 +164,7 @@ function fog(dt) {
     mist = sheet(w, h); dots = new ImageData(w, h);
     for (let i = 0; i < w * h; i++) { dots.data[i * 4] = 11; dots.data[i * 4 + 1] = 13; dots.data[i * 4 + 2] = 17; }
   }
-  const near = eyes.filter(e => onScreen(e, e.r + 1)), top = N * FR - 1;
+  const near = eyes.filter(e => onScreen(e, e.r + 2)), top = N * FR - 1; fx0 = x0; fy0 = y0;
   for (let j = 0; j < h; j++) {
     const y = y0 - .5 + (j + .5) / FR, cy = clamp(y, 0, E - .001), iy = Math.floor(cy), v = cy - iy;
     for (let i = 0; i < w; i++) {
@@ -152,13 +180,13 @@ function fog(dt) {
     }
   }
   mist.getContext('2d').putImageData(dots, 0, 0);
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  g.drawImage(mist, x0 - .5, y0 - .5, w / FR, h / FR);
 }
 
-/* ---------- 땅. 아홉 칸씩 그려 두고 움직일 때 이어 붙인다 ---------- */
-const land = new Map(), PAD = .06, SIZE = SEC + PAD * 2;
-let painted = '', spots = [];
+/* ---------- 땅. 아홉 칸씩 그려 둔 장을 깔아 놓고 판째로 민다. 화면이 움직일 때마다 다시 칠하지 않는다 ---------- */
+/* UNIT은 깔아 놓은 판에서 한 칸의 크기다 */
+const land = new Map(), PAD = .06, SIZE = SEC + PAD * 2, UNIT = 64;
+/* fresher는 이번 화면에 땅을 새로 그렸는지 */
+let laid = '', plotAt = 0, fresher = false, spots = [];
 /* 기지나 광물을 새로 찾으면 그 둘레의 땅만 다시 그린다 */
 function survey() {
   const list = World.BASES.filter((b, i) => i === ME || Sim.seen(S, ME, S.teams[i].base)).concat(SITES.filter((p, i) => S.teams[ME].found[i]));
@@ -166,34 +194,38 @@ function survey() {
   /* 기지를 찾으면 건물 터까지 함께 드러난다 */
   for (const s of list) if (!spots.includes(s)) for (const p of s.k ? [s] : [s, ...PLOTS[World.BASES.indexOf(s)]]) {
     const [rx, ry] = Art.BARE(p), hit = (v, c, r) => v * SEC - .5 < c + r && (v + 1) * SEC - .5 > c - r;
-    for (const k of [...land.keys()]) if (hit(k % ROWS, p.x, rx) && hit(Math.floor(k / ROWS), p.y, ry)) land.delete(k);
+    for (const [k, v] of land) if (hit(k % ROWS, p.x, rx) && hit(Math.floor(k / ROWS), p.y, ry)) v.px = 0;
   }
-  spots = list; painted = '';
+  spots = list;
 }
-const pixels = () => Math.min(1200, Math.ceil(SIZE * C * Math.min(DPR, 2)));
-function plot(k) {
-  const sx = k % ROWS, sy = (k - sx) / ROWS, px = pixels(), c = sheet(px, px), x = c.getContext('2d', { alpha: false });
+const pixels = () => Math.min(1200, Math.ceil(SIZE * C * DPR));
+function plot(k, px = pixels()) {
+  const sx = k % ROWS, sy = (k - sx) / ROWS, c = sheet(px, px), x = c.getContext('2d', { alpha: false });
   x.scale(px / SIZE, px / SIZE); x.translate(-(sx * SEC - .5 - PAD), -(sy * SEC - .5 - PAD));
   Art.ground(x, sx, sy, PAD, spots);
+  c.style.cssText = `left:${(sx * SEC - .5 - PAD) * UNIT}px;top:${(sy * SEC - .5 - PAD) * UNIT}px;width:${SIZE * UNIT}px;height:${SIZE * UNIT}px`;
+  if (land.has(k)) land.get(k).c.remove();
   land.set(k, { c, px });
 }
 function ground() {
   const sec = v => clamp(Math.floor((v + .5) / SEC), 0, ROWS - 1), hx = W / 2 / C, hy = H / 2 / C, need = [], soon = [], px = pixels();
   const l = sec(cam.x - hx), r = sec(cam.x + hx), t = sec(cam.y - hy), b = sec(cam.y + hy);
   for (let y = Math.max(0, t - 1); y <= Math.min(ROWS - 1, b + 1); y++) for (let x = Math.max(0, l - 1); x <= Math.min(ROWS - 1, r + 1); x++) (x >= l && x <= r && y >= t && y <= b ? need : soon).push(y * ROWS + x);
-  const miss = need.filter(k => !land.has(k)), room = Math.max(need.length, 9e7 / (px * px * 4));
-  miss.forEach(plot);
+  const miss = need.filter(k => !land.has(k)), room = Math.max(need.length, 6e7 / (px * px * 4));
+  fresher = miss.length > 0;
+  /* 여러 장이 한꺼번에 모자라면 한 장만 제대로 그리고, 나머지는 거칠게 깔아 두었다가 한 화면에 한 장씩 고친다 */
+  miss.forEach((k, i) => plot(k, i ? Math.min(px, 180) : px));
   if (!miss.length) {
-    /* 확대가 멈췄으면 흐린 땅부터, 한가하면 곧 보일 옆 땅을 한 장씩 그린다 */
-    const dull = still > .15 && !pinch ? need.find(k => land.get(k).px * 1.25 < px) : undefined, next = land.size < room ? soon.find(k => !land.has(k)) : undefined;
-    if (dull !== undefined) { plot(dull); painted = ''; } else if (next !== undefined) plot(next);
+    /* 확대가 멈췄으면 흐린 땅부터, 한가하면 곧 보일 옆 땅을 드문드문 한 장씩 그린다 */
+    const dull = need.find(k => { const v = land.get(k); return v.px < 181 && v.px < px || (still > .15 && !pinch && v.px * 1.25 < px); }), next = land.size < room && clock > plotAt ? soon.find(k => !land.has(k)) : undefined;
+    if (dull !== undefined) { plot(dull); fresher = true; } else if (next !== undefined) { plot(next); plotAt = clock + .12; fresher = true; }
   }
-  for (const k of [...land.keys()]) if (land.size > room && !need.includes(k)) land.delete(k);
-  const now = [X0, Y0, C, need].join('|');
-  if (now === painted) return;
-  painted = now;
-  b2.setTransform(DPR, 0, 0, DPR, 0, 0); b2.fillStyle = DARK; b2.fillRect(0, 0, W, H); b2.imageSmoothingQuality = 'high';
-  for (const k of need) { const x = k % ROWS, y = (k - x) / ROWS; b2.drawImage(land.get(k).c, X0 + (x * SEC - .5 - PAD) * C, Y0 + (y * SEC - .5 - PAD) * C, SIZE * C, SIZE * C); }
+  for (const [k, v] of land) {
+    const on = need.includes(k);
+    if (!on && land.size > room) { v.c.remove(); land.delete(k); } else if (on !== !!v.c.parentNode) { if (on) bg.append(v.c); else v.c.remove(); }
+  }
+  const now = `translate3d(${X0}px,${Y0}px,0) scale(${C / UNIT})`;
+  if (now !== laid) bg.style.transform = laid = now;
 }
 
 /* ---------- 손가락과 마우스. 끌면 화면이 움직이고, 두 손가락이나 휠로 키우고, 짧게 누르면 명령이다 ---------- */
@@ -445,7 +477,7 @@ const SAY = { poor: '철 부족', noCoal: '석탄 부족', noGold: '금 부족',
 /* 받침에 맞는 토씨를 붙인다 */
 const josa = (w, a, b) => w + ((w.charCodeAt(w.length - 1) - 44032) % 28 ? a : b);
 const nameOf = (kind, line, team = ME) => TROOPS[kind][line || 0][eraOf(team)][0];
-function say(text, cls) { toast = { text, cls: cls || '', until: clock + 2.2 }; }
+function say(text, cls) { toast = { text, cls: cls || '', until: clock + 2.2 }; hudAt = 0; }
 /* 같은 경고는 gap초에 한 번만 글로 알리고, 작은 지도에는 그때마다 표시한다 */
 function seldom(text, gap, cls) { if (clock - (told[text] === undefined ? -999 : told[text]) > gap) { told[text] = clock; say(text, cls); } }
 function warn(text, p, gap) { blink(p); seldom(text, gap, 'warn'); }
@@ -474,7 +506,7 @@ const HANDLE = {
         fx.push({ k: 'shell', x, y, tx: e.tx, ty: e.ty - (e.unit < 0 ? .9 : .3), h: A.shell > .4 ? Math.hypot(e.tx - x, e.ty - y) * .22 : old ? .3 : .05, t: 0, life: A.shell });
         return;
       }
-      if (!q.fly || Math.cos(a - v.dir) > .3) fx.push({ k: 'flash', x, y, face, z: .9, t: 0, life: .05 });
+      if (!q.fly || (v && Math.cos(a - v.dir) > .3)) fx.push({ k: 'flash', x, y, face, z: .9, t: 0, life: .05 });
       fx.push({ k: 'bullet', x, y, tx: e.tx, ty, hit: e.unit < 0, t: 0, life: clamp(Math.hypot(e.tx - x, ty - y) * .018, .04, .12) });
       return;
     }
@@ -607,7 +639,7 @@ function drawUnit(u, x, y, dt, a) {
   }
   const grow = u.born ? clamp((S.tick + a - u.born) / R.tps / .2, .2, 1) : 1;
   g.save(); g.translate(x + v.ox, y + v.oy); g.scale(grow, grow);
-  Art.unit(g, 0, 0, { team: u.team, pose, k: f, face: u.face, lvl: S.teams[u.team].lvl });
+  Art.unit(g, 0, 0, { team: u.team, pose, k: f, face: u.face, lvl: S.teams[u.team].lvl, was: v });
   g.restore();
 }
 /* 떠 있는 높이. 비행기만 0이 아니다 */
@@ -617,11 +649,11 @@ const shows = (m, p) => m.team === ME || (lit(p.x, p.y) && !(Sim.veiled(S, m) &&
 /* a에서 b로 가까운 쪽으로 k만큼 돌린다 */
 const veer = (a, b, k) => a + (((b - a) % 6.2832 + 9.4248) % 6.2832 - 3.1416) * k;
 function drawMan(m, x, y, dt) {
-  const v = seenAs(m.id, x, y), dx = x - v.x, dy = y - v.y, d = Math.hypot(dx, dy), walk = m.st === 'walk', o = { team: m.team, kind: m.kind, line: m.line, era: eraOf(m.team), face: m.face }, q = Art.traits(o);
+  const v = seenAs(m.id, x, y), dx = x - v.x, dy = y - v.y, d = Math.hypot(dx, dy), walk = m.st === 'walk', o = { team: m.team, kind: m.kind, line: m.line, era: eraOf(m.team), face: m.face, was: v }, q = Art.traits(o);
   v.x = x; v.y = y; v.ph += Math.min(d, .3) * 7.4; v.kick = Math.max(0, v.kick - dt * 6); v.cut = Math.max(0, (v.cut || 0) - dt * 3.2);
   /* 숲에 숨은 우리 부대는 반쯤 비친다 */
   if (Sim.veiled(S, m)) g.globalAlpha = .55;
-  if (q.tip) (m.kind === 'loco' ? drawTrain : q.fly ? drawPlane : drawRig)(m, q, o, v, x, y, d > .002 ? Art.bearing(dx, dy) : null, dt);
+  if (q.tip) { const go = d > .002 ? Art.bearing(dx, dy) : null; if (q.fly) return steer(m, q, o, v, x, y, go, dt); (m.kind === 'loco' ? drawTrain : drawRig)(m, q, o, v, x, y, go, dt); }
   /* 칼은 벤 다음 천천히 거둔다 */
   else if (m.kind === 'horse') Art.rider(g, x, y, Object.assign(o, { k: walk ? Math.floor(v.ph * .8) % 8 : null, cut: v.cut ? Math.min(4, 1 + Math.floor((1 - v.cut) * 4.5)) : 0 }));
   else drawFoot(m, o, v, x, y, dt, walk);
@@ -658,8 +690,9 @@ function drawRig(m, q, o, v, x, y, go, dt) {
   v.dir = veer(v.dir, body, 1 - Math.exp(-dt * (walk ? 7 : 4))); v.aim = q.free ? veer(v.aim, look === null ? v.dir : look, 1 - Math.exp(-dt * 6)) : v.dir;
   Art.rig(g, x, y, Object.assign(o, { dir: v.dir, aim: v.aim, k: q.crew ? v.ph : v.ph * 1.4, kick: Math.round(v.kick * 2), walk }));
 }
-/* 비행기는 서 있지 못한다. 부대가 멈추면 그 위를 돌고, 적을 보면 그 앞을 오가며 쏜다. 헬기는 제자리에 떠서 적을 본다 */
-function drawPlane(m, q, o, v, x, y, go, dt) {
+/* 비행기는 서 있지 못한다. 부대가 멈추면 그 위를 돌고, 적을 보면 그 앞을 오가며 쏜다. 헬기는 제자리에 떠서 적을 본다.
+   그림자와 몸을 따로 그려야 해서 어디에 어떻게 떠 있는지만 돌려준다 */
+function steer(m, q, o, v, x, y, go, dt) {
   const look = sightOf(m, x, y), t = clock * 1.5 + m.i * 2.1;
   v.orbit = lerp(v.orbit || 0, m.st === 'walk' || calm ? 0 : 1, 1 - Math.exp(-dt * 2));
   let px = x, py = y;
@@ -667,9 +700,11 @@ function drawPlane(m, q, o, v, x, y, go, dt) {
   else { const a = look || 0, u = Math.cos(t) * 1.7 * v.orbit, w = Math.sin(look === null ? t : t * 2) * (look === null ? 1.7 : .7) * v.orbit; px += Math.cos(a) * u - Math.sin(a) * w; py += (Math.sin(a) * u + Math.cos(a) * w) * .56; }
   const mx = px - (v.px === undefined ? px : v.px), my = py - (v.py === undefined ? py : v.py), to = q.front ? Math.hypot(mx, my) > .002 ? Art.bearing(mx, my) : null : look !== null ? look : go;
   if (v.dir === undefined) v.dir = to === null ? (m.team ? Math.PI / 2 : -Math.PI / 2) : to;
+  /* 도는 쪽으로 날개를 기울이고, 바람을 타고 조금씩 오르내린다 */
+  const turn = to === null ? 0 : veer(0, to - v.dir, 1); v.tilt = lerp(v.tilt || 0, turn, 1 - Math.exp(-dt * 6));
   if (to !== null) v.dir = veer(v.dir, to, 1 - Math.exp(-dt * 8));
   v.px = px; v.py = py;
-  Art.rig(g, px, py, Object.assign(o, { dir: v.dir, aim: v.dir, k: calm ? 0 : clock * 14, kick: 0 }));
+  return Object.assign(o, { x: px, y: py, dir: v.dir, aim: v.dir, k: calm ? 0 : clock * 14, kick: 0, lift: calm ? 0 : Math.sin(clock * 1.9 + m.id) * 1.5, bank: q.front && Math.abs(v.tilt) > .1 ? Math.sign(v.tilt) : 0 });
 }
 /* 장갑열차는 선로를 따라서만 움직이고 포탑만 돈다 */
 function drawTrain(m, q, o, v, x, y, go, dt) {
@@ -727,7 +762,19 @@ function drawFx(f, dt, layer) {
 }
 const scatter = (x, y, s) => (World.hash(x, y, s) - .5) * .8;
 
+/* 곧 쓸 그림을 몇 화면에 하나씩 미리 뜬다. 시대가 바뀌는 순간에 건물을 한꺼번에 새로 뜨면 멈칫한다 */
+let ready = [], readied = '', memo = {}, aside = null;
+const recall = k => memo[k] || (memo[k] = {});
+function prepare() {
+  const t = S.teams[ME], era = t.study > 0 ? t.era + 1 : t.era, key = [era, sharp, ...Object.values(t.site).map(s => s.lvl)].join();
+  if (key !== readied) {
+    readied = key; ready = []; aside = aside || sheet(1, 1).getContext('2d');
+    for (const on of [0, 1]) { ready.push(() => Art.base(aside, 0, 0, ME, { era, time: 0, turn: 0, heat: on, hurt: 0 })); for (const b in t.site) if (t.site[b].lvl) ready.push(() => Art.yard(aside, 0, 0, ME, b, { era, lvl: t.site[b].lvl, up: -1, on, time: 0 })); }
+  }
+  if (ready.length && clock > 1 && S.tick % 3 === 0 && !fresher) ready.pop()();
+}
 function draw(a, dt) {
+  Art.tick(clock < .3 ? 99 : fresher ? .6 : 2); prepare();
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   g.clearRect(0, 0, W, H);
   g.translate(X0, Y0); g.scale(C, C);
@@ -751,14 +798,14 @@ function draw(a, dt) {
     /* 사람을 뽑는 동안 기지가 돌아간다 */
     if (sees) heat[i] = ease1(heat[i], t.queue);
     if (i === ME && !calm) gear += dt * 1.5 * heat[i];
-    if (onScreen(t.base, 5) && found(t.base)) add(t.base.y + .3, () => Art.base(g, t.base.x, t.base.y, i, { era: seenEra(i), time, turn: i === ME ? gear : 0, heat: heat[i], hurt: 1 - t.hp / R.baseHp }));
+    if (onScreen(t.base, 5) && found(t.base)) add(t.base.y + .3, () => Art.base(g, t.base.x, t.base.y, i, { era: seenEra(i), time, turn: i === ME ? gear : 0, heat: heat[i], hurt: 1 - t.hp / R.baseHp, was: recall(i) }));
     for (const p of PLOTS[i]) {
       const b = p.b, s = t.site[b], near = i === ME || lit(p.x, p.y), old = shown.site[b];
       /* 적의 건물은 마지막으로 본 모습 그대로 보인다 */
       if (i === FOE && near) { old.lvl = s.lvl; old.up = s.up; }
       const v = i === ME ? s : old, busy = b === 'hall' ? t.drill.rifle >= 0 || t.drill.horse >= 0 : b === 'mill' ? Sim.burning(t) : b === 'shop' && (t.drill.gun >= 0 || t.study >= 0);
       if (near) glow[i][b] = ease1(glow[i][b] || 0, busy);
-      if (onScreen(p, 4) && (i === ME || found(p))) add(p.y + .3, () => Art.yard(g, p.x, p.y, i, b, { era: seenEra(i), lvl: v.lvl, up: v.up, on: near ? glow[i][b] : 0, time }));
+      if (onScreen(p, 4) && (i === ME || found(p))) add(p.y + .3, () => Art.yard(g, p.x, p.y, i, b, { era: seenEra(i), lvl: v.lvl, up: v.up, on: near ? glow[i][b] : 0, time, was: recall(i + b) }));
     }
   });
   const dug = new Set(S.units.filter(u => u.st === 'mine').map(u => u.ore));
@@ -787,11 +834,17 @@ function draw(a, dt) {
   bodies = bodies.filter(b => b.t < 7);
   const near = p => onScreen(p, 2), mine = (e, p) => e.team === ME || lit(p.x, p.y);
   for (const u of S.units) { const p = at.get(u.id); if (!u.hid && near(p) && mine(u, p)) add(p.y, () => drawUnit(u, p.x, p.y, dt, a)); }
-  for (const m of S.men) { const p = at.get(m.id); if (near(p) && shows(m, p)) add(p.y + (tall(m) ? 90 : 0), () => drawMan(m, p.x, p.y, dt)); }
+  for (const m of S.men) {
+    const p = at.get(m.id);
+    if (!near(p) || !shows(m, p)) continue;
+    if (!tall(m)) { add(p.y, () => drawMan(m, p.x, p.y, dt)); continue; }
+    /* 비행기의 그림자는 맨 먼저 땅에 깔고, 몸은 무엇보다 나중에 그린다 */
+    const o = drawMan(m, p.x, p.y, dt); add(-1, () => Art.rig(g, o.x, o.y, Object.assign({}, o, { only: 'land' }))); add(p.y + 90, () => Art.rig(g, o.x, o.y, Object.assign({}, o, { only: 'sky' })));
+  }
   list.sort((p, q) => p[0] - q[0]);
   for (const it of list) it[1]();
   for (const f of fx.slice()) drawFx(f, dt, 1);
-  fog(dt);
+  fog();
 
   S.teams.forEach((t, i) => { if (t.hp < R.baseHp && t.hp > 0 && onScreen(t.base, 5) && (i === ME || lit(t.base.x, t.base.y))) lifeBar(t.base.x, t.base.y - 4.9, 2.6, t.hp / R.baseHp, HUE[i]); });
   for (const u of S.units) if (u.team === ME && u.to && u.st === 'scout') Art.mark(g, u.to.x, u.to.y, time);
@@ -813,9 +866,12 @@ function signpost(p) {
 
 /* ---------- 작은 지도 ---------- */
 const mini = sheet(N, N), tiny = new ImageData(N, N), COLORS = [[176, 184, 138], [107, 129, 80], [150, 140, 122], [140, 168, 164], [150, 96, 78]], NIGHT = [11, 13, 17];
-let miniAt = 0;
+let miniAt = 0, mapAt = 0, mapped = '';
+/* 점들은 천천히 움직이므로 드문드문 그리고, 화면을 옮기는 동안만 자주 그린다 */
 function drawMap() {
-  if (!map.width) return;
+  const here = X0 + '|' + Y0 + '|' + C;
+  if (!map.width || (!paused && clock < mapAt - (here === mapped ? 0 : .07))) return;
+  mapAt = clock + .1; mapped = here;
   if (clock >= miniAt || paused) {
     miniAt = clock + .15;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -843,7 +899,7 @@ function drawMap() {
   alerts = alerts.filter(v => v.until > clock);
   for (const v of alerts) { m2.globalAlpha = 1 - beat * .6; m2.beginPath(); m2.arc((v.x + .5) * s, (v.y + .5) * s, (3 + beat * 2.4) * s, 0, 7); m2.strokeStyle = '#ff7a5c'; m2.lineWidth = 1.2 * s; m2.stroke(); }
   m2.globalAlpha = 1;
-  m2.strokeStyle = '#fff'; m2.lineWidth = 1.5 * DPR; m2.strokeRect((cam.x + .5 - W / 2 / C) * s, (cam.y + .5 - H / 2 / C) * s, W / C * s, H / C * s);
+  m2.strokeStyle = '#fff'; m2.lineWidth = 1.5 * dense(); m2.strokeRect((cam.x + .5 - W / 2 / C) * s, (cam.y + .5 - H / 2 / C) * s, W / C * s, H / C * s);
 }
 
 /* ---------- 글자와 버튼 ---------- */
@@ -981,9 +1037,11 @@ function between(a) {
   /* 기지가 무너지면 어느 쪽이든 그 모습을 보여 준다 */
   if (S.over >= 0) { const b = S.teams[1 - S.over].base; eyes.push({ x: b.x, y: b.y, r: R.sight.base }); }
 }
+let hudAt = 0, hudOn = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min((now - (last || now)) / 1000, .1);
+  if (last) pace(now - last);
   last = now;
   if (!S) return Lobby.frame(dt);
   layout();
@@ -992,15 +1050,17 @@ function frame(now) {
   if (endAt && clock >= endAt) { endAt = 0; finish(); }
   between(S.over >= 0 ? 1 : acc * R.tps); moveCam(dt); refine(dt); ground();
   draw(S.over >= 0 ? 1 : acc * R.tps, paused ? 0 : dt); drawMap();
-  hud(dt);
+  /* 글자와 단추는 1초에 열 번이면 되고, 무엇을 누르거나 새 소식이 오면 바로 고친다 */
+  if (clock >= hudAt || paused) { hud(Math.min(.2, clock - hudOn)); hudOn = clock; hudAt = clock + .1; } else if (crewAt >= 0) crewBox();
 }
+for (const k of ['pointerdown', 'pointerup', 'click', 'keydown']) addEventListener(k, () => { hudAt = 0; });
 
 for (const c of document.querySelectorAll('[data-ic]')) pic(c, c.dataset.ic);
 /* 전장 위 글자는 캔버스에 그리므로 글꼴을 미리 불러 둔다 */
 if (document.fonts) document.fonts.load('700 17px Hahmlet').catch(() => {});
 const boot = live => {
   const mine = v => v && v.v === R.version && v.units ? v : null, now = mine(live && live.S), old = now || mine(kept());
-  Lobby.setup({ start: () => begin(), pic, put, css, town: live && live.town });
+  Lobby.setup({ start: () => begin(), pic, put, css, fine, town: live && live.town });
   if (old) { begin(old); if (!now) stop(); } else Lobby.show();
   requestAnimationFrame(frame);
 };

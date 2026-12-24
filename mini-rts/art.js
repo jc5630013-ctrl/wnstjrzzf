@@ -117,26 +117,49 @@ function rockB(x, y, w, h, col, sd) {
 
 /* ---------- 한 번 그려 두고 도장처럼 찍기 ---------- */
 let sharp = 0;
-const kept = new Map();
-function setScale(px) { if (px !== sharp) { sharp = px; kept.clear(); } }
+/* worn은 크기가 바뀌기 전의 그림이다. 새로 뜰 차례가 올 때까지 늘려서 쓴다 */
+const kept = new Map(), worn = new Map();
+let age = 0;
+function setScale(px) {
+  if (px === sharp) return;
+  sharp = px; for (const [k, v] of kept) worn.set(k, v);
+  kept.clear(); lately.length = 0; age = 600;
+}
+/* 한 화면에 새로 뜨는 그림의 양을 정해 둔다. 한꺼번에 많이 뜨면 화면이 멈칫한다. 탈것 하나가 1이다.
+   차례가 오지 않은 것은 조금 전 모습을 한 번 더 찍거나 다음 화면에 나온다. v는 그 사람이나 건물이 마지막에 찍은 그림을 적어 두는 곳이다 */
+let spare = 99;
+const tick = n => { spare = n; if (worn.size && --age < 0) worn.clear(); }, has = key => kept.has(key) || worn.has(key);
+function stamp(key, v) {
+  if (!v) return key;
+  if (spare <= 0 && !has(key) && v.key && v.key[0] === key[0] && has(v.key)) return v.key;
+  return v.key = key;
+}
+/* 테두리를 뜰 때만 쓰는 종이. 그림마다 새로 만들면 휴대폰에서 눈에 띄게 멈칫한다 */
+let scrap = null;
+function blank(w, h) {
+  const most = Math.ceil(108 * sharp / U); if (!scrap || scrap.width < w || scrap.height < h || scrap.width > most * 2) scrap = canvas(Math.max(w, most), Math.max(h, most));
+  const x = scrap.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, scrap.width, scrap.height);
+  return x;
+}
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 /* b는 [왼쪽, 위, 너비, 높이]. 어느 그림이든 바깥에 edge만큼 잉크 윤곽선을 두른다.
    그림자가 함께 든 그림(low)은 그림자를 뺀 모습을 한 번 더 그려서 윤곽을 뜬다 */
 function cut(key, b, draw, edge, low) {
   const old = kept.get(key);
   if (old) return old;
-  const w = Math.ceil(b[2] * sharp / U), h = Math.ceil(b[3] * sharp / U), k = w / b[2], t = edge * k, print = () => { const c = canvas(w, h), x = c.getContext('2d'); x.save(); x.scale(k, h / b[3]); x.translate(-b[0], -b[1]); paint(x, draw); x.restore(); return [c, x]; };
-  const [c, x] = print();
-  let ink, y;
-  if (low) { inking = true; [ink, y] = print(); inking = false; } else { ink = canvas(w, h); y = ink.getContext('2d'); y.drawImage(c, 0, 0); }
+  if (spare <= 0) return worn.get(key);
+  const w = Math.ceil(b[2] * sharp / U), h = Math.ceil(b[3] * sharp / U), k = w / b[2], t = edge * k, print = x => { x.save(); x.scale(k, h / b[3]); x.translate(-b[0], -b[1]); paint(x, draw); x.restore(); };
+  const c = canvas(w, h), x = c.getContext('2d'); print(x);
+  const y = blank(w, h);
+  if (low) { inking = true; y.save(); y.beginPath(); y.rect(0, 0, w, h); y.clip(); print(y); y.restore(); inking = false; } else y.drawImage(c, 0, 0);
   y.globalCompositeOperation = 'source-in'; y.fillStyle = LINE; y.fillRect(0, 0, w, h);
   x.globalCompositeOperation = 'destination-over';
-  for (let i = 0; i < 8; i++) x.drawImage(ink, Math.cos(i / 8 * TAU) * t, Math.sin(i / 8 * TAU) * t);
-  kept.set(key, c);
+  for (let i = 0; i < 8; i++) x.drawImage(scrap, 0, 0, w, h, Math.cos(i / 8 * TAU) * t, Math.sin(i / 8 * TAU) * t, w, h);
+  kept.set(key, c); worn.delete(key); spare -= .1 + w * h / 75000;
   return c;
 }
 const RIM = .4;
-const put = (ctx, x, y, key, b, draw, edge) => ctx.drawImage(cut(key, b, draw, edge || RIM, !edge), x + b[0] / U, y + b[1] / U, b[2] / U, b[3] / U);
+const put = (ctx, x, y, key, b, draw, edge) => { const c = cut(key, b, draw, edge || RIM, !edge); if (c) ctx.drawImage(c, x + b[0] / U, y + b[1] / U, b[2] / U, b[3] / U); };
 /* 움직이는 것은 매번 그린다. 이 안에서는 원본의 자로 잰다 */
 function live(ctx, x, y, f) { ctx.save(); ctx.translate(x, y); ctx.scale(1 / U, 1 / U); paint(ctx, f); ctx.restore(); }
 
@@ -187,7 +210,7 @@ function unit(ctx, x, y, o) {
   const n = FRAMES[o.pose] || 8, k = Math.max(0, Math.min(n - 1, Math.floor(o.k) % n)), b = [-10, -23, 25, 26];
   live(ctx, x, y, () => oval(-1, .3, 5.4, 2.1, SHADE));
   ctx.save(); ctx.translate(x, y); if (o.face < 0) ctx.scale(-1, 1);
-  put(ctx, 0, 0, 'm' + o.team + o.pose + k + (o.lvl || 0), b, () => miner(o.team, o.pose, k, o.lvl), .5);
+  put(ctx, 0, 0, stamp('m' + o.team + o.pose + k + (o.lvl || 0), o.was), b, () => miner(o.team, o.pose, k, o.lvl), .5);
   ctx.restore();
 }
 
@@ -295,7 +318,7 @@ function medic(team, pose, k, era) {
 function soldier(ctx, x, y, o) {
   live(ctx, x, y, () => oval(-1, .3, 5.4, 2.1, SHADE));
   ctx.save(); ctx.translate(x, y); if (o.face < 0) ctx.scale(-1, 1);
-  put(ctx, 0, 0, ['s', o.team, o.era, o.aid ? 'a' : o.line || 0, o.pose, o.k].join(), [-10, -24, 30, 27], () => o.aid ? medic(o.team, o.pose, o.k, o.era) : trooper(o.team, o.pose, o.k, o.era, o.line), .5);
+  put(ctx, 0, 0, stamp(['s', o.team, o.era, o.aid ? 'a' : o.line || 0, o.pose, o.k].join(), o.was), [-10, -24, 30, 27], () => o.aid ? medic(o.team, o.pose, o.k, o.era) : trooper(o.team, o.pose, o.k, o.era, o.line), .5);
   ctx.restore();
 }
 
@@ -332,7 +355,7 @@ function cavalier(team, heavy, k, cut) {
 function rider(ctx, x, y, o) {
   live(ctx, x, y, () => oval(-2, .4, 11.4, 3.2, SHADE));
   ctx.save(); ctx.translate(x, y); if (o.face < 0) ctx.scale(-1, 1);
-  put(ctx, 0, 0, ['r', o.team, o.line, o.k, o.cut].join(), [-16, -34, 42, 37], () => cavalier(o.team, !o.line, o.k, o.cut), .5);
+  put(ctx, 0, 0, stamp(['r', o.team, o.line, o.k, o.cut].join(), o.was), [-16, -34, 42, 37], () => cavalier(o.team, !o.line, o.k, o.cut), .5);
   ctx.restore();
 }
 
@@ -467,7 +490,7 @@ function radar(c, a, aim, k, kick) {
   const z = treads(c, a, k, 1), b = -kick * 1.2, up = Math.sin(aim) < 0, arm = s => () => { slab(aim, -3, 4, s < 0 ? -8.8 : 6, s < 0 ? -6 : 8.8, z + 1.4, z + 5, shade(c, .92)); barrel1(aim, 3 + b, 17 + b, z + 4, z + 10, 1.8, shade(c, .72), s * 7.4); };
   const near = Math.cos(aim) >= 0 ? 1 : -1, dish = () => {
     /* 접시는 포와 같은 쪽을 본다. 이쪽을 보면 오목한 앞이, 저쪽을 보면 어두운 뒤가 보인다 */
-    const p = lay(aim, -5, 0, z + 5.6), n = Math.sin(aim), w = Math.max(.34, Math.abs(n)); frame([[[p, up(p, 5)], '#6f7478', 1.5]]);
+    const p = lay(aim, -5, 0, z + 5.6), n = Math.sin(aim), w = Math.max(.34, Math.abs(n)); frame([[[p, [p[0], p[1] - 5]], '#6f7478', 1.5]]);
     oval(p[0], p[1] - 7.6, 5 * w, 4.4, n > -.1 ? '#d8d2bf' : '#a29c89'); g.strokeStyle = INK; g.lineWidth = .9; g.stroke(); if (n > .1) { oval(p[0], p[1] - 7.6, 2.9 * w, 2.5, '#b4ae9b'); dot(p[0], p[1] - 7.6, .9, '#33373a'); }
   };
   arm(-near)(); if (!up) dish(); slab(aim, -7.6, 6, -6, 6, z, z + 5.8, c, .16); if (up) dish(); arm(near)();
@@ -540,7 +563,7 @@ function chopper(team, a) {
   pod(-near)(); if (Math.sin(a) > 0) { tail(); body(); } else { body(); tail(); } pod(near)();
   drum(a, -.6, 0, 9.4, 12, 1.4, '#4a463d');
 }
-const rotor = (a, k) => { const m = lay(a, -.6, 0, 12.4); oval(m[0], m[1], 19, 10.6, 'rgba(236,232,216,.2)'); g.lineCap = 'round'; for (let i = 0; i < 4; i++) { const t = k * .9 + i * Math.PI / 2; line([m, [m[0] + Math.cos(t) * 19, m[1] + Math.sin(t) * 10.6]], 'rgba(36,30,24,.7)', 1.5); } dot(m[0], m[1], 1.6, '#2a2622'); };
+const rotor = (a, k) => { const m = lay(a, -.6, 0, 12.4); g.beginPath(); g.ellipse(m[0], m[1], 19, 10.6, 0, 0, TAU); g.fillStyle = 'rgba(236,232,216,.07)'; g.fill(); g.strokeStyle = 'rgba(40,27,18,.34)'; g.lineWidth = .8; g.stroke(); g.lineCap = 'round'; for (let i = 0; i < 4; i++) { const t = k * .9 + i * Math.PI / 2; line([m, [m[0] + Math.cos(t) * 19, m[1] + Math.sin(t) * 10.6]], 'rgba(36,30,24,.7)', 1.5); } dot(m[0], m[1], 1.6, '#2a2622'); };
 /* 위에서 내려다본 몸의 모양. 땅에 떨어지는 그림자다 */
 const SPAN2 = {
   biplane: [[[4.6, -14.6], [4.6, 14.6], [-1.4, 14.6], [-1.4, -14.6]], [[10.4, -2], [10.4, 2], [-13, 1.4], [-13, -1.4]], [[-10.4, -5], [-10.4, 5], [-13.6, 4], [-13.6, -4]]],
@@ -581,7 +604,7 @@ const RIGS = {
 const rigOf = o => { const row = RIGS[o.kind], q = row && row[o.line || 0]; return q && q[o.era || 0]; };
 /* 방향마다 그림이 달라서 다 간직하면 무겁다. 최근에 쓴 것만 남긴다 */
 const lately = [];
-function fresh(key) { const i = lately.indexOf(key); if (i >= 0) lately.splice(i, 1); lately.push(key); if (lately.length > (sharp > 150 ? 28 : 72)) kept.delete(lately.shift()); return key; }
+function fresh(key) { const i = lately.indexOf(key); if (i >= 0) lately.splice(i, 1); lately.push(key); if (lately.length > (sharp > 150 ? 28 : sharp > 90 ? 72 : 120)) kept.delete(lately.shift()); return key; }
 const DIRS = 16, dirOf = a => ((Math.round(a / TAU * DIRS) % DIRS) + DIRS) % DIRS;
 /* 비행기는 눈에 가까운 만큼 조금 크게 그린다 */
 const NEAR = 1.14;
@@ -599,7 +622,7 @@ function rig(ctx, x, y, o) {
   const pose = f => { if (air) g.scale(NEAR, NEAR); roll = tilt; f(); roll = 0; };
   if (o.only !== 'sky') live(ctx, x, y, () => under(q, a, o));
   if (o.only === 'land') return;
-  const draw = () => put(ctx, x, y - high, fresh(['g', o.team, o.kind, o.line, o.era, d, m, k, o.kick, o.burnt, o.car, tilt].join()), box, () => {
+  const draw = () => put(ctx, x, y - high, fresh(stamp(['g', o.team, o.kind, o.line, o.era, d, m, k, o.kick, o.burnt, o.car, tilt].join(), o.was)), box, () => {
     pose(() => q.f(o, a, b, k)); if (!o.burnt) return;
     g.globalCompositeOperation = 'source-atop'; rect(-60, -60, 120, 120, 'rgba(34,28,24,.7)'); g.globalCompositeOperation = 'source-over';
   }, .4);
@@ -781,7 +804,7 @@ const BURNS = [[-14, -24, 1.1], [8, -20, 1.3], [-3, -33, 1.5]];
 /* o: era, time, turn 톱니 각도, heat 0(멈춤)~1(가동), hurt 0(멀쩡함)~1(무너짐) */
 function base(ctx, x, y, team, o) {
   const c = TEAM[team], on = o.heat > .5, era = o.era || 0;
-  put(ctx, x, y, ['base', team, era, on].join(), [-44, -80, 92, 106], () => works(team, c, on, era));
+  put(ctx, x, y, stamp(['base', team, era, on].join(), o.was), [-44, -80, 92, 106], () => works(team, c, on, era));
   live(ctx, x, y, () => {
     gear(o.turn, era);
     if (o.heat > 0) VENTS[era].forEach(([a, b], i) => puffs(a, b, i * 3 + 3, o.time, 4, era < 3 ? 1 : 0, o.heat));
@@ -872,7 +895,7 @@ const PEAK = [27, 29, 17, 17], FUME = [[-13, -54], [-13, -59], [-12, -57], [3, -
 /* o: era, lvl 지은 단계, up 짓는 정도(-1이면 안 짓는다), on 0~1 일하는 정도, time */
 function yard(ctx, x, y, team, kind, o) {
   const c = TEAM[team], on = o.on > .5, era = o.era || 0, b = [-44, -66, 86, 94], pile = () => { crate(-19, 9); g.lineCap = 'butt'; for (let i = 0; i < 3; i++) poly([[-12 + i, 13 - i * 1.6], [0 + i, 19 - i * 1.6], [3 + i, 17.5 - i * 1.6], [-9 + i, 11.5 - i * 1.6]], '#b58f5c'); };
-  if (o.lvl) put(ctx, x, y, [kind, team, era, o.lvl, on].join(), b, () => DONE[kind](c, on, era, o.lvl));
+  if (o.lvl) put(ctx, x, y, stamp([kind, team, era, o.lvl, on].join(), o.was), b, () => DONE[kind](c, on, era, o.lvl));
   else if (o.up < 0) put(ctx, x, y, 'stakes', b, stakes);
   if (o.up >= 0) { const q = Math.floor(o.up * 12) / 12; put(ctx, x, y, ['rise', kind, era, o.lvl, q].join(), b, () => { if (!o.lvl) shadow(FRAME[kind](o.lvl, era), q); rising(FRAME[kind](o.lvl, era), q); if (kind !== 'home') pile(); }); }
   if (o.lvl) live(ctx, x, y, () => {
@@ -1127,7 +1150,7 @@ function field(p, s) {
 function ground(ctx, sx, sy, pad, spots) {
   if (!tint) makeTint();
   const x0 = sx * SEC - .5 - pad, y0 = sy * SEC - .5 - pad, w = SEC + pad * 2, K = tint.width / N;
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.imageSmoothingEnabled = true;
   ctx.drawImage(tint, (x0 + .5) * K, (y0 + .5) * K, w * K, w * K, x0, y0, w, w);
   live(ctx, 0, 0, () => {
     const X = x0 * U, Y = y0 * U, W = w * U, tw = 36, th = 18;
@@ -1337,5 +1360,5 @@ function icon(ctx, name, px) {
   ctx.drawImage(c, 0, 0); sharp = old;
 }
 
-root.Art = { STUFF, BARE, setScale, unit, soldier, rider, rig, fallen, wreck, muzzle, traits, height, bearing, tent, campfire, smoke, flash, burst, base, yard, mine, hill, ore, house, school, paddock, sight, lamp, shine, lighter, parked, town, trunk, leaves, perch, mark, tree, rock, rail, railY, ground, icon };
+root.Art = { STUFF, BARE, setScale, tick, unit, soldier, rider, rig, fallen, wreck, muzzle, traits, height, bearing, tent, campfire, smoke, flash, burst, base, yard, mine, hill, ore, house, school, paddock, sight, lamp, shine, lighter, parked, town, trunk, leaves, perch, mark, tree, rock, rail, railY, ground, icon };
 })(typeof self !== 'undefined' ? self : this);

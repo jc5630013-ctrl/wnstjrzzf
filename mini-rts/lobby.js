@@ -54,7 +54,7 @@ const TREES = [[-5.7, -5.9], [-.2, -6.6], [5.5, -6.6], [5.9, 2.2], [-5.4, 6.4], 
 const $ = id => document.getElementById(id), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => k * k * (3 - 2 * k);
 const PAPER = '#eadfc6', INK = '#241a12', BRASS = '#d0a748';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let ui = null, view, g, tab = 'march', wood = 'rifle', mark = { line: 0, era: 0 }, on = false, clock = 0, idle = 0, W = 0, H = 0, D = 1, cam = null, sharp = 0, land, landAt = '', dark, darkAt = '', dust = [], word = null, rise = {}, leaf = {}, walker, pics = {};
+let ui = null, view, g, tab = 'march', wood = 'rifle', mark = { line: 0, era: 0 }, on = false, clock = 0, idle = 0, W = 0, H = 0, D = 1, cam = null, sharp = 0, dark, darkAt = '', dust = [], word = null, rise = {}, leaf = {}, walker, pics = {};
 const wide = () => W > H, stop = () => tab === 'town' ? { x: 0, y: -.85, w: 11.3, h: 10.6 } : tab === 'march' ? { x: PARADE.x, y: -1.6, w: 11.3, h: 14 } : wide() ? { x: WOOD.gun, y: FOOT - 6.75, w: 33, h: 15.2 } : { x: WOOD[wood], y: FOOT - 6.75, w: 11, h: 15.2 };
 /* 글과 단추에 가리지 않는 자리 한가운데에 볼 것을 놓는다 */
 function aim() {
@@ -107,9 +107,9 @@ function text(str, x, y, px, col, align = 'center') {
 /* 잠긴 갈래의 병사는 돌로 깎은 듯 한 빛깔로 칠한다. 비치게 두면 뒤의 가지에 묻혀 안 보인다 */
 const pic = (name, shut) => pics[name + !!shut] || (pics[name + !!shut] = (() => { const c = document.createElement('canvas'), k = c.getContext('2d'); c.width = c.height = 200; Art.icon(k, name, 200); if (shut) { k.globalCompositeOperation = 'source-atop'; k.fillStyle = 'rgba(126,119,103,.76)'; k.fillRect(0, 0, 200, 200); } return c; })());
 const puff = (x, y, n) => { for (let i = 0; i < n; i++) { const a = i / n * 7; dust.push({ x, y, vx: Math.cos(a) * 1.1, vy: Math.sin(a) * .6, t: 0 }); } };
-/* 도시와 연병장에 서 있는 것들. [앞뒤, 그리기] */
-function things(add) {
-  const t = calm ? 0 : clock, near = (x, y, r = 4) => Math.abs((x - cam.x) * cam.c + cam.px - W / 2) < W / 2 + r * cam.c && Math.abs((y - cam.y) * cam.c + cam.py - H / 2) < H / 2 + r * cam.c;
+/* 도시와 연병장에 서 있는 것들. [앞뒤, 그리기]. all이면 화면 밖에 있는 것까지 모두 */
+function things(add, all) {
+  const t = calm ? 0 : clock, near = (x, y, r = 4) => all || Math.abs((x - cam.x) * cam.c + cam.px - W / 2) < W / 2 + r * cam.c && Math.abs((y - cam.y) * cam.c + cam.py - H / 2) < H / 2 + r * cam.c;
   TREES.forEach(([x, y], i) => { if (near(x, y)) add(y, () => Art.tree(g, x, y, (i * .37) % 1, (i * .61) % 1)); });
   if (near(2.6, -5.2, 7)) add(-5, () => Art.sight(g, 2.6, -5, 'church'));
   if (near(-7.8, 0, 7)) add(.2, () => Art.sight(g, -7.8, .1, 'clock'));
@@ -172,13 +172,36 @@ function rungs(box) {
   const px = Math.max(10.5, cam.c * .34), k = clamp((cam.x - WOOD.rifle + 9) / 7, 0, 1);
   ERA.forEach((name, era) => { const y = (FOOT + Art.perch(0, era).y + 1.56 - cam.y) * cam.c + cam.py; g.save(); g.setTransform(D, 0, 0, D, 0, 0); g.globalAlpha = k * .34; g.fillStyle = INK; g.fillRect(box.x, Math.round(y), box.w, 1.2); g.restore(); g.globalAlpha = k; text(name, box.x + 9, y - px * .8, px, '#d6cbb0', 'left'); g.globalAlpha = 1; });
 }
-function draw(dt, to) {
-  const k = cam.c * D, key = [cam.x.toFixed(3), cam.y.toFixed(3), cam.c.toFixed(2), cam.px | 0, cam.py | 0, W, H].join(), X = cam.x - cam.px / cam.c, Y = cam.y - cam.py / cam.c;
-  if (key !== landAt) {
-    landAt = key; land.width = view.width; land.height = view.height;
-    const l = land.getContext('2d', { alpha: false }); l.setTransform(k, 0, 0, k, -X * k, -Y * k); Art.town(l, X, Y, W / cam.c, H / cam.c, STREETS, LOTS);
+/* 땅은 여덟 칸씩 잘라 한 번만 그려 두고 이어 붙인다. px는 한 칸의 화소 수다 */
+const CUT = 8, LAP = .1, floors = new Map();
+let floorPx = 0;
+function floor(X, Y, w, h, px) {
+  if (px !== floorPx) { floorPx = px; floors.clear(); }
+  const far = Math.floor((X + w) / CUT);
+  if (floors.size > 28) for (const [id, v] of floors) if (Math.abs(v.i - far) > 3) floors.delete(id);
+  for (let j = Math.floor(Y / CUT); j * CUT < Y + h; j++) for (let i = Math.floor(X / CUT); i * CUT < X + w; i++) {
+    let v = floors.get(i + ',' + j);
+    if (!v) {
+      const c = document.createElement('canvas'), l = c.getContext('2d', { alpha: false }), n = CUT + LAP; c.width = c.height = Math.ceil(n * px); const s = c.width / n;
+      l.setTransform(s, 0, 0, s, -i * CUT * s, -j * CUT * s); Art.town(l, i * CUT, j * CUT, n, n, STREETS, LOTS); floors.set(i + ',' + j, v = { c, i });
+    }
+    g.drawImage(v.c, i * CUT, j * CUT, CUT + LAP, CUT + LAP);
   }
-  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(land, 0, 0); g.setTransform(k, 0, 0, k, -X * k, -Y * k);
+}
+/* 다른 자리에 있는 것들은 한가할 때 하나씩 미리 그려 둔다. 안 그러면 처음 넘길 때 멈칫한다 */
+let ahead = null, aside = null;
+function warm() {
+  if (!ahead) {
+    ahead = []; for (const k of KINDS) { TROOPS[k].forEach((list, line) => list.forEach((t, era) => { if (t) ahead.push(() => pic(k + line + era, line > own.lvl[k])); })); ahead.push(() => Art.trunk(g, 0, 0, own.lvl[k])); }
+    things((y, f) => ahead.push(f), true); aside = aside || document.createElement('canvas').getContext('2d');
+  }
+  const f = ahead.pop(); if (!f) return;
+  const old = g; g = aside; f(); g = old;
+}
+function draw(dt, to) {
+  const k = cam.c * D, X = cam.x - cam.px / cam.c, Y = cam.y - cam.py / cam.c;
+  /* 넘기는 동안에는 한 번에 조금씩만 뜬다 */
+  Art.tick(cam.x === to.x ? 99 : 3); g.setTransform(k, 0, 0, k, -X * k, -Y * k); g.imageSmoothingEnabled = true; floor(X, Y, W / cam.c, H / cam.c, sharp);
   const list = []; things((y, f) => list.push([y, f])); list.sort((p, q) => p[0] - q[0]); for (const it of list) it[1]();
   for (const p of dust) { p.t += dt; const q = p.t / .7; if (q >= 1) continue; g.globalAlpha = .8 * (1 - q); oval(p.x + p.vx * q, p.y + p.vy * q - q * .2, .24 * (1 - q * .4), .18 * (1 - q * .4)); g.fillStyle = '#efe6d0'; g.fill(); }
   g.globalAlpha = 1; dust = dust.filter(p => p.t < .7);
@@ -191,14 +214,16 @@ function frame(dt) {
   idle += dt;
   if (!on || idle < 1 / 33) return;
   dt = Math.min(idle, .1); idle = 0; clock += dt;
-  const w = view.clientWidth, h = view.clientHeight, d = Math.min(window.devicePixelRatio || 1, 3);
+  const w = view.clientWidth, h = view.clientHeight, d = ui.fine();
   if (!w || !h) return;
   const moved = w !== W || h !== H || d !== D;
-  if (moved) { W = w; H = h; D = d; view.width = Math.round(W * D); view.height = Math.round(H * D); landAt = darkAt = ''; }
+  if (moved) { W = w; H = h; D = d; view.width = Math.round(W * D); view.height = Math.round(H * D); darkAt = ''; }
   const to = aim();
   if (!cam || moved || calm) cam = Object.assign({}, to); else move(to, 1 - Math.exp(-dt * 8));
   if (Math.abs(to.c - cam.c) < .05 && Math.abs(to.x - cam.x) < .004 && Math.abs(to.y - cam.y) < .004) Object.assign(cam, to);
-  const s = Math.ceil(to.c * D); if (s !== sharp) Art.setScale(sharp = s);
+  /* 자리마다 크기가 조금씩 다르다. 눈에 띄게 다를 때만 그림을 새로 뜬다 */
+  const s = Math.ceil(to.c * D); if (s > sharp * 1.12 || s < sharp * .6) { Art.setScale(sharp = s); ahead = null; }
+  if (cam.x === to.x) warm();
   walkOn(dt);
   for (const k in rise) { rise[k] += dt / .9; if (Math.random() < .5) { const { x, y } = LOT[k]; puff(x + (Math.random() - .5) * 4, y + .6 + Math.random() * .8, 2); } if (rise[k] >= 1) delete rise[k]; }
   for (const k in leaf) if (tab === 'army' && (wide() || k === wood)) { leaf[k].t += dt; if (leaf[k].t > 1.6) delete leaf[k]; }
@@ -250,7 +275,7 @@ function tap(x, y) {
   }
 }
 function setup(o) {
-  ui = o; own = valid(o.town) || kept() || fresh(); view = $('view'); g = view.getContext('2d', { alpha: false }); land = document.createElement('canvas'); dark = document.createElement('canvas');
+  ui = o; own = valid(o.town) || kept() || fresh(); view = $('view'); g = view.getContext('2d', { alpha: false }); dark = document.createElement('canvas');
   const last = LAMPS[LIT + own.lamps - 1]; walker = Object.assign(beside(last), { s: last.s, t: last.t, face: 1, k: -1, up: 0, on: -1, glow: 1, job: null });
   const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
   rows = Object.fromEntries(KINDS.map(k => {
