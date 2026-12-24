@@ -960,7 +960,7 @@ function yard(ctx, x, y, team, kind, o) {
   if (o.lvl) live(ctx, x, y, () => {
     if (kind === 'home') { if (era < 2) for (let i = 0; i < o.lvl; i++) { const [a, d, , , h] = ROW(i, era); puffs(a + 3, d - h - 17, i * 7 + 2, o.time, 2, 0, .8); } }
     else if (kind === 'hall') { const z = -1 - PEAK[era]; frame([[[[0, z], [0, z - 18]], '#6b4a2e', 1.5]], LIVE); g.beginPath(); const at = i => Math.sin(o.time * 3.2 - i) * .3 * i; g.moveTo(.8, z - 17); for (let i = 1; i < 5; i++) g.lineTo(.8 + i * 3, z - 17 + at(i)); for (let i = 4; i >= 0; i--) g.lineTo(.8 + i * 3, z - 9.6 + at(i)); g.closePath(); g.fillStyle = c.flag; g.fill(); g.strokeStyle = LINE; g.lineWidth = 1.2; g.lineJoin = 'round'; g.stroke(); }
-    else if (kind === 'mill') { if (o.on > 0) { g.globalAlpha = o.on; flame(13.8, -30.6, 1, o.time); g.globalAlpha = 1; puffs(13.8, -40.6, 3, o.time, 5, era < 3 ? 1 : 0, o.on); } }
+    else if (kind === 'mill') { if (o.on > 0) { const old = g.globalAlpha; g.globalAlpha = old * o.on; flame(13.8, -30.6, 1, o.time); g.globalAlpha = old; puffs(13.8, -40.6, 3, o.time, 5, era < 3 ? 1 : 0, o.on); } }
     else if (o.on > 0) puffs(...FUME[era], 4, o.time, 4, era < 3 ? 1 : 0, o.on);
   });
 }

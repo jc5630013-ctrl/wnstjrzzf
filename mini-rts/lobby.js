@@ -55,7 +55,8 @@ const $ = id => document.getElementById(id), lerp = (a, b, k) => a + (b - a) * k
 const PAPER = '#eadfc6', INK = '#241a12', BRASS = '#d0a748';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let ui = null, view, g, tab = 'march', wood = 'rifle', mark = { line: 0, era: 0 }, on = false, clock = 0, idle = 0, W = 0, H = 0, D = 1, cam = null, sharp = 0, dark, darkAt = '', dust = [], word = null, rise = {}, leaf = {}, walker, pics = {};
-const wide = () => W > H, stop = () => tab === 'town' ? { x: 0, y: -.85, w: 11.3, h: 10.6 } : tab === 'march' ? { x: PARADE.x, y: -1.6, w: 11.3, h: 14 } : wide() ? { x: WOOD.gun - .5, y: FOOT - 6.75, w: 33.4, h: 15.2 } : { x: WOOD[wood] - .45, y: FOOT - 6.75, w: 11, h: 15.2 };
+/* index.html이 가로 배치로 넘어가는 때(너비가 높이와 같을 때부터)와 맞아야 한다 */
+const wide = () => W >= H, stop = () => tab === 'town' ? { x: 0, y: -.85, w: 11.3, h: 10.6 } : tab === 'march' ? { x: PARADE.x, y: -1.6, w: 11.3, h: 14 } : wide() ? { x: WOOD.gun - .5, y: FOOT - 6.75, w: 33.4, h: 15.2 } : { x: WOOD[wood] - .45, y: FOOT - 6.75, w: 11, h: 15.2 };
 /* 글과 단추에 가리지 않는 자리 한가운데에 볼 것을 놓는다 */
 function aim() {
   const p = $('purse').offsetHeight, d = $('dock'), box = wide() ? { x: 0, y: 0, w: W - d.offsetWidth, h: H } : { x: 0, y: p, w: W, h: H - p - d.offsetHeight }, s = stop();

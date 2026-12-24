@@ -89,8 +89,8 @@ function layout() {
   if (w === W && h === H && d === DPR) return;
   W = w; H = h; DPR = d;
   fg.width = Math.round(W * DPR); fg.height = Math.round(H * DPR);
-  /* 처음 보이는 넓이. 가로로 열한 칸이면 터 넷이 다 들어온다. 누운 휴대폰처럼 낮은 화면에서는 사람이 너무 작아지지 않게 여덟 칸까지만 본다 */
-  C0 = Math.min(W / 11, Math.max(H / 15.4, Math.min(H / 8, 48)));
+  /* 처음 보이는 넓이. 가로로 열한 칸, 세로로 열다섯 칸이면 터 넷이 다 들어온다. 누운 휴대폰처럼 낮은 화면에서는 사람이 너무 작아지지 않게 그만큼 덜 본다 */
+  C0 = Math.min(W / 11, Math.max(H / 15.4, Math.min(H / 8, 36)));
   setZoom(zoom);
 }
 /* 버튼에 그림을 넣는다. 바뀔 때만 다시 그린다 */
@@ -387,7 +387,7 @@ function tap(x, y) {
 
 /* ---------- 건설 창. 병과의 갈래를 고를 때도 같은 창을 쓴다 ---------- */
 const NAME = { home: '노동자 주택', mill: '제철소', hall: '모병소', shop: '총포 공방' };
-const DOES = { mill: '석탄으로 철 두 배', hall: '소총 부대와 기병을 뽑는다', shop: '대포와 시대를 연다' };
+const DOES = { mill: '석탄으로 철 두 배', hall: '보병과 기병을 뽑는다', shop: '대포와 시대를 연다' };
 const ARMED = ['', '전차와 장갑차, 주택 세 채', '빠른 전차, 곡괭이 3단계', '멀리 쏘는 주력 전차'];
 /* 값을 적는 칸. 재화마다 그림과 수가 있고, 드는 것만 보인다 */
 function price(el) {
@@ -790,6 +790,15 @@ function prepare() {
   }
   if (ready.length && clock > 1 && S.tick % 3 === 0 && !fresher) ready.pop()();
 }
+/* 사람을 가린 나무, 집, 언덕은 비쳐 보이게 한다. 숲가나 금광 뒤에서 싸우면 누가 어디 있는지 안 보였다. 숨어 있는 적은 folk에 넣지 않아서 들키지 않는다.
+   건물은 광부(넷째 값)가 늘 뒤로 오가서 병사가 가렸을 때만 비친다 */
+const thin = new Map();
+let folk = [];
+function through(key, x, y, w, h, most, dt, f, built) {
+  const hid = folk.some(p => p[1] < y && p[1] > y - h && Math.abs(p[0] - x) < w + p[2] && !(built && p[3])), k = lerp(thin.get(key) || 0, hid ? 1 : 0, 1 - Math.exp(-dt * 9));
+  if (k < .02) { thin.delete(key); f(); return; }
+  thin.set(key, k); g.globalAlpha = 1 - most * k; f(); g.globalAlpha = 1;
+}
 function draw(a, dt) {
   Art.tick(clock < .3 ? 99 : fresher ? .6 : 2); prepare();
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -803,9 +812,12 @@ function draw(a, dt) {
     const k = T[y * N + x];
     if (k !== World.TREE && k !== World.ROCK) continue;
     const px = x + scatter(x, y, 51), py = y + scatter(x, y, 52) + .2, p = World.hash(x, y, 53), q = World.hash(x, y, 54);
-    add(py, () => (k === World.TREE ? Art.tree : Art.rock)(g, px, py, p, q));
+    if (k === World.ROCK) { add(py, () => Art.rock(g, px, py, p, q)); continue; }
+    /* 나무마다 키와 폭이 다르다(Art.tree). 잎이 몸을 덮을 때만 비친다 */
+    const r = .5 + Math.floor(q * 4) * .075;
+    add(py, () => through(y * N + x, px, py, r * .9, r * (p < .36 ? 3.2 : 2.35) - .15, .62, dt, () => Art.tree(g, px, py, p, q)));
   }
-  World.HOUSES.forEach((h, i) => { if (onScreen(h, 4)) add(h.y + .3, () => Art.house(g, h.x, h.y, h.k, i * 5 + 1, time + i)); });
+  World.HOUSES.forEach((h, i) => { if (onScreen(h, 4)) add(h.y + .3, () => through(-1 - i, h.x, h.y, 1.2, 2.4, .45, dt, () => Art.house(g, h.x, h.y, h.k, i * 5 + 1, time + i))); });
   World.BRIDGES.forEach((b, i) => { if (onScreen(b, 4)) for (const k of [0, 1]) add(Art.railY(i, k), () => Art.rail(g, i, k)); });
   /* 적의 건물은 마지막으로 본 시대의 모습이다 */
   if (lit(S.teams[FOE].base.x, S.teams[FOE].base.y)) shown.era = S.teams[FOE].era;
@@ -815,14 +827,14 @@ function draw(a, dt) {
     /* 사람을 뽑는 동안 기지가 돌아간다 */
     if (sees) heat[i] = ease1(heat[i], t.queue);
     if (i === ME && !calm) gear += dt * 1.5 * heat[i];
-    if (onScreen(t.base, 5) && found(t.base)) add(t.base.y + .3, () => Art.base(g, t.base.x, t.base.y, i, { era: seenEra(i), time, turn: i === ME ? gear : 0, heat: heat[i], hurt: 1 - t.hp / R.baseHp, was: recall(i) }));
+    if (onScreen(t.base, 5) && found(t.base)) add(t.base.y + .3, () => through('base' + i, t.base.x, t.base.y, 1.8, 3.1, .45, dt, () => Art.base(g, t.base.x, t.base.y, i, { era: seenEra(i), time, turn: i === ME ? gear : 0, heat: heat[i], hurt: 1 - t.hp / R.baseHp, was: recall(i) }), true));
     for (const p of PLOTS[i]) {
       const b = p.b, s = t.site[b], near = i === ME || lit(p.x, p.y), old = shown.site[b];
       /* 적의 건물은 마지막으로 본 모습 그대로 보인다 */
       if (i === FOE && near) { old.lvl = s.lvl; old.up = s.up; }
       const v = i === ME ? s : old, busy = b === 'hall' ? t.drill.rifle >= 0 || t.drill.horse >= 0 : b === 'mill' ? Sim.burning(t) : b === 'shop' && (t.drill.gun >= 0 || t.study >= 0);
       if (near) glow[i][b] = ease1(glow[i][b] || 0, busy);
-      if (onScreen(p, 4) && (i === ME || found(p))) add(p.y + .3, () => Art.yard(g, p.x, p.y, i, b, { era: seenEra(i), lvl: v.lvl, up: v.up, on: near ? glow[i][b] : 0, time, was: recall(i + b) }));
+      if (onScreen(p, 4) && (i === ME || found(p))) add(p.y + .3, () => through(b + i, p.x, p.y, 1.4, v.lvl ? 2.3 : 0, .45, dt, () => Art.yard(g, p.x, p.y, i, b, { era: seenEra(i), lvl: v.lvl, up: v.up, on: near ? glow[i][b] : 0, time, was: recall(i + b) }), true));
     }
   });
   const dug = new Set(S.units.filter(u => u.st === 'mine').map(u => u.ore));
@@ -833,7 +845,7 @@ function draw(a, dt) {
     if (!onScreen(o, 5) || !found(o)) return;
     spin[i] += ((dug.has(i) && !calm ? 1 : 0) - spin[i]) * (1 - Math.exp(-dt * 2)); wheel[i] += dt * 1.8 * spin[i];
     const x = o.x + Math.sin(shake[i] * 14) * shake[i] * .025, left = shown.ore[i] / o.max;
-    add(o.y + .2, () => o.big ? Art.hill(g, o.x, o.y, left) : o.k === 'coal' ? Art.mine(g, o.x, o.y, left, { turn: wheel[i] }) : Art.ore(g, x, o.y, left, o.k));
+    add(o.y + .2, () => o.big ? through('hill', o.x + .2, o.y, 1.7, 2.9, .5, dt, () => Art.hill(g, o.x, o.y, left)) : o.k === 'coal' ? Art.mine(g, o.x, o.y, left, { turn: wheel[i] }) : Art.ore(g, x, o.y, left, o.k));
   });
   TENTS.forEach((c, i) => {
     if (lit(c.fire.x, c.fire.y)) shown.camp[i] = Sim.guarded(S, c.ore);
@@ -849,12 +861,12 @@ function draw(a, dt) {
     add(b.y - .1 + (z ? 90 : 0), () => { if (b.wreck) return Art.wreck(g, b.x, b.y - z, b, b.t / 7, time); g.globalAlpha = clamp(7 - b.t, 0, 1); Art.fallen(g, b.x, b.y, b, ease(Math.min(1, b.t / .32))); g.globalAlpha = 1; });
   }
   bodies = bodies.filter(b => b.t < 7);
-  const near = p => onScreen(p, 2), mine = (e, p) => e.team === ME || lit(p.x, p.y);
-  for (const u of S.units) { const p = at.get(u.id); if (!u.hid && near(p) && mine(u, p)) add(p.y, () => drawUnit(u, p.x, p.y, dt, a)); }
+  const near = p => onScreen(p, 2), mine = (e, p) => e.team === ME || lit(p.x, p.y); folk = [];
+  for (const u of S.units) { const p = at.get(u.id); if (!u.hid && near(p) && mine(u, p)) { folk.push([p.x, p.y, .2, true]); add(p.y, () => drawUnit(u, p.x, p.y, dt, a)); } }
   for (const m of S.men) {
     const p = at.get(m.id);
     if (!near(p) || !shows(m, p)) continue;
-    if (!tall(m)) { add(p.y, () => drawMan(m, p.x, p.y, dt)); continue; }
+    if (!tall(m)) { folk.push([p.x, p.y, m.kind === 'rifle' || m.kind === 'bandit' ? .25 : .8]); add(p.y, () => drawMan(m, p.x, p.y, dt)); continue; }
     /* 비행기의 그림자는 맨 먼저 땅에 깔고, 몸은 무엇보다 나중에 그린다 */
     const o = drawMan(m, p.x, p.y, dt); add(-1, () => Art.rig(g, o.x, o.y, Object.assign({}, o, { only: 'land' }))); add(p.y + 90, () => Art.rig(g, o.x, o.y, Object.assign({}, o, { only: 'sky' })));
   }

@@ -74,7 +74,7 @@ header{grid-area:race;display:grid;grid-template:"me foe pause" / 1fr 1fr var(--
 #boon i{position:absolute;left:calc(var(--u)*28);top:50%;width:calc(var(--p,0)*var(--u)*26);height:calc(var(--u)*5);margin-top:calc(var(--u)*-2.5);background:var(--me)}
 /* 건설 창. 버튼 바로 위로 열리고, 지을 수 있는 것만 한 줄씩 적는다 */
 #yard{grid-area:field;place-self:end stretch;z-index:3;background:var(--panel);border-top:1.5px solid var(--rule)}
-:is(#yard,#schools) button{display:grid;grid-template-columns:calc(var(--u)*54) 1fr auto;align-items:center;gap:calc(var(--u)*8);width:100%;height:calc(var(--u)*58);padding:0 calc(var(--u)*14) 0 calc(var(--u)*8);text-align:left}
+:is(#yard,#schools) button{display:grid;grid-template-columns:calc(var(--u)*54) 1fr auto;align-items:center;gap:calc(var(--u)*8);width:100%;height:max(40px,calc(var(--u)*58));padding:0 calc(var(--u)*14) 0 calc(var(--u)*8);text-align:left}
 :is(#yard,#schools) button+button::after{content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--line)}
 :is(#yard,#schools) button:active:not(:disabled){background:var(--line)}
 :is(#yard,#schools) button>canvas{width:calc(var(--u)*54);height:calc(var(--u)*54)}
@@ -131,12 +131,13 @@ footer{grid-area:foot;padding:calc(var(--u)*12) calc(var(--u)*14) calc(var(--u)*
 
 /* 로비. 도시와 나무는 화면 가득 이어지고, 누를 것은 전투와 같은 띠와 줄에 둔다 */
 body.lobby>:not(#lobby){visibility:hidden}
-#lobby{position:fixed;inset:0;z-index:4;--bar:calc(var(--u)*46 + env(safe-area-inset-top))}
+#lobby{position:fixed;inset:0;z-index:4;--bar:calc(max(40px,var(--u)*46) + env(safe-area-inset-top))}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #purse{position:absolute;inset:0 0 auto;height:var(--bar);padding:env(safe-area-inset-top) calc(var(--u)*16) 0;display:flex;align-items:center;justify-content:space-between;background:var(--ink);border-bottom:1.5px solid var(--rule)}
-#purse b{font-size:calc(var(--u)*23);font-variant-numeric:tabular-nums}
+#purse b{font-size:calc(var(--u)*23);font-variant-numeric:tabular-nums;white-space:nowrap}
 #purse b::before{content:"국고";margin-right:calc(var(--u)*9);font-size:calc(var(--u)*14);color:var(--dim)}
-#score{margin:0 calc(var(--u)*6) 0 auto;font-size:calc(var(--u)*15);color:var(--dim)}
+#score{margin:0 calc(var(--u)*6) 0 auto;font-size:calc(var(--u)*15);color:var(--dim);white-space:nowrap}
+#purse .snd{flex:none}
 #word{top:calc(var(--bar) + var(--u)*12)}
 #dock{position:absolute;inset:auto 0 0;padding-bottom:env(safe-area-inset-bottom);background:var(--ink);border-top:1.5px solid var(--rule)}
 #schools{background:var(--panel)}
@@ -174,7 +175,8 @@ footer,.side{display:contents}
 #acts button>canvas{margin-top:calc(var(--u)*6)}
 #squads{grid-area:squads;place-self:start stretch;position:relative;margin:0;gap:calc(var(--u)*6);align-items:stretch}
 #squads>button{flex:0 0 calc((100% - var(--u)*18)/4);width:auto}
-#boon{position:fixed;left:auto;bottom:auto;top:calc(var(--u)*13);right:calc(var(--u)*32 + max(40px,var(--u)*30))}
+/* 옆 줄에서는 부대 칸 바로 밑이 비어 있다 */
+#boon{bottom:auto;top:calc(100% + var(--u)*6)}
 #back{height:auto;padding:0}
 #yard{grid-area:map;border:1.5px solid var(--rule)}
 #yard button{grid-template-columns:calc(var(--u)*46) 1fr auto;gap:calc(var(--u)*5);padding:0 calc(var(--u)*9) 0 calc(var(--u)*5)}
@@ -182,15 +184,24 @@ footer,.side{display:contents}
 #yard b{font-size:calc(var(--u)*15)}
 #yard em{margin-left:calc(var(--u)*5)}
 #yard em,#yard small{font-size:calc(var(--u)*12)}
+/* 줄이 좁아 긴 설명은 값을 덮는다. 두 줄로 나눈다 */
+#yard small{white-space:normal;word-break:keep-all}
 #yard .cost{font-size:calc(var(--u)*15)}
 #yard .cost canvas{width:calc(var(--u)*18);height:calc(var(--u)*18)}
 #purse,#dock{left:auto;width:calc(var(--u)*264 + env(safe-area-inset-right));padding-right:calc(var(--u)*14 + env(safe-area-inset-right));border-left:1.5px solid var(--rule)}
 #word{top:calc(var(--u)*14);right:calc(var(--u)*264 + env(safe-area-inset-right) + 8px)}
 #dock{top:var(--bar);display:flex;flex-direction:column;padding-right:env(safe-area-inset-right);border-top:0}
+/* 좁은 띠에 큰 금액과 전적, 소리 단추 둘이 한 줄로 들어가야 한다 */
+#purse b{font-size:calc(var(--u)*20)}
+#purse b::before{content:none}
+#score{margin-right:calc(var(--u)*2);font-size:calc(var(--u)*13)}
+#purse .snd button{width:max(36px,calc(var(--u)*32))}
 #schools button{height:calc(var(--u)*70)}
 #kinds{display:none}
 #tabs{margin-top:auto}
 }
+/* 눕힌 휴대폰이나 작은 창. 전적까지 넣을 자리가 없다 */
+@media(max-width:900px) and (min-aspect-ratio:1/1){.team b{font-size:calc(var(--u)*11.2)}#score{display:none}}
 @media(max-height:620px) and (max-aspect-ratio:1/1){header{padding-block:calc(var(--u)*2)}}
 @media(hover:hover) and (pointer:fine){kbd{display:block}#home{padding-top:calc(var(--u)*9)}.flat:hover{border-color:var(--dim)}.sq.on:hover{border-color:var(--brass)}}
 @media(prefers-reduced-motion:reduce){.call{animation:none;border-color:var(--text)}*{transition:none!important}}
