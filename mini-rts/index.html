@@ -4,93 +4,101 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>세로 RTS 프로토타입</title>
-<meta name="claude:search" content="세로 화면 모바일 실시간 전략(RTS) 게임의 첫 프로토타입. 위에서 내려다보는 9×9 섬에서 기지의 광부를 뽑아 본진 광물과 중앙 금광물을 캐고, 컴퓨터 적보다 먼저 1000을 캐면 이긴다. 큰 버튼 하나와 광물 누르기만으로 조작하는 쉬운 자원 채취 게임.">
+<meta name="claude:search" content="세로 화면 모바일 실시간 전략(RTS) 게임의 첫 프로토타입. 한 화면을 가로세로 9장씩 이어 붙인 큰 지도를 손가락으로 끌어 보고, 가 보지 않은 곳은 검은 안개로 덮여 있다. 기지에서 광부를 뽑아 본진 광물을 캐고, 어둠을 밝혀 한가운데 금광을 찾아 컴퓨터 적보다 먼저 1500을 캐면 이긴다.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
-:root{color-scheme:dark;--sea:#1f8c9f;--deep:#0c3d4a;--well:#072b35;--pale:#b9e3e6;--sun:#ffd23f;--sun-d:#c4861a;--ink:#3a2400;--me:#3a8bf7;--foe:#ec5145}
+:root{color-scheme:dark;--deep:#2b393e;--well:#1b2529;--key:#3d5057;--pale:#c6d0c9;--sun:#dcb65c;--sun-l:#eed79d;--sun-d:#a47e3a;--ink:#2c1f10;--me:#6388bd;--foe:#bd5f4d}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--deep);color:#fff;font:17px/1.25 Jua,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-header,footer{background:var(--deep);padding:8px 14px}
-.col{width:100%;max-width:500px;margin:auto;display:flex;align-items:center;gap:12px}
+[hidden]{display:none!important}
+header,footer{padding:8px 14px}
+.col{width:100%;max-width:532px;margin:auto;display:flex;align-items:center;gap:12px}
 
 .race{flex:1;display:grid;gap:4px}
 .race div{display:grid;grid-template-columns:18px minmax(0,1fr) 88px;align-items:center;gap:8px}
 .race s{height:15px;border-radius:8px;background:var(--well);overflow:hidden;text-decoration:none}
 .race i{display:block;height:100%;width:0;border-radius:8px;transition:width .35s ease-out}
 .race b{font-weight:400;text-align:right;white-space:nowrap}
-#pause{flex:none;width:44px;height:44px;border-radius:12px;background:#15566680;display:grid;place-items:center}
+#pause{flex:none;width:44px;height:44px;border-radius:12px;background:var(--key);display:grid;place-items:center}
 #pause::before{content:"";width:6px;height:18px;border:solid #fff;border-width:0 5px}
 
-#field{position:relative;flex:1;min-height:0;background:var(--sea)}
-#field canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#field{position:relative;flex:1;min-height:0;width:100%;max-width:560px;margin:0 auto;background:#0b0d11;overflow:hidden}
+#field canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#home{position:absolute;right:12px;bottom:12px;height:44px;padding:0 16px;border-radius:14px;background:var(--deep);box-shadow:0 0 0 2px #ffffff30}
 
 footer{padding-bottom:14px}
 #hint{height:24px;margin-bottom:8px;text-align:center;line-height:24px;white-space:nowrap;color:var(--pale)}
-#hint.warn{color:#ffb3a6}
+#hint.warn{color:#f0b3a4}
 #hint.now{color:var(--sun)}
-.stats{flex:none;width:122px;display:grid;gap:4px}
-.stats p{margin:0;display:flex;align-items:center;gap:6px;white-space:nowrap}
-.stats canvas{width:34px;height:34px;flex:none}
-#money{font-size:36px;line-height:1}
-#pop{font-size:19px}
-#train{flex:1;height:88px;padding:0 14px 0 6px;display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:6px;border-radius:20px;background:var(--sun);color:var(--ink);box-shadow:inset 0 -7px var(--sun-d),inset 0 3px #ffeb9c;text-align:left;transition:transform .08s,box-shadow .08s}
-#train:active{transform:translateY(4px);box-shadow:inset 0 -3px var(--sun-d),inset 0 3px #ffeb9c}
-#train.no{background:#d9c78e;box-shadow:inset 0 -7px #98834a,inset 0 3px #e9dcb0}
-#train>canvas{width:72px;height:72px;margin-top:-6px}
-#train .tx{display:grid;gap:5px;margin-top:-6px}
-#train b{font-weight:400;font-size:25px;line-height:1;white-space:nowrap}
-#train .cost{display:flex;align-items:center;gap:3px;font-size:20px;line-height:1}
-#train .cost canvas{width:22px;height:22px}
-#train.poor .cost em{color:#b3201a}
+#map{flex:none;width:108px;height:108px;border-radius:12px;background:#0b0d11;box-shadow:0 0 0 2px var(--key);touch-action:none;cursor:pointer}
+.side{flex:1;display:grid;gap:6px}
+.stats{display:flex;justify-content:space-between;align-items:center;height:32px;padding:0 4px}
+.stats p{margin:0;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.stats canvas{width:32px;height:32px;flex:none}
+#money{font-size:30px;line-height:1}
+#pop{font-size:20px}
+#train{height:70px;padding:0 14px 0 4px;display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:6px;border-radius:18px;background:var(--sun);color:var(--ink);box-shadow:inset 0 -6px var(--sun-d),inset 0 3px var(--sun-l);text-align:left;transition:transform .08s,box-shadow .08s}
+#train:active{transform:translateY(3px);box-shadow:inset 0 -3px var(--sun-d),inset 0 3px var(--sun-l)}
+#train.no{background:#b9ad8b;box-shadow:inset 0 -6px #82775a,inset 0 3px #cfc5a8}
+#train>canvas{width:58px;height:58px;margin-top:-4px}
+#train .tx{display:grid;gap:7px;margin-top:-5px}
+#train .top{display:flex;align-items:center;justify-content:space-between;gap:6px;line-height:1;white-space:nowrap}
+#train b{font-weight:400;font-size:23px}
+#train .cost{display:flex;align-items:center;gap:2px;font-size:20px}
+#train .cost canvas{width:24px;height:24px}
+#train.poor .cost em{color:#a02c1c}
 em{font-style:normal}
 #queue{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-#queue i{height:9px;border-radius:5px;background:#3a240026;overflow:hidden}
-#queue i.on{background:#3a240059}
-#queue i::before{content:"";display:block;height:100%;border-radius:5px;background:#1f5fc4;width:calc(var(--p,0)*100%)}
+#queue i{height:9px;border-radius:5px;background:#2c1f1028;overflow:hidden}
+#queue i.on{background:#2c1f1060}
+#queue i::before{content:"";display:block;height:100%;border-radius:5px;background:#3d5f92;width:calc(var(--p,0)*100%)}
 #train.call{animation:call 1s ease-in-out infinite}
 @keyframes call{50%{transform:scale(1.03)}}
 
-#cover{position:fixed;inset:0;display:grid;place-items:center;background:#04202acc;z-index:5}
-#cover[hidden]{display:none}
-.box{width:min(300px,86vw);height:290px;padding:24px 22px;border-radius:26px;background:var(--deep);box-shadow:0 0 0 5px #fff,0 14px 0 5px #04202a;display:grid;grid-template-rows:auto 1fr auto auto;gap:10px;text-align:center}
+#cover{position:fixed;inset:0;display:grid;place-items:center;background:#0b0d11c4;z-index:5}
+.box{width:min(300px,86vw);height:290px;padding:24px 22px;border-radius:26px;background:var(--deep);box-shadow:0 0 0 4px #e4ddca,0 12px 0 4px #11181b;display:grid;grid-template-rows:auto 1fr auto auto;gap:10px;text-align:center}
 .box h1{margin:0;font-weight:400;font-size:42px;line-height:1.05}
 .box p{margin:0;color:var(--pale);align-self:center;font-size:20px;line-height:1.4;white-space:pre-line}
 .box button{height:50px;border-radius:16px;font-size:20px}
 .box .pri{background:var(--sun);color:var(--ink);box-shadow:inset 0 -5px var(--sun-d)}
-.box .sub{background:#155666}
-@media(max-height:620px){footer{padding-bottom:8px}#hint{margin-bottom:4px}#train{height:74px}#train>canvas{width:62px;height:62px}#train .tx{gap:4px;margin-top:-5px}#train b{font-size:21px}#train .cost{font-size:17px}#train .cost canvas{width:18px;height:18px}.stats{gap:0}#money{font-size:30px}}
-@media(max-width:350px){.stats{width:104px}#train{grid-template-columns:54px minmax(0,1fr)}#train>canvas{width:54px;height:54px}#train b{font-size:21px}#hint{font-size:15px}}
+.box .sub{background:var(--key)}
+@media(max-height:620px){header{padding:6px 14px}footer{padding-bottom:8px}#hint{margin-bottom:4px}#map{width:96px;height:96px}.side{gap:4px}.stats{height:28px}#money{font-size:26px}#train{height:64px}}
+@media(max-width:350px){.col{gap:9px}#map{width:92px;height:92px}#train{height:60px;padding-right:9px;grid-template-columns:42px minmax(0,1fr);gap:3px}#train>canvas{width:46px;height:46px}#train b{font-size:19px}#train .cost{font-size:18px}#train .cost canvas{width:20px;height:20px}#pop{font-size:17px}.stats canvas{width:27px;height:27px}#hint{font-size:15px}}
 @media(prefers-reduced-motion:reduce){#train.call{animation:none;outline:3px solid #fff}.race i{transition:none}}
 </style>
 </head>
 <body>
 <header><div class="col">
-  <div class="race" aria-label="먼저 1000을 캐면 이긴다">
-    <div><span>나</span><s><i id="barMe" style="background:var(--me)"></i></s><b id="numMe">0 / 1000</b></div>
-    <div><span>적</span><s><i id="barFoe" style="background:var(--foe)"></i></s><b id="numFoe">0 / 1000</b></div>
+  <div class="race" aria-label="먼저 1500을 캐면 이긴다">
+    <div><span>나</span><s><i id="barMe" style="background:var(--me)"></i></s><b id="numMe">0 / 1500</b></div>
+    <div><span>적</span><s><i id="barFoe" style="background:var(--foe)"></i></s><b id="numFoe">0 / 1500</b></div>
   </div>
   <button id="pause" type="button" aria-label="일시정지"></button>
 </div></header>
 
 <div id="field">
   <canvas id="bg" aria-hidden="true"></canvas>
-  <canvas id="fg" role="img" aria-label="9×9 맵. 아래가 내 기지, 위가 적 기지, 가운데가 금광물이다."></canvas>
+  <canvas id="fg" role="img" aria-label="전장. 끌면 화면이 움직이고, 광물을 누르면 광부를 보내고, 어두운 곳을 누르면 광부가 밝히러 간다."></canvas>
+  <button id="home" type="button" hidden>기지로</button>
 </div>
 
 <footer>
   <div id="hint" role="status"></div>
   <div class="col">
-    <div class="stats">
-      <p aria-label="가진 광물"><canvas data-ic="ore"></canvas><span id="money">0</span></p>
-      <p aria-label="광부 수"><canvas data-ic="helmet"></canvas><span id="pop">0 / 12</span></p>
+    <canvas id="map" role="img" aria-label="전체 지도. 누른 곳으로 화면이 옮겨 간다."></canvas>
+    <div class="side">
+      <div class="stats">
+        <p aria-label="가진 광물"><canvas data-ic="ore"></canvas><span id="money">0</span></p>
+        <p aria-label="광부 수"><canvas data-ic="cap"></canvas><span id="pop">0 / 12</span></p>
+      </div>
+      <button id="train" type="button">
+        <canvas data-ic="miner"></canvas>
+        <span class="tx"><span class="top"><b>광부 뽑기</b><span class="cost"><canvas data-ic="ore"></canvas><em id="cost">50</em></span></span><span id="queue"><i></i><i></i><i></i><i></i><i></i></span></span>
+      </button>
     </div>
-    <button id="train" type="button">
-      <canvas data-ic="miner"></canvas>
-      <span class="tx"><b>광부 뽑기</b><span class="cost"><canvas data-ic="ore"></canvas><em id="cost">50</em></span><span id="queue"><i></i><i></i><i></i><i></i><i></i></span></span>
-    </button>
   </div>
 </footer>
 
@@ -100,6 +108,7 @@ em{font-style:normal}
   <button class="sub" id="again" type="button">처음부터</button>
 </div></div>
 
+<script src="map.js"></script>
 <script src="sim.js"></script>
 <script src="art.js"></script>
 <script src="game.js"></script>

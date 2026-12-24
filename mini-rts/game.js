@@ -1,72 +1,197 @@
-/* 화면, 입력, 연출. 규칙은 sim.js, 그림은 art.js에 있다. */
+/* 화면, 입력, 연출. 규칙은 sim.js, 지도는 map.js, 그림은 art.js에 있다. */
 (function () {
 'use strict';
-const { R, HOME, MID } = Sim, ME = 0, FOE = 1;
+const { R, HOME, MID } = Sim, { N, E, SEC, T } = World, ROWS = N / SEC, ME = 0, FOE = 1;
 const $ = id => document.getElementById(id);
-const field = $('field'), bg = $('bg'), fg = $('fg'), g = fg.getContext('2d');
+const field = $('field'), bg = $('bg'), fg = $('fg'), map = $('map'), b2 = bg.getContext('2d', { alpha: false }), g = fg.getContext('2d'), m2 = map.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => k * k * (3 - 2 * k);
+const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const DARK = '#0b0d11', CREAM = '#efe6d0', INK = '#241a12';
 
-/* 광물밭 옆 인원 표시 자리. 광부가 다니지 않는 곳에 둔다 */
-const TAG = { mid: { x: 6.6, y: 4 }, home: { x: .72, y: 4.66 } };
+/* 광물밭 옆 인원 표시 자리 */
+const TAG = { mid: { x: 43, y: 38.2 }, home: { x: 35.7, y: 62.6 } };
 
-let S, cmds, prev, view, fx, bounce, shake, paused, acc, last, clock, toast, shown;
-let plus = 0, W = 0, H = 0, C = 40, OX = 0, OY = 0, DPR = 1;
+let S, cmds, prev, at, eyes, view, fx, bounce, shake, wheel, paused, acc, last, clock, toast, shown, plus;
+let W = 0, H = 0, C = 40, DPR = 1, X0 = 0, Y0 = 0;
+/* cam은 화면 한가운데가 보는 칸. fly는 카메라가 날아갈 곳, follow는 따라가는 광부 */
+const cam = { x: 40, y: 64 }, slide = { x: 0, y: 0 };
+let fly = null, follow = 0, grab = null;
 
 /* ---------- 시작과 배치 ---------- */
 function begin(state) {
   S = state || Sim.newGame();
-  cmds = []; prev = new Map(); view = new Map(); fx = [];
-  bounce = [0, 0]; shake = S.ores.map(() => 0);
+  cmds = []; prev = new Map(); at = new Map(); view = new Map(); fx = [];
+  bounce = [0, 0]; shake = S.ores.map(() => 0); wheel = 0; plus = 0;
   paused = false; acc = 0; last = 0; clock = 0; toast = null;
-  shown = { money: S.teams[ME].money };
+  shown = { money: S.teams[ME].money, ore: S.ores.map(o => o.max) };
+  known.fill(0); spread();
+  Object.assign(cam, homeView()); slide.x = slide.y = 0; fly = null; follow = 0; grab = null;
   $('cover').hidden = true;
   if (S.over >= 0) finish();
 }
+const homeView = () => ({ x: S.teams[ME].base.x - 1.25, y: S.teams[ME].base.y - 3.2 });
 function layout() {
   const w = field.clientWidth, h = field.clientHeight, d = Math.min(window.devicePixelRatio || 1, 3);
   if (!w || !h || (w === W && h === H && d === DPR)) return;
   W = w; H = h; DPR = d;
   for (const c of [bg, fg]) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }
-  /* 세로는 -1.55(광물을 든 맨 위 광부의 머리)부터 9.2(섬 밑동)까지 보여야 한다 */
-  C = Math.min(W / 9.36, H / 10.75);
-  OX = W / 2 - 4 * C;
-  OY = (H - 10.75 * C) / 2 + 1.55 * C;
-  Art.setScale(Math.ceil(C * DPR * 1.2));
-  const b = bg.getContext('2d');
-  b.setTransform(DPR, 0, 0, DPR, 0, 0);
-  Art.ground(b, W, H, OX, OY, C);
+  map.width = map.height = Math.round(map.clientWidth * DPR);
+  C = Math.min(W / 9.36, H / 8);
+  Art.setScale(Math.ceil(C * DPR));
+  land.clear(); painted = '';
 }
 function icons() {
-  Art.setScale(216);
-  for (const c of document.querySelectorAll('[data-ic]')) {
-    const px = 216, k = c.getContext('2d'), draw = c.dataset.ic;
-    c.width = c.height = px;
-    k.translate(px / 2, 0);
-    if (draw === 'ore') { k.translate(0, px * .8); k.scale(px * .92, px * .92); Art.ore(k, false, 1); }
-    else if (draw === 'helmet') { k.translate(0, px * 1.62); k.scale(px * 1.36, px * 1.36); Art.helmet(k, Art.TEAM[ME]); }
-    else { k.translate(-px * .04, px * .97); k.scale(px * .92, px * .92); Art.miner(k, { team: ME, face: 1, ph: 0, move: 0, pose: 'idle', time: 0 }); }
-  }
+  for (const c of document.querySelectorAll('[data-ic]')) { c.width = c.height = 192; Art.icon(c.getContext('2d'), c.dataset.ic, 192); }
 }
 
-/* ---------- 입력 ---------- */
+/* ---------- 카메라 ---------- */
+function moveCam(dt) {
+  if (!grab && !fly) { cam.x += slide.x * dt; cam.y += slide.y * dt; const k = Math.exp(-dt * 5); slide.x *= k; slide.y *= k; }
+  if (fly) {
+    const k = 1 - Math.exp(-dt * 9);
+    cam.x += (fly.x - cam.x) * k; cam.y += (fly.y - cam.y) * k;
+    if (Math.hypot(fly.x - cam.x, fly.y - cam.y) < .02) fly = null;
+  }
+  /* 어둠을 밝히러 간 광부가 화면 끝에 다가가면 같이 움직인다 */
+  const u = follow && S.units.find(n => n.id === follow), p = u && at.get(follow);
+  if (follow && (!u || !u.to)) follow = 0;
+  else if (p && !grab && !fly) {
+    const hx = W / 2 / C, hy = H / 2 / C, dx = p.x - cam.x, dy = p.y - cam.y, k = 1 - Math.exp(-dt * 3);
+    if (Math.abs(dx) < hx + 1 && Math.abs(dy) < hy + 1) { cam.x += (dx - clamp(dx, -hx * .4, hx * .4)) * k; cam.y += (dy - clamp(dy, -hy * .1, hy * .55)) * k; }
+  }
+  const hx = Math.min(W / 2 / C, N / 2), hy = Math.min(H / 2 / C, N / 2);
+  cam.x = clamp(cam.x, hx - .5, N - .5 - hx); cam.y = clamp(cam.y, hy - .5, N - .5 - hy);
+  X0 = Math.round((W / 2 - cam.x * C) * DPR) / DPR; Y0 = Math.round((H / 2 - cam.y * C) * DPR) / DPR;
+}
+const jump = (x, y) => { fly = { x, y }; follow = 0; slide.x = slide.y = 0; };
+const onScreen = (p, pad) => Math.abs(p.x - cam.x) < W / 2 / C + pad && Math.abs(p.y - cam.y) < H / 2 / C + pad;
+
+/* ---------- 안개 ---------- */
+/* soft는 본 칸을 둥글게 번지게 한 것, known은 그것을 천천히 따라가는 밝기 */
+const soft = new Float32Array(N * N), known = new Float32Array(N * N), opened = new Uint8Array(ROWS * ROWS), FR = 3;
+const rough = new Float32Array(N * FR * N * FR);
+for (let j = 0; j < N * FR; j++) for (let i = 0; i < N * FR; i++) rough[j * N * FR + i] = World.noise(i / 5, j / 5, 71) + World.noise(i / 2.2, j / 2.2, 72) * .4 - .7;
+let mist = null, dots = null;
+function spread() {
+  const s = S.teams[ME].seen, px = (x, y) => s[World.cell(x, y)];
+  opened.fill(0);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    soft[y * N + x] = (px(x, y) * 4 + (px(x - 1, y) + px(x + 1, y) + px(x, y - 1) + px(x, y + 1)) * 2 + px(x - 1, y - 1) + px(x + 1, y - 1) + px(x - 1, y + 1) + px(x + 1, y + 1)) / 16;
+    if (soft[y * N + x]) opened[Math.floor(y / SEC) * ROWS + Math.floor(x / SEC)] = 1;
+  }
+}
+/* 지금 눈에 보이는 자리인가 */
+const lit = (x, y) => eyes.some(e => (x - e.x) ** 2 + (y - e.y) ** 2 < (e.r - .3) ** 2);
+function fog(dt) {
+  const k = 1 - Math.exp(-dt * 7);
+  for (let i = 0; i < N * N; i++) known[i] += (soft[i] - known[i]) * k;
+  const x0 = Math.floor(cam.x - W / 2 / C) - 1, y0 = Math.floor(cam.y - H / 2 / C) - 1, w = (Math.ceil(W / C) + 3) * FR, h = (Math.ceil(H / C) + 3) * FR;
+  if (!mist || mist.width !== w || mist.height !== h) {
+    mist = sheet(w, h); dots = new ImageData(w, h);
+    for (let i = 0; i < w * h; i++) { dots.data[i * 4] = 11; dots.data[i * 4 + 1] = 13; dots.data[i * 4 + 2] = 17; }
+  }
+  const near = eyes.filter(e => onScreen(e, e.r + 1)), top = N * FR - 1;
+  for (let j = 0; j < h; j++) {
+    const y = y0 - .5 + (j + .5) / FR, cy = clamp(y, 0, E - .001), iy = Math.floor(cy), v = cy - iy;
+    for (let i = 0; i < w; i++) {
+      const x = x0 - .5 + (i + .5) / FR, cx = clamp(x, 0, E - .001), ix = Math.floor(cx), u = cx - ix, c = iy * N + ix;
+      const r = rough[clamp(y0 * FR + j, 0, top) * N * FR + clamp(x0 * FR + i, 0, top)];
+      const been = clamp((lerp(lerp(known[c], known[c + 1], u), lerp(known[c + N], known[c + N + 1], u), v) + r * .22 - .2) / .6, 0, 1);
+      let see = 0;
+      for (const e of near) {
+        const dx = x - e.x, dy = y - e.y, d = dx * dx + dy * dy, far = e.r + .5;
+        if (d < far * far) see = Math.max(see, (e.r + r * .8 - Math.sqrt(d)) / 1.5);
+      }
+      dots.data[(j * w + i) * 4 + 3] = 255 * (1 - ease(been) * .46) * (1 - ease(clamp(see, 0, 1)));
+    }
+  }
+  mist.getContext('2d').putImageData(dots, 0, 0);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(mist, x0 - .5, y0 - .5, w / FR, h / FR);
+}
+
+/* ---------- 땅. 화면 한 장씩 그려 두고 움직일 때 이어 붙인다 ---------- */
+const land = new Map(), PAD = .06;
+let painted = '';
+function plot(k) {
+  const sx = k % ROWS, sy = (k - sx) / ROWS, size = SEC + PAD * 2, px = Math.ceil(size * C * Math.min(DPR, 2)), c = sheet(px, px), x = c.getContext('2d', { alpha: false });
+  x.scale(px / size, px / size); x.translate(-(sx * SEC - .5 - PAD), -(sy * SEC - .5 - PAD));
+  Art.ground(x, sx, sy, PAD);
+  land.set(k, c);
+}
+function ground() {
+  const sec = v => clamp(Math.floor((v + .5) / SEC), 0, ROWS - 1), hx = W / 2 / C, hy = H / 2 / C, need = [], soon = [];
+  const l = sec(cam.x - hx), r = sec(cam.x + hx), t = sec(cam.y - hy), b = sec(cam.y + hy);
+  for (let y = Math.max(0, t - 1); y <= Math.min(ROWS - 1, b + 1); y++) for (let x = Math.max(0, l - 1); x <= Math.min(ROWS - 1, r + 1); x++) {
+    const k = y * ROWS + x;
+    if (opened[k]) (x >= l && x <= r && y >= t && y <= b ? need : soon).push(k);
+  }
+  const miss = need.filter(k => !land.has(k));
+  miss.forEach(plot);
+  /* 곧 보일 옆 화면은 한가할 때 한 장씩 미리 그린다 */
+  const next = soon.find(k => !land.has(k));
+  if (!miss.length && next !== undefined) plot(next);
+  if (land.size > 24) for (const k of land.keys()) if (!need.includes(k) && !soon.includes(k)) { land.delete(k); break; }
+  const now = X0 + '|' + Y0 + '|' + need;
+  if (now === painted) return;
+  painted = now;
+  b2.setTransform(DPR, 0, 0, DPR, 0, 0); b2.fillStyle = DARK; b2.fillRect(0, 0, W, H);
+  for (const k of need) { const x = k % ROWS, y = (k - x) / ROWS, s = (SEC + PAD * 2) * C; b2.drawImage(land.get(k), X0 + (x * SEC - .5 - PAD) * C, Y0 + (y * SEC - .5 - PAD) * C, s, s); }
+}
+
+/* ---------- 입력. 끌면 화면이 움직이고, 짧게 누르면 명령이다 ---------- */
 const order = c => { if (S.over < 0 && !paused) cmds.push(Object.assign({ team: ME }, c)); };
 $('train').addEventListener('click', () => order({ k: 'train' }));
 fg.addEventListener('pointerdown', e => {
-  const r = fg.getBoundingClientRect(), x = (e.clientX - r.left - OX) / C, y = (e.clientY - r.top - OY) / C;
-  const near = (p, rx, ry) => Math.hypot((x - p.x) / rx, (y - p.y) / ry);
+  if (grab) return;
+  grab = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, lx: e.clientX, ly: e.clientY, t: e.timeStamp };
+  slide.x = slide.y = 0; fly = null;
+  try { fg.setPointerCapture(e.pointerId); } catch (_) { /* 손가락이 이미 떨어진 경우 */ }
+});
+fg.addEventListener('pointermove', e => {
+  if (!grab || e.pointerId !== grab.id) return;
+  const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
+  if (!grab.moved && Math.hypot(dx, dy) > 9) { grab.moved = true; follow = 0; }
+  if (!grab.moved) return;
+  cam.x = grab.cx - dx / C; cam.y = grab.cy - dy / C;
+  const dt = Math.max(.004, (e.timeStamp - grab.t) / 1000), k = Math.min(1, dt * 18);
+  slide.x = lerp(slide.x, -(e.clientX - grab.lx) / C / dt, k); slide.y = lerp(slide.y, -(e.clientY - grab.ly) / C / dt, k);
+  grab.lx = e.clientX; grab.ly = e.clientY; grab.t = e.timeStamp;
+});
+const drop = e => {
+  if (!grab || e.pointerId !== grab.id) return;
+  const tapped = !grab.moved && e.type === 'pointerup';
+  if (!grab.moved || e.timeStamp - grab.t > 90) slide.x = slide.y = 0;
+  grab = null;
+  if (tapped) { const r = fg.getBoundingClientRect(); tap((e.clientX - r.left - X0) / C, (e.clientY - r.top - Y0) / C); }
+};
+for (const k of ['pointerup', 'pointercancel']) fg.addEventListener(k, drop);
+fg.addEventListener('wheel', e => { e.preventDefault(); fly = null; follow = 0; cam.x += e.deltaX / C; cam.y += e.deltaY / C; }, { passive: false });
+const look = e => { const r = map.getBoundingClientRect(); jump(clamp((e.clientX - r.left) / r.width, 0, 1) * N - .5, clamp((e.clientY - r.top) / r.height, 0, 1) * N - .5); };
+map.addEventListener('pointerdown', e => { try { map.setPointerCapture(e.pointerId); } catch (_) { /* 위와 같음 */ } look(e); });
+map.addEventListener('pointermove', e => { if (e.buttons) look(e); });
+$('home').addEventListener('click', () => { const h = homeView(); jump(h.x, h.y); });
+
+function tap(x, y) {
+  if (S.over >= 0 || paused) return;
+  const near = (px, py, rx, ry) => Math.hypot((x - px) / rx, (y - py) / ry), my = S.teams[ME].base, foe = S.teams[FOE].base;
   let hit = null, best = 1;
   const test = (score, act) => { if (score < best) { best = score; hit = act; } };
   for (const o of S.ores) {
-    if (o.gold) test(near(o, 2.1, 1.6), () => send(MID));
-    else test(near({ x: o.x, y: o.y - .2 }, .95, .95), () => o.home === ME ? send(HOME) : say('적 진영의 광물은 아직 못 캔다', 'warn'));
+    if (!Sim.seen(S, ME, o)) continue;
+    if (o.gold) test(near(o.x, o.y - .6, 2.7, 2.6), () => send(MID));
+    else test(near(o.x, o.y - .3, 1, 1), () => o.home === ME ? send(HOME) : say('적 진영의 광물은 아직 못 캔다', 'warn'));
   }
-  for (const f of [MID, HOME]) test(near(TAG[f], .9, .55), () => send(f));
-  test(near(S.teams[ME].base, 1.6, 1.3), () => order({ k: 'train' }));
+  for (const f of [MID, HOME]) if (f === HOME || S.teams[ME].found) test(near(TAG[f].x, TAG[f].y, 1, .6), () => send(f));
+  test(near(my.x, my.y - .7, 2.2, 2), () => order({ k: 'train' }));
+  if (Sim.seen(S, ME, foe)) test(near(foe.x, foe.y - .7, 2.2, 2), () => say('적 기지는 아직 칠 수 없다', 'warn'));
   if (hit) hit();
-});
+  else if (Math.hypot(x - my.x, y - my.y) < R.sight.base - .8) say('어두운 곳을 눌러라. 광부가 밝히러 간다');
+  else order({ k: 'scout', x, y });
+}
 function send(f) {
-  for (const o of S.ores) if (o.amt > 0 && Sim.inField(o, ME, f)) fx.push({ k: 'ring', x: o.x, y: o.y + .1, r: o.gold ? 1.7 : .75, t: 0, life: .45 });
+  for (const o of S.ores) if (o.amt > 0 && Sim.inField(o, ME, f)) fx.push({ k: 'ring', x: o.x, y: o.y + .2, r: o.gold ? 2.6 : .95, t: 0, life: .45 });
   order({ k: 'send', field: f });
 }
 $('pause').addEventListener('click', () => {
@@ -83,185 +208,200 @@ function cover(title, msg, go, again) {
 function finish() {
   const s = Math.round(S.tick / R.tps), time = (s >= 60 ? Math.floor(s / 60) + '분 ' : '') + s % 60 + '초';
   if (S.over === ME) cover('승리', time + ' 만에\n광물 ' + R.goal + '을 캤다.', '한 판 더', false);
-  else cover('패배', '적이 먼저 ' + R.goal + '을 캤다.\n광부를 더 많이 뽑아라.', '다시 하기', false);
+  else cover('패배', '적이 먼저 ' + R.goal + '을 캤다.\n' + (S.teams[ME].found ? '광부를 더 많이 뽑아라.' : '가운데 금광을 찾아라.'), '다시 하기', false);
 }
 
 /* ---------- 규칙에서 온 일들을 연출로 ---------- */
 const SAY = { poor: '광물이 모자란다', cap: '광부는 ' + R.cap + '명까지다', queueFull: '한 번에 ' + R.queueMax + '명까지 예약한다', full: '그 광물은 자리가 다 찼다', nobody: '보낼 광부가 없다', empty: '광물이 바닥났다' };
-function say(text, cls) { toast = { text, cls, until: clock + 1.6 }; }
+function say(text, cls) { toast = { text, cls, until: clock + 1.8 }; }
 function handle(e) {
+  const mine = e.team === ME;
   if (e.k === 'drop') {
     const b = S.teams[e.team].base;
-    fx.push({ k: 'throw', team: e.team, gold: e.gold, n: e.n, x: e.x, y: e.y, bx: b.x, by: b.y - .35, t: 0, life: .34 });
+    if (!lit(e.x, e.y) || !lit(b.x, b.y - 2)) return;
+    fx.push({ k: 'throw', team: e.team, gold: e.gold, n: e.n, x: e.x, y: e.y, bx: b.x - .2, by: b.y - .5, t: 0, life: .34 });
   } else if (e.k === 'born') {
-    puff(e.x, e.y, 7); bounce[e.team] = 1;
-  } else if (e.k === 'sent' && e.team === ME) {
-    fx.push({ k: 'mark', unit: e.unit, t: 0, life: 1 });
-  } else if (e.k === 'gone') {
-    const o = S.ores[e.ore]; for (let i = 0; i < 12; i++) chip(o.x, o.y - .2, o.gold);
-  } else if (e.k === 'over') finish();
-  else if (SAY[e.k] && e.team === ME) say(SAY[e.k], 'warn');
+    if (lit(e.x, e.y)) { puff(e.x, e.y, 7); bounce[e.team] = 1; }
+  } else if (e.k === 'sent' && mine) fx.push({ k: 'mark', unit: e.unit, t: 0, life: 1 });
+  else if (e.k === 'scouted' && mine) { follow = e.unit; fx.push({ k: 'ring', x: e.x, y: e.y, r: .9, t: 0, life: .5 }); }
+  else if (e.k === 'found' && mine) { const p = World.GOLD; say('금광을 찾았다!', 'now'); for (let i = 0; i < 3; i++) fx.push({ k: 'ring', x: p.x, y: p.y, r: 3.4, t: -i * .22, life: .8 }); }
+  else if (e.k === 'gone') { const o = S.ores[e.ore]; if (lit(o.x, o.y)) for (let i = 0; i < 12; i++) chip(o.x, o.y - .2, o.gold); }
+  else if (e.k === 'over') finish();
+  else if (SAY[e.k] && mine) say(SAY[e.k], 'warn');
 }
 function puff(x, y, n) { for (let i = 0; i < n; i++) { const a = i / n * 7; fx.push({ k: 'dust', x, y, vx: Math.cos(a) * .9, vy: Math.sin(a) * .5, t: 0, life: .45 }); } }
 function chip(x, y, gold) { fx.push({ k: 'chip', x, y, z: 0, vx: (Math.random() - .5) * 2.2, vy: (Math.random() - .3) * .7, vz: 1.6 + Math.random() * 1.4, r: Math.random() * 6, gold, t: 0, life: .5 }); }
 
 /* ---------- 그리기 ---------- */
+const oval = (x, y, rx, ry) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); };
+const shape = (pts, fill, w) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.lineJoin = 'round'; if (w) { g.strokeStyle = INK; g.lineWidth = w; g.stroke(); } g.fillStyle = fill; g.fill(); };
+const pillBox = (x, y, w, h, col) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, h / 2); else g.rect(x, y, w, h); g.fillStyle = col; g.fill(); };
 function label(x, y, str, px, color, edge) {
   g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0);
   g.font = px + 'px Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  if (edge) { g.strokeStyle = edge; g.lineWidth = px * .24; g.strokeText(str, OX + x * C, OY + y * C); }
-  g.fillStyle = color; g.fillText(str, OX + x * C, OY + y * C);
+  if (edge) { g.strokeStyle = edge; g.lineWidth = px * .24; g.strokeText(str, X0 + x * C, Y0 + y * C); }
+  g.fillStyle = color; g.fillText(str, X0 + x * C, Y0 + y * C);
   g.restore();
 }
 /* 광물밭마다 내 광부가 몇 명 붙었는지 */
+let cap = null;
 function pill(f) {
   const i = Sim.fieldInfo(S, ME, f), { x, y } = TAG[f];
-  if (!i.max) return;
-  const px = clamp(C * .37, 14, 22), w = px * 4.4 / C, h = px * 1.5 / C;
-  Art.rr(g, x - w / 2, y - h / 2, w, h, h / 2); Art.fill(g, 'rgba(7,43,53,.86)');
-  g.save(); g.translate(x - w / 2 + h * .66, y + h * 1.12); g.scale(h * 1.3, h * 1.3); Art.helmet(g, Art.TEAM[ME]); g.restore();
-  label(x + h * .52, y + px * .05 / C, i.used + ' / ' + i.max, px, i.used >= i.max ? '#ffd23f' : '#fff');
+  if (!i.max || (f === MID && !S.teams[ME].found) || !onScreen(TAG[f], 2)) return;
+  if (!cap) { cap = sheet(96, 96); Art.icon(cap.getContext('2d'), 'cap', 96); }
+  const px = clamp(C * .36, 13, 21), w = px * 4.3 / C, h = px * 1.5 / C;
+  pillBox(x - w / 2, y - h / 2, w, h, 'rgba(27,37,41,.88)');
+  g.drawImage(cap, x - w / 2 + h * .12, y - h * .47, h * .92, h * .92);
+  label(x + h * .46, y + px * .05 / C, i.used + ' / ' + i.max, px, i.used >= i.max ? '#e6c67c' : '#fff');
 }
-const ease = k => k * k * (3 - 2 * k);
-function swing(k) {
-  const up = -1.3, hit = .5;
-  if (k < .55) return lerp(hit, up, ease(k / .55));
-  if (k < .68) return up;
-  if (k < .84) return lerp(up, hit, Math.pow((k - .68) / .16, 2));
-  return hit;
-}
+/* 곡괭이질. 천천히 들고(0) 빠르게 내려친다(11) */
+const swing = k => k < .5 ? 11 * (1 - ease(k / .5)) : k < .66 ? 0 : k < .82 ? 11 * Math.pow((k - .66) / .16, 1.6) : 11;
 function drawUnit(u, x, y, dt, a) {
   let v = view.get(u.id);
-  if (!v) view.set(u.id, v = { ph: u.id, face: u.face, x, y, ox: 0, oy: 0, move: 0, hits: 0, st: '' });
-  const dx = x - v.x, dy = y - v.y, d = Math.hypot(dx, dy), k = 1 - Math.exp(-dt * 12);
-  const going = u.st === 'go' || u.st === 'back';
-  v.x = x; v.y = y;
-  v.ph += Math.min(d, .3) * 9;
-  v.move = lerp(v.move, going && d > 0 ? 1 : 0, k);
-  v.face = lerp(v.face, u.face, k);
+  if (!v) view.set(u.id, v = { ph: u.id * 3, x, y, ox: 0, oy: 0, hits: 0, st: '' });
+  const dx = x - v.x, dy = y - v.y, d = Math.hypot(dx, dy), before = prev.get(u.id), going = u.st !== 'mine' && u.st !== 'drop' && before && Math.hypot(u.x - before.x, u.y - before.y) > .01;
+  v.x = x; v.y = y; v.ph += Math.min(d, .3) * 7.4;
   /* 갈 때와 올 때 서로 비켜 걷는다 */
-  const lane = going && d > 0 ? (u.st === 'go' ? .13 : -.13) / d : 0;
-  v.ox = lerp(v.ox, -dy * lane, k * .6); v.oy = lerp(v.oy, dx * lane * .6, k * .6);
+  const lane = going && d > 0 ? (u.st === 'back' ? -.2 : .2) / d : 0, k = 1 - Math.exp(-dt * 5);
+  v.ox = lerp(v.ox, -dy * lane, k); v.oy = lerp(v.oy, dx * lane * .6, k);
   if (v.st !== u.st) { v.st = u.st; v.hits = 0; }
-  let sw = 0;
+  let pose = u.load ? u.gold ? 'gold' : 'iron' : u.st === 'mine' ? 'mine' : going ? 'walk' : 'idle', f = v.ph;
   if (u.st === 'mine' && u.ore >= 0) {
-    const o = S.ores[u.ore], sec = (o.gold ? R.gold : R.blue).sec, n = Math.round(sec / .64);
-    const c = clamp((sec - u.t + a / R.tps) / sec, 0, 1) * n;
-    sw = swing(c % 1);
-    if (Math.floor(c + .16) > v.hits) {
-      v.hits = Math.floor(c + .16); shake[o.id] = 1;
-      const hx = lerp(x, o.x, o.gold ? .3 : .45), hy = lerp(y, o.y, .3) - .28;
-      for (let i = 0; i < 3; i++) chip(hx, hy, o.gold);
+    const o = S.ores[u.ore], sec = (o.gold ? R.gold : R.blue).sec, n = Math.round(sec / .66), c = clamp((sec - u.t + a / R.tps) / sec, 0, 1) * n;
+    f = swing(c % 1);
+    if (Math.floor(c + .18) > v.hits) {
+      v.hits = Math.floor(c + .18); shake[o.id] = 1;
+      for (let i = 0; i < 3; i++) chip(x + u.face * .62, y - .12, o.gold);
     }
   }
-  const age = (S.tick + a - u.born) / R.tps, pop = u.born && age < .35 ? 1 + Math.sin(age / .35 * Math.PI) * .25 : 1, grow = u.born ? clamp(age / .18, .2, 1) : 1;
-  g.save(); g.translate(x + v.ox, y + v.oy); g.scale(grow * 1.06 * (2 - pop), grow * 1.06 * pop);
-  Art.miner(g, { team: u.team, face: v.face, ph: v.ph, move: v.move, time: clock + u.id, gold: u.gold, swing: sw, pose: u.load ? 'carry' : u.st === 'mine' ? 'mine' : u.st === 'idle' ? 'idle' : 'walk' });
+  const grow = u.born ? clamp((S.tick + a - u.born) / R.tps / .2, .2, 1) : 1;
+  g.save(); g.translate(x + v.ox, y + v.oy); g.scale(grow, grow);
+  Art.unit(g, 0, 0, { team: u.team, pose, k: f, face: u.face });
   g.restore();
 }
-function waves() {
-  const rnd = Art.rng(21);
-  g.lineCap = 'round';
-  for (let i = 0; i < 46; i++) {
-    const x = rnd() * W, y = rnd() * H, sp = rnd(), t = calm ? .5 : (clock * .22 + sp) % 1;
-    const cx = (x - OX) / C, cy = (y - OY) / C;
-    if (cx > -1.1 && cx < 9.1 && cy > -1.1 && cy < 9.7) continue;
-    const px = x + (t - .5) * 16, w = 7 + sp * 6;
-    g.beginPath(); g.moveTo(px - w, y); g.quadraticCurveTo(px - w / 2, y - 5, px, y); g.quadraticCurveTo(px + w / 2, y - 5, px + w, y);
-    g.strokeStyle = 'rgba(214,250,246,' + (.5 * Math.sin(t * Math.PI)).toFixed(3) + ')'; g.lineWidth = 2; g.stroke();
-  }
-}
 function drawFx(f, dt, under) {
-  const ground = f.k === 'ring' || f.k === 'dust';
-  if (ground !== under) return;
+  if ((f.k === 'dust') !== under) return;
   f.t += dt;
+  if (f.t < 0) return;
   const k = clamp(f.t / f.life, 0, 1);
   if (f.k === 'ring') {
-    Art.oval(g, f.x, f.y, f.r * (.6 + .5 * k), f.r * (.6 + .5 * k) * .62);
-    g.globalAlpha = 1 - k; Art.line(g, '#fff', .09); g.globalAlpha = 1;
+    oval(f.x, f.y, f.r * (.6 + .5 * k), f.r * (.6 + .5 * k) * .6);
+    g.globalAlpha = 1 - k; g.strokeStyle = CREAM; g.lineWidth = .07; g.stroke();
   } else if (f.k === 'dust') {
-    g.globalAlpha = .8 * (1 - k); Art.oval(g, f.x + f.vx * k * .55, f.y - .05 + f.vy * k * .55, .13 * (1 - k * .5), .1 * (1 - k * .5)); Art.fill(g, '#fff3d6'); g.globalAlpha = 1;
+    g.globalAlpha = .75 * (1 - k); oval(f.x + f.vx * k * .55, f.y - .05 + f.vy * k * .55, .13 * (1 - k * .5), .1 * (1 - k * .5)); g.fillStyle = CREAM; g.fill();
   } else if (f.k === 'chip') {
     f.x += f.vx * dt; f.y += f.vy * dt; f.vz -= 9 * dt; f.z = Math.max(0, f.z + f.vz * dt);
-    const c = f.gold ? Art.GOLD : Art.BLUE, s = .075 * (1 - k * .5);
-    g.save(); g.translate(f.x, f.y - f.z); g.rotate(f.r + f.t * 9);
-    Art.poly(g, [[-s, s * .7], [0, -s * 1.1], [s, s * .7]]); Art.fill(g, c.a); Art.line(g, c.ink, .02);
-    g.restore();
+    const s = .065 * (1 - k * .5);
+    g.save(); g.translate(f.x, f.y - f.z); g.rotate(f.r + f.t * 9); shape([[-s, s * .7], [0, -s * 1.1], [s, s * .7]], (f.gold ? Art.GOLD : Art.IRON).a, .035); g.restore();
   } else if (f.k === 'throw') {
-    const x = lerp(f.x, f.bx, k), y = lerp(f.y - 1, f.by, k) - Math.sin(k * Math.PI) * .55;
-    g.save(); g.translate(x, y); g.rotate(k * 5); g.scale(1 - k * .3, 1 - k * .3); Art.prism(g, 0, .18, .22, .4, 0, f.gold ? Art.GOLD : Art.BLUE); g.restore();
+    const c = f.gold ? Art.GOLD : Art.IRON, s = f.gold ? .2 : .15;
+    g.save(); g.translate(lerp(f.x, f.bx, k), lerp(f.y - .7, f.by, k) - Math.sin(k * Math.PI) * .6); g.rotate(k * 5);
+    shape([[-s, s * .6], [-s * .6, -s * .7], [s * .3, -s], [s, -s * .1], [s * .7, s * .8]], c.a, .06); g.restore();
     if (k >= 1) {
       bounce[f.team] = 1;
-      fx.push({ k: 'plus', x: f.bx + [-.55, .5, -.05, .95, -1][plus++ % 5], y: f.by - .55, n: f.n, gold: f.gold, team: f.team, t: 0, life: .9 });
+      fx.push({ k: 'plus', x: f.bx + [-.7, .6, -.1, 1.1, -1.2][plus++ % 5], y: f.by - 1.5, n: f.n, gold: f.gold, t: 0, life: .95 });
     }
   } else if (f.k === 'plus') {
     g.globalAlpha = k > .6 ? (1 - k) / .4 : 1;
-    label(f.x, f.y - k * .7, '+' + f.n, clamp(C * (f.gold ? .56 : .46), 15, 34), f.gold ? '#ffe678' : '#fff', '#143f4a');
-    g.globalAlpha = 1;
+    label(f.x, f.y - k * .7, '+' + f.n, clamp(C * (f.gold ? .56 : .44), 15, 34), f.gold ? '#f0d48a' : '#f4f1e6', INK);
   } else if (f.k === 'mark') {
     const u = S.units.find(n => n.id === f.unit), v = u && view.get(u.id);
     if (!u || !v || u.ore < 0) return;
     const s = S.ores[u.ore].slots[u.slot], x = v.x + v.ox, y = v.y + v.oy;
-    g.globalAlpha = 1 - k * k;
-    g.setLineDash([.16, .14]); g.lineDashOffset = -clock * 1.4; g.lineCap = 'butt';
-    g.beginPath(); g.moveTo(x, y - .1); g.lineTo(s.x, s.y - .1); Art.line(g, '#fff', .06);
-    g.setLineDash([]);
-    arrow(x, y - 1.18 - Math.abs(Math.sin(f.t * 7)) * .1, .2, '#fff');
-    g.globalAlpha = 1;
+    g.globalAlpha = 1 - k * k; path(x, y, s.x, s.y); arrow(x, y - 1.25 - Math.abs(Math.sin(f.t * 7)) * .1, .17, CREAM);
   }
+  g.globalAlpha = 1;
 }
-function arrow(x, y, s, c) {
-  g.lineJoin = 'round';
-  Art.poly(g, [[x - s, y - s], [x + s, y - s], [x, y]]); Art.line(g, '#0c3d4a', s * .5); Art.fill(g, c);
+function path(x, y, x2, y2) {
+  g.setLineDash([.18, .16]); g.lineDashOffset = -clock * 1.2; g.lineCap = 'butt';
+  g.beginPath(); g.moveTo(x, y - .1); g.lineTo(x2, y2 - .1); g.strokeStyle = 'rgba(239,230,208,.7)'; g.lineWidth = .06; g.stroke(); g.setLineDash([]);
 }
+const arrow = (x, y, s, c, down) => shape([[x - s, y - s * (down || 1)], [x + s, y - s * (down || 1)], [x, y]], c, .09);
+const scatter = (x, y, s) => (World.hash(x, y, s) - .5) * .8;
+
 function draw(a, dt) {
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   g.clearRect(0, 0, W, H);
-  waves();
-  g.translate(OX, OY); g.scale(C, C);
+  g.translate(X0, Y0); g.scale(C, C);
   for (const f of fx) drawFx(f, dt, true);
-  const list = [];
+  const list = [], saw = p => known[World.cell(p.x, p.y)] > .02, time = calm ? 0 : clock;
+  const x0 = Math.max(0, Math.floor(cam.x - W / 2 / C) - 1), x1 = Math.min(E, Math.ceil(cam.x + W / 2 / C) + 1), y0 = Math.max(0, Math.floor(cam.y - H / 2 / C) - 1), y1 = Math.min(E, Math.ceil(cam.y + H / 2 / C) + 3);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const c = y * N + x, k = T[c];
+    if ((k !== World.TREE && k !== World.ROCK) || known[c] < .02) continue;
+    const px = x + scatter(x, y, 51), py = y + scatter(x, y, 52) + .2, p = World.hash(x, y, 53), q = World.hash(x, y, 54);
+    list.push([py, () => (k === World.TREE ? Art.tree : Art.rock)(g, px, py, p, q)]);
+  }
+  World.HOUSES.forEach((h, i) => { if (onScreen(h, 4) && saw(h)) list.push([h.y + .3, () => Art.house(g, h.x, h.y, h.k, i * 5 + 1, time + i)]); });
   S.teams.forEach((t, i) => {
     bounce[i] = Math.max(0, bounce[i] - dt * 4);
-    list.push([t.base.y + .75, () => { g.save(); g.translate(t.base.x, t.base.y); Art.base(g, i, { time: calm ? 0 : clock, bounce: Math.sin(bounce[i] * Math.PI), money: t.money }); g.restore(); }]);
+    if (onScreen(t.base, 5) && saw(t.base)) list.push([t.base.y + .3, () => Art.base(g, t.base.x, t.base.y, i, { time, bounce: Math.sin(bounce[i] * Math.PI), busy: lit(t.base.x, t.base.y) && t.queue })]);
   });
+  let digging = 0;
   S.ores.forEach((o, i) => {
-    shake[i] = Math.max(0, shake[i] - dt * 6);
-    list.push([o.y + .12, () => { g.save(); g.translate(o.x + Math.sin(shake[i] * 14) * shake[i] * .03, o.y); Art.ore(g, o.gold, o.amt / o.max); g.restore(); }]);
+    shake[i] = Math.max(0, shake[i] - dt * 6); digging = Math.max(digging, o.gold ? shake[i] : 0);
+    /* 안개 속 광물은 마지막으로 본 만큼만 보인다 */
+    if (lit(o.x, o.y)) shown.ore[i] = o.amt;
+    if (!onScreen(o, 5) || !saw(o)) return;
+    const x = o.x + Math.sin(shake[i] * 14) * shake[i] * .025, left = shown.ore[i] / o.max;
+    list.push([o.y + .2, () => o.gold ? Art.pit(g, o.x, o.y, left, { turn: wheel }) : Art.ore(g, x, o.y, left)]);
   });
-  for (const u of S.units) {
-    const p = prev.get(u.id) || u, x = lerp(p.x, u.x, a), y = lerp(p.y, u.y, a);
-    list.push([y, () => drawUnit(u, x, y, dt, a)]);
-  }
+  wheel += dt * (digging ? 1.8 : 0);
+  for (const u of S.units) { const p = at.get(u.id); if (onScreen(p, 2) && (u.team === ME || lit(p.x, p.y))) list.push([p.y, () => drawUnit(u, p.x, p.y, dt, a)]); }
   list.sort((p, q) => p[0] - q[0]);
   for (const it of list) it[1]();
-  twinkle();
+  fog(dt);
+
   const t = S.teams[ME];
   if (t.queue) {
-    const x = t.base.x - .8, y = t.base.y + 1.02;
-    Art.rr(g, x, y - .09, 1.6, .2, .1); Art.fill(g, '#072b35'); Art.line(g, '#fff', .04);
-    Art.rr(g, x + .04, y - .05, Math.max(.12, 1.52 * clamp(t.prog + a / R.tps / R.trainSec, 0, 1)), .12, .06); Art.fill(g, '#7dc0ff');
+    const x = t.base.x - .8, y = t.base.y + 1.75, k = clamp(t.prog + a / R.tps / R.trainSec, 0, 1);
+    pillBox(x - .05, y - .12, 1.7, .24, INK); pillBox(x, y - .07, Math.max(.14, 1.6 * k), .14, '#8fb0d6');
+  }
+  for (const u of S.units) if (u.team === ME && u.to) {
+    const p = at.get(u.id), v = view.get(u.id) || { ox: 0, oy: 0 };
+    if (u.st === 'scout') { path(p.x + v.ox, p.y + v.oy, u.to.x, u.to.y); Art.mark(g, u.to.x, u.to.y, time); }
+    arrow(p.x + v.ox, p.y + v.oy - 1.25 - (calm ? 0 : Math.abs(Math.sin(clock * 4)) * .1), .17, '#dcb65c');
   }
   pill(MID); pill(HOME);
   for (const f of fx.slice()) drawFx(f, dt, false);
   fx = fx.filter(f => f.t < f.life);
-  if (step() === 'mid') arrow(4, 2.72 - (calm ? 0 : Math.abs(Math.sin(clock * 3.4)) * .22), .32, '#ffd23f');
+  if (step() === 'scout' && !grab) signpost();
 }
-/* 광물 반짝임 */
-function twinkle() {
-  if (calm) return;
-  S.ores.forEach((o, i) => {
-    if (o.amt <= 0) return;
-    const n = o.gold ? 3 : 1;
-    for (let j = 0; j < n; j++) {
-      const c = clock * .5 + i * .37 + j * .33, k = c % 1, seed = Math.floor(c) * 7 + i * 3 + j * 5;
-      if (k > .3) continue;
-      const s = Math.sin(k / .3 * Math.PI) * .16, x = o.x + Math.sin(seed) * (o.gold ? .7 : .18), y = o.y - .35 + Math.cos(seed * 1.7) * .2;
-      Art.poly(g, [[x, y - s], [x + s * .2, y - s * .2], [x + s, y], [x + s * .2, y + s * .2], [x, y + s], [x - s * .2, y + s * .2], [x - s, y], [x - s * .2, y - s * .2]]);
-      Art.fill(g, '#fff');
+/* 금광을 찾기 전에는 화면 가장자리에서 지도 한가운데 쪽을 가리킨다. 가운데가 화면에 들어오면 그 자리를 짚는다 */
+function signpost() {
+  const p = World.GOLD, dx = p.x - cam.x, dy = p.y - cam.y, hx = W / 2 / C - .8, hy = H / 2 / C - 1.1, far = Math.max(Math.abs(dx) / hx, Math.abs(dy) / hy), hop = calm ? 0 : Math.abs(Math.sin(clock * 3.2)) * .22;
+  g.save();
+  if (far > 1) { g.translate(cam.x + dx / far, cam.y + dy / far); g.rotate(Math.atan2(dy, dx) + Math.PI / 2); } else { g.translate(p.x, p.y - .3); g.rotate(Math.PI); g.translate(0, .2); }
+  g.translate(0, -hop + .2); shape([[-.36, .3], [0, -.1], [.36, .3], [.14, .3], [.14, .72], [-.14, .72], [-.14, .3]], '#dcb65c', .11); g.restore();
+}
+
+/* ---------- 작은 지도 ---------- */
+const mini = sheet(N, N), tiny = new ImageData(N, N), COLORS = [[176, 184, 138], [107, 129, 80], [150, 140, 122], [140, 168, 164], [150, 96, 78]];
+let miniAt = 0;
+function drawMap() {
+  if (!map.width) return;
+  if (clock >= miniAt || paused) {
+    miniAt = clock + .15;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = y * N + x, k = known[i], c = World.roadD[i] < .8 && !T[i] ? [214, 200, 164] : COLORS[T[i]], b = k < .1 ? 0 : lit(x, y) ? 1 : .52;
+      for (let n = 0; n < 3; n++) tiny.data[i * 4 + n] = b ? c[n] * b : 11 + n * 3;
+      tiny.data[i * 4 + 3] = 255;
     }
+    mini.getContext('2d').putImageData(tiny, 0, 0);
+  }
+  const s = map.width / N, dotAt = (p, r, col) => { m2.beginPath(); m2.arc((p.x + .5) * s, (p.y + .5) * s, r * s, 0, 7); m2.fillStyle = col; m2.fill(); };
+  m2.imageSmoothingEnabled = false; m2.drawImage(mini, 0, 0, map.width, map.width);
+  m2.fillStyle = 'rgba(255,255,255,.09)';
+  for (let i = 1; i < ROWS; i++) { m2.fillRect(i * SEC * s, 0, DPR, map.width); m2.fillRect(0, i * SEC * s, map.width, DPR); }
+  for (const o of S.ores) if (Sim.seen(S, ME, o) && shown.ore[o.id] > 0) dotAt(o, o.gold ? 2.6 : 1.2, o.gold ? '#dcb65c' : '#9cc0d0');
+  S.teams.forEach((t, i) => {
+    if (i !== ME && !Sim.seen(S, ME, t.base)) return;
+    m2.fillStyle = INK; m2.fillRect((t.base.x - 2.6) * s, (t.base.y - 2.6) * s, 6.2 * s, 6.2 * s); m2.fillStyle = i ? '#c9604e' : '#6f95cc'; m2.fillRect((t.base.x - 1.8) * s, (t.base.y - 1.8) * s, 4.6 * s, 4.6 * s);
   });
+  for (const u of S.units) { const p = at.get(u.id); if (u.team === ME) dotAt(p, u.to ? 1.7 : 1, u.to ? '#ffe39a' : '#dbe7f7'); else if (lit(p.x, p.y)) dotAt(p, 1, '#f0937f'); }
+  if (step() === 'scout' && !calm) { m2.globalAlpha = .4 + .6 * Math.abs(Math.sin(clock * 3)); dotAt(World.GOLD, 2.2, '#dcb65c'); m2.globalAlpha = 1; }
+  m2.strokeStyle = '#fff'; m2.lineWidth = 1.5 * DPR; m2.strokeRect((cam.x + .5 - W / 2 / C) * s, (cam.y + .5 - H / 2 / C) * s, W / C * s, H / C * s);
 }
 
 /* ---------- 글자와 버튼 ---------- */
@@ -269,8 +409,8 @@ function twinkle() {
 function step() {
   const t = S.teams[ME];
   if (S.over >= 0) return '';
-  if (!t.trained && !t.queue) return 'train';
-  if (!t.sent && Sim.myUnits(S, ME).length >= 4) return 'mid';
+  if (!t.trained && !t.queue && t.money >= R.cost) return 'train';
+  if (!t.found && Sim.myUnits(S, ME).length >= 4) return S.units.some(u => u.team === ME && u.to) ? 'wait' : 'scout';
   return '';
 }
 const put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
@@ -285,23 +425,24 @@ function hud(dt) {
   shown.money = Math.abs(gap) < .6 ? t.money : shown.money + gap * (1 - Math.exp(-dt * 14));
   put($('money'), String(Math.round(shown.money)));
   put($('pop'), n + ' / ' + R.cap);
-  const poor = t.money < R.cost, full = n + t.queue >= R.cap, btn = $('train');
-  btn.className = (poor || full || t.queue >= R.queueMax ? 'no ' : '') + (poor ? 'poor ' : '') + (now === 'train' ? 'call' : '');
+  const poor = t.money < R.cost, full = n + t.queue >= R.cap;
+  $('train').className = (poor || full || t.queue >= R.queueMax ? 'no ' : '') + (poor ? 'poor ' : '') + (now === 'train' ? 'call' : '');
   [...$('queue').children].forEach((e, i) => {
     e.className = i < t.queue ? 'on' : '';
     e.style.setProperty('--p', i === 0 && t.queue ? t.prog.toFixed(3) : 0);
   });
-  const h = $('hint');
+  $('home').hidden = onScreen(t.base, 0);
   if (toast && toast.until < clock) toast = null;
+  const mid = Sim.fieldInfo(S, ME, MID), h = $('hint');
   const text = toast ? toast.text
     : now === 'train' ? '광부를 뽑아라. 알아서 광물을 캔다'
-    : now === 'mid' ? '가운데 금광물을 눌러라. 한 번에 2배를 캔다'
-    : t.sent && t.sent < 3 ? '한 번 누를 때마다 한 명씩 간다'
-    : full ? '적보다 먼저 1000을 캐라'
-    : t.money >= R.cost * 2 ? '광물이 남는다. 광부를 더 뽑아라'
-    : '적보다 먼저 1000을 캐라';
+    : now === 'scout' ? '화살표 쪽 어둠을 눌러라. 금광이 있다'
+    : now === 'wait' ? '광부가 어둠을 밝히고 있다'
+    : t.found && t.sent < 2 && mid.used < mid.max ? '금광을 누를 때마다 한 명씩 간다'
+    : t.money >= R.cost * 2 && !full ? '광물이 남는다. 광부를 더 뽑아라'
+    : '적보다 먼저 ' + R.goal + '을 캐라';
   put(h, text);
-  h.className = toast ? toast.cls || '' : now ? 'now' : '';
+  h.className = toast ? toast.cls || '' : now && now !== 'wait' ? 'now' : '';
 }
 
 /* ---------- 매 화면 ---------- */
@@ -313,7 +454,14 @@ function advance(dt) {
     prev = new Map(S.units.map(u => [u.id, { x: u.x, y: u.y }]));
     for (const e of Sim.step(S, cmds)) handle(e);
     cmds = [];
+    if (S.tick % 4 === 0) spread();
   }
+}
+/* 규칙은 1초에 20번만 움직이므로 그 사이를 이어 준다 */
+function between(a) {
+  at = new Map(S.units.map(u => { const p = prev.get(u.id) || u; return [u.id, { x: lerp(p.x, u.x, a), y: lerp(p.y, u.y, a) }]; }));
+  eyes = Sim.eyes(S, ME); let i = 1;
+  for (const u of S.units) if (u.team === ME) Object.assign(eyes[i++], at.get(u.id));
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -323,20 +471,25 @@ function frame(now) {
   if (!W) return;
   if (!paused) { clock += dt; advance(dt); }
   const a = S.over >= 0 ? 1 : acc * R.tps;
-  draw(a, paused ? 0 : dt);
+  between(a); moveCam(dt); ground();
+  draw(a, paused ? 0 : dt); drawMap();
   hud(dt);
 }
 
 $('cost').textContent = R.cost;
 $('train').setAttribute('aria-label', '광부 뽑기. 광물 ' + R.cost);
 icons();
+/* 글꼴은 쓰는 글자만 나눠 받는다. 게임 중에 글자가 바뀌어 보이지 않게 미리 받아 둔다 */
+if (document.fonts) document.fonts.load('17px Jua', [begin, tap, hud, finish, cover, pill].join('') + Object.values(SAY).join('')).catch(() => {});
 const boot = saved => {
+  eyes = [];
   begin(saved && saved.v === R.version && saved.units ? saved : null);
+  between(1);
   requestAnimationFrame(frame);
 };
 /* 새 버전이 올라와 페이지가 다시 열려도 하던 판을 이어 간다 */
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => S);
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
-window.RTS = { get S() { return S; }, advance, order, begin, pause(v) { paused = v; } };
+window.RTS = { get S() { return S; }, cam, advance, order, begin, jump, pause(v) { paused = v; }, at(x, y) { const r = fg.getBoundingClientRect(); return [r.left + X0 + x * C, r.top + Y0 + y * C]; } };
 })();
