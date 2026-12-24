@@ -112,56 +112,51 @@ const put = (ctx, x, y, key, b, draw, edge) => ctx.drawImage(cut(key, b, draw, e
 /* 움직이는 것은 매번 그린다. 이 안에서는 원본의 자로 잰다 */
 function live(ctx, x, y, f) { ctx.save(); ctx.translate(x, y); ctx.scale(1 / U, 1 / U); paint(ctx, f); ctx.restore(); }
 
-/* ---------- 광부. 병사 그림(soldierRaw)의 몸에 일꾼 옷을 입혔다 ---------- */
+/* ---------- 사람. 마을 사람(folkRaw)의 짤막한 몸을 쓴다. 원본처럼 팔은 없고 도구만 움직인다 ---------- */
 const lumps = (list, c) => list.forEach(([x, y, r], i) => poly([[x - r, y + r * .5], [x - r * .7, y - r * .6], [x + r * .1, y - r], [x + r * .9, y - r * .3], [x + r * .8, y + r * .7]], i % 2 ? c.b : c.a));
-const HEADS = [['#aab0b2', 5.6, 2], ['#d2a94c', 6.2, 2.5], ['#dcb452', 7, 2.9], ['#ecc765', 7.8, 3.3]];
+const HEADS = [['#aab0b2', 5.2, 2], ['#d2a94c', 5.8, 2.4], ['#dcb452', 6.5, 2.8], ['#ecc765', 7.2, 3.2]];
 function pick(x, y, turn, len, lvl) {
   const [col, r, w] = HEADS[lvl || 0];
   g.save(); g.translate(x, y); g.rotate(turn); g.lineCap = 'round';
-  line([[0, 0], [len, 0]], '#6b4a2a', 1.5);
+  line([[0, 0], [len, 0]], '#6b4a2a', 1.6);
   g.beginPath(); g.moveTo(len - 2.4, -r); g.quadraticCurveTo(len + 1.8, 0, len - 2.4, r); g.strokeStyle = col; g.lineWidth = w; g.stroke();
   g.restore();
 }
-function arm(x, y, x2, y2, col) { g.lineCap = 'butt'; line([[x, y], [x2, y2]], col, 2.6); g.lineCap = 'round'; dot(x2, y2, 1.4, '#f1c9a5'); }
-function miner(team, pose, k, lvl) {
-  const col = TEAM[team].coat, dark = shade(col, .8), going = pose !== 'mine' && pose !== 'idle', s = going ? Math.sin(k / 8 * TAU) : 0;
-  g.save(); g.scale(.56, .56);
+/* 다리, 몸통, 얼굴. s는 걸음의 흔들림(-1 ~ 1) */
+function body(coat, legs, s) {
   for (const d of [1, -1]) {
-    const x = (d > 0 ? .4 : -3) + s * d * 1.7, lift = Math.max(0, s * d) * 1.6;
-    rect(x, -9, 2.6, 9 - lift, '#4d4438'); rect(x - .4, -1.4 - lift, 3.4, 1.8, '#1d1712');
+    const x = (d > 0 ? .4 : -3.6) + s * d * 1.6, lift = Math.max(0, s * d) * 1.6;
+    rect(x, -5.4, 3.2, 5.4 - lift, legs); rect(x - .3, -1.7 - lift, 3.8, 2, '#1d1712');
   }
   g.translate(0, -Math.abs(s) * .8);
-  if (pose === 'mine') { g.translate(0, -7); g.rotate(-.12 + k * .035); g.translate(0, 7); }
-  if (pose === 'walk') pick(4.6, -9, -1.36, 19, lvl);
-  rect(-4, -19, 8, 11.4, col); rect(1.6, -19, 2.4, 11.4, dark);
-  rect(-2.7, -19, 1.1, 9.4, '#e6dcc2'); rect(1.7, -19, 1.1, 9.4, '#e6dcc2'); rect(-4, -10, 8, 1.6, '#3a2a1c');
-  dot(0, -22, 3.1, '#f1c9a5');
-  g.fillStyle = '#5a4630'; g.beginPath(); g.arc(0, -24, 3.5, Math.PI, 0); g.fill(); rect(-4.7, -24.5, 9.4, 1.5, '#453420');
-  dot(1.5, -26, 1.25, '#f2d27c');
-  if (pose === 'mine') {
-    const a = -2 + k * .23;
-    pick(2.6 + Math.cos(a) * 5, -16 + Math.sin(a) * 5, a, 14, lvl);
-    arm(2.6, -16.5, 2.6 + Math.cos(a) * 7.6, -16 + Math.sin(a) * 7.6, dark);
-  } else if (pose === 'iron' || pose === 'coal') {
-    lumps([[-2.6, -16.4, 2.3], [.4, -17.2, 2.5], [3, -16.2, 2.1]], STUFF[pose]);
-    poly([[-5, -15.6], [5, -15.6], [4.2, -10.2], [-4.2, -10.2]], '#8b6a45'); line([[-4.6, -13], [4.6, -13]], 'rgba(40,27,18,.5)', .7);
-    arm(-4.6, -18, -5.2, -12.4, col); arm(4.6, -18, 5.2, -12.4, dark);
+  rect(-4.3, -14, 8.6, 9.2, coat); rect(1.7, -14, 2.6, 9.2, shade(coat, .8));
+  dot(0, -17.4, 4, '#f1c9a5');
+}
+function miner(team, pose, k, lvl) {
+  g.save(); g.scale(.64, .64);
+  body(TEAM[team].coat, '#4d4438', pose !== 'mine' && pose !== 'idle' ? Math.sin(k / 8 * TAU) : 0);
+  rect(-3, -14, 1.3, 7.6, '#e6dcc2'); rect(1.7, -14, 1.3, 7.6, '#e6dcc2'); rect(-4.3, -6.5, 8.6, 1.7, '#3a2a1c');
+  g.fillStyle = '#5a4630'; g.beginPath(); g.arc(0, -19.2, 4.6, Math.PI, 0); g.fill(); rect(-6, -19.8, 12, 1.9, '#453420');
+  dot(1.9, -22, 1.6, '#f2d27c');
+  if (pose === 'mine') { const a = -1.28 + k * .163; pick(5.4 - Math.cos(a) * 2.4, -9.8 - Math.sin(a) * 2.4, a, 17.6, lvl); }
+  else if (pose === 'walk') pick(4.8, -2.8, -1.1, 16.4, lvl);
+  else if (pose === 'idle') pick(6.8, -11.4, Math.PI / 2, 10.6, lvl);
+  else if (pose === 'iron' || pose === 'coal') {
+    lumps([[-2.8, -11.8, 2.5], [.4, -12.8, 2.8], [3.2, -11.6, 2.3]], STUFF[pose]);
+    poly([[-5.6, -11], [5.6, -11], [4.8, -4.6], [-4.8, -4.6]], '#8b6a45'); line([[-5.2, -7.8], [5.2, -7.8]], 'rgba(40,27,18,.5)', .8);
   } else if (pose === 'gold') {
-    lumps([[11, -12.4, 2.8], [17.4, -12.2, 2.6], [14.2, -14, 3.2]], STUFF.gold);
-    poly([[7.6, -11.8], [20.6, -11.8], [17.8, -5.4], [10.6, -5.4]], '#8b6a45'); line([[8.8, -8.8], [19.2, -8.8]], 'rgba(40,27,18,.5)', .7);
-    line([[11.6, -5.4], [10.4, -.4]], '#4a331f', 1.4); line([[8, -11], [4.6, -10.2]], '#4a331f', 1.4);
-    dot(18.6, -2.7, 2.9, '#4a331f'); dot(18.6, -2.7, 1.5, '#8b6a45');
-    arm(3, -17.4, 5, -10.4, dark);
-  } else if (pose === 'idle') {
-    pick(6.2, -14, Math.PI / 2, 12.4, lvl); arm(3.6, -18, 6, -13, dark); arm(-4.4, -18, -4.9, -11.6, col);
-  } else { arm(3.6, -18, 5, -10.4, dark); arm(-4.4, -18, -4.7 - s * .8, -11.6, col); }
+    lumps([[10.4, -10.8, 2.6], [16.4, -10.6, 2.4], [13.4, -12.4, 3]], STUFF.gold);
+    poly([[7.2, -10.2], [19.4, -10.2], [16.8, -4.6], [10, -4.6]], '#8b6a45'); line([[8.4, -7.6], [18, -7.6]], 'rgba(40,27,18,.5)', .7);
+    line([[11, -4.6], [9.8, -.2]], '#4a331f', 1.4); line([[7.6, -9.4], [3.4, -8.4]], '#4a331f', 1.5);
+    dot(17.4, -2.5, 2.7, '#4a331f'); dot(17.4, -2.5, 1.4, '#8b6a45');
+  }
   g.restore();
 }
 const FRAMES = { mine: 12, idle: 1 };
 /* o: team, pose(walk | mine | iron | coal | gold | idle), k 동작 번호, face(1 | -1), lvl 곡괭이 단계 */
 function unit(ctx, x, y, o) {
   const n = FRAMES[o.pose] || 8, k = Math.max(0, Math.min(n - 1, Math.floor(o.k) % n)), b = [-10, -23, 25, 26];
-  live(ctx, x, y, () => oval(.6, .4, 4.6, 1.9, 'rgba(50,40,20,.26)'));
+  live(ctx, x, y, () => oval(.6, .3, 5.2, 2.1, 'rgba(50,40,20,.26)'));
   ctx.save(); ctx.translate(x, y); if (o.face < 0) ctx.scale(-1, 1);
   put(ctx, 0, 0, 'm' + o.team + o.pose + k + (o.lvl || 0), b, () => miner(o.team, o.pose, k, o.lvl), .5);
   ctx.restore();
@@ -446,9 +441,9 @@ function ground(ctx, sx, sy, pad) {
 /* ---------- 버튼과 표시에 쓰는 그림 ---------- */
 /* name: iron | coal | gold | pick | cap | miner. 검은 석탄만 어두운 바닥에서 보이게 밝은 테를 두른다 */
 function icon(ctx, name, px) {
-  const old = sharp, c = canvas(px, px), k = c.getContext('2d'), head = name === 'cap', stuff = STUFF[name], z = stuff ? px * .52 : head ? px * 1.7 : name === 'pick' ? px * .78 : px * .84;
+  const old = sharp, c = canvas(px, px), k = c.getContext('2d'), head = name === 'cap', stuff = STUFF[name], z = stuff ? px * .52 : head ? px * 1.55 : name === 'pick' ? px * .78 : px * .84;
   sharp = px * .7;
-  k.translate(px * (stuff ? .47 : head ? .5 : name === 'pick' ? .26 : .4), px * (stuff ? .73 : head ? 1.72 : name === 'pick' ? .84 : .95)); k.scale(z, z);
+  k.translate(px * (stuff ? .47 : head ? .5 : name === 'pick' ? .26 : .4), px * (stuff ? .73 : head ? 1.58 : name === 'pick' ? .84 : .95)); k.scale(z, z);
   live(k, 0, 0, () => stuff ? CHUNKS.slice(0, 4).sort((p, q) => p[1] - q[1]).forEach(([a, b, w, h], i) => rockB(a, b, w, h, stuff.a, i * 5 + 2)) : name === 'pick' ? pick(0, 0, -.82, 15.5, 1) : miner(0, head ? 'bare' : 'walk', 0));
   const edge = canvas(px, px), e = edge.getContext('2d'); e.drawImage(c, 0, 0); e.globalCompositeOperation = 'source-in'; e.fillStyle = name === 'coal' ? '#c3c8cc' : LINE; e.fillRect(0, 0, px, px);
   for (let a = 0; a < 16; a++) ctx.drawImage(edge, Math.cos(a / 16 * TAU) * px * .024, Math.sin(a / 16 * TAU) * px * .024);
