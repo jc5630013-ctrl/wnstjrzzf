@@ -60,18 +60,19 @@ function sound(S) {
   for (const m of S.men) assert(S.squads.some(q => q.id === m.sq && q.kind === m.kind && q.line === m.line) && m.hp > 0 && m.hp <= Sim.arm(S, m).hp + 1e-9);
 }
 function play(name, map, brain, open) {
-  const S = Sim.newGame(map, open), from = new Map(), fell = [0, 0, 0], eras = [], boons = [];
+  const S = Sim.newGame(map, open), from = new Map(), fell = [0, 0, 0], lost = [0, 0], eras = [], boons = [];
   let sum = total(S);
   while (S.over < 0) {
     const ev = Sim.step(S, brain(S) || []);
-    for (const e of ev) if (e.k === 'fall') { if (e.man) fell[e.team]++; else sum = total(S); } else if (e.k === 'era' && !e.team) eras.push(clock(S)); else if (e.k === 'boon') boons.push((e.team ? '적 ' : '') + clock(S));
+    for (const e of ev) if (e.k === 'fall') { if (e.man) fell[e.team]++; else { lost[e.team]++; sum = total(S); } } else if (e.k === 'era' && !e.team) eras.push(clock(S)); else if (e.k === 'boon') boons.push((e.team ? '적 ' : '') + clock(S));
     assert(Math.abs(total(S) - sum) < 1e-6, '광물은 새로 생기지 않고, 짐을 든 광부가 쓰러질 때만 사라진다');
     watch(S, from);
     sound(S);
-    assert(S.tick <= R.limit * R.tps, '승부는 반드시 난다');
+    assert(S.tick < 1500 * R.tps, '시간 제한이 없어도 승부는 난다');
   }
-  return { name, map, over: S.over, how: S.how, sec: S.tick / R.tps, mined: S.teams.map(t => t.mined), eras: eras.length, boons,
-    text: [name.padEnd(8), '배치 ' + map, (S.over ? '적 승리' : '내 승리') + (S.how === 'base' ? '(기지)' : '(시간)'), clock(S), '| 모은 양', S.teams.map(t => t.mined).join(' : '), '| 잃은 병사', fell.slice(0, 2).join(' : '), '| 시대', eras.join(', ') || '없음', '| 열차', boons.join(', ') || '없음'].join(' ') };
+  const mined = S.teams.map(t => t.got.iron + t.got.coal + t.got.gold), left = S.teams.map(t => ['iron', 'coal', 'gold'].map(k => Math.round(t.have[k])).join('/'));
+  return { name, map, over: S.over, sec: S.tick / R.tps, eras: eras.length, boons, coal: S.teams[0].have.coal,
+    text: [name.padEnd(8), '배치 ' + map, S.over ? '적 승리' : '내 승리', clock(S), '| 캔 양', mined.join(' : '), '| 남은 철/석탄/금', left.join(' : '), '| 잃은 광부', lost.join(' : '), '| 잃은 병사', fell.slice(0, 2).join(' : '), '| 시대', eras.join(', ') || '없음', '| 열차', boons.join(', ') || '없음'].join(' ') };
 }
 
 /* 안내를 따라 하는 사람. lag초쯤 보다가 누르고, 한 번 누르면 tap초를 쓴다. skip에 적은 것은 안 하고, siege초가 지나면 적 기지로 간다 */
@@ -87,6 +88,8 @@ const guided = ({ lag = 4, tap = 2.4, skip = '', coalMen = 2, goldMen = 3, siege
     const price = b => site[b].up < 0 && !Sim.early(t, b) && R.build[b].cost[site[b].lvl], can = b => price(b) && !Sim.lacks(t, price(b)), era = R.era.cost[t.era], up = Sim.early(t, 'up') ? null : R.up[t.lvl];
     const home = q && Math.hypot(q.x - RALLY[0].rifle.x, q.y - RALLY[0].rifle.y) < 3, fight = q && Sim.menOf(S, q).some(m => m.at), vein = VEINS.find(o => Sim.guarded(S, o)), free = VEINS.find(o => want(o, 2)), dark = VEINS.find(o => !t.found[o]), g = Sim.squadOf(S, 0, 'gun'), rail = !!g && t.boon < S.tick && S.squads.some(s => s.kind === 'loco') && !S.loco.a && Sim.depot(S.loco.side);
     let w = null;
+    /* 소총 부대가 기지를 두드리는 동안 놀고 있는 부대도 부른다 */
+    const rest = q && Math.hypot(q.x - foe.x, q.y - foe.y) < 9 ? ['gun', 'horse'].filter(k => { const s = Sim.squadOf(S, 0, k); return s && s.st === 'hold' && !s.to && Math.hypot(s.x - RALLY[0][k].x, s.y - RALLY[0][k].y) < 3 && Sim.menOf(S, s).length === R.arms[k].root.men; }) : [];
     const split = KINDS.find(k => t.fork[k]), pick = kind => draft(kind, Sim.choices(S, 0, kind).includes(line[kind]) ? line[kind] : 0);
     if (split) w = branch(split, line[split] || 0);
     else if (q && q.st !== 'back' && !home && left <= 2) w = retreat;
@@ -112,6 +115,7 @@ const guided = ({ lag = 4, tap = 2.4, skip = '', coalMen = 2, goldMen = 3, siege
       else if (siege && sec > siege) { if (Math.hypot(q.x - foe.x, q.y - foe.y) > 6.5) w = march(foe.x, foe.y); }
       else if (yes('hill') && Math.hypot(q.x - 40, q.y - 43.6) > 2.5) w = march(40, 43.6);
     }
+    if (!w && rest.length) w = march(foe.x, foe.y, rest);
     if (!w && home && left >= 5 && vein === undefined && dark !== undefined && !out) w = scout(S.ores[dark].x, S.ores[dark].y);
     if (!w && free !== undefined && !out) w = send(free);
     if (!w && n + t.queue >= Sim.cap(t) && can('home')) w = build('home');
@@ -237,10 +241,10 @@ for (const map of each) {
   run(S, 6); assert(Sim.crew(S, 0, COAL).used === 0 && u.ore >= 0 && S.ores[u.ore].k === 'iron');
   assert(kinds(Sim.step(S, [pull(COAL)]), 0).includes('nobody'));
   /* 태운 만큼 줄고, 다 타면 멈춘다 */
-  t.found[COAL] = 0; t.have.coal = 3; u.load = 0; u.kind = '';
+  t.found[COAL] = 0; t.have.coal = 3 * R.iron.load / R.burn; u.load = 0; u.kind = '';
   const seen = t.seen.slice(); t.seen.fill(0);
   ev = run(S, 20); t.seen = seen;
-  assert(ev.filter(e => e.k === 'drop' && e.team === 0 && e.hot).length === 3 && t.have.coal === 0 && ev.some(e => e.k === 'stop' && e.team === 0), '철 한 짐에 석탄 하나');
+  assert(ev.filter(e => e.k === 'drop' && e.team === 0 && e.hot).length === 3 && t.have.coal === 0 && ev.some(e => e.k === 'stop' && e.team === 0), '철 burn에 석탄 하나가 탄다');
 }
 /* 곡괭이는 한 단계마다 처음 양의 절반씩 더 캔다 */
 {
@@ -278,7 +282,7 @@ for (const map of each) {
   const two = quiet(), v = two.ores[VEIN]; Sim.step(two, [scout(v.x, v.y)]); run(two, 16);
   assert(two.teams[0].found[VEIN] && Sim.crew(two, 0, VEIN).used === 1 && Sim.crew(two, 0, VEIN).max === 2);
   two.teams[1].found[VEIN] = 1;
-  assert.deepStrictEqual(Sim.crew(two, 1, VEIN), { used: 0, max: 1 });
+  assert.deepStrictEqual(Sim.crew(two, 1, VEIN), { used: 0, max: 1, away: 0 });
   /* 물이나 숲을 눌러도 가장 가까운 땅으로 간다 */
   const wet = T.findIndex((k, i) => k === World.WATER && i > N * 40), p = World.nearest(wet % N, Math.floor(wet / N));
   assert(World.open[World.cell(p.x, p.y)]);
@@ -368,7 +372,7 @@ function duel(a, b, go) {
   const S = quiet(), t = S.teams[0]; own(t, 'hall', 'shop'); rich(t); field(S, 0, 37, 62); field(S, 0, 39, 60.6, 'gun');
   S.squads.forEach(q => { q.x = q.kind === 'gun' ? 44 : 46; q.y = 49; });
   const one = Sim.menOf(S, Sim.squadOf(S, 0))[0]; one.hp = 50;
-  Sim.step(S, [advance]); const ev = run(S, R.era.sec + 1);
+  Sim.step(S, [advance]); const ev = run(S, R.era.sec + 1, (_, all) => all.some(e => e.k === 'era'));
   assert(t.era === 1 && t.study < 0 && ev.some(e => e.k === 'era' && !e.team && e.era === 1));
   assert(one.hp === 50 + ARMS.rifle[0][1].hp - ARMS.rifle[0][0].hp && one.n === ARMS.rifle[0][1].clip && Sim.menOf(S, Sim.squadOf(S, 0, 'gun'))[0].hp === ARMS.gun[0][1].hp);
 }
@@ -458,14 +462,43 @@ function duel(a, b, go) {
   S.men = []; S.squads = []; S.teams[0].hp = R.baseHp; run(S, 25);
   assert(S.units.filter(u => u.team === 0).every(u => !u.hid && u.ore >= 0), '적이 없어지면 다시 캔다');
   S.teams[0].hp = 30; field(S, 1, 38, 62); const end = run(S, 40, () => S.over >= 0);
-  assert(S.over === 1 && S.how === 'base' && end.some(e => e.k === 'over' && e.how === 'base'));
+  assert(S.over === 1 && end.some(e => e.k === 'over' && e.team === 1));
   assert.deepStrictEqual(Sim.step(S, [train]), [], '끝난 판은 움직이지 않는다');
 }
-/* 시간이 다 되면 많이 모은 쪽이 이긴다 */
-for (const [mined, who] of [[[500, 400], 0], [[400, 500], 1]]) {
-  const S = quiet(); S.units = []; S.tick = R.limit * R.tps - 2; S.teams.forEach((t, i) => { t.mined = mined[i]; });
-  Sim.step(S, []); assert(S.over < 0); Sim.step(S, []);
-  assert(S.over === who && S.how === 'time');
+/* 시간 제한은 없다. 기지가 무너져야 끝난다 */
+{
+  const S = quiet(); S.units = []; S.tick = 3600 * R.tps; run(S, 20); assert(S.over < 0);
+  S.teams[1].hp = 5; field(S, 0, 40, 17); run(S, 20, () => S.over >= 0); assert.strictEqual(S.over, 0);
+}
+
+/* 맡긴 일터를 기억한다. 적을 피했든 건물을 지었든, 조용해지면 시키지 않아도 그리로 돌아간다 */
+{
+  const S = quiet(), t = S.teams[0], u = S.units.find(v => !v.team); S.units = [u]; t.found[HILL] = 1;
+  Sim.step(S, [send(HILL)]); assert(u.duty === HILL && t.manned[HILL]); run(S, 40, () => u.st === 'mine'); assert.strictEqual(u.st, 'mine');
+  u.hp = 1e9; field(S, 1, 44, 42.6); run(S, 8); assert(u.ore !== HILL && Sim.crew(S, 0, HILL).used === 0 && u.duty === HILL, '적을 보면 피한다'); assert.strictEqual(Sim.crew(S, 0, HILL).away, 1);
+  run(S, 12); assert(u.ore >= 0 && S.ores[u.ore].k === 'iron', '피해 있는 동안에는 철을 캔다');
+  S.men = []; S.squads = []; let ev = run(S, 60, () => u.ore === HILL); assert(ev.some(e => e.k === 'resumed' && e.ore === HILL && !e.team), '조용해지면 돌아간다');
+  t.have.iron = 1000; Sim.step(S, [build('home')]); assert.strictEqual(u.job, 'home'); ev = run(S, 60, () => u.ore === HILL); assert(t.site.home.lvl === 1 && u.ore === HILL, '짓고 나서도 돌아간다');
+  /* 피해 있을 때 빼면 돌아가지 않는다 */
+  t.alarm[HILL] = S.tick + 10 * R.tps; u.ore = u.slot = -1; for (const o of S.ores) for (const s of o.slots) s.by = 0; u.st = 'idle'; run(S, 1);
+  assert.deepStrictEqual(kinds(Sim.step(S, [pull(HILL)]), 0), ['pulled']); run(S, 40); assert(u.duty < 0 && S.ores[u.ore].k === 'iron');
+  /* 새로 시킨 일이 먼저다 */
+  t.found[COAL] = 1; Sim.step(S, [send(HILL)]); Sim.step(S, [send(COAL)]); assert(u.duty === COAL && u.ore === COAL);
+}
+
+/* 의무병. 1차 대전부터 소총 부대에 한 명 있고, 쏘지 않는 대신 부대가 서 있으면 다친 사람을 낫게 한다 */
+{
+  const S = quiet(), t = S.teams[0]; S.units = []; S.teams[1].hp = 1e9; own(t, 'hall'); rich(t);
+  const q = field(S, 0, 46, 49), all = () => Sim.menOf(S, q), aid = () => all().filter(m => m.aid), sum = () => all().reduce((a, m) => a + m.hp, 0);
+  assert(!aid().length, '가스등 시대에는 없다'); t.study = .9999; Sim.step(S, []); assert(t.era === 1 && aid().length === 1 && all().length === 6, '시대가 오르면 한 명이 가방을 멘다');
+  for (const m of all()) m.hp *= .5; const doc = aid()[0], own0 = doc.hp; let was = sum(); run(S, 12);
+  assert(sum() - was > R.aid.heal * 9 && doc.hp === own0 && doc.st === 'aid', '서 있으면 고친다. 자기는 못 고친다');
+  Sim.step(S, [march(46, 58)]); run(S, 1); was = sum(); run(S, 2); assert(q.st === 'move' && sum() === was, '걷는 동안에는 못 고친다');
+  field(S, 1, 46, 45); q.x = 46; q.y = 49.5; q.to = null; q.st = 'hold'; for (const m of all()) { m.x = 46; m.y = 49.5; } const id = doc.id;
+  assert(!run(S, 8).some(e => e.k === 'shot' && e.man === id), '쏘지 않는다'); S.men = S.men.filter(m => !m.team && !m.aid); S.squads = S.squads.filter(s => !s.team);
+  was = sum(); run(S, 5); assert(sum() <= was + 1e-9, '의무병이 없으면 저절로 낫지 않는다');
+  Sim.step(S, [retreat]); run(S, 60, () => all().length === 6 && aid().length === 1); assert(all().length === 6 && aid().length === 1, '기지에서 빈자리를 채우면 다시 온다');
+  t.era = 1; for (const m of S.men) m.hp = -1; Sim.step(S, []); Sim.step(S, [draft()]); run(S, 12); assert.strictEqual(S.men.filter(m => m.aid && !m.team).length, 1, '새로 뽑은 부대에도 있다');
 }
 
 /* 광물이 바닥나면 다른 곳으로 옮기고, 다 떨어지면 기지 앞에서 쉰다 */
@@ -492,9 +525,10 @@ Promise.all(parts).then(all => {
   const list = all.flat(), of = (name, map) => list.find(m => m.name === name && (map === undefined || m.map === map));
   for (const [name, map] of MATCHES) console.log(of(name, map).text);
   const good = list.filter(m => m.name === '안내대로');
-  assert(good.every(m => m.over === 0 && m.how === 'base' && m.sec > 390 && m.sec < 570), '안내대로 하면 어느 배치든 7분에서 9분 반 사이에 적 기지를 부순다');
+  assert(good.every(m => m.over === 0 && m.sec > 390 && m.sec < 660), '안내대로 하면 어느 배치든 7분에서 11분 사이에 적 기지를 부순다');
   assert(good.every(m => m.eras > 1) && good.filter(m => m.eras > 2).length > 4, '그사이 2차 대전까지는 가고, 반 넘게는 현대까지 간다');
-  assert(good.every(m => m.boons.length && !m.boons[0].startsWith('적')), '장갑열차를 먼저 부술 틈이 있다');
+  assert(good.every(m => !m.boons.length || !m.boons[0].startsWith('적')) && good.filter(m => m.boons.length).length > 5, '장갑열차를 먼저 부술 틈이 있다');
+  assert(good.every(m => m.coal < 900), '안내대로 하면 석탄이 산더미로 남지 않는다');
   assert(list.filter(m => m.name === '천천히').every(m => m.over === 0), '느긋하게 눌러도 이긴다');
   for (const m of list.filter(m => m.name === '가만히' || m.name === '뽑기만')) assert(m.over === 1 && m.sec > 480, '나가지 않으면 지지만 배울 시간은 8분이 넘는다');
   const best = of('안내대로', 0);

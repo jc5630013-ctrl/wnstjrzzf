@@ -405,7 +405,7 @@ function visit(b) {
 function stop() {
   if (!S || S.over >= 0 || paused) return;
   paused = true; keys.clear(); open('');
-  cover('멈춤', '적 기지를 부수면 이긴다\n' + R.limit / 60 + '분이 되면 더 모은 쪽이 이긴다', '계속하기', '나가기');
+  cover('멈춤', '적 기지를 부수면 이긴다', '계속하기', '나가기');
 }
 $('pause').addEventListener('click', stop);
 /* 다른 앱에 다녀오면 멈춰 있고, 그사이 창이 닫혔어도 하던 판을 이어 간다 */
@@ -430,14 +430,14 @@ function cover(title, msg, go, again) {
   $('again').textContent = again || ''; $('again').hidden = !again; $('quit').hidden = !desk; $('more2').hidden = !again && !desk; $('cover').hidden = false; $('go').focus({ preventScroll: true });
 }
 function finish() {
-  const s = Math.round(S.tick / R.tps), time = Math.floor(s / 60) + '분 ' + s % 60 + '초', t = S.teams[ME], sum = '우리 ' + count(t.mined) + ', 적 ' + count(S.teams[FOE].mined);
+  const s = Math.round(S.tick / R.tps), time = Math.floor(s / 60) + '분 ' + s % 60 + '초', t = S.teams[ME];
   /* 진 판에서 안 해 본 것 가운데 하나만 짚어 준다 */
   const tip = !t.site.home.lvl ? '주택을 지으면 광부가 는다' : !t.site.mill.lvl ? '석탄과 제철소가 있으면 철이 두 배다' : !t.site.hall.lvl ? '모병소에서 소총 부대를 뽑아라' : !t.got.gold ? '금맥은 소총 부대로 뺏는다' : !t.era ? '금으로 시대를 올리면 무기가 바뀐다' : '대포가 기지를 가장 빨리 부순다';
   /* 다시 열린 판에서 두 번 받지 않게 적어 둔다 */
   if (!S.paid) S.paid = Lobby.earn(S.over === ME);
   const purse = '\n국고 +£' + S.paid;
-  if (S.over === ME) cover('승리', (S.how === 'base' ? '적 기지를 부쉈다\n' + time : '더 많이 모았다\n' + sum) + purse, '돌아가기', '한 판 더');
-  else cover('패배', (S.how === 'base' ? '기지가 무너졌다' : '적이 더 모았다\n' + sum) + '\n' + tip + purse, '돌아가기', '한 판 더');
+  if (S.over === ME) cover('승리', '적 기지를 부쉈다\n' + time + purse, '돌아가기', '한 판 더');
+  else cover('패배', '기지가 무너졌다\n' + tip + purse, '돌아가기', '한 판 더');
 }
 
 /* ---------- 규칙에서 온 일들을 연출로 ---------- */
@@ -447,7 +447,8 @@ const josa = (w, a, b) => w + ((w.charCodeAt(w.length - 1) - 44032) % 28 ? a : b
 const nameOf = (kind, line, team = ME) => TROOPS[kind][line || 0][eraOf(team)][0];
 function say(text, cls) { toast = { text, cls: cls || '', until: clock + 2.2 }; }
 /* 같은 경고는 gap초에 한 번만 글로 알리고, 작은 지도에는 그때마다 표시한다 */
-function warn(text, p, gap) { blink(p); if (clock - (told[text] === undefined ? -99 : told[text]) > gap) { told[text] = clock; say(text, 'warn'); } }
+function seldom(text, gap, cls) { if (clock - (told[text] === undefined ? -999 : told[text]) > gap) { told[text] = clock; say(text, cls); } }
+function warn(text, p, gap) { blink(p); seldom(text, gap, 'warn'); }
 function blink(p) { const a = alerts.find(v => len(v, p) < 6); if (a) a.until = clock + 3; else alerts.push({ x: p.x, y: p.y, until: clock + 3 }); }
 const ring = (p, r) => fx.push({ k: 'ring', x: p.x, y: p.y, r, t: 0, life: .5 });
 const HANDLE = {
@@ -495,7 +496,7 @@ const HANDLE = {
     fx.push({ k: 'burst', x: e.x + (e.wall ? (Math.random() - .5) * .8 : 0), y: e.y - (e.wall ? .7 : 0), seed: S.tick % 97, t: 0, life: 1.1 });
   },
   fall(e) {
-    const v = view.get(e.unit), era = eraOf(e.team), o = { team: e.team, kind: e.arm || '', line: e.line || 0, era }, q = Art.traits(o), body = Object.assign(o, { x: e.x, y: e.y, man: e.man, face: e.face, t: 0 });
+    const v = view.get(e.unit), era = eraOf(e.team), o = { team: e.team, kind: e.arm || '', line: e.line || 0, era }, q = Art.traits(o), body = Object.assign(o, { x: e.x, y: e.y, man: e.man, aid: e.aid, face: e.face, t: 0 });
     view.delete(e.unit);
     if (!lit(e.x, e.y)) return;
     if (!q.tip) { bodies.push(body); return; }
@@ -526,8 +527,8 @@ const HANDLE = {
     else say('적이 장갑열차를 부쉈다', 'warn');
   },
   over(e) {
-    picked.clear(); open(''); crewAt = -1; follow = 0; endAt = clock + (e.how === 'base' ? 2.4 : .8);
-    if (e.how === 'base') { const b = S.teams[1 - e.team].base; jump(b.x, b.y - 1); for (let i = 0; i < 9; i++) fx.push({ k: 'smoke', x: b.x + (i % 3 - 1) * .9, y: b.y - .5 - (i % 4) * .4, seed: i * 11, face: i % 2 ? 1 : -1, t: -i * .13, life: 2 }); }
+    picked.clear(); open(''); crewAt = -1; follow = 0; endAt = clock + 2.4;
+    { const b = S.teams[1 - e.team].base; jump(b.x, b.y - 1); for (let i = 0; i < 9; i++) fx.push({ k: 'smoke', x: b.x + (i % 3 - 1) * .9, y: b.y - .5 - (i % 4) * .4, seed: i * 11, face: i % 2 ? 1 : -1, t: -i * .13, life: 2 }); }
   }
 };
 /* 우리 편 일일 때만 알리는 것들 */
@@ -541,7 +542,9 @@ const MINE = {
     if (Sim.guarded(S, e.ore)) say(SAY.guarded); else say(p.k === 'coal' ? '탄광 발견' : p.big ? '금광 발견' : '금맥 발견');
     ring(p, p.big || p.k === 'coal' ? 3 : 1.5);
   },
-  flee(e) { if (e.from > 1 && e.ore >= 0) say(SAY.guarded); else warn('광부가 달아난다', e, 10); },
+  flee(e) { if (e.from > 1 && e.ore >= 0) say(SAY.guarded); else warn('광부가 적을 피한다', e, 10); },
+  /* 피했던 광부가 제 일터로 돌아간다. 다시 보낼 필요가 없다는 것을 알려 준다 */
+  resumed(e) { const o = S.ores[e.ore]; if (o.k !== 'iron') seldom('광부가 ' + (o.k === 'coal' ? '탄광' : o.big ? '금광' : '금맥') + '으로 돌아간다', 25); },
   cap() { say('광부는 ' + Sim.cap(S.teams[ME]) + '명까지다' + (S.teams[ME].site.home.lvl < R.build.home.cost.length ? ', 주택을 지어라' : ''), 'warn'); },
   /* 지으러 가는 모습을 보여 준다 */
   building(e) { const p = PLOTS[ME].find(v => v.b === e.b); ring({ x: p.x, y: p.y }, 1.7); if (!onScreen(p, 0)) jump(p.x, p.y - 1); },
@@ -552,7 +555,8 @@ const MINE = {
   branched(e) { for (const m of S.men) if (m.sq === e.squad) puff(m.x, m.y - .3, 7); },
   refill(e) { const p = RALLY[ME][e.kind]; Object.keys(e.cost).forEach((k, i) => fx.push({ k: 'plus', x: p.x, y: p.y - 1.2 - i * .5, n: -e.cost[k], kind: k, t: 0, life: .95 })); },
   run() { if (ranAt < 0) say('제철소 가동, 철 두 배'); ranAt = clock; },
-  stop() { if (clock - ranAt > 12) say('석탄이 떨어졌다', 'warn'); ranAt = Math.max(ranAt, 0); },
+  /* 석탄이 바닥에서 오르내릴 때마다 말하면 시끄럽다 */
+  stop() { if (clock - ranAt > 12) seldom('석탄이 떨어졌다', 90, 'warn'); ranAt = Math.max(ranAt, 0); },
   upgraded(e) { say('캐는 양 +' + e.lvl * 50 + '%'); }
 };
 function handle(e) {
@@ -627,6 +631,12 @@ function drawMan(m, x, y, dt) {
 function drawFoot(m, o, v, x, y, dt, walk) {
   const A = Sim.arm(S, m), fire = walk && A.roam && m.at;
   let pose = 'raise', k = 0, hop = 0;
+  if (m.aid) {
+    /* 다친 사람 곁에 꿇어앉아 고친다. 낫고 있다는 것을 작은 십자로 알린다 */
+    const e = m.st === 'aid' && at.get(m.pal); pose = walk ? 'walk' : e ? 'aid' : 'stand'; k = walk ? Math.floor(v.ph) % 8 : e && !calm ? Math.floor(clock * 3 + m.id) % 4 : 0;
+    if (e && clock > (v.cure || 0)) { v.cure = clock + 1.1; fx.push({ k: 'cure', unit: m.pal, x: e.x, y: e.y, t: 0, life: .9 }); }
+    return Art.soldier(g, x, y, Object.assign(o, { aid: 1, pose, k }));
+  }
   if (m.st === 'load') {
     const q = 1 - m.load / A.load;
     v.up = q < .16 ? 1 - ease(q / .16) : q > .8 ? ease((q - .8) / .2) : 0;
@@ -673,7 +683,10 @@ function drawFx(f, dt, layer) {
   f.t += dt;
   if (f.t < 0) return;
   const k = clamp(f.t / f.life, 0, 1);
-  if (f.k === 'ring') {
+  if (f.k === 'cure') {
+    const p = at.get(f.unit) || f, s = .11, y = p.y - 1.62 - k * .34; g.globalAlpha = k > .6 ? (1 - k) / .4 : 1;
+    for (const [w, col] of [[.09, INK], [0, '#a9cf8f']]) { g.fillStyle = col; g.fillRect(p.x - s * 1.9 - w / 2, y - s * .65 - w / 2, s * 3.8 + w, s * 1.3 + w); g.fillRect(p.x - s * .65 - w / 2, y - s * 1.9 - w / 2, s * 1.3 + w, s * 3.8 + w); }
+  } else if (f.k === 'ring') {
     oval(f.x, f.y, f.r * (.6 + .5 * k), f.r * (.6 + .5 * k) * .6);
     g.globalAlpha = 1 - k; g.strokeStyle = PAPER; g.lineWidth = .06; g.stroke();
   } else if (f.k === 'dust') {
@@ -834,10 +847,11 @@ function drawMap() {
 }
 
 /* ---------- 글자와 버튼 ---------- */
-/* 처음 하는 사람에게 다음에 할 일 하나만 알려 준다. 할 일이 없으면 아무 말도 하지 않는다 */
+/* 처음 하는 사람에게 다음에 할 일 하나만 알려 준다. 할 일이 없으면 아무 말도 하지 않는다.
+   광부를 한 번 보낸 곳은 그 광부가 잠깐 피해 있어도 다시 보내라고 하지 않는다. 조용해지면 알아서 돌아간다 */
 function step() {
   const t = S.teams[ME], s = t.site, all = Sim.myUnits(S, ME), n = all.length, away = all.some(u => u.to), q = troop(), h = troop('gun'), idle = v => v && v.st === 'hold' && !v.to, fit = v => idle(v) && Sim.menOf(S, v).length > 3, crew = id => Sim.crew(S, ME, id);
-  const buy = c => c && !Sim.lacks(t, c), can = b => s[b].up < 0 && buy(R.build[b].cost[s[b].lvl]), arms = kind => t.drill[kind] < 0 && buy(ARMS[kind][0][t.era].cost), short = id => !Sim.guarded(S, id) && S.ores[id].amt > 0 && !crew(id).used;
+  const buy = c => c && !Sim.lacks(t, c), can = b => s[b].up < 0 && buy(R.build[b].cost[s[b].lvl]), arms = kind => t.drill[kind] < 0 && buy(ARMS[kind][0][t.era].cost), short = id => !Sim.guarded(S, id) && S.ores[id].amt > 0 && !t.manned[id];
   if (S.over >= 0) return '';
   if (!t.trained && !t.queue && t.have.iron >= R.cost) return 'train';
   if (!s.home.lvl && n >= 4 && can('home')) return 'home';
@@ -849,7 +863,7 @@ function step() {
   if (KINDS.some(k => t.fork[k])) return 'fork';
   if (!t.found[VEIN]) return away ? '' : 'vein';
   if (Sim.guarded(S, VEIN)) return fit(q) ? 'march' : '';
-  if (!t.got.gold && short(VEIN)) return 'gold';
+  if (short(VEIN)) return 'gold';
   if (!s.shop.lvl && can('shop')) return 'shop';
   if (s.shop.lvl && t.study < 0 && buy(R.era.cost[t.era])) return 'era';
   if (s.shop.lvl && t.era && !h && arms('gun')) return 'gun';
@@ -870,14 +884,9 @@ const ROW = { home: 'home', mill: 'mill', hall: 'hall', shop: 'shop', era: 'shop
 const put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
 const css = (el, list) => { const v = list.filter(Boolean).join(' '); if (el.className !== v) el.className = v; };
 function hud(dt) {
-  const t = S.teams[ME], f = S.teams[FOE], n = Sim.myUnits(S, ME).length, now = step(), left = Math.max(0, Math.ceil(R.limit - S.tick / R.tps)), both = t.mined + f.mined;
+  const t = S.teams[ME], f = S.teams[FOE], n = Sim.myUnits(S, ME).length, now = step();
   if (now !== guide) { guide = now; guideAt = clock; }
   for (const [v, bar, name] of [[t, 'hpMe', 'eraMe'], [f, 'hpFoe', 'eraFoe']]) { $(bar).style.width = (v.hp / R.baseHp * 100).toFixed(1) + '%'; put($(name), ERA[v.era]); }
-  put($('clock'), Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')); css($('clock'), [left <= 60 && 'late']);
-  /* 누가 더 모았는지는 시간으로 갈릴 때가 다가와야 뜻이 있다 */
-  $('lead').hidden = left > 180;
-  $('lead').firstElementChild.style.width = (both ? t.mined / both * 100 : 50).toFixed(1) + '%';
-  $('lead').setAttribute('aria-label', '모은 양. 우리 ' + count(t.mined) + ', 적 ' + count(f.mined));
   for (const k of STOCK) {
     const gap = t.have[k] - shown.have[k], e = $(k);
     shown.have[k] = Math.abs(gap) < .6 ? t.have[k] : shown.have[k] + gap * (1 - Math.exp(-dt * 14));
@@ -899,9 +908,9 @@ function hud(dt) {
 
   if (toast && toast.until < clock) toast = null;
   if (eraEnd && clock > eraEnd) { eraEnd = 0; $('era').className = ''; }
-  /* 안내 글은 잠깐만 띄우고, 한참 그대로면 다시 알려 준다 */
-  const h = $('hint');
-  put(h, toast ? toast.text : S.tick < 6 * R.tps ? R.limit / 60 + '분 안에 적 기지를 부숴라' : picked.size && t.marched < 2 ? '갈 곳을 눌러라' : now && !picked.size && (clock - guideAt) % 40 < 10 ? GUIDE[now] : '');
+  /* 안내 글은 잠깐만 띄우고, 한참 그대로면 다시 알려 주되 네 번까지만 한다. 그 뒤로는 화살표와 깜빡이는 단추만 남는다 */
+  const h = $('hint'), since = clock - guideAt;
+  put(h, toast ? toast.text : S.tick < 6 * R.tps ? '적 기지를 부숴라' : picked.size && t.marched < 2 ? '갈 곳을 눌러라' : now && !picked.size && since % 40 < 10 && since < 130 ? GUIDE[now] : '');
   css(h, [toast && toast.cls]);
 }
 const trainCost = price(document.querySelector('#train .cost')), slotCost = Object.fromEntries(KINDS.map(k => [k, price(document.querySelector('#' + k + ' .cost'))]));
@@ -944,7 +953,7 @@ function crewBox() {
   if (p && (clock > crewEnd || !c.max || !onScreen(p, 2.5))) crewAt = -1;
   el.hidden = crewAt < 0;
   if (crewAt < 0) return;
-  put($('crewN'), c.used + ' / ' + c.max); $('less').disabled = !c.used; $('more').disabled = c.used >= c.max;
+  put($('crewN').firstElementChild, c.used + ' / ' + c.max); put($('crewN').lastElementChild, c.away ? '피한 광부 ' + c.away : ''); $('less').disabled = !c.used && !c.away; $('more').disabled = c.used >= c.max;
   const w = el.offsetWidth, h = el.offsetHeight;
   el.style.transform = `translate(${Math.round(clamp(X0 + p.x * C - w / 2, 8, W - w - 8))}px,${Math.round(clamp(Y0 + p.y * C - h / 2, 8, H - h - 90))}px)`;
 }
@@ -959,9 +968,6 @@ function advance(dt) {
     for (const e of Sim.step(S, cmds)) handle(e);
     cmds = [];
     if (S.tick % 4 === 0) { spread(); survey(); }
-    /* 끝이 다가오면 누가 앞서는지 알려 준다 */
-    const left = R.limit * R.tps - S.tick, ahead = S.teams[ME].mined >= S.teams[FOE].mined;
-    if (S.over < 0 && (left === 120 * R.tps || left === 60 * R.tps)) say(left / 60 / R.tps + '분 남았다, ' + (ahead ? '우리가' : '적이') + ' 더 모았다', ahead ? '' : 'warn');
   }
 }
 /* 규칙은 1초에 20번만 움직이므로 그 사이를 이어 준다 */
@@ -973,7 +979,7 @@ function between(a) {
   const foe = S.teams[FOE];
   if (foe.hit && S.tick - foe.hit < 4 * R.tps) eyes.push({ x: foe.base.x, y: foe.base.y - .5, r: 4.6 });
   /* 기지가 무너지면 어느 쪽이든 그 모습을 보여 준다 */
-  if (S.how === 'base') { const b = S.teams[1 - S.over].base; eyes.push({ x: b.x, y: b.y, r: R.sight.base }); }
+  if (S.over >= 0) { const b = S.teams[1 - S.over].base; eyes.push({ x: b.x, y: b.y, r: R.sight.base }); }
 }
 function frame(now) {
   requestAnimationFrame(frame);

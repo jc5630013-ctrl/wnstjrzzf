@@ -8,10 +8,9 @@ const World = typeof module !== 'undefined' && module.exports ? require('./map.j
 const { N, E, FLAT, GOLD, BASES, PLOTS, RALLY } = World;
 
 const R = {
-  version: 6,
+  version: 7,
   tps: 20,
-  /* 적 기지를 부수면 이긴다. limit초가 지나면 더 많이 모은 쪽이 이긴다 */
-  limit: 600,
+  /* 적 기지를 부숴야 끝난다. 시간 제한은 없고, 기지는 스스로 낫지 않아서 때린 만큼 언젠가 무너진다 */
   baseHp: 10000,
   start: { iron: 100, coal: 0, gold: 0 },
   startMiners: 2,
@@ -25,12 +24,13 @@ const R = {
   dropSec: .25,
   lookSec: 4,
   sight: { unit: 5.2, base: 8.2, site: 4.6 },
-  /* load 한 번에 나르는 양, sec 캐는 시간, amt 묻힌 양 */
-  iron: { load: 6, sec: 2, amt: 1500 },
-  coal: { load: 10, sec: 2, amt: 1000 },
-  gold: { load: 20, sec: 3, amt: 360, hill: 9000 },
-  /* 제철소가 석탄 하나를 태우면 철 한 짐이 몇 배가 되는가 */
+  /* load 한 번에 나르는 양, sec 캐는 시간, amt 묻힌 양. 시간 제한이 없으니 철과 석탄은 마르지 않고, 작은 금맥만 바닥난다 */
+  iron: { load: 6, sec: 2, amt: 1e6 },
+  coal: { load: 10, sec: 2, amt: 1e6 },
+  gold: { load: 20, sec: 3, amt: 360, hill: 1e6 },
+  /* 제철소는 철 burn에 석탄 하나를 태워 철을 boost배로 만든다. 탄광에 둘을 두면 여섯이 캐는 철을 겨우 대고, 대포를 뽑으려면 더 보내야 한다 */
   boost: 2,
+  burn: 3,
   /* 건물의 단계별 값과 짓는 시간. home 노동자 주택, hall 모병소, mill 제철소, shop 총포 공방.
      제철소는 석탄이, 총포 공방은 금이 조금 들어서 그것을 찾은 다음에야 지을 수 있다 */
   build: {
@@ -45,6 +45,8 @@ const R = {
   era: { sec: 12, cost: [{ iron: 300, gold: 100 }, { iron: 600, gold: 150 }, { iron: 1100, gold: 220 }] },
   /* 광부는 총 든 적이 fear 안에 들어오면 달아나고, 그 일터에는 alarm초 동안 안 간다 */
   miner: { hp: 50, fear: 5, alarm: 25 },
+  /* 의무병은 from 시대부터 소총 부대에 한 명 있다. 쏘지 않고, 부대가 서 있으면 다친 사람을 1초에 heal씩 낫게 한다 */
+  aid: { from: 1, heal: 12 },
   /* 시대가 올라야 열리는 것. 주택과 곡괭이를 몇 단계째 올리려면 어느 시대여야 하는가 */
   need: { home: [0, 0, 1], up: [0, 1, 2] },
   /* 병과의 능력. 병과마다 갈래(lines)가 있고 갈래마다 시대 순서로 적되, 앞 시대에서 달라진 것만 적는다. null이면 아직 없는 갈래다.
@@ -96,7 +98,7 @@ const R = {
   ai: {
     gap: 26, cap: 9, coalAt: 90, goldAt: 210, sendGap: 45, goldMen: 3, upAt: 360, upGap: 90,
     plan: [[70, 'home'], [105, 'hall'], [160, 'mill'], [240, 'home'], [290, 'shop'], [420, 'home']],
-    era: [350, 480, 590], men: { rifle: 5, gun: 1, horse: 2 }, draftAt: { rifle: 120, gun: 400, horse: 320 }, redraft: 20, stay: 18, raidAt: 190, siegeAt: 440, locoAt: 370
+    era: [350, 480, 590], men: { rifle: 5, gun: 1, horse: 2 }, draftAt: { rifle: 120, gun: 400, horse: 320 }, redraft: 20, stay: 18, raidAt: 190, prey: 2, siegeAt: 440, locoAt: 370
   }
 };
 /* ARMS[병과][갈래][시대] */
@@ -117,15 +119,15 @@ const IRON = o => o.k === 'iron', COAL = o => o.k === 'coal', isGold = o => o.k 
 function newGame(map = 0, open = []) {
   const { sites, camps } = World.use(map), half = (sites.length - 1) / 2;
   /* 첫 열차는 우리 큰 금맥의 반대쪽으로 들어온다. 그래야 양옆을 다 쓰게 된다 */
-  const S = { v: R.version, map, loco: { side: World.LAYOUTS[map][3] === 'fw' ? 1 : 0, due: R.loco.first * R.tps }, tick: 0, over: -1, how: '', nextId: 1, aiAt: R.ai.gap * R.tps, teams: [], ores: [], units: [], squads: [], men: [], shells: [] };
+  const S = { v: R.version, map, loco: { side: World.LAYOUTS[map][3] === 'fw' ? 1 : 0, due: R.loco.first * R.tps }, tick: 0, over: -1, nextId: 1, aiAt: R.ai.gap * R.tps, teams: [], ores: [], units: [], squads: [], men: [], shells: [] };
   for (const [team, { x, y }] of BASES.entries()) {
     const site = {}, zeros = () => sites.map(() => 0);
     for (const b of Object.keys(R.build)) site[b] = { lvl: 0, up: -1, by: 0 };
-    const t = { base: { x, y }, have: Object.assign({}, R.start), got: { iron: 0, coal: 0, gold: 0 }, mined: 0, lvl: 0, era: 0, study: -1, site, lit: false, queue: 0, prog: 0, sent: 0, scouted: 0, trained: 0, hp: R.baseHp, hit: 0, drill: each(() => -1), rest: each(() => 0), line: each(() => 0), open: each(k => (open[team] || {})[k] || [0]), fork: each(() => 0), boon: 0, marched: 0, alarm: zeros(), found: zeros(), seen: new Array(N * N).fill(0) };
+    const t = { base: { x, y }, have: Object.assign({}, R.start), got: { iron: 0, coal: 0, gold: 0 }, lost: 0, lvl: 0, era: 0, study: -1, site, lit: false, queue: 0, prog: 0, sent: 0, scouted: 0, trained: 0, hp: R.baseHp, hit: 0, drill: each(() => -1), rest: each(() => 0), line: each(() => 0), open: each(k => (open[team] || {})[k] || [0]), fork: each(() => 0), boon: 0, marched: 0, alarm: zeros(), found: zeros(), manned: zeros(), seen: new Array(N * N).fill(0) };
     see(t, t.base, R.sight.base);
     S.teams.push(t);
   }
-  /* side는 어느 편 땅에 있는가. 철은 자기 편만 캐고, 석탄과 금은 먼저 찾아 자리를 잡는 쪽이 캔다 */
+  /* manned는 사람을 보낸 적이 있는 광물이다. side는 어느 편 땅에 있는가. 철은 자기 편만 캐고, 석탄과 금은 먼저 찾아 자리를 잡는 쪽이 캔다 */
   sites.forEach((p, i) => {
     const side = p.big ? -1 : i < half ? 0 : 1, { x, y, r } = p, slots = [], amt = p.big ? R.gold.hill : R[p.k].amt;
     const put = (team, deg, rx, ry) => { for (const d of deg) { const a = d * Math.PI / 180; slots.push({ x: x + Math.cos(a) * rx, y: y + Math.sin(a) * ry, team, by: 0 }); } };
@@ -171,7 +173,8 @@ const cap = t => R.cap + R.room * t.site.home.lvl;
 const early = (t, what) => { const lvl = what === 'up' ? t.lvl : t.site[what].lvl, e = (R.need[what] || [])[lvl] || 0; return e > t.era ? e : 0; };
 /* 그 병과를 뽑는 건물 */
 const FROM = { rifle: 'hall', horse: 'hall', gun: 'shop' };
-const burning = t => t.site.mill.lvl > 0 && t.have.coal > 0;
+/* 곡괭이가 좋아지면 한 짐이 커지는 만큼 석탄도 더 든다 */
+const fuel = t => R.iron.load * (1 + t.lvl / 2) / R.burn, burning = t => t.site.mill.lvl > 0 && t.have.coal >= fuel(t);
 /* 짓는 사람이 서는 자리. 건물에 가려지지 않게 앞쪽 왼편이다 */
 const plot = (team, b) => PLOTS[team].find(p => p.b === b), porch = (team, b) => { const p = plot(team, b); return { x: p.x - 1.25, y: p.y + .75 }; };
 /* 광부 하나를 짓는 데 붙인다. 짐을 들고 있으면 내려놓고 온다 */
@@ -190,7 +193,7 @@ const guarded = (S, ore) => S.squads.some(q => q.ore === ore);
 const usable = (S, o, team) => o.amt > 0 && S.teams[team].found[o.id] > 0 && !guarded(S, o.id);
 /* 본진 철은 세 덩이를 한 묶음으로 친다 */
 const kin = (o, p) => o.id === p.id || (IRON(o) && IRON(p) && o.side === p.side);
-/* 그곳에서 일하는 우리 광부와, 우리가 쓸 수 있는 자리 수 */
+/* 그곳에서 일하는 우리 광부와, 우리가 쓸 수 있는 자리 수. away는 그곳을 맡았는데 잠깐 비운 사람이다 */
 function crew(S, team, ore) {
   let used = 0, max = 0;
   for (const o of S.ores) if (kin(o, S.ores[ore]) && usable(S, o, team)) for (const s of o.slots) {
@@ -199,7 +202,7 @@ function crew(S, team, ore) {
     if (mine) used++;
     if (mine || !s.by) max++;
   }
-  return { used, max };
+  return { used, max, away: S.units.filter(u => u.team === team && u.duty >= 0 && kin(S.ores[u.duty], S.ores[ore]) && !(u.ore >= 0 && kin(S.ores[u.ore], S.ores[ore]))).length };
 }
 /* 조건에 맞는 빈자리 가운데 기지에서 가장 가까운 곳 */
 function freeSlot(S, team, ok) {
@@ -233,6 +236,17 @@ function work(S, u, first) {
   const t = S.teams[u.team], ok = f => f && (o => f(o) && t.alarm[o.id] < S.tick && !(u.not >= 0 && kin(o, S.ores[u.not])));
   return assign(S, u, ok(first), ok(IRON), ok(S.units.filter(v => v.team === u.team && v.ore >= 0 && COAL(S.ores[v.ore])).length < 2 && COAL), ok(isGold), ok(COAL));
 }
+/* 플레이어가 맡긴 일터(duty)로 돌아간다. 적을 피하거나 건물을 짓느라 자리를 비웠어도, 조용해지면 다시 시키지 않아도 된다 */
+function resume(S, u, ev) {
+  if (u.duty < 0 || u.job || u.to || (u.ore >= 0 && kin(S.ores[u.ore], S.ores[u.duty]))) return false;
+  const o = S.ores[u.duty];
+  if (o.amt <= 0) { u.duty = -1; return false; }
+  if (S.teams[u.team].alarm[o.id] >= S.tick || !assign(S, u, p => kin(p, o))) return false;
+  ev.push({ k: 'resumed', team: u.team, unit: u.id, ore: o.id });
+  return true;
+}
+/* 그 일터를 맡고 있다고 적는다 */
+const duty = (S, u, ore) => { u.duty = ore; S.teams[u.team].manned[ore] = 1; };
 const slotOf = (S, u) => u.ore >= 0 ? S.ores[u.ore].slots[u.slot] : null;
 /* 하던 일을 바꾼다. 가던 길도 새로 잡는다 */
 function turn(u, st) { u.st = st; u.way = null; }
@@ -253,7 +267,7 @@ function dock(b, u) {
 const waitAt = (b, u) => ({ x: b.x - 2.3 + u.id % 6 * .62, y: b.y + 1.8 + u.id % 2 * .4 });
 function spawn(S, team) {
   const b = S.teams[team].base;
-  const u = { id: S.nextId++, team, x: b.x, y: b.y, st: 'go', t: 0, hp: R.miner.hp, hid: 0, ore: -1, slot: -1, job: '', not: -1, to: null, way: null, load: 0, kind: '', face: team ? 1 : -1, born: S.tick };
+  const u = { id: S.nextId++, team, x: b.x, y: b.y, st: 'go', t: 0, hp: R.miner.hp, hid: 0, ore: -1, slot: -1, duty: -1, job: '', not: -1, to: null, way: null, load: 0, kind: '', face: team ? 1 : -1, born: S.tick };
   if (!work(S, u)) u.st = 'idle';
   const p = rim(b, slotOf(S, u) || waitAt(b, u), BASES[team].r);
   u.x = p.x; u.y = p.y;
@@ -311,20 +325,22 @@ function apply(S, c, ev) {
     const f = crew(S, c.team, c.ore);
     if (!f.max) return say('empty');
     if (f.used >= f.max) return say('full');
-    const to = freeSlot(S, c.team, o => kin(o, goal));
-    const pick = nearest(S, myUnits(S, c.team).filter(u => u.ore < 0 || !kin(S.ores[u.ore], goal)), S.ores[to.ore].slots[to.slot]);
+    /* 그곳을 맡았다가 피해 있는 사람이 있으면 그 사람부터 보낸다 */
+    const to = freeSlot(S, c.team, o => kin(o, goal)), rest = myUnits(S, c.team).filter(u => u.ore < 0 || !kin(S.ores[u.ore], goal)), away = rest.filter(u => u.duty === c.ore);
+    const pick = nearest(S, away.length ? away : rest, S.ores[to.ore].slots[to.slot]);
     if (!pick) return say('nobody');
-    pick.not = -1; pick.hid = 0; assign(S, pick, o => kin(o, goal));
+    pick.not = -1; pick.hid = 0; assign(S, pick, o => kin(o, goal)); duty(S, pick, c.ore);
     if (pick.st !== 'back' && pick.st !== 'drop') turn(pick, 'go');
     t.sent++;
     return say('sent', { unit: pick.id, ore: c.ore });
   }
   if (c.k === 'pull') {
     const goal = S.ores[c.ore], men = myUnits(S, c.team).filter(u => u.ore >= 0 && kin(S.ores[u.ore], goal));
-    /* 아직 가는 길인 사람이 먼저 빠진다 */
-    const pick = men.sort((a, b) => dist(b, goal) - dist(a, goal) || b.id - a.id)[0];
+    /* 아직 가는 길인 사람이 먼저 빠진다. 다 피해 있으면 돌아오지 말라는 말로 듣는다 */
+    const pick = men.sort((a, b) => dist(b, goal) - dist(a, goal) || b.id - a.id)[0], off = myUnits(S, c.team).find(u => u.duty === c.ore);
+    if (!pick && off) { off.duty = -1; return say('pulled', { unit: off.id, ore: c.ore }); }
     if (!pick) return say('nobody');
-    release(S, pick); pick.not = c.ore;
+    release(S, pick); pick.not = c.ore; pick.duty = -1;
     const other = work(S, pick);
     if (pick.st !== 'back' && pick.st !== 'drop') turn(pick, other ? 'go' : 'idle');
     return say('pulled', { unit: pick.id, ore: c.ore });
@@ -335,7 +351,7 @@ function apply(S, c, ev) {
     if (!pick) return say('nobody');
     const p = front(S, pick, c);
     release(S, pick);
-    pick.to = p; pick.not = -1; pick.hid = 0;
+    pick.to = p; pick.not = pick.duty = -1; pick.hid = 0;
     if (pick.st !== 'back' && pick.st !== 'drop') turn(pick, 'scout');
     t.scouted++;
     return say('scouted', { unit: pick.id, x: p.x, y: p.y });
@@ -413,17 +429,17 @@ function walk(u, p, walls, speed = R.speed) {
   return false;
 }
 
-/* 기지에 내려놓는다. 제철소가 있으면 석탄 하나를 태워 철을 두 배로 녹여 낸다 */
+/* 기지에 내려놓는다. 제철소가 있으면 석탄을 태워 철을 두 배로 녹여 낸다 */
 function deliver(S, u, ev) {
   const t = S.teams[u.team], hot = u.kind === 'iron' && burning(t), n = u.load * (hot ? R.boost : 1);
-  if (hot) t.have.coal--;
-  t.got[u.kind] += u.load; t.have[u.kind] += n; t.mined += n;
+  if (hot) t.have.coal -= u.load / R.burn;
+  t.got[u.kind] += u.load; t.have[u.kind] += n;
   ev.push({ k: 'drop', team: u.team, unit: u.id, x: u.x, y: u.y, n, kind: u.kind, hot });
   u.load = 0; u.kind = '';
 }
-function win(S, team, how, ev) {
+function win(S, team, ev) {
   if (S.over >= 0) return;
-  S.over = team; S.how = how; ev.push({ k: 'over', team, how });
+  S.over = team; ev.push({ k: 'over', team });
 }
 
 const threat = (S, team, p, r) => S.men.some(m => m.team !== team && far(m, p) < r);
@@ -443,7 +459,9 @@ function stepUnit(S, u, walls, ev) {
   const o = u.ore >= 0 ? S.ores[u.ore] : null, t = S.teams[u.team];
   if (o && o.amt <= 0) {
     release(S, u);
-    const more = work(S, u, p => p.k === o.k);
+    const more = work(S, u, p => p.k === o.k), next = more && S.ores[u.ore];
+    /* 맡긴 금맥이 바닥나면 옮겨 간 금맥을 맡은 것으로 친다 */
+    if (u.duty >= 0) u.duty = next && next.k === o.k ? next.id : -1;
     if (u.st === 'go' || u.st === 'mine') turn(u, more ? 'go' : 'idle');
   }
   if (u.st === 'go') {
@@ -463,19 +481,19 @@ function stepUnit(S, u, walls, ev) {
   } else if (u.st === 'back') {
     if (walk(u, u.dock, walls)) { turn(u, 'drop'); u.t = R.dropSec; }
   } else if (u.st === 'drop') {
-    if ((u.t -= DT) <= 0) { deliver(S, u, ev); turn(u, u.to ? 'scout' : u.job ? 'job' : u.ore >= 0 ? 'go' : 'idle'); }
+    if ((u.t -= DT) <= 0) { deliver(S, u, ev); resume(S, u, ev); turn(u, u.to ? 'scout' : u.job ? 'job' : u.ore >= 0 ? 'go' : 'idle'); }
   } else if (u.st === 'job') {
     if (walk(u, porch(u.team, u.job), walls)) { turn(u, 'raise'); u.face = 1; }
   } else if (u.st === 'raise') {
     const b = u.job, s = t.site[b];
     if ((s.up += DT / R.build[b].sec) >= 1) {
-      s.up = -1; s.lvl++; see(t, plot(u.team, b), R.sight.site); release(S, u); turn(u, work(S, u) ? 'go' : 'idle');
+      s.up = -1; s.lvl++; see(t, plot(u.team, b), R.sight.site); release(S, u); turn(u, resume(S, u, ev) || work(S, u) ? 'go' : 'idle');
       ev.push({ k: 'built', team: u.team, b, lvl: s.lvl });
     }
   } else if (u.st === 'scout') {
     /* 다 와서 캘 것이 보이면 캐고, 아니면 잠깐 둘러보다 일하러 돌아간다. 적 땅의 것은 너무 멀어 시켜야만 캔다 */
     if (walk(u, u.to, walls)) {
-      if (assign(S, u, p => !IRON(p) && p.side !== 1 - u.team && dist(u, p) < R.sight.unit + 1)) turn(u, 'go');
+      if (assign(S, u, p => !IRON(p) && p.side !== 1 - u.team && dist(u, p) < R.sight.unit + 1)) { duty(S, u, u.ore); turn(u, 'go'); }
       else { turn(u, 'look'); u.t = R.lookSec; }
     }
   } else if (u.st === 'look') {
@@ -485,7 +503,7 @@ function stepUnit(S, u, walls, ev) {
     if (walk(u, u.dock, walls)) { const h = threat(S, u.team, t.base, R.sight.base); turn(u, h ? 'hide' : 'idle'); u.hid = h ? 1 : 0; }
   } else if (u.st === 'hide') {
     if (!threat(S, u.team, t.base, R.sight.base)) { u.hid = 0; turn(u, 'idle'); }
-  } else if (work(S, u)) turn(u, 'go');
+  } else if (resume(S, u, ev) || work(S, u)) turn(u, 'go');
   else { const p = waitAt(t.base, u); if (dist(u, p) > .05) walk(u, p, walls); }
 }
 
@@ -497,12 +515,14 @@ const squadOf = (S, team, kind = 'rifle') => S.squads.find(q => q.team === team 
 const arm = (S, q) => ARMS[q.kind][q.line][q.team > 1 ? 0 : S.teams[q.team].era];
 const full = (team, kind) => team ? R.ai.men[kind] : R.arms[kind].root.men;
 function squad(S, team, kind, p, ore, line = 0) {
-  const q = { id: S.nextId++, team, kind, line, ore, x: p.x, y: p.y, st: 'hold', to: null, way: null, pace: 0, wide: false, dir: { x: 0, y: team ? 1 : -1 }, trail: [], quiet: 0, since: S.tick, fill: 0 };
+  const q = { id: S.nextId++, team, kind, line, ore, x: p.x, y: p.y, st: 'hold', to: null, way: null, pace: 0, wide: false, dir: { x: 0, y: team ? 1 : -1 }, trail: [], quiet: 0, since: S.tick, fill: 0, toll: 0 };
   S.squads.push(q);
   return q;
 }
-function enlist(S, q, i, p) {
-  const A = arm(S, q), m = { id: S.nextId++, team: q.team, kind: q.kind, line: q.line, sq: q.id, i, x: p.x, y: p.y, hp: A.hp, st: 'stand', t: 0, load: 0, n: A.clip, at: 0, run: 0, shown: 0, face: q.ore >= 0 ? Math.sign(S.ores[q.ore].x - p.x) || 1 : q.team ? -1 : 1 };
+/* 소총 부대에 의무병이 있어야 하는데 없는가 */
+const unaided = (S, q) => q.kind === 'rifle' && q.team < 2 && S.teams[q.team].era >= R.aid.from && !menOf(S, q).some(m => m.aid);
+function enlist(S, q, i, p, aid = 0) {
+  const A = arm(S, q), m = { id: S.nextId++, team: q.team, kind: q.kind, line: q.line, sq: q.id, i, x: p.x, y: p.y, hp: A.hp, st: 'stand', t: 0, load: 0, n: A.clip, at: 0, run: 0, shown: 0, aid, pal: 0, face: q.ore >= 0 ? Math.sign(S.ores[q.ore].x - p.x) || 1 : q.team ? -1 : 1 };
   S.men.push(m);
   return m;
 }
@@ -515,7 +535,13 @@ function refit(S, q, line, from, to) {
 /* 시대가 오르면 가던 갈래로 그대로 올라간다. 옆 갈래가 열려 있으면 고를 수 있다고 적어 둔다 */
 function equip(S, team) {
   const t = S.teams[team];
-  for (const q of S.squads) if (q.team === team) { refit(S, q, q.line, t.era - 1, t.era); t.fork[q.kind] = t.era === 1 && choices(S, team, q.kind).length > 1 ? 1 : 0; }
+  for (const q of S.squads) if (q.team === team) {
+    refit(S, q, q.line, t.era - 1, t.era);
+    /* 맨 뒷사람이 총을 내려놓고 구급 가방을 멘다. 셋도 안 남았으면 총이 급하다 */
+    const men = menOf(S, q).sort((a, b) => b.i - a.i);
+    if (men.length > 2 && unaided(S, q)) men[0].aid = 1;
+    t.fork[q.kind] = t.era === 1 && choices(S, team, q.kind).length > 1 ? 1 : 0;
+  }
 }
 function depart(S, q, st, to) {
   q.st = st; q.to = { x: to.x, y: to.y }; q.way = null; q.quiet = 0; q.pace = 0;
@@ -565,6 +591,8 @@ function along(q, back) {
    나무나 물이면 안쪽으로 당긴다 */
 function post(S, q, m, walls) {
   if (q.team > 1) return m;
+  /* 의무병은 싸울 때 두 줄 뒤에 물러나 있는다 */
+  if (m.aid && q.st === 'hold') { const p = { x: q.x - q.dir.x * 1.9, y: q.y - q.dir.y * 1.7 }; if (World.open[World.cell(p.x, p.y)] && !walls.some(w => inside(p, w))) return p; }
   const foot = q.kind === 'rifle', gun = q.kind === 'gun', fly = arm(S, q).fly;
   let c = q, x, y;
   if (q.st !== 'hold') {
@@ -614,7 +642,7 @@ function stepSquad(S, q, walls, ev) {
   if ((q.fill += DT / A.fillSec) < 1) return;
   q.fill = 0; pay(t, A.refill);
   let i = 0; while (men.some(m => m.i === i)) i++;
-  enlist(S, q, i, rim(t.base, q, BASES[q.team].r));
+  enlist(S, q, i, rim(t.base, q, BASES[q.team].r), men.length === full(q.team, q.kind) - 1 && unaided(S, q) ? 1 : 0);
   ev.push({ k: 'refill', team: q.team, kind: q.kind, cost: A.refill });
 }
 /* 얼마나 다치는가. by는 때린 쪽이다. 병과끼리 물고 물리고, 총알은 걷는 사람에게 더 아프고 장갑에는 약하다.
@@ -628,7 +656,7 @@ function wound(S, e, dmg, by) {
 function batter(S, from, dmg, ev) {
   const t = S.teams[1 - from];
   t.hp = Math.max(0, t.hp - dmg); t.hit = S.tick;
-  if (!t.hp) win(S, from, 'base', ev);
+  if (!t.hp) win(S, from, ev);
 }
 /* p 쪽으로 한 걸음. 간 거리를 돌려준다. 물이나 집 모서리는 옆으로 비껴가되, 너무 뒤처지면 그냥 질러간다 */
 function stride(m, p, v, fly) {
@@ -652,11 +680,23 @@ function slash(S, m, q, A, walls, ev) {
   ev.push({ k: 'slash', team: m.team, man: m.id, x: m.x, y: m.y, face: m.face, tx: e.x, ty: e.y, foe: e.team, unit: e.id });
   if (e.id < 0) batter(S, m.team, dmg * A.wall, ev); else wound(S, e, dmg, { team: m.team, edge: A.edge });
 }
+/* 의무병. 부대가 서면 가장 많이 다친 사람 곁으로 가서 한 명씩 낫게 한다. 고치던 사람은 웬만큼 나을 때까지 놓지 않는다 */
+function tend(S, m, q, A, walls) {
+  const hurt = q.st === 'hold' ? menOf(S, q).filter(e => e !== m && e.hp > 0 && e.hp < A.hp).sort((a, b) => a.hp - b.hp || a.id - b.id) : [];
+  let e = hurt.find(v => v.id === m.pal);
+  if (!e || (e.hp > A.hp * .6 && hurt[0].hp < A.hp * .4)) e = hurt[0];
+  m.pal = e ? e.id : 0; m.at = 0;
+  const c = e ? { x: e.x - q.dir.x * .5 + (e.x < q.x ? .3 : -.3), y: e.y - q.dir.y * .5 + .06 } : post(S, q, m, walls), d = dist(m, c);
+  if (d > .07) stride(m, c, (q.st === 'back' ? A.back : q.pace || A.speed) * (1 + Math.min(.8, d * .6)) * DT);
+  else { m.x = c.x; m.y = c.y; m.st = e ? 'aid' : 'stand'; if (e) m.face = e.x < m.x ? -1 : 1; else if (Math.abs(q.dir.x) > .3) m.face = q.dir.x > 0 ? 1 : -1; }
+  if (e && d < .4) e.hp = Math.min(A.hp, e.hp + R.aid.heal * DT);
+}
 /* 상대 바로 옆, 내가 달려온 쪽 */
 const rimOf = (e, m) => { const L = dist(e, m) || 1, k = Math.min(1, .7 / L); return { x: e.x + (m.x - e.x) * k, y: e.y + (m.y - e.y) * k }; };
 function stepMan(S, m, walls, ev) {
   if (m.hp <= 0 || m.kind === 'loco' && S.loco.a > 0) return;
   const q = S.squads.find(s => s.id === m.sq), A = arm(S, q);
+  if (m.aid) return tend(S, m, q, A, walls);
   if (A.melee) return slash(S, m, q, A, walls, ev);
   const p = post(S, q, m, walls), d = dist(m, p), going = q.st !== 'hold' || d > .07, dt = m.team < 2 && S.teams[m.team].boon > S.tick ? DT * 2 : DT;
   if (going) {
@@ -694,8 +734,8 @@ function land(S, ev) {
 /* 쓰러진 사람을 치우고, 아무도 안 남은 부대는 없앤다 */
 function bury(S, ev) {
   const dead = e => e.hp <= 0;
-  for (const e of S.men.filter(dead)) ev.push({ k: 'fall', team: e.team, man: 1, arm: e.kind, line: e.line, unit: e.id, x: e.x, y: e.y, face: e.face });
-  for (const u of S.units.filter(dead)) { release(S, u); ev.push({ k: 'fall', team: u.team, man: 0, unit: u.id, x: u.x, y: u.y, face: u.face }); }
+  for (const e of S.men.filter(dead)) ev.push({ k: 'fall', team: e.team, man: 1, arm: e.kind, line: e.line, aid: e.aid, unit: e.id, x: e.x, y: e.y, face: e.face });
+  for (const u of S.units.filter(dead)) { release(S, u); S.teams[u.team].lost++; ev.push({ k: 'fall', team: u.team, man: 0, unit: u.id, x: u.x, y: u.y, face: u.face }); }
   S.men = S.men.filter(e => !dead(e)); S.units = S.units.filter(u => !dead(u));
   for (const q of S.squads.slice()) if (!menOf(S, q).length) {
     S.squads.splice(S.squads.indexOf(q), 1);
@@ -768,13 +808,15 @@ const digs = (S, sec) => sec < R.ai.raidAt ? [] : S.ores.filter(o => !IRON(o) &&
 /* 적이 고르는 갈래. 열린 것 가운데 배치마다 다르게 고른다 */
 const taste = (S, kind, n) => { const list = choices(S, 1, kind); return list[(S.map + n) % list.length]; };
 function cavalry(S, give) {
-  const h = squadOf(S, 1, 'horse');
-  if (!h || h.to || h.st !== 'hold') return;
-  const men = menOf(S, h), home = dist(h, RALLY[1].horse) < 2.5, wait = S.tick - h.since;
-  if (men.some(m => m.at) || wait < (home ? 15 : 7) * R.tps) return;
+  const h = squadOf(S, 1, 'horse'), a = R.ai;
+  if (!h || h.st === 'back') return;
+  const men = menOf(S, h), home = dist(h, RALLY[1].horse) < 2.5, wait = S.tick - h.since, us = S.teams[0];
+  /* 한 번 나와서 광부 둘을 베면 돌아간다. 일터 하나가 통째로 쓸려 나가면 되살리기 어렵다 */
+  if (!home && us.lost - h.toll >= a.prey) return give('retreat', { kind: 'horse' });
+  if (h.to || h.st !== 'hold' || men.some(m => m.at) || wait < (home ? 15 : 7) * R.tps) return;
   if (men.length < 2 || !home) { if (!home) give('retreat', { kind: 'horse' }); return; }
   const o = digs(S, 1e9).sort((c, d) => dist(d, S.teams[0].base) - dist(c, S.teams[0].base))[0];
-  if (o) give('march', { kind: 'horse', x: o.x, y: o.y });
+  if (o) { h.toll = us.lost; give('march', { kind: 'horse', x: o.x, y: o.y }); }
 }
 /* 쉬운 적. 1초에 한 번 생각한다. 정해 둔 때가 되면 건물을 하나씩 짓고, 석탄과 금에 한 명씩 더 보내고, 느지막이 시대를 올린다 */
 function think(S, ev) {
@@ -806,7 +848,7 @@ function toil(S, t, team, ev) {
   for (const kind of KINDS) if (t.drill[kind] >= 0 && (t.drill[kind] += DT / R.arms[kind].root.sec) >= 1) {
     const camp = RALLY[team][kind], b = rim(t.base, camp, BASES[team].r), q = squad(S, team, kind, b, -1, t.line[kind]);
     t.drill[kind] = -1;
-    for (let i = 0; i < full(team, kind); i++) enlist(S, q, i, { x: b.x + (i % 3 - 1) * .4, y: b.y + (i < 3 ? 0 : .3) });
+    for (let i = 0; i < full(team, kind); i++) enlist(S, q, i, { x: b.x + (i % 3 - 1) * .4, y: b.y + (i < 3 ? 0 : .3) }, i === full(team, kind) - 1 && unaided(S, q) ? 1 : 0);
     depart(S, q, 'move', camp); ev.push({ k: 'mustered', team, kind, line: q.line, squad: q.id, x: b.x, y: b.y });
   }
   if (t.study >= 0 && (t.study += DT / R.era.sec) >= 1) { t.study = -1; t.era++; equip(S, team); ev.push({ k: 'era', team, era: t.era }); }
@@ -839,7 +881,6 @@ function step(S, cmds) {
     discover(S, ev);
     calm(S);
   }
-  if (S.tick >= R.limit * R.tps) { const [a, b] = S.teams; win(S, (a.mined - b.mined || a.hp - b.hp) >= 0 ? 0 : 1, 'time', ev); }
   return ev;
 }
 

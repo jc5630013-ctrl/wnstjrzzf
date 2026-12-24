@@ -25,7 +25,7 @@ em{font-style:normal}
 /* 단축키는 마우스가 있을 때만 적는다 */
 kbd{display:none;position:absolute;z-index:1;left:calc(var(--u)*5);top:calc(var(--u)*4);font:inherit;font-size:calc(var(--u)*10);line-height:1;color:var(--dim)}
 
-header{grid-area:race;display:grid;grid-template:"me time foe pause" / 1fr calc(var(--u)*76) 1fr var(--tap);gap:calc(var(--u)*12);align-items:center;padding:calc(var(--u)*6) calc(var(--u)*2) calc(var(--u)*6) calc(var(--u)*14)}
+header{grid-area:race;display:grid;grid-template:"me foe pause" / 1fr 1fr var(--tap);gap:calc(var(--u)*18);align-items:center;padding:calc(var(--u)*6) calc(var(--u)*2) calc(var(--u)*6) calc(var(--u)*14)}
 .team{display:grid;grid-template-columns:calc(var(--u)*16) 1fr;gap:calc(var(--u)*8);align-items:center}
 .team>i{height:calc(var(--u)*28);border-left:calc(var(--u)*2) solid #c9b48c}
 .team>i::before{content:"";display:block;width:calc(var(--u)*14);height:calc(var(--u)*10);margin-top:1px;background:var(--c)}
@@ -33,15 +33,6 @@ header{grid-area:race;display:grid;grid-template:"me time foe pause" / 1fr calc(
 .team s i{display:block;height:100%;width:100%;background:var(--c);transition:width .25s ease-out}
 .team b{display:block;font-size:calc(var(--u)*13);line-height:1.15;white-space:nowrap}
 .team.foe{grid-area:foe}
-.time{grid-area:time;display:grid;gap:calc(var(--u)*5);text-align:center}
-/* 시계를 앞에 달아 남은 시간인 것을 알게 한다 */
-#clock{display:flex;justify-content:center;align-items:center;gap:calc(var(--u)*6);font-size:calc(var(--u)*21);line-height:1;font-variant-numeric:tabular-nums}
-#clock::before{content:"";width:calc(var(--u)*15);height:calc(var(--u)*15);border:calc(var(--u)*2) solid;border-radius:50%;background:linear-gradient(currentColor,currentColor) 50% 15%/calc(var(--u)*1.8) 45% no-repeat,linear-gradient(currentColor,currentColor) 86% 55%/45% calc(var(--u)*1.8) no-repeat}
-#clock.late{color:var(--poor)}
-/* 모은 양을 저울처럼 견준다. 가운데 눈금보다 푸른 쪽이 길면 우리가 앞선다 */
-#lead{position:relative;display:block;height:calc(var(--u)*4);background:var(--foe)}
-#lead i{display:block;height:100%;width:50%;background:var(--me);transition:width .35s ease-out}
-#lead::after{content:"";position:absolute;left:calc(50% - 1px);top:-2px;bottom:-2px;width:2px;background:var(--text)}
 #pause{grid-area:pause;height:var(--tap);display:grid;place-items:center}
 #pause::before{content:"";width:calc(var(--u)*13);height:calc(var(--u)*16);border:solid var(--text);border-width:0 calc(var(--u)*4)}
 
@@ -57,6 +48,8 @@ header{grid-area:race;display:grid;grid-template:"me time foe pause" / 1fr calc(
 #home.hit{border-color:var(--foe)}
 /* 광산을 누르면 그 위에 뜨는 인원 창 */
 #crew{position:absolute;left:0;top:0;width:calc(var(--u)*150);height:calc(var(--tap) + 3px);display:grid;grid-template-columns:var(--tap) 1fr var(--tap);align-items:center;text-align:center;font-size:calc(var(--u)*16)}
+#crewN b,#crewN small{display:block}
+#crewN small{font-size:calc(var(--u)*10);line-height:1.1;color:var(--dim);white-space:nowrap}
 #crew button{height:100%;font-size:calc(var(--u)*24);line-height:1}
 #crew button:disabled{opacity:.3}
 /* 부대 칸은 병과마다 하나씩, 전장 왼쪽 아래에 늘어선다 */
@@ -160,10 +153,8 @@ body.lobby>:not(#lobby){visibility:hidden}
 :root{--u:clamp(.62px,min(100vh / 560,100vw / 900),2.4px)}
 body{grid-template:"field race" auto "field map" auto "field stock" auto "field acts" auto "field squads" 1fr / minmax(0,1fr) calc(var(--u)*236);gap:calc(var(--u)*14);padding-right:max(env(safe-area-inset-right),calc(var(--u)*14))}
 #field{border-block:0;border-right:1.5px solid var(--rule)}
-header{grid-template:"time time pause" auto "me foe foe" auto / calc(50% - var(--u)*7) 1fr max(40px,calc(var(--u)*30));gap:calc(var(--u)*6) calc(var(--u)*14);padding:calc(var(--u)*8) 0 0}
-.time{grid-template-columns:auto 1fr;align-items:center;gap:calc(var(--u)*12)}
-#clock{font-size:calc(var(--u)*24)}
-#lead{height:calc(var(--u)*6)}
+header{grid-template-columns:1fr 1fr max(40px,calc(var(--u)*30));gap:calc(var(--u)*10);padding:calc(var(--u)*8) 0 0}
+.team{grid-template-columns:calc(var(--u)*15) 1fr;gap:calc(var(--u)*6)}
 #pause{height:max(40px,calc(var(--u)*34));justify-items:end;padding-right:calc(var(--u)*4)}
 footer,.side{display:contents}
 #map{grid-area:map;width:100%;height:auto;aspect-ratio:1}
@@ -173,7 +164,6 @@ footer,.side{display:contents}
 #squads{grid-area:squads;place-self:start stretch;position:relative;margin:0;gap:calc(var(--u)*6);align-items:stretch}
 #squads>button{flex:0 0 calc((100% - var(--u)*18)/4);width:auto}
 #boon{position:fixed;left:auto;bottom:auto;top:calc(var(--u)*13);right:calc(var(--u)*32 + max(40px,var(--u)*30))}
-body:has(#boon:not([hidden])) #lead{margin-right:calc(var(--u)*66)}
 #back{height:auto;padding:0}
 #yard{grid-area:map;border:1.5px solid var(--rule)}
 #yard button{grid-template-columns:calc(var(--u)*46) 1fr auto;gap:calc(var(--u)*5);padding:0 calc(var(--u)*9) 0 calc(var(--u)*5)}
@@ -196,9 +186,8 @@ body:has(#boon:not([hidden])) #lead{margin-right:calc(var(--u)*66)}
 </style>
 </head>
 <body>
-<header aria-label="적 기지를 부수면 이긴다. 10분이 지나면 더 많이 모은 쪽이 이긴다">
+<header aria-label="적 기지를 부수면 이긴다">
   <div class="team" style="--c:var(--me)" aria-label="우리 기지"><i></i><div><s><i id="hpMe"></i></s><b id="eraMe"></b></div></div>
-  <div class="time"><b id="clock" role="timer" aria-label="남은 시간"></b><s id="lead" role="img" hidden><i></i></s></div>
   <div class="team foe" style="--c:var(--foe)" aria-label="적 기지"><i></i><div><s><i id="hpFoe"></i></s><b id="eraFoe"></b></div></div>
   <button id="pause" type="button" aria-label="일시정지"></button>
 </header>
@@ -208,7 +197,7 @@ body:has(#boon:not([hidden])) #lead{margin-right:calc(var(--u)*66)}
   <canvas id="fg" role="img" aria-label="전장. 끌면 화면이 움직이고 두 손가락을 벌리면 커진다. 광산을 누르면 광부 수를 정하고, 어두운 곳을 누르면 광부가 밝히러 가고, 적을 누르면 부대가 간다."></canvas>
   <div id="hint" role="status"></div>
   <div id="era" role="status"></div>
-  <div id="crew" class="flat" role="group" aria-label="이곳에서 일하는 광부" hidden><button id="less" type="button" aria-label="한 명 빼기">−</button><span id="crewN"></span><button id="more" type="button" aria-label="한 명 보내기">+</button></div>
+  <div id="crew" class="flat" role="group" aria-label="이곳에서 일하는 광부" hidden><button id="less" type="button" aria-label="한 명 빼기">−</button><span id="crewN"><b></b><small></small></span><button id="more" type="button" aria-label="한 명 보내기">+</button></div>
   <button id="home" class="flat" type="button" hidden><kbd>Space</kbd>기지</button>
 </div>
 
