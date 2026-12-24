@@ -4,191 +4,221 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>60초 광산</title>
-<meta name="claude:search" content="위에서 내려다보는 2D 도트 광산 오토배틀러. 광부, 폭파병, 방패병, 검사, 궁수, 마법사, 치료사 같은 캐릭터 열 명 가운데 다섯으로 덱을 짜면 알아서 광물을 캐고 몬스터와 싸운다. 60초 안에 목표를 채우도록 스킬을 직접 눌러 돕는 스마트폰용 게임. Top-down pixel mining auto battler with a five-character deck, tap-to-use skills and a timer.">
+<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러. 곡괭이, 낫, 솥뚜껑, 주전자, 새총, 폭탄 같은 연장 열 개 가운데 셋을 골라 덱을 짜고, 닭이 울기 전 60초 안에 광물과 몬스터 목표를 채운다. 스킬은 직접 누른다. One-eyed Korean folk-goblin tools mine ore and fight black bugs in a top-down 60-second auto battler with a three-character deck.">
 <style>
-@font-face{font-family:Galmuri11;src:url(fonts/Galmuri11.woff2) format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:Galmuri11;src:url(fonts/Galmuri11-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Text.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Heavy.woff2) format('woff2');font-weight:800;font-display:swap}
 :root{
   color-scheme:dark;
-  --soil:#45273f; --deep:#2b1728; --ink:#1f1020; --cream:#ffeed8; --sand:#e9cdb0; --mute:#d3b0bd; --note:#7a4a62;
-  --dig:#ee9440; --guard:#5a96d6; --fight:#e0564a; --help:#86b84c; --go:#4fdcc6; --gold:#ffd55e;
+  --ink:#17191c; --paper:#fff6e0; --red:#ff4a36; --gold:#ffc526;
+  /* 굴 색은 층에 따라, 역할 색은 config.js의 ROLES에서 game.js가 넣는다. -l은 빛 받는 윗변, -d는 앞면 */
+  --rock:#3b5a4c; --mark:#4c6b5a; --edge:#8aa88c; --face:#1b2f28; --floor:#d8c792; --lamp:#efdfae; --shade:#a4956a;
   --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
-  --sl:max(14px,env(safe-area-inset-left,0px)); --sr:max(14px,env(safe-area-inset-right,0px));
-  --edge:0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink);
-  --lit:0 -3px 0 var(--go),0 3px 0 var(--go),-3px 0 0 var(--go),3px 0 0 var(--go);
+  --side:max(12px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  /* 칼로 자른 네모 셋. 귀퉁이가 조금씩 어긋난다 */
+  --c1:polygon(0 3px,46% 0,100% 2px,calc(100% - 2px) calc(100% - 3px),55% 100%,2px calc(100% - 2px));
+  --c2:polygon(2px 0,61% 3px,100% 1px,100% calc(100% - 2px),38% calc(100% - 3px),0 100%);
+  --c3:polygon(0 1px,36% 3px,calc(100% - 2px) 0,100% 100%,64% calc(100% - 2px),3px calc(100% - 1px));
 }
 *{box-sizing:border-box;min-width:0;margin:0}
 html,body{height:100%}
-body{overflow:hidden;background:var(--deep);color:var(--cream);font:16px/1.45 Galmuri11,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+body{overflow:hidden;background:var(--face);color:var(--paper);font:400 17px/1.4 Yeonjang,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
   word-break:keep-all;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-img,canvas{image-rendering:pixelated;display:block}
+img,canvas{display:block}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 button:disabled{cursor:default}
-:focus-visible{outline:3px solid var(--go);outline-offset:3px}
-#app{position:relative;height:100%;max-width:480px;margin:auto;background:var(--soil);overflow:hidden}
+b,h1,h2,h3{font-weight:800}
+em{font-style:normal}
+:focus-visible{outline:4px solid var(--gold);outline-offset:-6px}
+#app{position:relative;height:100%;max-width:480px;margin:auto;overflow:hidden;background:var(--rock)}
 
-/* 도트 테두리: 네 귀퉁이가 한 점씩 빠진 상자 */
-.box,.card,.btn,.pill,.icon i{box-shadow:var(--edge)}
-.btn{min-height:44px;padding:0 12px;background:var(--go);color:var(--ink);font-weight:700}
-.btn:active:not(:disabled){transform:translateY(2px)}
-.btn.sub{background:var(--sand)}
-.btn:disabled{background:#8d7284;color:#2b1728}
-.pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 9px;background:var(--deep);font-weight:700;white-space:nowrap}
-.pill.ok{background:#1f6f6b}
-.icon{width:44px;height:44px;display:grid;place-items:center}
-.icon i{width:34px;height:34px;display:grid;place-items:center;background:var(--deep)}
-.icon:disabled i{opacity:.35}
-.dig{--c:var(--dig)}.guard{--c:var(--guard)}.fight{--c:var(--fight)}.help{--c:var(--help)}
+/* 단추와 판은 모두 돌덩이다. 윗변이 빛을 받고, 아래쪽에 앞면이 보인다. 누르면 그만큼 내려앉는다 */
+.dig{--c:var(--dig);--l:var(--dig-l);--d:var(--dig-d)}.fight{--c:var(--fight);--l:var(--fight-l);--d:var(--fight-d)}
+.guard{--c:var(--guard);--l:var(--guard-l);--d:var(--guard-d)}.help{--c:var(--help);--l:var(--help-l);--d:var(--help-d)}
+.stone{--h:7px;--c:var(--floor);--l:var(--lamp);--d:var(--shade);color:var(--ink);clip-path:var(--c1);
+  background:linear-gradient(var(--l) 3px,var(--c) 3px calc(100% - var(--h)),var(--d) calc(100% - var(--h)))}
+.stone.dark{--c:var(--mark);--l:var(--edge);--d:var(--face);color:var(--paper)}
+.stone.white{--c:var(--paper);--l:#fff;--d:#c9bd9c}
+.btn{--h:8px;--c:var(--gold);--l:#ffe58c;--d:#b97a08;display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:56px;padding:2px 10px var(--h);font-size:22px;font-weight:800;line-height:1.1}
+.btn.sub{--c:#dccfa9;--l:#f3e9c9;--d:#a89a70;clip-path:var(--c2)}
+.btn:disabled{--c:#cfc6ac;--l:#ded6bf;--d:#b0a789;color:#6f684f}
+.btn:active:not(:disabled),.side:active,.slot:active,.tool:active{--h:3px;transform:translateY(4px)}
+.icon{flex:none;width:48px;height:48px;display:grid;place-items:center}
+.role{display:inline-block;background:var(--c);color:var(--paper);font-size:16px;font-weight:800;line-height:1;padding:5px 9px 4px;clip-path:var(--c2)}
 
-/* ---------- 덱 화면 ---------- */
-#lobby{height:100%;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
-#sky{position:relative;flex:1 0 156px;max-height:340px;overflow:hidden;background:#f9b597}
-#scene{position:absolute;left:0;bottom:0}
-#sky h1{position:absolute;left:var(--sl);top:calc(var(--st) + 14px);font-size:36px;line-height:1.05;color:#4a1f3a}
-#best{position:absolute;left:var(--sl);top:calc(var(--st) + 56px);color:#6a2f4c;font-size:14px}
-#purse{position:absolute;right:var(--sr);top:calc(var(--st) + 7px);display:flex;align-items:center;gap:4px}
-#purse .pill{color:var(--gold)}
-#under{flex:none;padding:8px var(--sr) 0 var(--sl);display:grid;gap:11px}
-#under h2{font-size:18px;line-height:1.2;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-#under h2 span{font-size:13px;font-weight:400;color:var(--mute);white-space:nowrap}
-.row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;padding:0 3px}
-.card{position:relative;display:block;width:100%;background:var(--cream);color:var(--ink);text-align:center}
-.card .art{display:grid;place-items:center;height:42px;background:var(--c)}
-.card b{display:block;font-size:13px;line-height:18px;white-space:nowrap;overflow:hidden}
-.card small{display:block;font-size:12px;line-height:12px;height:15px;color:var(--note)}
-.card.sel{box-shadow:var(--lit)}
-.card.in::after{content:'';position:absolute;right:-5px;top:-6px;width:20px;height:20px;background:var(--badge) center/20px no-repeat;image-rendering:pixelated}
-.card.shut{background:#b89aa8}
-.card.shut .art{background:#7d5f73}
-.card.shut .art img{filter:brightness(0) opacity(.45)}
-.card.shut small{color:var(--ink);font-weight:700}
-.card.shut .art::after{content:'';position:absolute;left:50%;top:11px;width:20px;height:20px;margin-left:-10px;background:var(--lock) center/20px no-repeat;image-rendering:pixelated}
-.slot{height:75px;background:var(--deep);box-shadow:inset 0 0 0 3px #6b4460;display:grid;place-items:center;color:var(--mute);font-size:13px}
-.swap .card{animation:pick .7s steps(2) infinite}
-@keyframes pick{50%{transform:translateY(-4px)}}
-#info{height:182px;margin:0 3px;padding:10px;background:var(--cream);color:var(--ink);display:grid;grid-template-columns:56px 1fr;grid-template-rows:58px 1fr 40px;gap:6px 12px}
-#info .art{display:grid;place-items:center;align-self:start;height:56px;background:var(--c)}
-#info .art.of{height:44px;width:44px;margin:auto;background:var(--sand)}
-#info h3{font-size:16px;line-height:18px;display:flex;gap:8px;align-items:baseline;white-space:nowrap}
-#info h3 span{font-size:13px;font-weight:400;color:var(--note)}
-#info p{font-size:13px;line-height:17px}
-#info .stat{display:flex;gap:12px;font-size:13px;line-height:20px;color:var(--note);white-space:nowrap}
-#info .stat b{color:var(--ink)}
-#info .act{grid-column:1/3;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#info .btn{min-height:40px;height:40px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px}
-#go{position:sticky;bottom:0;margin:0 -3px;padding:3px 0 calc(var(--sb) + 13px);background:var(--soil);display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:5px;z-index:1}
-#enter{height:56px;line-height:1.2}
-#enter b{display:block;font-size:22px}
-#enter small{display:block;font-size:13px;font-weight:400}
+/* ---------- 첫 화면과 연장통 ---------- */
+#lobby{position:relative;height:100%;display:flex;flex-direction:column}
+#scene{position:absolute;left:0;top:0}
+#lobby>:not(canvas){position:relative}
+#top{position:absolute!important;z-index:2;right:0;top:0;padding:calc(var(--st) + 6px) calc(var(--side) - 8px) 0 0;display:flex;align-items:center}
+#purse{display:flex;align-items:center;gap:6px;font-size:24px;font-weight:800;line-height:1}
+#home{flex:1;display:flex;flex-direction:column;align-items:center;padding:calc(var(--st) + 54px) var(--side) 6px;text-align:center}
+#home h1{font-size:min(76px,19.4vw);line-height:1;letter-spacing:-.02em;text-shadow:0.5px 0.8px var(--face),1px 1.6px var(--face),1.5px 2.4px var(--face),2px 3.2px var(--face),2.5px 4px var(--face),3px 4.8px var(--face),3.5px 5.6px var(--face),4px 6.4px var(--face),4.5px 7.2px var(--face),5px 8px var(--face)}
+#home p{font-size:19px;line-height:1.2;margin-top:12px}
+#room{flex:1;width:100%}
+#sign{width:100%;display:grid;grid-template-columns:62px 1fr 62px;align-items:center;padding:10px 0 15px}
+#sign .icon{width:62px;height:72px}
+#sign .icon:disabled{opacity:.2}
+#sign .icon:active:not(:disabled){transform:translateY(3px)}
+#floor{font-size:42px;line-height:1.05;font-weight:800}
+#goal{display:flex;justify-content:center;align-items:center;gap:5px;font-size:24px;font-weight:800;line-height:1;margin-top:4px}
+#goal img:nth-of-type(n+2){margin-left:12px}
+#goal span{font-size:18px;margin-left:12px}
 
-/* ---------- 광산 화면 ---------- */
-#play{position:absolute;inset:0;background:#1f1020;touch-action:none;overflow:hidden}
+#box{flex:1;display:flex;flex-direction:column;gap:9px;padding:calc(var(--st) + 8px) var(--side) 6px;overflow-y:auto;overscroll-behavior:contain}
+#box h2{font-size:30px;line-height:46px;height:46px;flex:none}
+#box h2 span{font-size:17px;font-weight:400;margin-left:6px}
+#deck{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{position:relative;height:112px;display:grid;justify-items:center;align-content:end}
+.slot:nth-child(2),.tool:nth-child(even){clip-path:var(--c2)}.slot:nth-child(3),.tool:nth-child(3n){clip-path:var(--c3)}
+.slot img,.tool:not(.shut) img,.crew img{position:absolute;left:50%;width:auto;max-width:none;transform:translateX(-50%)}
+.slot img{bottom:31px;height:calc(100% - 39px)}.tool:not(.shut) img{bottom:9px;height:min(calc(100% - 16px),64px)}.crew img{bottom:28px;height:calc(100% - 32px)}
+.slot b{align-self:end;position:relative;width:100%;padding:5px 0 9px;font-size:18px;line-height:1;color:var(--paper);background:linear-gradient(var(--rc) calc(100% - 6px),var(--rd) calc(100% - 6px))}
+.slot.none{align-content:center;font-size:18px;color:var(--paper);--c:var(--face);--l:var(--face)}
+.slot.dig,.tool.dig{--rc:var(--dig);--rd:var(--dig-d)}.slot.fight,.tool.fight{--rc:var(--fight);--rd:var(--fight-d)}.slot.guard,.tool.guard{--rc:var(--guard);--rd:var(--guard-d)}.slot.help,.tool.help{--rc:var(--help);--rd:var(--help-d)}
+.slot.stone,.tool.stone{--c:var(--floor);--l:var(--lamp);--d:var(--shade)}
+.lv{position:absolute;left:7px;top:7px;font-size:17px;font-weight:800;line-height:1}
+.swap .slot{animation:shiver .32s steps(2) infinite}
+@keyframes shiver{0%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg)}}
+#info{flex:none;height:204px;padding:11px 13px 15px;display:grid;grid-template-rows:auto auto 1fr auto;gap:5px;clip-path:var(--c3)}
+#info h3{display:flex;align-items:center;gap:9px;font-size:26px;line-height:28px;white-space:nowrap}
+.pow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:16px;line-height:20px}
+.pow span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.pow i{display:block;flex:1;height:14px;background:#d9ceb0;overflow:hidden}
+.pow i::before{content:'';display:block;height:100%;width:calc(var(--n)*100%);background:var(--ink)}
+#info p{font-size:16px;line-height:21px}
+#info p b{color:var(--rc)}
+#info .act{display:grid;grid-template-columns:1fr 1.25fr;gap:9px}
+#info .btn{min-height:48px;height:48px;font-size:19px}
+#all{--low:76px;flex:1 1 0;min-height:calc(var(--low)*2 + 7px);display:grid;grid-template-columns:repeat(5,1fr);gap:7px;grid-auto-rows:minmax(var(--low),104px);align-content:start}
+.tool{position:relative;height:100%;display:grid;justify-items:center;align-content:end;padding-bottom:9px}
+.tool.shut{--c:var(--mark);--l:var(--edge);--d:var(--face);color:var(--paper);align-content:center;padding-bottom:4px}
+.tool.shut small{display:flex;justify-content:center;align-items:center;gap:3px;font-size:16px;font-weight:800;line-height:1;margin-top:-3px}
+.tool.in::after{content:'';position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--rc)}
+.tool.sel{--c:#fffdf4;--l:var(--gold);--d:var(--gold)}
+.tool.shut.sel{--c:var(--face)}
+
+/* 엄지가 닿는 아래쪽 막대. 어느 화면에서든 같은 자리에 있다 */
+#bar{flex:none;display:grid;grid-template-columns:96px 1fr;gap:9px;padding:8px var(--side) calc(var(--sb) + 14px)}
+#tab{height:76px}
+.side{display:grid;justify-items:center;align-content:center;gap:4px;padding-bottom:5px;font-size:18px;font-weight:800;line-height:1;clip-path:var(--c2)}
+#enter{min-height:76px;font-size:34px}
+
+/* ---------- 광산 ---------- */
+#play{position:absolute;inset:0;touch-action:none;overflow:hidden}
 #map{position:absolute;left:0;top:0}
-#play.hot::after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 6px var(--fight);pointer-events:none}
-/* 위 글자, 광산, 카드는 fit()이 한 덩어리로 붙인다 */
-#hud{position:absolute;left:0;right:0;top:0;padding:calc(var(--st) + 7px) var(--sr) 0 var(--sl);pointer-events:none;display:grid;gap:6px}
-#hud .line{display:flex;align-items:center;gap:10px}
-#hud .pill{height:34px;font-size:18px}
-#stop{pointer-events:auto;margin:0 -5px 0 -5px}
-#g-clock{flex:1;display:flex;align-items:center;gap:8px;padding-left:3px}
-#sec{font-size:36px;font-weight:700;line-height:38px}
-#gauge{height:12px;margin:0 3px;background:#5d3a55;box-shadow:var(--edge)}
-#gauge i{display:block;height:100%;width:100%;background:var(--cream);transform-origin:0 50%}
-.hot #gauge i{background:var(--fight)}
-.hot #sec{color:#ff8a7d}
-#say{position:absolute;left:0;right:0;transform:translateY(-50%);text-align:center;pointer-events:none;font-size:30px;font-weight:700;line-height:1.2;
-  text-shadow:0 3px 0 var(--ink),3px 0 0 var(--ink),-3px 0 0 var(--ink),0 -3px 0 var(--ink)}
-#say small{display:block;font-size:16px}
+#hud{position:absolute;left:0;right:0;top:0;padding:calc(var(--st) + 6px) var(--side) 4px;pointer-events:none}
+#hud .line{display:flex;align-items:center;height:52px}
+#cock{width:48px;height:48px;margin-right:4px}
+#sec{flex:1;font-size:54px;line-height:52px;font-weight:800;text-shadow:1px 1px var(--face),2px 3px var(--face)}
+.goal{display:flex;align-items:center;gap:4px;font-size:34px;line-height:1;font-weight:800;margin-left:18px;text-shadow:1px 1px var(--face),2px 2px var(--face)}
+.goal b{min-width:20px}
+#stop{pointer-events:auto;margin:0 -10px 0 6px}
+#gauge{height:12px;margin-top:5px;background:var(--face);clip-path:polygon(0 1px,40% 0,100% 2px,calc(100% - 2px) 100%,55% calc(100% - 1px),1px 100%)}
+#gauge i{display:block;height:100%;background:linear-gradient(#fff 3px,var(--paper) 3px);transform-origin:0 50%}
+.hot #sec{color:var(--red)}
+.hot #gauge i{background:var(--red)}
+#turn{display:none;position:absolute;inset:0;z-index:4;place-items:center;background:var(--rock);font-size:26px;font-weight:800}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-/* 아래 캐릭터 카드: 위는 얼굴과 지금 하는 일, 가운데는 체력, 아래는 스킬 */
-#hand{position:absolute;left:0;right:0;bottom:0;padding:0 var(--sr) calc(var(--sb) + 13px) var(--sl);pointer-events:none}
-#hand .card{pointer-events:auto;height:108px;overflow:hidden;touch-action:none;background:var(--deep)}
-#hand .card .art{position:relative;height:50px}
-#hand .job{position:absolute;left:0;top:0;width:20px;height:20px;display:grid;place-items:center;background:var(--ink)}
-#hand .hp{display:block;height:10px;background:var(--ink);padding:2px 0}
-#hand .hp i{display:block;height:100%;background:#8fd65a;transform-origin:0 50%}
-#hand .hurt .hp i{background:#ff6a5c}
-#hand .skill{display:grid;place-items:center;height:48px;background:var(--cream)}
-#hand .wait .skill,#hand .dead .skill{background:#4a3150}
-#hand .wait .skill img,#hand .dead .skill img{opacity:.3}
-#hand .veil{position:absolute;left:0;right:0;bottom:0;height:48px;background:#2b1728;transform-origin:50% 0;transform:scaleY(0);opacity:.75}
-#hand .left{position:absolute;left:0;right:0;bottom:0;height:48px;display:grid;place-items:center;color:var(--cream);font-size:24px;font-weight:700}
-#hand .ready{box-shadow:var(--lit);animation:ready .3s steps(3)}
-@keyframes ready{50%{transform:translateY(-7px)}}
-#hand .card:active{transform:translateY(3px)}
-#hand .dead{box-shadow:var(--edge)}
-#hand .dead .art{background:#5d4a63}
-#hand .dead .art img{filter:grayscale(1) brightness(.7)}
-#hand .dead .left{font-size:13px}
+/* 스킬 카드 셋. 밝으면 쓸 수 있고, 어두우면 자는 중이다. 빛이 아래에서부터 차오른다 */
+#hand{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px var(--side) calc(var(--sb) + 14px)}
+.card{position:relative;height:128px;background:var(--face);color:var(--paper);clip-path:var(--c1);overflow:hidden;touch-action:none}
+.card:nth-child(2){clip-path:var(--c2)}.card:nth-child(3){clip-path:var(--c3)}
+.card>*{position:absolute;left:0;right:0}
+.card .full{top:0;bottom:0;background:var(--mark);transform-origin:50% 100%}
+.card.ready .full{background:linear-gradient(var(--lamp) 4px,var(--floor) 4px)}
+.card img{left:50%;right:auto;bottom:30px;height:calc(100% - 50px);width:auto;max-width:none;transform:translateX(-50%)}
+.card .hp{left:9px;right:9px;top:9px;height:10px;padding:2px;background:var(--ink)}
+.card .hp i{display:block;height:100%;background:var(--paper);transform-origin:0 50%}
+.card .name{bottom:0;padding:8px 0 14px;font-size:17px;font-weight:800;line-height:1;white-space:nowrap;background:linear-gradient(var(--c) calc(100% - 7px),var(--d) calc(100% - 7px))}
+.card .left{top:30px;font-size:50px;font-weight:800;line-height:1;text-shadow:1px 1px var(--face),2px 3px var(--face)}
+.card.ready .off,.card.wait .on,.card.dead .on{display:none}
+.card.wait .off{opacity:.5}
+.card.ready{animation:ready .34s steps(4)}
+@keyframes ready{40%{transform:translateY(-9px) scale(1.04)}}
+.card.dead .full,.card.dead .hp{display:none}
+.card.dead .left{font-size:24px;top:42px}
+.card.dead .name{background:var(--ink);color:#a79f8b}
+.card.low .hp i{background:var(--red)}
+.card:active{transform:translateY(4px)}
 
 /* ---------- 멈춤, 결과 창(크기 고정) ---------- */
-#panel{position:absolute;inset:0;display:grid;place-items:center;background:rgba(31,16,32,.72);z-index:2}
-#sheet{width:min(320px,calc(100% - 40px));height:508px;max-height:calc(100% - 32px);overflow-y:auto;background:var(--cream);color:var(--ink);padding:18px;display:flex;flex-direction:column;gap:12px}
-#sheet h2{font-size:24px;line-height:1.2}
-#sheet p{font-size:15px;line-height:1.4}
-#sheet ul{list-style:none;padding:0;flex:1 0 auto;display:grid;align-content:start;gap:4px}
-#sheet li{display:grid;grid-template-columns:32px 1fr auto auto;gap:10px;align-items:center;height:32px}
-#sheet li img{margin:auto}
-#sheet li em{font-style:normal;color:var(--note)}
-#sheet li b{width:56px;text-align:right}
-.tag{display:grid;place-items:center;width:31px;height:31px;margin:auto;box-shadow:0 0 0 2px var(--ink)}
-#sheet li>.tag:nth-child(3),.key .tag{width:20px;height:20px;margin:0}
-#sheet .key{display:flex;justify-content:space-between;font-size:14px}
-.key span{display:flex;align-items:center;gap:6px}
-#sheet .sum{display:flex;justify-content:space-between;align-items:center;font-size:24px;font-weight:700;padding-top:10px;box-shadow:0 -3px 0 var(--ink)}
-#sheet .sum img{margin:0}
-#sheet .sum span{display:flex;align-items:center;gap:8px}
-#sheet .act{display:grid;gap:12px;padding:0 3px 3px}
-#sheet .btn{width:100%}
-@media(max-height:760px){#sky{flex:1 1 122px;min-height:84px}#sky h1{font-size:24px}#best{display:none}#under{padding-top:4px;gap:9px}#enter{height:50px}#go{padding-bottom:calc(var(--sb) + 9px)}}
-@media(min-height:740px){#hand .card{height:126px}#hand .card .art{height:58px}#hand .skill,#hand .veil,#hand .left{height:58px}}
-@media(max-width:380px){#info .stat{gap:7px;font-size:12px}}
-@media(max-width:350px){#info{height:200px}#under{padding-left:10px;padding-right:10px}.row{gap:7px}#info .stat{letter-spacing:-.5px}#hud .line{gap:7px}.pill{padding:0 7px;gap:4px}#hud .pill{font-size:16px}#sec{font-size:30px}#enter b{font-size:20px}}
-@media(prefers-reduced-motion:reduce){.swap .card,#hand .ready{animation:none}}
+#panel{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,14,12,.74);z-index:3}
+#sheet{--h:10px;width:min(344px,calc(100% - 24px));height:532px;max-height:calc(100% - 20px);overflow-y:auto;padding:20px 20px 24px;display:flex;flex-direction:column;gap:12px}
+#sheet h2{font-size:34px;line-height:1.1}
+#sheet .crew{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.crew div{position:relative;height:96px;display:grid;justify-items:center;align-content:end;gap:4px;padding-bottom:12px;font-size:16px;font-weight:800;line-height:1}
+.crew .off{--c:#cfc6ac;--l:#ded6bf;--d:#b0a789}
+#sheet ul{list-style:none;padding:0;flex:1 0 auto;display:grid}
+#sheet .got{grid-template-columns:repeat(3,1fr);grid-auto-rows:40px;gap:4px 8px;align-content:start}
+#sheet .got li{display:flex;align-items:center;gap:8px;font-size:26px;font-weight:800;line-height:1}
+#sheet .got .none{grid-column:1/-1;font-size:18px;font-weight:400}
+#sheet .how{gap:20px;align-content:center}
+#sheet .how li{display:grid;grid-template-columns:84px 1fr;gap:9px;align-items:center;font-size:19px;line-height:1.35}
+#sheet .how img{margin:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#sheet .sum{display:grid;gap:9px;border-top:4px solid var(--ink);padding-top:12px;font-size:26px;font-weight:800;line-height:1}
+#sheet .sum div{display:flex;justify-content:space-between;align-items:center}
+#sheet .sum .more{font-size:19px}
+#sheet .sum span{display:flex;align-items:center;gap:7px}
+#sheet .act{display:grid;gap:9px}
+#sheet .pair{grid-template-columns:96px 1fr}
+#sheet .pair .btn{min-height:72px;font-size:24px}
+
+@media(max-height:700px){#box{gap:7px}#box h2{line-height:44px;height:44px}.slot{height:100px}#info{height:196px;padding-top:9px}#all{--low:66px}#tab{height:70px}#enter{min-height:70px}#bar{padding-bottom:calc(var(--sb) + 10px)}#home{padding-top:calc(var(--st) + 50px)}}
+@media(max-height:600px){#home p{margin-top:9px}#home h1{font-size:min(60px,16vw)}.card{height:112px}#floor{font-size:36px}#sign .icon{height:62px}}
+@media(min-height:780px){.card{height:148px}.card img{bottom:36px;height:calc(100% - 58px)}.card .left{top:40px}.card .name{padding:10px 0 16px;font-size:18px}.slot{height:128px}#all{--low:84px}#info{height:216px}}
+@media(max-width:350px){#cock{width:38px;height:38px}#sec{font-size:44px}.goal{font-size:28px;margin-left:9px}.goal img{width:26px;height:26px}.card .name{font-size:15px}#info{height:218px}#info h3{font-size:22px}.pow{gap:8px;font-size:15px}#info .btn{font-size:17px}#tab{font-size:16px}#enter{font-size:28px}#floor{font-size:36px}}
+@media(orientation:landscape) and (max-height:480px) and (pointer:coarse){#app{max-width:none}#turn{display:grid}}
+@media(prefers-reduced-motion:reduce){.swap .slot,.card.ready{animation:none}}
 </style>
 </head>
 <body>
 <div id="app">
   <main id="lobby">
-    <div id="sky">
-      <canvas id="scene" aria-hidden="true"></canvas>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div id="top"><span id="purse"><img data-pic="coin" width="28" height="28" alt="엽전"><span id="gold">0</span></span><button id="mute" class="icon" aria-label="소리 켜고 끄기"></button></div>
+    <section id="home">
       <h1>60초 광산</h1>
-      <p id="best"></p>
-      <div id="purse"><span class="pill"><img data-pic="coin" width="20" height="20" alt="금화"><span id="gold">0</span></span><button class="icon mute" aria-label="소리 켜고 끄기"><i></i></button></div>
-    </div>
-    <div id="under">
-      <h2>내 덱 <span id="count"></span></h2>
-      <div id="deck" class="row"></div>
-      <section id="info" class="box" aria-live="polite"></section>
-      <div id="all" class="row"></div>
-      <div id="go">
-        <button id="up" class="icon" aria-label="위층 고르기"><i><img data-pic="prev" width="20" height="20" alt=""></i></button>
-        <button id="enter" class="btn"><b></b><small></small></button>
-        <button id="down" class="icon" aria-label="아래층 고르기"><i><img data-pic="next" width="20" height="20" alt=""></i></button>
+      <p>닭이 울기 전에 캐라</p>
+      <div id="room"></div>
+      <div id="sign" class="stone">
+        <button id="up" class="icon" aria-label="위층 고르기"><img data-pic="prev" width="32" height="32" alt=""></button>
+        <div><div id="floor"></div><div id="goal"></div></div>
+        <button id="down" class="icon" aria-label="아래층 고르기"><img data-pic="next" width="32" height="32" alt=""></button>
       </div>
-    </div>
+    </section>
+    <section id="box" hidden>
+      <h2>연장통 <span id="count"></span></h2>
+      <div id="deck"></div>
+      <div id="info" class="stone white" aria-live="polite"></div>
+      <div id="all"></div>
+    </section>
+    <nav id="bar"><button id="tab" class="stone dark side"></button><button id="enter" class="stone btn">들어가기</button></nav>
   </main>
 
   <main id="play" hidden>
     <canvas id="map" aria-label="광산"></canvas>
     <div id="hud">
       <div class="line">
-        <span id="g-clock"><img data-pic="clock" width="30" height="30" alt="남은 시간"><span id="sec">60</span></span>
-        <span class="pill" id="g-ore"><img data-pic="stone" width="20" height="20" alt="광물"><span></span></span>
-        <span class="pill" id="g-mon"><img data-pic="foe" width="20" height="20" alt="몬스터"><span></span></span>
-        <button id="stop" class="icon" aria-label="잠시 멈추기"><i><img data-pic="pause" width="20" height="20" alt=""></i></button>
+        <img id="cock" alt="남은 시간"><span id="sec">60</span>
+        <span class="goal" id="g-ore"><img data-pic="ore" width="32" height="32" alt="남은 광물"><b></b></span>
+        <span class="goal" id="g-mon"><img data-pic="bug" width="32" height="32" alt="남은 몬스터"><b></b></span>
+        <button id="stop" class="icon" aria-label="잠시 멈추기"><img data-pic="pause" width="26" height="26" alt=""></button>
       </div>
       <div id="gauge"><i></i></div>
     </div>
-    <div id="say" role="status" hidden></div>
-    <div id="hand"><div class="row"></div></div>
+    <div id="hand"></div>
+    <p id="say" class="unseen" role="status"></p>
   </main>
 
-  <div id="panel" hidden><div id="sheet" class="box" role="dialog" aria-modal="true"></div></div>
+  <div id="turn">화면을 세로로 세워라</div>
+  <div id="panel" hidden><div id="sheet" class="stone white" role="dialog" aria-modal="true"></div></div>
 </div>
 <script src="config.js"></script>
-<script src="sprites.js"></script>
+<script src="art.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
