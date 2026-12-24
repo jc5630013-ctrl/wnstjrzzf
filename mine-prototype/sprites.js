@@ -98,17 +98,27 @@ const ART = {
     '...kkkkk....', '..kggggGkk..', '...kkkGGGGk.', '.....kknGGk.', '.....knNkGGk', '....knNk.kGk',
     '...knNk..kGk', '..knNk...kGk', '.knNk....kgk', 'knNk......k.', 'kNk.........', '.k..........'],
 
-  /* 광물: a 밝은 곳, b 가운데, c 어두운 곳 */
-  nugget: [
-    '................', '................', '...kkk..........', '..kaabk...kk....',
-    '..kabbck.kabk...', '..kbbcck.kbck...', '...kkkk...kk....', '........kkkk....',
-    '.......kaabbk...', '..kk...kabbbck..', '.kabk..kbbbcck..', '.kbck..kbbccck..',
-    '..kk....kkkkk...', '................', '................', '................'],
-  gem: [
-    '................', '....kkkkk.......', '...kawabbk......', '..kaabbbcck.....',
-    '...kabbcck......', '....kbcck..kk...', '.....kck..kabk..', '......k..kabbck.',
-    '..kkk.....kbck..', '.kabbk.....kk...', '..kbck..kkkk....', '...kk..kaabck...',
-    '........kbck....', '.........kk.....', '................', '................'],
+  /* 광물: a 밝은 곳, b 가운데, c 어두운 곳. 멀리서도 갈리게 넷의 생김새가 다르다 */
+  copper: [
+    '................', '................', '......kkkk......', '.....kaaabk.....',
+    '....kaabbbck....', '....kabbbbck....', '..kkkbbbbcckkk..', '.kaabkbbcckaabk.',
+    'kaabbbkcckaabbck', 'kabbbbckkabbbbck', 'kbbbbcckkbbbbcck', 'kbbbccckkbbbccck',
+    '.kkccckk.kkcckk.', '..kkkkk...kkkk..', '................', '................'],
+  iron: [
+    '................', '................', '.....kkkkkk.....', '....kaaaabbk....',
+    '...kaaaabbbck...', '..kaaaabbbbcck..', '.kaaaabbbbbccck.', '.kaaabbbbbbccck.',
+    '.kbbbkbbbbcccck.', '.kbbbbkbbccccck.', '..kbbbckcccccck.', '..kkbccckcccck..',
+    '....kkkkkkkkk...', '................', '................', '................'],
+  gold: [
+    '................', '................', '...kkkkk........', '..kaaaabkk......',
+    '.kaawabbbbk.....', 'kaawabbbbbck....', 'kaabbbbbbcckkk..', 'kabbbbbbbckaabk.',
+    'kbbbbbbbckaabbck', 'kbbbbbbcckabbbck', '.kbbbbcckbbbbcck', '.kkccccckkbbccck',
+    '...kkkkk..kkkkk.', '................', '................', '................'],
+  diamond: [
+    '................', '...kkkkkkkkkk...', '..kwaabbbbabck..', '.kwaabbbbbbabck.',
+    'kwaabbbbbbbbabck', 'kcccccccccccccck', '.kaabbbwabbbcck.', '..kaabbwabbcck..',
+    '...kaabwabcck...', '....kaawabck....', '.....kawack.....', '......kack......',
+    '.......kk.......', '................', '................', '................'],
 
   /* 카드 그림 */
   drill: [
@@ -160,6 +170,18 @@ const ART = {
   heart: [
     '..........', '.kkk..kkk.', 'krrrkkrrrk', 'krwrrrrrrk', 'krrrrrrrRk',
     '.krrrrrRk.', '..krrrRk..', '...krRk...', '....kk....', '..........'],
+  /* 하는 일: 캐기, 싸우기, 치료, 막기 */
+  doDig: ['.wwww..', '....yy.', '...NyyY', '..NN.yY', '.NN..yY', 'NN...Y.', 'N......'],
+  doFight: ['.....ww', '....wwg', '...wwg.', 'y.wwg..', '.yyg...', '.Nyy...', 'N...y..'],
+  doHeal: ['..rrr..', '..rrr..', 'rrrrrrr', 'rrrrrrr', 'rrrrrrr', '..rrr..', '..rrr..'],
+  doGuard: ['ggggggg', 'gbbybbg', 'gbbybbg', 'gyyyyyg', 'gbbybbg', '.gbybg.', '..ggg..'],
+  /* 치료사가 동료에게 던지는 것 */
+  cross: [
+    '..kkkkk..', '..kllLk..', 'kkkllLkkk', 'kllllllLk', 'kllllllLk', 'kLLllLLLk', 'kkkllLkkk', '..klLLk..', '..kkkkk..'],
+  /* 스킬이 준비된 캐릭터의 발밑 */
+  ready: [
+    '......tttttt......', '...ttt......ttt...', '.tt............tt.', 't................t',
+    't................t', '.tt............tt.', '...ttt......ttt...', '......tttttt......'],
   arrow: ['kk......kk.', 'kNNNNNNNggk', 'kk......kk.'],
   prev: [
     '......kk..', '.....kwk..', '....kwwk..', '...kwwwk..', '..kwwwwk..',
@@ -241,9 +263,9 @@ function flipSprite(src) {
 }
 
 const SPR = {};
-for (const k in ART) if (!['nugget', 'gem', 'staff'].includes(k)) SPR[k] = mkSprite(ART[k]);
+for (const k in ART) if (!ORE_PAL[k] && k !== 'staff') SPR[k] = mkSprite(ART[k]);
 SPR.ore = {};
-for (const k in ORE_PAL) SPR.ore[k] = mkSprite(k === 'diamond' ? ART.gem : ART.nugget, ORE_PAL[k]);
+for (const k in ORE_PAL) SPR.ore[k] = mkSprite(ART[k], ORE_PAL[k]);
 SPR.next = flipSprite(SPR.prev);
 SPR.staffIce = mkSprite(ART.staff, ORE_PAL.diamond);
 SPR.staffHeal = mkSprite(ART.staff, { a: '#ffb3a8', c: '#e0483f' });
@@ -264,6 +286,6 @@ for (const id in HERO_ART) {
 SPR.white = {};
 SPR.ice = {};
 for (const k of ['slime', 'bat0', 'bat1', 'golem']) {
-  SPR.white[k] = tintSprite(SPR[k], '#fff4e2', 0.6);
+  SPR.white[k] = tintSprite(SPR[k], '#fff4e2', 0.42);
   SPR.ice[k] = tintSprite(SPR[k], '#8ff0e2', 0.62);
 }

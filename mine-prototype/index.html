@@ -86,27 +86,27 @@ button:disabled{cursor:default}
 #play{position:absolute;inset:0;background:#1f1020;touch-action:none;overflow:hidden}
 #map{position:absolute;left:0;top:0}
 #play.hot::after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 6px var(--fight);pointer-events:none}
-#hud{position:absolute;left:0;right:0;top:0;padding:calc(var(--st) + 7px) var(--sr) 0 var(--sl);pointer-events:none;display:grid;gap:7px}
-#hud .line{display:flex;align-items:center;gap:9px}
-#floor{font-size:18px;font-weight:700;flex:1;white-space:nowrap;text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
-#stop{pointer-events:auto;margin:0 -5px 0 -3px}
-#clock{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;margin:0 3px;background:var(--deep);box-shadow:var(--edge)}
-#sec{width:36px;font-size:24px;font-weight:700;line-height:34px;text-align:right}
-#gauge{flex:1;height:14px;background:#5d3a55}
+/* 위 글자, 광산, 카드는 fit()이 한 덩어리로 붙인다 */
+#hud{position:absolute;left:0;right:0;top:0;padding:calc(var(--st) + 7px) var(--sr) 0 var(--sl);pointer-events:none;display:grid;gap:6px}
+#hud .line{display:flex;align-items:center;gap:10px}
+#hud .pill{height:34px;font-size:18px}
+#stop{pointer-events:auto;margin:0 -5px 0 -5px}
+#g-clock{flex:1;display:flex;align-items:center;gap:8px;padding-left:3px}
+#sec{font-size:36px;font-weight:700;line-height:38px}
+#gauge{height:12px;margin:0 3px;background:#5d3a55;box-shadow:var(--edge)}
 #gauge i{display:block;height:100%;width:100%;background:var(--cream);transform-origin:0 50%}
 .hot #gauge i{background:var(--fight)}
 .hot #sec{color:#ff8a7d}
-#say{position:absolute;left:0;right:0;top:44%;text-align:center;pointer-events:none;font-size:30px;font-weight:700;line-height:1.2;
+#say{position:absolute;left:0;right:0;transform:translateY(-50%);text-align:center;pointer-events:none;font-size:30px;font-weight:700;line-height:1.2;
   text-shadow:0 3px 0 var(--ink),3px 0 0 var(--ink),-3px 0 0 var(--ink),0 -3px 0 var(--ink)}
 #say small{display:block;font-size:16px}
-#tip{position:absolute;left:var(--sl);right:var(--sr);bottom:calc(var(--sb) + 123px);text-align:center;pointer-events:none}
-#tip span{display:inline-block;padding:7px 12px;background:var(--cream);color:var(--ink);font-size:15px;line-height:1.35;box-shadow:var(--edge)}
 
-/* 아래 캐릭터 카드: 위는 얼굴, 가운데는 체력, 아래는 스킬 */
+/* 아래 캐릭터 카드: 위는 얼굴과 지금 하는 일, 가운데는 체력, 아래는 스킬 */
 #hand{position:absolute;left:0;right:0;bottom:0;padding:0 var(--sr) calc(var(--sb) + 13px) var(--sl);pointer-events:none}
-#hand .card{pointer-events:auto;height:102px;overflow:hidden;touch-action:none;background:var(--deep)}
-#hand .card .art{height:46px}
-#hand .hp{display:block;height:8px;background:var(--ink);padding:2px 0}
+#hand .card{pointer-events:auto;height:108px;overflow:hidden;touch-action:none;background:var(--deep)}
+#hand .card .art{position:relative;height:50px}
+#hand .job{position:absolute;left:0;top:0;width:20px;height:20px;display:grid;place-items:center;background:var(--ink)}
+#hand .hp{display:block;height:10px;background:var(--ink);padding:2px 0}
 #hand .hp i{display:block;height:100%;background:#8fd65a;transform-origin:0 50%}
 #hand .hurt .hp i{background:#ff6a5c}
 #hand .skill{display:grid;place-items:center;height:48px;background:var(--cream)}
@@ -132,14 +132,19 @@ button:disabled{cursor:default}
 #sheet li img{margin:auto}
 #sheet li em{font-style:normal;color:var(--note)}
 #sheet li b{width:56px;text-align:right}
+.tag{display:grid;place-items:center;width:31px;height:31px;margin:auto;box-shadow:0 0 0 2px var(--ink)}
+#sheet li>.tag:nth-child(3),.key .tag{width:20px;height:20px;margin:0}
+#sheet .key{display:flex;justify-content:space-between;font-size:14px}
+.key span{display:flex;align-items:center;gap:6px}
 #sheet .sum{display:flex;justify-content:space-between;align-items:center;font-size:24px;font-weight:700;padding-top:10px;box-shadow:0 -3px 0 var(--ink)}
 #sheet .sum img{margin:0}
 #sheet .sum span{display:flex;align-items:center;gap:8px}
 #sheet .act{display:grid;gap:12px;padding:0 3px 3px}
 #sheet .btn{width:100%}
-@media(max-height:760px){#sky{flex-basis:122px}#sky h1{font-size:24px}#best{display:none}#under{padding-top:4px;gap:9px}#enter{height:50px}#go{padding-bottom:calc(var(--sb) + 9px)}}
+@media(max-height:760px){#sky{flex:1 1 122px;min-height:84px}#sky h1{font-size:24px}#best{display:none}#under{padding-top:4px;gap:9px}#enter{height:50px}#go{padding-bottom:calc(var(--sb) + 9px)}}
+@media(min-height:740px){#hand .card{height:126px}#hand .card .art{height:58px}#hand .skill,#hand .veil,#hand .left{height:58px}}
 @media(max-width:380px){#info .stat{gap:7px;font-size:12px}}
-@media(max-width:350px){#info{height:200px}#under{padding-left:10px;padding-right:10px}.row{gap:7px}#info .stat{letter-spacing:-.5px}#hud .line{gap:7px}.pill{padding:0 7px;gap:4px}#floor{font-size:16px}#enter b{font-size:20px}}
+@media(max-width:350px){#info{height:200px}#under{padding-left:10px;padding-right:10px}.row{gap:7px}#info .stat{letter-spacing:-.5px}#hud .line{gap:7px}.pill{padding:0 7px;gap:4px}#hud .pill{font-size:16px}#sec{font-size:30px}#enter b{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.swap .card,#hand .ready{animation:none}}
 </style>
 </head>
@@ -169,15 +174,14 @@ button:disabled{cursor:default}
     <canvas id="map" aria-label="광산"></canvas>
     <div id="hud">
       <div class="line">
-        <span id="floor"></span>
+        <span id="g-clock"><img data-pic="clock" width="30" height="30" alt="남은 시간"><span id="sec">60</span></span>
         <span class="pill" id="g-ore"><img data-pic="stone" width="20" height="20" alt="광물"><span></span></span>
         <span class="pill" id="g-mon"><img data-pic="foe" width="20" height="20" alt="몬스터"><span></span></span>
         <button id="stop" class="icon" aria-label="잠시 멈추기"><i><img data-pic="pause" width="20" height="20" alt=""></i></button>
       </div>
-      <div id="clock"><img data-pic="clock" width="20" height="20" alt="남은 시간"><span id="sec">60</span><div id="gauge"><i></i></div></div>
+      <div id="gauge"><i></i></div>
     </div>
     <div id="say" role="status" hidden></div>
-    <div id="tip" hidden><span></span></div>
     <div id="hand"><div class="row"></div></div>
   </main>
 
