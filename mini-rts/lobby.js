@@ -7,16 +7,16 @@ const ERA = ['가스등 시대', '1차 대전', '2차 대전', '현대'], KINDS 
 const TROOPS = {
   rifle: [
     [['전열 보병', '서 있을수록 빨리 쏜다', '대포에 약하다'], ['돌격병', '걸으면서 쏜다', '멀리 못 쏜다'], ['기관단총병', '걸으면서 많이 쏜다', '멀리 못 쏜다'], ['특수부대', '걸으면서 멀리 쏜다', '전차에 약하다']],
-    [['산병', '숲에 숨는다', '기병에 약하다'], ['저격병', '멀리서 한 명씩 쓰러뜨린다', '붙으면 약하다'], ['저격병', '더 멀리서 쏜다', '붙으면 약하다'], ['저격병', '눈에 안 띄고 가장 멀리 쏜다', '붙으면 약하다']],
-    [null, ['기관총병', '쉬지 않고 쏟아붓는다', '자리 잡는 데 오래 걸린다'], ['기관총병', '보병을 못 오게 막는다', '자리 잡는 데 오래 걸린다'], ['기관총병', '금방 자리 잡고 쏜다', '대포에 약하다']]
+    [['산병', '숲에 숨는다', '기병에 약하다'], ['저격병', '멀리서 한 명씩 쓰러뜨린다', '붙으면 약하다'], ['저격수', '더 멀리서 쏜다', '붙으면 약하다'], ['정찰 저격수', '눈에 안 띄고 가장 멀리 쏜다', '붙으면 약하다']],
+    [null, ['기관총병', '쉬지 않고 쏟아붓는다', '자리 잡는 데 오래 걸린다'], ['중기관총병', '보병을 못 오게 막는다', '자리 잡는 데 오래 걸린다'], ['경기관총병', '금방 자리 잡고 쏜다', '대포에 약하다']]
   ],
   gun: [
-    [['야포', '세우자마자 쏜다', '건물에 약하다'], ['전차', '총알을 잘 견딘다', '느리다'], ['전차', '빠르고 총알을 잘 견딘다', '기병에 약하다'], ['주력 전차', '빠르고 멀리 쏜다', '비싸다']],
+    [['야포', '세우자마자 쏜다', '건물에 약하다'], ['전차', '총알을 잘 견딘다', '느리다'], ['중형 전차', '빠르고 총알을 잘 견딘다', '기병에 약하다'], ['주력 전차', '빠르고 멀리 쏜다', '비싸다']],
     [['공성포', '기지를 부순다', '느리다'], ['곡사포', '멀리서 기지를 부순다', '붙으면 못 쏜다'], ['자주포', '스스로 움직이며 기지를 부순다', '붙으면 못 쏜다'], ['다연장', '여섯 발을 한꺼번에 쏟는다', '다시 재는 데 오래 걸린다']],
     [null, ['대공포', '비행기와 기병을 잡는다', '기지는 못 부순다'], ['대공 전차', '걸으면서 비행기를 잡는다', '기지는 못 부순다'], ['대공 장갑차', '빠르고 비행기를 잡는다', '기지는 못 부순다']]
   ],
   horse: [
-    [['중기병', '멀리서 달려올수록 세다', '총에 약하다'], ['장갑차', '총알을 잘 견딘다', '대공포에 약하다'], ['장갑차', '빠르고 총알을 잘 견딘다', '대공포에 약하다'], ['장갑차', '달리면서 멀리 쏜다', '대공포에 약하다']],
+    [['중기병', '멀리서 달려올수록 세다', '총에 약하다'], ['장갑차', '총알을 잘 견딘다', '대공포에 약하다'], ['정찰 장갑차', '빠르고 총알을 잘 견딘다', '대공포에 약하다'], ['차륜 장갑차', '달리면서 멀리 쏜다', '대공포에 약하다']],
     [['경기병', '광부를 덮친다', '총에 약하다'], ['사이드카', '빠르게 광부를 덮친다', '맷집이 약하다'], ['지프', '더 빠르게 광부를 덮친다', '맷집이 약하다'], ['전술 차량', '가장 빠르게 광부를 덮친다', '총에 약하다']],
     [null, ['복엽기', '강과 숲을 넘는다', '대공포에 약하다'], ['전투기', '빠르게 강과 숲을 넘는다', '대공포에 약하다'], ['헬기', '한자리에 떠서 쏜다', '대공포에 약하다']]
   ]
@@ -39,11 +39,11 @@ const josa = (w, a, b) => w + ((w.charCodeAt(w.length - 1) - 44032) % 28 ? a : b
 const firstOf = (kind, line) => TROOPS[kind][line].find(Boolean)[0];
 
 /* ---------- 자리. 왼쪽이 도시, 가운데가 연병장, 오른쪽이 병과 나무다. 아래 단추는 그 사이로 화면을 옮긴다 ---------- */
-const HUB = { x: -2.6, y: 0 }, LOT = { rifle: { x: -2.6, y: -2.6 }, gun: { x: 2.6, y: 0 }, horse: { x: -2.6, y: 2.6 } }, PARADE = { x: 18.5, y: 1.6 }, HQ = { x: 18.5, y: -4.2 }, FOOT = 6, WOOD = { rifle: 36, gun: 47, horse: 58 };
+const HUB = { x: -2.6, y: 0 }, LOT = { rifle: { x: -2.6, y: -2.6 }, gun: { x: 2.6, y: 0 }, horse: { x: -2.6, y: 2.6 } }, PARADE = { x: 18.5, y: 1.6 }, HQ = { x: 18.5, y: -4.2 }, FOOT = 6, WOOD = { rifle: 36.4, gun: 47, horse: 57.6 };
 /* 큰길 둘. a는 오른쪽 아래로, b는 오른쪽 위로 간다 */
 const along = (s, t, side = 0) => ({ x: HUB.x + t + side * .62, y: HUB.y + (s === 'a' ? t / 2 - side * .31 : -t / 2 + side * .31) });
 const STREETS = [['a', -12, 18], ['b', -12, 18]].map(([s, p, q]) => [along(s, p), along(s, q)].map(v => [v.x, v.y])).concat([[[9.9, 6.25], [18.5, 1.95]]]);
-const HOMES = [[-7.8, -5.2, 3], [-7.8, 5.2, 9], [2.6, 5.2, 4], [7.8, 2.6, 1], [7.8, -2.6, 6], [2.6, -10.4, 2], [-2.6, 7.8, 10], [-13, 2.6, 5], [-13, -2.6, 8]];
+const HOMES = [[-7.8, -5.2, 3], [-7.8, 5.2, 9], [1.8, 5.6, 4], [7.8, 2.6, 1], [7.8, -2.6, 6], [2.6, -10.4, 2], [-2.6, 7.8, 10], [-13, 2.6, 5], [-13, -2.6, 8]];
 const LOTS = [...KINDS.map(k => [LOT[k].x, LOT[k].y, 3.12, '#cbb98b']), [2.6, -5.2, 3, '#aeb684'], [-7.8, 0, 3, '#cdbf98'], ...HOMES.map(([x, y]) => [x, y, 2.9, '#c3bd93']), [HQ.x, HQ.y, 3.75, '#d2bf95', true], [PARADE.x, PARADE.y, 5.9, '#cdb98d', true]];
 /* 이길 때마다 이 차례로 하나씩 켠다. 앞의 둘은 네거리에 처음부터 켜져 있다. 등은 터의 모서리를 피해 변 가운데에 세운다 */
 const LAMPS = [['a', .62, 1], ['a', -.62, -1], ['b', 3.1, -1], ['a', 3.1, -1], ['a', -3.1, 1], ['b', -3.1, 1], ['b', 6.2, 1], ['a', 6.2, 1], ['a', -6.2, -1], ['b', -6.2, -1], ['b', 9.3, -1], ['a', 9.3, -1], ['a', -9.3, 1], ['b', -9.3, 1], ['a', 12.4, 1], ['b', 12.4, 1]].map(l => Object.assign(along(...l), { s: l[0], t: l[1] })), LIT = 2;
@@ -55,7 +55,7 @@ const $ = id => document.getElementById(id), lerp = (a, b, k) => a + (b - a) * k
 const PAPER = '#eadfc6', INK = '#241a12', BRASS = '#d0a748';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let ui = null, view, g, tab = 'march', wood = 'rifle', mark = { line: 0, era: 0 }, on = false, clock = 0, idle = 0, W = 0, H = 0, D = 1, cam = null, sharp = 0, dark, darkAt = '', dust = [], word = null, rise = {}, leaf = {}, walker, pics = {};
-const wide = () => W > H, stop = () => tab === 'town' ? { x: 0, y: -.85, w: 11.3, h: 10.6 } : tab === 'march' ? { x: PARADE.x, y: -1.6, w: 11.3, h: 14 } : wide() ? { x: WOOD.gun, y: FOOT - 6.75, w: 33, h: 15.2 } : { x: WOOD[wood], y: FOOT - 6.75, w: 11, h: 15.2 };
+const wide = () => W > H, stop = () => tab === 'town' ? { x: 0, y: -.85, w: 11.3, h: 10.6 } : tab === 'march' ? { x: PARADE.x, y: -1.6, w: 11.3, h: 14 } : wide() ? { x: WOOD.gun - .5, y: FOOT - 6.75, w: 33.4, h: 15.2 } : { x: WOOD[wood] - .45, y: FOOT - 6.75, w: 11, h: 15.2 };
 /* 글과 단추에 가리지 않는 자리 한가운데에 볼 것을 놓는다 */
 function aim() {
   const p = $('purse').offsetHeight, d = $('dock'), box = wide() ? { x: 0, y: 0, w: W - d.offsetWidth, h: H } : { x: 0, y: p, w: W, h: H - p - d.offsetHeight }, s = stop();
@@ -124,12 +124,12 @@ function things(add, all) {
     add(y - .3, () => { if (up === undefined) return Art.school(g, x, y, k, lvl); Art.school(g, x, y, k, lvl - 1); g.save(); g.beginPath(); g.rect(x - 4, y + 1.8 - up * 6.2, 8, up * 6.2); g.clip(); Art.school(g, x, y, k, lvl); g.restore(); });
     if (!lvl || up !== undefined) continue;
     const man = (u, v, o) => { const [a, b] = at(u, v); add(b, () => Art.soldier(g, a, b, Object.assign({ team: 0, era: 0, line: 1, pose: 'raise', k: 0, face: 1 }, o))); };
-    if (k === 'rifle') { for (let i = 0; i < 3; i++) man(-28 + i * 6.4, -2 + i * 3.6, { k: calm ? 0 : Math.round(clamp(Math.sin(clock * .8 - i * .35) * 5, 0, 4)) }); if (lvl > 1) man(-24, 13, { line: 2, era: 1, k: 4 }); }
-    else if (k === 'gun') { const [a, b] = at(-20, 3); add(b, () => Art.rig(g, a, b, { team: 0, kind: 'gun', line: 1, era: 0, dir: .5, aim: .5, k: 0, kick: 0 })); if (lvl > 1) { const [c, d] = at(-8, 17); add(d, () => Art.rig(g, c, d, { team: 0, kind: 'gun', line: 2, era: 1, dir: -.5, aim: -.5, k: 0, kick: 0 })); } }
+    if (k === 'rifle') { for (let i = 0; i < 3; i++) man(-34 + i * 8, -2 + i * 4, { k: calm ? 0 : Math.round(clamp(Math.sin(clock * .8 - i * .35) * 5, 0, 4)) }); if (lvl > 1) man(-17, 15, { line: 2, era: 1, k: 4 }); }
+    else if (k === 'gun') { const [a, b] = at(-20, 3); add(b, () => Art.rig(g, a, b, { team: 0, kind: 'gun', line: 1, era: 0, dir: .5, aim: .5, k: 0, kick: 0 })); if (lvl > 1) { const [c, d] = at(2, 17); add(d, () => Art.rig(g, c, d, { team: 0, kind: 'gun', line: 2, era: 1, dir: -.5, aim: -.5, k: 0, kick: 0, alone: true })); } }
     else {
-      const [a, b] = at(-15, 8), q = t * .55, c = a + Math.cos(q) * .72, d = b + Math.sin(q) * .3;
-      add(b - .5, () => Art.paddock(g, a, b, 19, 8, false)); add(b + .5, () => Art.paddock(g, a, b, 19, 8, true)); add(d, () => Art.rider(g, c, d, { team: 0, line: 1, k: calm ? null : Math.floor(t * 8) % 8, cut: 0, face: Math.sin(q) > 0 ? -1 : 1 }));
-      if (lvl > 1) { const [e, f] = at(17, 15); add(f, () => Art.parked(g, e, f, 2.4)); }
+      const [a, b] = at(-21, 6.5), q = t * .55, c = a + Math.cos(q) * .62, d = b + Math.sin(q) * .28;
+      add(b - .5, () => Art.paddock(g, a, b, 17.4, 7.6, false)); add(b + .5, () => Art.paddock(g, a, b, 17.4, 7.6, true)); add(d, () => Art.rider(g, c, d, { team: 0, line: 1, k: calm ? null : Math.floor(t * 8) % 8, cut: 0, face: Math.sin(q) > 0 ? -1 : 1 }));
+      if (lvl > 1) { const [e, f] = at(15, 16.4); add(f, () => Art.parked(g, e, f, 2.4)); }
     }
   }
   if (near(HQ.x, HQ.y, 6)) add(HQ.y + .3, () => Art.base(g, HQ.x, HQ.y, 0, { era: 0, time: t, turn: 0, heat: 0, hurt: 0 }));
@@ -143,7 +143,7 @@ function parade(add) {
     const q = line ? .5 : -2.4, has = k => own.lvl[k] >= line;
     if (has('rifle')) row(1.8, q, line ? 5 : 6, .46, (a, b) => Art.soldier(g, a, b, { team: 0, era: 0, line, pose: 'walk', k: 0, face: 1 }));
     if (has('gun')) row(0, q + .4, 2, 1.4, (a, b) => Art.rig(g, a, b, { team: 0, kind: 'gun', line, era: 0, dir, aim: dir, k: 0, kick: 0 }));
-    if (has('horse')) row(-2.1, q + .2, 3, .9, (a, b) => Art.rider(g, a, b, { team: 0, line, k: null, cut: 0, face: 1 }));
+    if (has('horse')) row(-1.9, q + .1, 3, .92, (a, b) => Art.rider(g, a, b, { team: 0, line, k: null, cut: 0, face: 1 }));
   }
 }
 /* 병과 나무. 열린 갈래에만 잎이 돋는다 */
@@ -170,7 +170,7 @@ const grown = (k, line, era) => { const t = leaf[k] && line === own.lvl[k] ? lea
 function rungs(box) {
   if (cam.x < WOOD.rifle - 9) return;
   const px = Math.max(10.5, cam.c * .34), k = clamp((cam.x - WOOD.rifle + 9) / 7, 0, 1);
-  ERA.forEach((name, era) => { const y = (FOOT + Art.perch(0, era).y + 1.56 - cam.y) * cam.c + cam.py; g.save(); g.setTransform(D, 0, 0, D, 0, 0); g.globalAlpha = k * .34; g.fillStyle = INK; g.fillRect(box.x, Math.round(y), box.w, 1.2); g.restore(); g.globalAlpha = k; text(name, box.x + 9, y - px * .8, px, '#d6cbb0', 'left'); g.globalAlpha = 1; });
+  ERA.forEach((name, era) => { const y = (FOOT + Art.perch(0, era).y + 1.56 - cam.y) * cam.c + cam.py; g.save(); g.setTransform(D, 0, 0, D, 0, 0); g.globalAlpha = k * .34; g.fillStyle = INK; g.fillRect(box.x, Math.round(y), box.w, 1.2); g.restore(); g.globalAlpha = k; name.split(' ').reverse().forEach((s, i) => text(s, box.x + 9, y - px * (.8 + i * 1.15), px, '#d6cbb0', 'left')); g.globalAlpha = 1; });
 }
 /* 땅은 여덟 칸씩 잘라 한 번만 그려 두고 이어 붙인다. px는 한 칸의 화소 수다 */
 const CUT = 8, LAP = .1, floors = new Map();
@@ -253,7 +253,9 @@ function refresh() {
   for (const b of $('kinds').children) ui.css(b, ['flat', b.dataset.kind === wood && 'on']);
   $('schools').hidden = tab !== 'town'; $('sally').hidden = tab !== 'march'; $('troops').hidden = tab !== 'army';
   const t = TROOPS[wood][mark.line][mark.era], open = mark.line <= own.lvl[wood];
-  ui.put($('who'), t[0]); ui.put($('when'), ERA[mark.era]); ui.put($('good'), t[1]); ui.put($('bad'), t[2]); ui.put($('lock'), open ? '' : CORPS[wood] + ' 학교 ' + mark.line + '단계에서 열린다');
+  /* 1차 대전부터 보병 부대에는 의무병이 한 사람 낀다 */
+  const aid = wood === 'rifle' && mark.era >= Sim.R.aid.from ? ', 의무병이 다친 사람을 고친다' : '';
+  ui.put($('who'), t[0]); ui.put($('when'), ERA[mark.era]); ui.put($('good'), t[1] + aid); ui.put($('bad'), t[2]); ui.put($('lock'), open ? '' : CORPS[wood] + ' 학교 ' + mark.line + '단계에서 열린다');
 }
 function go(to) { if (to === tab) return; tab = to; refresh(); }
 function climb(kind) { if (kind !== wood) { wood = kind; mark = { line: 0, era: 0 }; } refresh(); }

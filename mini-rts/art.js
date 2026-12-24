@@ -10,7 +10,7 @@ const TEAM = [
   { coat: '#35558c', roof: '#46618a', wall: '#b98a5c', flag: '#35558c', steel: '#667590' },
   { coat: '#a83a2a', roof: '#7c4034', wall: '#83766c', flag: '#a83a2a', steel: '#935f50' }
 ];
-/* 캐낸 덩이의 색. 철광석은 녹슨 붉은색이고 석탄은 검고 금은 노랗다 */
+/* 캐낸 덩이의 색. 철광석은 푸른 잿빛, 석탄은 검은빛, 금은 노란빛이다 */
 const STUFF = { iron: { a: '#a3b4bd', b: '#73858f' }, coal: { a: '#5d6068', b: '#45474e' }, gold: { a: '#c9a55a', b: '#a98440' } };
 const rnd = n => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
 
@@ -51,8 +51,31 @@ function box(cx, cy, a, b, h, col) {
   poly(left, shade(col, .82)); if (h > 6) hatch(left);
   poly([c.B, c.R, up(c.R, h), up(c.B, h)], shade(col, 1.08));
   poly([up(c.L, h), up(c.B, h), up(c.R, h), up(c.T, h)], shade(col, 1.25));
+  if (a > 9.5 && b > 9.5 && h > 6) sill(c, col);
   return c;
 }
+/* 벽 밑을 두른 돌단. 벽이 흙에서 바로 솟으면 종이를 세워 둔 것처럼 보인다 */
+function sill(c, col, h = 2.4) {
+  const [r, q, b] = rgb(col).map((v, i) => Math.round(v * .45 + [112, 104, 90][i] * .55)), s = `rgb(${r},${q},${b})`;
+  fillIn([c.L, c.B, up(c.B, h), up(c.L, h)], shade(s, .68)); fillIn([c.B, c.R, up(c.R, h), up(c.B, h)], shade(s, 1));
+  g.lineJoin = 'round'; line([up(c.L, h), up(c.B, h), up(c.R, h)], INK, .6); line([up(c.L, h), c.L, c.B, c.R, up(c.R, h)], INK, .8); line([c.B, up(c.B, h)], INK, .7);
+}
+/* 문 앞의 디딤돌 */
+function doorstep(p, q, d = 2.8) {
+  const o = v => [v[0] - d, v[1] + d / 2], [a, b] = [o(p), o(q)];
+  fillIn([a, b, up(b, 1.1), up(a, 1.1)], '#857a65'); fillIn([b, q, up(q, 1.1), up(b, 1.1)], '#a89c83'); fillIn([a, b, q, p].map(v => up(v, 1.1)), '#c3b79c');
+  trace([up(p, 1.1), up(a, 1.1), a, b, q, up(q, 1.1)]); g.closePath(); g.strokeStyle = INK; g.lineWidth = .7; g.lineJoin = 'round'; g.stroke(); line([up(a, 1.1), up(b, 1.1), up(q, 1.1)], INK, .5);
+}
+/* 벽 밑에 돋은 풀. 벽과 땅이 만나는 선을 군데군데 덮는다. t는 왼쪽 벽을 따라 0~1, 오른쪽 벽을 따라 1~2 */
+function weeds(c, list) {
+  if (inking) return;
+  list.forEach((t, i) => {
+    const [x, y] = t < 1 ? mix(c.L, c.B, t) : mix(c.B, c.R, t - 1);
+    for (const [d, h, a] of [[-1.7, 2.3, -.8], [1.8, 2.6, .9], [0, 3.6, .2]]) { trace([[x + d - .8, y + 1], [x + d + a, y + 1 - h], [x + d + .8, y + 1]]); g.closePath(); g.fillStyle = i % 2 ? '#7f8f55' : '#71814a'; g.fill(); g.strokeStyle = 'rgba(40,35,18,.6)'; g.lineWidth = .5; g.lineJoin = 'round'; g.stroke(); }
+  });
+}
+/* 수레가 드나든 자국. 큰 문 앞에 두 줄로 난다 */
+const ruts = (p, q, d = 11) => { if (inking) return; g.lineCap = 'round'; for (const t of [.24, .76]) { const [x, y] = mix(p, q, t); line([[x - 1, y + .5], [x - d * .6, y + d * .3], [x - d, y + d * .5 + 1]], 'rgba(92,70,40,.3)', 1.7); } };
 function roof(cx, cy, a, b, h, rh, col, wall, glass) {
   const c = corners(cx, cy, a, b), L = up(c.L, h), B = up(c.B, h), R = up(c.R, h), P = up(c.T, h), top = (p, q) => up(mix(p, q, .5), rh), r1 = top(L, B), r2 = top(P, R);
   poly([P, R, r2], shade(wall, 1)); poly([L, P, r2, r1], shade(col, 1.2)); poly([B, R, r2, r1], shade(col, .9)); poly([L, B, r1], shade(wall, .82));
@@ -74,7 +97,7 @@ function wins(c, h, wide, rows, seed, doors, glow = .3, bare = 0) {
     }
   });
 }
-function door(c, t, col) { const at = (u, o) => up(mix(c.L, c.B, u), o); poly([at(t, 0), at(t + .17, 0), at(t + .17, 8), at(t + .085, 11), at(t, 8)], col || '#3a2519'); }
+function door(c, t, col) { const at = (u, o) => up(mix(c.L, c.B, u), o), k = 1.1 / (c.B[0] - c.L[0]); doorstep(at(t - k, 0), at(t + .17 + k, 0)); poly([at(t, 1.1), at(t + .17, 1.1), at(t + .17, 8), at(t + .085, 11), at(t, 8)], col || '#3a2519'); }
 function chimney(x, y, h) {
   const t = y - h;
   poly([[x - 5, y], [x - 3, t], [x, t], [x, y + 2]], '#7a4033'); poly([[x, y + 2], [x, t], [x + 3, t], [x + 5, y]], '#a25a45');
@@ -101,8 +124,17 @@ function cast(list, col = SHADE) {
   g.beginPath(); for (const [pts, d] of list) { hull(pts.concat(pts.map(p => [p[0] - d, p[1]]))).forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); }
   g.fillStyle = col; g.fill();
 }
-/* 네모난 집의 그림자. 벽이 높을수록 길다. k는 다 올라가지 않은 벽의 높이 */
-const shadow = (list, k = 1) => cast(list.map(([x, y, a, b, h]) => [Object.values(corners(x, y, a, b)), Math.min(13, 2 + h * .42 * k)]));
+/* 네모난 집의 그림자. 벽이 높을수록 길다. k는 다 올라가지 않은 벽의 높이. more는 곁에 놓인 작은 것들의 그림자다 */
+function shadow(list, k = 1, more = []) {
+  cast(list.map(([x, y, a, b, h]) => [Object.values(corners(x, y, a, b)), Math.min(13, 2 + h * .42 * k)]).concat(more));
+  if (inking) return;
+  /* 벽이 땅에 닿는 선을 한 번 더 눌러 준다 */
+  g.lineJoin = 'round'; for (const [x, y, a, b] of list) { const c = corners(x, y, a, b); line([c.L, c.B, c.R], 'rgba(40,28,14,.26)', 3.4); }
+}
+/* 작은 물건이 앉은 자리. 반지름 r의 납작한 원에서 왼쪽으로 d만큼 그림자가 진다 */
+const seat = (x, y, r, d = r * .8) => [Array.from({ length: 10 }, (_, i) => [x + Math.cos(i / 10 * TAU) * r, y + Math.sin(i / 10 * TAU) * r * .5]), d];
+/* 벽과 나란히 길게 놓인 것의 그림자 */
+const strewn = (x, y, n, d, w = 2.6) => [[[x, y - w / 2], [x + n, y + n / 2 * d - w / 2], [x + n, y + n / 2 * d + w / 2], [x, y + w / 2]], 3.4];
 /* 바위. 광물 덩어리도 같은 모양에 색만 바꿔 쓴다. 밑은 땅에 묻힌 만큼 둥글게 나온다 */
 function rockB(x, y, w, h, col, sd) {
   const r = i => rnd(sd * 7.3 + i * 1.7), d = Math.min(w * .1, h * .16), P = [[w / 2, 0], [w * .4, -h * (.45 + r(1) * .2)], [w * .16, -h * (.85 + r(2) * .15)], [-w * .12, -h * (.7 + r(3) * .25)], [-w * .36, -h * (.42 + r(4) * .2)], [-w / 2, 0], [-w * .26, d * .9], [w * .2, d]], M = [-w * (.02 + r(5) * .08), -h * .28], F = [-w * .05, d * .96];
@@ -523,14 +555,16 @@ function carrier(c, era, a, aim, k, kick) {
 /* 가볍고 빠른 것들. 기관총 하나를 싣고 두 사람이 탄다 */
 function buggy(team, era, a, aim, k, kick) {
   const c = TEAM[team].steel, b = -kick * .8, face = Math.cos(aim) < -.1 ? -1 : 1, up = Math.sin(aim) < 0, mg = (f, s, z, len) => shift(lay(a, f, s, z), () => { line([[0, 0], [0, 4]], '#2a2622', 1.2); barrel1(aim, -2 + b, len + b, 0, .4, 1.5, '#3a3f43'); });
-  const man = (f, s, z) => bust(team, era, lay(a, f, s, z), face), gunner = (f, s, z, len) => { if (up) mg(f + 1, s, z + 5, len); man(f - 2, s, z); if (!up) mg(f + 1, s, z + 5, len); };
+  const man = (f, s, z) => bust(team, era, lay(a, f, s, z), face), gunner = (f, s, z, len, h = 5) => { if (up) mg(f + 1, s, z + h, len); man(f - 2, s, z); if (!up) mg(f + 1, s, z + h, len); };
   if (era === 1) {
     /* 오토바이는 왼쪽에, 곁차는 오른쪽에 붙는다 */
     const bike = () => { wheel(a, -6.6, -2.4, 3.3, k, '#6b6558'); line([lay(a, -6, -2.4, 3.6), lay(a, 0, -2.4, 6.4), lay(a, 5, -2.4, 7.6), lay(a, 7.2, -2.4, 3.4)], '#3a3630', 1.5); slab(a, -4.6, 3.2, -3.4, -1.4, 3.4, 7, c); man(-2.4, -2.4, 6.6); wheel(a, 7, -2.4, 3.3, k, '#6b6558'); line([lay(a, 4.6, -4.8, 9), lay(a, 4.6, 0, 9)], '#2a2622', 1.2); }, side = () => { wheel(a, -2, 6.4, 3.1, k, '#6b6558'); prism(a, [[9.4, 5], [6, 7.6], [-5.6, 7.6], [-6.4, 2.6], [5, 2.6]], 1, 5.6, c); gunner(-.4, 3.3, 6.4, 8.6); };
     deep(a, [[0, -2.4, bike], [0, 3.4, side]]);
   } else if (era === 2) rolling(a, k, [7.6, -7.2], 3.6, 5, () => {
     const hood = () => prism(a, [[12, 3.6], [12, 7.8], [3.4, 8.6], [3.4, 3.6]], -4.4, 4.4, c), tub = () => { slab(a, -11.4, 3.4, -4.8, 4.8, 3.2, 7.2, c); poly([[2, -3.6], [2, 3.6], [-10.2, 3.6], [-10.2, -3.6]].map(p => lay(a, ...p, 7.2)), '#33302a'); }, glass = () => poly([lay(a, 3.2, -4.4, 8.4), lay(a, 3.2, 4.4, 8.4), lay(a, 2.2, 4.4, 12.6), lay(a, 2.2, -4.4, 12.6)], 'rgba(170,200,205,.55)');
-    if (Math.sin(a) > 0) { tub(); gunner(-5, 0, 7, 9.4); man(-.4, -2, 6); glass(); hood(); } else { hood(); glass(); tub(); man(-.4, -2, 6); gunner(-5, 0, 7, 9.4); }
+    /* 운전병은 왼쪽, 사수는 오른쪽에 앉는다. 총이 운전병의 얼굴을 가리지 않는다 */
+    const seats = () => deep(a, [[-.4, -2.6, () => man(-.4, -2.6, 6)], [-6, 2.4, () => gunner(-5, 2.4, 7, 9.4, 3)]]);
+    if (Math.sin(a) > 0) { tub(); seats(); glass(); hood(); } else { hood(); glass(); tub(); seats(); }
   });
   else rolling(a, k, [8.6, -8.2], 4, 6, () => {
     const hood = () => prism(a, [[13.6, 4.6], [13.2, 9], [4.4, 10], [4.4, 4]], -6, 6, c), cab = () => { prism(a, [[5, 4], [3.2, 14.6], [-5.4, 14.6], [-6, 4]], -6, 6, c, .12); if (Math.sin(a) > .1) poly([[4.2, -4.6], [4.2, 4.6], [3.5, 4.4], [3.5, -4.4]].map((p, i) => lay(a, ...p, i < 2 ? 10 : 13.6)), '#8fb0b8'); const s = Math.cos(a) >= 0 ? 5.8 : -5.8; poly([[2.8, 9.8], [2.2, 13.2], [-4.6, 13.2], [-4.8, 9.8]].map(p => lay(a, p[0], s * (1 - .05), p[1])), '#6f8e97'); }, tail = () => prism(a, [[-5.4, 4], [-5.4, 13.6], [-14, 8.6], [-14, 4]], -6, 6, c, .08);
@@ -563,7 +597,7 @@ function chopper(team, a) {
   pod(-near)(); if (Math.sin(a) > 0) { tail(); body(); } else { body(); tail(); } pod(near)();
   drum(a, -.6, 0, 9.4, 12, 1.4, '#4a463d');
 }
-const rotor = (a, k) => { const m = lay(a, -.6, 0, 12.4); g.beginPath(); g.ellipse(m[0], m[1], 19, 10.6, 0, 0, TAU); g.fillStyle = 'rgba(236,232,216,.07)'; g.fill(); g.strokeStyle = 'rgba(40,27,18,.34)'; g.lineWidth = .8; g.stroke(); g.lineCap = 'round'; for (let i = 0; i < 4; i++) { const t = k * .9 + i * Math.PI / 2; line([m, [m[0] + Math.cos(t) * 19, m[1] + Math.sin(t) * 10.6]], 'rgba(36,30,24,.7)', 1.5); } dot(m[0], m[1], 1.6, '#2a2622'); };
+const rotor = (a, k) => { const m = lay(a, -.6, 0, 12.4); if (!inking) { g.beginPath(); g.ellipse(m[0], m[1], 19, 10.6, 0, 0, TAU); g.fillStyle = 'rgba(236,232,216,.07)'; g.fill(); g.strokeStyle = 'rgba(40,27,18,.34)'; g.lineWidth = .8; g.stroke(); } g.lineCap = 'round'; for (let i = 0; i < 4; i++) { const t = k * .9 + i * Math.PI / 2; line([m, [m[0] + Math.cos(t) * 19, m[1] + Math.sin(t) * 10.6]], inking ? '#a3a9ac' : 'rgba(36,30,24,.7)', 1.5); } dot(m[0], m[1], 1.6, '#2a2622'); };
 /* 위에서 내려다본 몸의 모양. 땅에 떨어지는 그림자다 */
 const SPAN2 = {
   biplane: [[[4.6, -14.6], [4.6, 14.6], [-1.4, 14.6], [-1.4, -14.6]], [[10.4, -2], [10.4, 2], [-13, 1.4], [-13, -1.4]], [[-10.4, -5], [-10.4, 5], [-13.6, 4], [-13.6, -4]]],
@@ -616,7 +650,7 @@ function under(q, a, o) {
   cast(q.shape.map(pts => [pts.map(([f, s]) => { const p = lay(a, f * z, s * z); return [p[0] - far, p[1]]; }), 0]));
 }
 /* o: team, kind, line, era, dir 몸이 향한 각도, aim 포가 향한 각도, k 구른 정도, kick 반동 0~2, walk 걷는 중, burnt 타 버렸다, car 열차의 몇째 칸.
-   비행기만 lift 오르내림, bank 기운 쪽(-1, 0, 1)이 있고, only가 'land'면 그림자만, 'sky'면 몸만 그린다 */
+   alone이면 끄는 사람 없이 세워 둔 것이다. 비행기만 lift 오르내림, bank 기운 쪽(-1, 0, 1)이 있고, only가 'land'면 그림자만, 'sky'면 몸만 그린다 */
 function rig(ctx, x, y, o) {
   const q = rigOf(o), d = dirOf(o.dir), m = q.free ? dirOf(o.aim) : 0, k = q.fly ? 0 : Math.floor(o.k) % 4, a = d / DIRS * TAU, b = m / DIRS * TAU, air = q.fly && !o.burnt, high = air ? (q.fly + (o.lift || 0)) / U : 0, tilt = air ? (o.bank || 0) * .24 : 0, box = o.kind === 'loco' ? [-34, -46, 68, 70] : [-32, -38, 64, 60];
   const pose = f => { if (air) g.scale(NEAR, NEAR); roll = tilt; f(); roll = 0; };
@@ -631,7 +665,7 @@ function rig(ctx, x, y, o) {
     if (back) turn(); draw(); if (!back) turn(); return;
   }
   if (o.kind === 'loco' && !o.car && !o.burnt) { draw(); const p = lay(a, 11, 0, 29); return live(ctx, x, y, () => puffs(p[0], p[1], 5, o.time || 0, 5, 1)); }
-  if (!q.crew || o.burnt) return draw();
+  if (!q.crew || o.burnt || o.alone) return draw();
   /* 끄는 대포는 두 사람이 붙어서 민다 */
   const men = [-1, 1].map(s => lay(a, -9.4, s * 5.6)).sort((p, q) => p[1] - q[1]), hand = p => soldier(ctx, x + p[0] / U, y + p[1] / U, { team: o.team, era: o.era, pose: 'crew', k: o.walk ? Math.floor(o.k) % 8 : 0, face: Math.cos(a) < -.1 ? -1 : 1 });
   men.filter(p => p[1] < 0).forEach(hand); draw(); men.filter(p => p[1] >= 0).forEach(hand);
@@ -656,15 +690,18 @@ function fallen(ctx, x, y, o, q) {
 }
 /* 도적의 천막과 모닥불 */
 function tent(ctx, x, y) {
-  put(ctx, x, y, 'tent', [-26, -30, 52, 40], () => {
-    cast([[[[-14, 1], [3, 5], [21, -3], [4, -7]], 7]]); frame([[[[-3, -16], [-3.6, -20.6]], '#7d5a3a', 1.5], [[[12, -22], [12, -26.4]], '#7d5a3a', 1.5]]);
+  put(ctx, x, y, 'tent', [-30, -32, 60, 46], () => {
+    dust([[-2, 2, 15], [10, 0, 14]], 'rgba(120,96,56,.24)'); cast([[[[-14, 1], [3, 5], [21, -3], [4, -7]], 7]]); frame([[[[-3, -16], [-3.6, -20.6]], '#7d5a3a', 1.5], [[[12, -22], [12, -26.4]], '#7d5a3a', 1.5]]);
     poly([[-3, -17], [12, -23], [21, -3], [3, 5]], '#c6b287'); poly([[-14, 1], [-3, -17], [3, 5]], '#a08e67'); hatch([[-14, 1], [-3, -17], [3, 5]]);
     poly([[-7.6, 2.4], [-3.2, -10], [-1.4, 4]], '#33271c');
     line([[4.6, -14], [13, -17.2]], 'rgba(70,55,30,.4)', .8); line([[8, -6], [16.6, -9.3]], 'rgba(70,55,30,.4)', .8);
+    /* 천막을 땅에 맨 줄과 말뚝 */
+    frame([[[[-3, -17], [-15, 6]], '#c9b68a', .7], [[[-15.4, 7], [-14.4, 4.6]], '#8f6a42', 1.5], [[[21, -3], [24.4, -1.6]], '#c9b68a', .7], [[[24.6, -.6], [24, -3]], '#8f6a42', 1.5], [[[3, 5], [4.6, 7.4]], '#c9b68a', .7], [[[4.8, 8.2], [4.6, 5.8]], '#8f6a42', 1.5]], .7);
   });
 }
 function campfire(ctx, x, y, t, on) {
-  live(ctx, x, y, () => { oval(0, 0, 7.4, 3.4, 'rgba(40,30,18,.35)'); frame([[[[-5, .8], [5, -1.4]], '#7a5434', 2]], LIVE); frame([[[[-5, -1.4], [5, .8]], '#8b6238', 2]], LIVE); if (on) flame(0, -1, 1, t); });
+  put(ctx, x, y, 'hearth', [-12, -7, 24, 14], () => { dust([[0, .4, 9.4]], 'rgba(48,40,34,.42)'); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .3, p = [Math.cos(a) * 7.6, .4 + Math.sin(a) * 3.8]; if (Math.sin(a) < .2) { oval(p[0], p[1], 2.2, 1.5, i % 2 ? '#a39780' : '#8f8674'); g.strokeStyle = INK; g.lineWidth = .7; g.stroke(); } } });
+  live(ctx, x, y, () => { frame([[[[-5, .8], [5, -1.4]], '#7a5434', 2]], LIVE); frame([[[[-5, -1.4], [5, .8]], '#8b6238', 2]], LIVE); if (on) flame(0, -1, 1, t); for (const [a, b] of [[-5.8, 2.8], [-2, 4.4], [2.4, 4.6], [6.2, 3]]) { oval(a, b, 2.3, 1.6, '#aea28a'); g.strokeStyle = LINE; g.lineWidth = .8; g.stroke(); } });
 }
 /* 둥근 덩이 [x, y, 반지름]들을 한 구름으로 칠한다. 겹친 자리가 진해지지 않고, 줄은 바깥 둘레에만 긋는다 */
 const FUMES = [['#d3cdbd', '#efeadc'], ['#847a72', '#9d938a'], ['#a3967b', '#c0b498']];
@@ -741,8 +778,15 @@ function mast(x, y, h, w = 3.4) {
   frame([[[L(0), [x, y - h], R(0)], '#80868a', 1], ...[.16, .4, .62].map(k => [[L(k), R(k)], '#80868a', .8])]); dot(x, y - h, 1.9, LINE); dot(x, y - h, 1.2, '#c0492f');
 }
 function dish(x, y, r) { line([[x, y], [x, y - r]], '#5b6063', 1.4); g.save(); g.translate(x, y - r * 1.3); g.rotate(-.5); g.beginPath(); g.ellipse(0, 0, r, r * .62, 0, 0, 7); g.fillStyle = '#dcdad0'; g.fill(); g.strokeStyle = INK; g.lineWidth = .8; g.stroke(); line([[0, 0], [r * .2, -r * .9]], '#5b6063', .8); dot(r * .2, -r * .9, .8, '#3b3f42'); g.restore(); }
-/* 모래주머니. 벽과 나란히 쌓는다. d가 1이면 왼쪽 벽, -1이면 오른쪽 벽을 따른다 */
-function sacks(x, y, n, d) { for (let j = 0; j < 2; j++) for (let i = 0; i < n - j; i++) { oval(x + i * 4.6 + j * 2.3, y + (i * 2.3 + j * 1.15) * d - j * 2.4, 2.8, 1.8, j ? '#c4b488' : '#b0a074'); g.strokeStyle = INK; g.lineWidth = .8; g.stroke(); } }
+/* 모래주머니를 어긋나게 쌓은 담. 벽과 나란하다. d가 1이면 왼쪽 벽, -1이면 오른쪽 벽을 따른다. (x, y)는 왼쪽 끝이 땅에 닿은 자리 */
+function sacks(x, y, n, d) {
+  const lit = d < 0, bag = (i, j, dx, dy, col) => { const a = i * 4.8 + (j % 2) * 2.4; g.beginPath(); g.roundRect(a + dx, dy - j * 2.2 - 2.7, 5, 2.9, 1.3); g.fillStyle = col; g.fill(); g.strokeStyle = INK; g.lineWidth = .7; g.stroke(); };
+  g.save(); g.transform(1, .5 * d, 0, 1, x, y);
+  /* 뒷줄이 윗면으로 비쳐 담의 두께가 보인다 */
+  for (let i = 0; i < n; i++) bag(i, 2, 2 * d, -1.9, '#cdbf95');
+  for (let j = 0; j < 3; j++) for (let i = 0; i < n - j % 2; i++) bag(i, j, 0, 0, shade('#b5a679', (lit ? 1.04 : .84) + j * .07));
+  g.restore();
+}
 /* 난간을 두른 평지붕 집. trim은 처마에 두른 편의 빛깔 */
 function flat(x, y, a, b, h, col, trim) {
   const c = box(x, y, a, b, h, col), q = corners(x, y, a - 3.4, b - 3.4), eave = (p, r, k) => poly([up(p, h), up(r, h), up(r, h - 2.4), up(p, h - 2.4)], shade(trim, k));
@@ -752,14 +796,15 @@ function flat(x, y, a, b, h, col, trim) {
 /* 벽을 가로지르는 긴 창. from은 첫 줄의 높이 */
 function ribbon(c, h, from, rows, on) { [[c.L, c.B], [c.B, c.R]].forEach(([p, q], f) => { const gap = (h - from - 2) / rows, at = (t, o) => up(mix(p, q, t), o); for (let j = 0; j < rows; j++) { const y = from + j * gap, z = y + Math.min(5, gap - 1.8); poly([at(.07, y), at(.93, y), at(.93, z), at(.07, z)], on ? '#ecca78' : f ? '#93b1ba' : '#71909a'); for (let i = 1; i < 5; i++) line([at(.07 + .86 * i / 5, y), at(.07 + .86 * i / 5, z)], 'rgba(40,50,55,.5)', .6); } }); }
 /* 여닫는 큰 문 */
-function gate(c, t0, t1, h, col, bars) { const at = (t, o) => up(mix(c.L, c.B, t), o); poly([at(t0, 0), at(t1, 0), at(t1, h), at(t0, h)], col); for (let i = 1; i < bars; i++) line([at(t0, h * i / bars), at(t1, h * i / bars)], 'rgba(30,24,18,.4)', .6); }
+function gate(c, t0, t1, h, col, bars) { const at = (t, o) => up(mix(c.L, c.B, t), o); ruts(at(t0, 0), at(t1, 0)); poly([at(t0, 0), at(t1, 0), at(t1, h), at(t0, h)], col); for (let i = 1; i < bars; i++) line([at(t0, h * i / bars), at(t1, h * i / bars)], 'rgba(30,24,18,.4)', .6); }
 /* 골함석을 둥글게 말아 덮은 막사 */
 function vault(x, y, a, b, h, col, wall) {
   const c = corners(x, y, a, b), n = 12, arc = (p, q) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n * Math.PI; return up(mix(p, q, .5 - Math.cos(t) / 2), Math.sin(t) * h); }), A = arc(c.L, c.B), Z = arc(c.T, c.R);
   for (let i = 0; i < n; i++) { const t = (i + .5) / n * Math.PI; fillIn([A[i], A[i + 1], Z[i + 1], Z[i]], shade(col, .82 + .42 * Math.sin(t) + .06 * i / n)); g.strokeStyle = g.fillStyle; g.lineWidth = .5; g.stroke(); }
-  for (let k = .14; k < 1; k += .14) line(A.map((p, i) => mix(p, Z[i], k)), 'rgba(40,27,18,.3)', .7);
   let m = 0; A.forEach((p, i) => { if (p[1] + p[0] / 2 < A[m][1] + A[m][0] / 2) m = i; });
-  line([A[m], ...Z.slice(m), c.B], INK, .8); poly(A, shade(wall, .86)); hatch(A);
+  /* 꼭대기 너머는 보이지 않으므로 골을 긋지 않는다 */
+  for (let k = .14; k < 1; k += .14) line(A.slice(m).map((p, i) => mix(p, Z[m + i], k)), 'rgba(40,27,18,.3)', .7);
+  line([A[m], ...Z.slice(m), c.B], INK, .8); poly(A, shade(wall, .86)); hatch(A); sill(c, wall);
   return { c, at: (t, o) => up(mix(c.L, c.B, t), o) };
 }
 const pane = (at, t, y, w, h, on) => { poly([at(t, y), at(t + w, y), at(t + w, y + h), at(t, y + h)], on ? '#ecca78' : '#6a8593'); line([at(t + w / 2, y), at(t + w / 2, y + h)], 'rgba(40,27,18,.5)', .6); };
@@ -769,7 +814,7 @@ const pane = (at, t, y, w, h, on) => { poly([at(t, y), at(t + w, y), at(t + w, y
 const BASEWALL = [['#b98a5c', '#a45d49', '#a9a28f', '#b6c0c5'], ['#83766c', '#7a524b', '#8f867b', '#aaa19d']], VENTS = [[[-18, -68], [19, -61]], [[-18, -73], [19, -64]], [[21, -66]], [[17, -63], [24, -57]]];
 function works(team, c, on, era) {
   const wall = BASEWALL[team][era], h = [23, 28, 27, 24][era];
-  shadow([[0, 0, 33, 22, h]]);
+  shadow([[0, 0, 33, 22, h]], 1, [seat(35, 6, 2.6, 5)].concat([[seat(-32, 9, 2.4, 5), seat(-10, 15, 6), seat(-3, 18, 6), seat(26, 8, 3.4)], [seat(-31, 8, 2, 6), strewn(-21, 12.4, 19, 1), seat(26, 8, 3.4)], [strewn(-23, 12, 24, 1), seat(22, 15.4, 6)], []][era]));
   if (era < 2) { chimney(-18, -10, era ? 60 : 55); chimney(19, -9, era ? 52 : 49); }
   else if (era === 2) { const t = box(-17, -8, 10, 10, 46, shade(wall, .95)); wins(t, 46, 1, 4, 7, [], on ? .7 : .1); mast(-17, -54, 17); stack(21, -8, 57, 5, '#b3aa97', [[.9, .95, '#8d8474'], [.72, .74, '#8d8474']]); }
   else { stack(17, -10, 52, 2.6, '#b9bec0', [[.86, .93, '#b5543e']]); stack(24, -7, 49, 2.6, '#b9bec0', [[.86, .93, '#b5543e']]); const t = box(-15, -6, 12, 12, 47, '#8ba6b0'); ribbon(t, 47, 26, 4, on); poly([up(t.L, 47), up(t.B, 47), up(t.R, 47), up(t.T, 47)], shade(wall, 1.1)); mast(-19, -53, 12, 2); dish(-12, -52, 5); }
@@ -781,14 +826,16 @@ function works(team, c, on, era) {
     const b = flat(0, 0, 33, 22, h, wall, c.roof); ribbon(b, h, 14, 1, on); gate(b, .06, .3, 11, on ? '#d98a3e' : '#59626a', 5);
     for (const [x, y] of [[-8, -4], [2, 1]]) box(x, y - h + .5, 9, 6, 2.4, '#93aeb8'); box(13, 1.6 - h, 6, 6, 4, '#9aa2a4');
   }
+  /* 깃대가 꽂히는 주춧돌 */
+  box(35, 6, 3, 3, 1.8, '#a0957e');
   if (era === 0) { gaslight(-32, 9); crate(-10, 15); crate(-3, 18); barrel(26, 8); }
-  else if (era === 1) { telegraph(-31, 8); sacks(-17, 12, 4, 1); barrel(26, 8); }
-  else if (era === 2) { sacks(-17, 12, 5, 1); crate(23, 9); }
+  else if (era === 1) { telegraph(-31, 8); sacks(-21, 13, 4, 1); barrel(26, 8); }
+  else if (era === 2) { sacks(-23, 12.6, 5, 1); crate(22, 15.4); }
 }
 /* 오른쪽 벽에 달린 톱니. 현대에는 환풍기가 돈다 */
 function gear(t, era) {
-  const c = corners(0, 0, 33, 22), p = up(mix(c.B, c.R, .5), era > 2 ? 7.4 : 8);
-  g.save(); g.transform(1, -.5, 0, 1, p[0], p[1]); g.beginPath();
+  const c = corners(0, 0, 33, 22), p = up(mix(c.B, c.R, .5), era > 2 ? 8 : 8.4);
+  g.save(); g.transform(.9, -.45, 0, .9, p[0], p[1]); g.beginPath();
   if (era > 2) { g.arc(0, 0, 5.4, 0, 7); g.fillStyle = '#3d454a'; g.fill(); g.strokeStyle = '#7d878b'; g.lineWidth = 1.2; g.stroke(); g.beginPath(); for (let i = 0; i < 4; i++) { const a = t * 2 + i * Math.PI / 2; g.moveTo(0, 0); g.arc(0, 0, 4.4, a, a + .8); g.closePath(); } g.fillStyle = '#a9b3b6'; g.fill(); }
   else { g.arc(0, 0, 4.2, 0, 7); for (let i = 0; i < 8; i++) { const a = t + i * Math.PI / 4; g.moveTo(Math.cos(a) * 4.2, Math.sin(a) * 4.2); g.lineTo(Math.cos(a) * 6.6, Math.sin(a) * 6.6); if (i % 2) { g.moveTo(0, 0); g.lineTo(Math.cos(a) * 4.2, Math.sin(a) * 4.2); } } g.strokeStyle = '#3a2a18'; g.lineWidth = 1.7; g.stroke(); dot(0, 0, 1.6, '#c9a24a'); }
   g.restore();
@@ -809,7 +856,7 @@ function base(ctx, x, y, team, o) {
     gear(o.turn, era);
     if (o.heat > 0) VENTS[era].forEach(([a, b], i) => puffs(a, b, i * 3 + 3, o.time, 4, era < 3 ? 1 : 0, o.heat));
     BURNS.slice(0, Math.ceil(Math.max(0, o.hurt - .2) * 3.6)).forEach(([a, b, s], i) => { puffs(a, b - 8, i + 11, o.time, 3, 1); flame(a, b, s, o.time + i); });
-    flagPole(35, 6, 42, c.flag, o.time);
+    flagPole(35, 4.4, 40.4, c.flag, o.time);
   });
 }
 /* ---------- 건물 넷 ---------- */
@@ -818,7 +865,7 @@ const HOMES = [['#d3bd93', '#c9a184', '#d8cbaa'], ['#a85a44', '#9a6250', '#b0745
 /* 벽만 올라간 모습도 같은 치수로 그린다. [가운데 x, y, 왼쪽 벽, 오른쪽 벽, 높이, 벽 색] */
 const ROW = (i, era) => [(i - 1) * 13, (i - 1) * 6.5, 13, 15, [14, 20, 20, 27][era], HOMES[era][i]], FRAME = {
   home: (lvl, era) => [ROW(lvl, era)], hall: (_, era) => [[0, -1, 26, 18, [20, 22, 14, 18][era], MUSTER[era]]],
-  shop: (_, era) => era < 2 ? [[-7, -3, 16, 18, era ? 23 : 20, SMITH[era][0]], [9, 4, 18, 12, era ? 17 : 13, SMITH[era][1]]] : [[0, 0, 29, 20, era > 2 ? 19 : 17, SMITH[era][0]]], mill: (_, era) => [[-7, 1, 20, 17, 16, FORGE[era]], [14, -1, 13, 12, 24, '#74675d']]
+  shop: (_, era) => era < 2 ? [[-7, -3, 16, 18, era ? 23 : 20, SMITH[era][0]], [9, 4, 18, 12, era ? 17 : 13, SMITH[era][1]]] : [[0, 0, 29, 20, era > 2 ? 19 : 17, SMITH[era][0]]], mill: (_, era) => [[-11, -.5, 18, 14, 16, FORGE[era]], [13.7, 2.9, 8, 8, 26, '#74675d']]
 };
 const DONE = {
   /* 단계마다 한 채씩 잇대어 짓는다 */
@@ -829,46 +876,58 @@ const DONE = {
       if (era < 2) { const q = box(x, y, a, b, h, col); wins(q, h, 2, era + 1, i * 5 + 2, [.3], .5); door(q, .32); flue(x + 3, y - h - 5, 11); roof(x, y, a + 1, b + 1, h, 9, era ? shade(c.roof, .86) : c.roof, col); }
       else if (era === 2) { const q = flat(x, y, a, b, h, col, c.roof); wins(q, h - 2, 2, 2, i * 5 + 2, [.3], .5); door(q, .32); if (i === 1) { line([[x + 2, y - h - 1], [x + 2, y - h - 11]], '#3f4447', 1); for (const k of [6, 9]) line([[x - 1.4, y - h - k + 1.2], [x + 5.4, y - h - k - 1.8]], '#3f4447', .8); } else box(x + 1, y - h + 1.6, 5, 5, 4, shade(col, .9)); }
       else { const q = flat(x, y, a, b, h, col, c.roof); ribbon(q, h, 11, 2, i === 1); door(q, .32, '#4b555b'); const p = [x, y - h]; poly([[p[0] - 6, p[1] + .6], [p[0] - .4, p[1] + 3.4], [p[0] + 5.6, p[1] - 1.4], [p[0], p[1] - 4.2]], '#3f5f7d'); }
+      const [u, v, d, e] = ROW(i, era), q = corners(u, v, d, e); weeds(q, [[.06], [.7], [.94]][i].concat(i === lvl - 1 ? [1.55] : []));
     }
   },
   hall(c, on, era) {
-    const [[x, y, a, b, h, col]] = FRAME.hall(0, era); shadow(FRAME.hall(0, era));
-    if (era < 2) { const q = box(x, y, a, b, h, col); wins(q, h, 3, 2, 4, [.42], on ? .9 : .25); door(q, .42, on ? '#d98a3e' : null); roof(x, y, a + 1, b + 1, h, 7, era ? shade(c.roof, .86) : c.roof, col); if (era) { sacks(-15, 11, 3, 1); sacks(3, 18.6, 4, -1); } else { crate(-15, 13); crate(-9, 16); gaslight(18, 13); } }
-    else if (era === 2) { mast(17, -10, 34); const { at } = vault(x, y, a + 2, b + 4, 17, col, '#a79f8a'); poly([at(.41, 0), at(.59, 0), at(.59, 9.4), at(.41, 9.4)], on ? '#d98a3e' : '#3a2519'); pane(at, .2, 5, .13, 4.6, on); pane(at, .67, 5, .13, 4.6, on); poly([at(.3, 12.4), at(.7, 12.4), at(.7, 14.4), at(.3, 14.4)], c.roof); sacks(-17, 10, 3, 1); sacks(3, 19, 4, -1); }
+    const [[x, y, a, b, h, col]] = FRAME.hall(0, era), k = corners(x, y, a, b); shadow(FRAME.hall(0, era), 1, [[seat(-16, 11, 6), seat(-9.6, 14.2, 6), seat(27, 5, 2.4, 5)], [strewn(-22, 12, 14, 1), strewn(8, 18.4, 14, -1)], [strewn(-24, 12, 14, 1), strewn(9, 20, 14, -1)], []][era]);
+    if (era < 2) { const q = box(x, y, a, b, h, col); wins(q, h, 3, 2, 4, [.42], on ? .9 : .25); door(q, .42, on ? '#d98a3e' : null); roof(x, y, a + 1, b + 1, h, 7, era ? shade(c.roof, .86) : c.roof, col); weeds(k, [.08, .84, 1.24, 1.86]); if (era) { sacks(-22, 12.8, 3, 1); sacks(8, 19.2, 3, -1); } else { crate(-16, 11); crate(-9.6, 14.2); gaslight(27, 5); } }
+    else if (era === 2) { mast(17, -10, 34); const { at } = vault(x, y, a + 2, b + 4, 17, col, '#a79f8a'); doorstep(at(.385, 0), at(.615, 0)); poly([at(.41, 1.1), at(.59, 1.1), at(.59, 9.4), at(.41, 9.4)], on ? '#d98a3e' : '#3a2519'); pane(at, .2, 5, .13, 4.6, on); pane(at, .67, 5, .13, 4.6, on); poly([at(.3, 12.4), at(.7, 12.4), at(.7, 14.4), at(.3, 14.4)], c.roof); weeds(k, [.06, 1.5, 1.9]); sacks(-24, 12.8, 3, 1); sacks(9, 20.6, 3, -1); }
     else { const q = flat(x, y, a, b, h, col, c.roof); ribbon(q, h, 10, 1, on); gate(q, .36, .64, 9, on ? '#d98a3e' : '#4b555b', 1); dish(-8, -19, 5); box(10, -15.6, 6, 5, 3, '#9aa2a4'); }
+    /* 지붕에 깃대를 물리는 쇠 받침 */
+    box(0, -PEAK[era], 3, 3, 1.8, '#4b4643');
   },
   shop(c, on, era) {
-    const list = FRAME.shop(0, era), [x, y, a, b, h, col] = list[0]; shadow(list);
+    const list = FRAME.shop(0, era), [x, y, a, b, h, col] = list[0], big = corners(x, y, a, b); shadow(list, 1, [[seat(-20, 9, 6)], [strewn(-23, 8.4, 13, 1, 5)], [strewn(-27, 6.6, 16, 1, 5)], []][era]);
     /* 문 위에 엇갈린 총을 건 간판 */
-    const sign = (q, z) => { const m = mix(q.L, q.B, .5); g.save(); g.transform(1, .5, 0, 1, m[0] - 1, m[1] - z); rect(-6, -2.2, 12, 4.4, '#241a12'); g.lineCap = 'round'; line([[-3.2, -1.3], [3.2, 1.4]], '#d6ad58', .9); line([[3.2, -1.3], [-3.2, 1.4]], '#d6ad58', .9); g.restore(); }, shells = (u, v, n) => { for (let i = 0; i < n; i++) { const [a, b] = [u + i * 3.6, v + i * 1.8]; poly([[a - 1.4, b - 5], [a, b - 9], [a + 1.4, b - 5]], '#8b9195'); poly([[a - 1.4, b], [a - 1.4, b - 5], [a + 1.4, b - 5], [a + 1.4, b]], '#cf9f45'); } };
+    const sign = (q, z, w = 6) => { const m = mix(q.L, q.B, .5); g.save(); g.transform(1, .5, 0, 1, m[0] - 1, m[1] - z); rect(-w, -1.9, w * 2, 3.8, '#241a12'); g.lineCap = 'round'; line([[-2.8, -1.1], [2.8, 1.2]], '#d6ad58', .9); line([[2.8, -1.1], [-2.8, 1.2]], '#d6ad58', .9); g.restore(); }, shells = (u, v, n) => { const w = n * 3.6 + 1.4, p = [[u - 4.4, v - .6], [u - 4.4 + w, v - .6 + w / 2], [u + w - .4, v - 2.6 + w / 2], [u - .4, v - 2.6]]; poly([p[0], p[1], up(p[1], 1.3), up(p[0], 1.3)], '#7a5836'); poly([p[1], p[2], up(p[2], 1.3), up(p[1], 1.3)], '#a87c4c'); poly(p.map(q => up(q, 1.3)), '#b98f5c'); v -= .8; for (let i = 0; i < n; i++) { const [a, b] = [u + i * 3.6, v + i * 1.8]; poly([[a - 1.4, b - 5], [a, b - 9], [a + 1.4, b - 5]], '#8b9195'); poly([[a - 1.4, b], [a - 1.4, b - 5], [a + 1.4, b - 5], [a + 1.4, b]], '#cf9f45'); } };
     if (era < 2) {
       const [u, v, d, e, k, tone] = list[1], top = era ? shade(c.roof, .86) : c.roof; chimney(-13, -11, era ? 45 : 40);
-      const p = box(x, y, a, b, h, col); wins(p, h, 2, 2, 5, [], on ? .9 : .25); roof(x, y, a + 1, b + 1, h, 8, top, col);
-      const q = box(u, v, d, e, k, tone); wins(q, k, 3, 1, 8, [.4], on ? .9 : .25); door(q, .4, on ? '#d98a3e' : null); roof(u, v, d + 1, e + 1, k, 6, top, tone); sign(q, era ? 14.6 : 12.4); if (era) shells(-20, 9, 3); else crate(-19, 11);
-    } else if (era === 2) { stack(-12, -11, 45, 4, '#b3aa97', [[.88, .94, '#8d8474']]); const p = box(x, y, a, b, h, col); wins(p, h, 4, 1, 5, [.2, .4, .6], on ? .9 : .25); gate(p, .22, .78, 12.6, on ? '#d98a3e' : '#4d4a41', 1); if (!on) line([up(mix(p.L, p.B, .5), 0), up(mix(p.L, p.B, .5), 12.6)], '#2b2822', .8); roof(x, y, a + 1, b + 1, h, 9, '#6d7274', col); sign(p, 17.4); shells(-24, 7, 4); }
+      const p = box(x, y, a, b, h, col); wins(p, h, [2, 0], 2, 5, [], on ? .9 : .25); roof(x, y, a + 1, b + 1, h, 8, top, col);
+      const q = box(u, v, d, e, k, tone); wins(q, k, 3, 1, 8, [.4], on ? .9 : .25); door(q, .4, on ? '#d98a3e' : null); roof(u, v, d + 1, e + 1, k, 6, top, tone); sign(q, era ? 18.2 : 14.2, 4); weeds(big, [.1]); weeds(q, [.12, .86, 1.5]); if (era) shells(-18, 9.4, 3); else crate(-20, 9);
+    } else if (era === 2) { stack(-12, -11, 45, 4, '#b3aa97', [[.88, .94, '#8d8474']]); const p = box(x, y, a, b, h, col); wins(p, h, 4, 1, 5, [.2, .4, .6], on ? .9 : .25); gate(p, .22, .78, 12.6, on ? '#d98a3e' : '#4d4a41', 1); if (!on) line([up(mix(p.L, p.B, .5), 0), up(mix(p.L, p.B, .5), 12.6)], '#2b2822', .8); roof(x, y, a + 1, b + 1, h, 9, '#6d7274', col); sign(p, 17.4); weeds(big, [.94, 1.4, 1.9]); shells(-22, 7.6, 4); }
     else { const p = flat(x, y, a, b, h, col, c.roof); gate(p, .2, .8, 12, on ? '#d98a3e' : '#6b767c', 6); poly([up(mix(p.B, p.R, .12), 6), up(mix(p.B, p.R, .88), 6), up(mix(p.B, p.R, .88), 11), up(mix(p.B, p.R, .12), 11)], on ? '#ecca78' : '#93b1ba'); for (const [i, j] of [[-7, -3], [3, 2]]) { box(i, j - h, 7, 6, 3, '#9aa2a4'); oval(i, j - h - 3, 2.4, 1.3, '#3d454a'); } }
   },
   /* 제철소. 원본의 iron 그대로 용광로 하나와 열풍로 둘이 선다 */
   mill(c, on, era) {
-    const wall = FORGE[era], steel = era === 3, body = steel ? '#98a4aa' : era === 2 ? '#7f786d' : '#6a6057', hood = steel ? '#b3bcc0' : era === 2 ? '#8d867a' : '#74675d', edge = steel ? '#5a656b' : LINE;
-    g.save(); g.translate(-2, 1); g.scale(.76, .76); shadow([[-9, 1, 27, 22, 22], [17, 0, 14, 14, 30]]);
+    const wall = FORGE[era], steel = era === 3, body = steel ? '#98a4aa' : era === 2 ? '#7f786d' : '#6a6057', edge = steel ? '#5a656b' : LINE, X = 18, Y = 2.5;
+    g.save(); g.translate(0, 1); g.scale(.76, .76); shadow([[-14.5, -2, 24, 19, 22], [X, Y, 10.5, 10.5, 26]], 1, [seat(6, -11, 6, 5), seat(30, -5, 6, 5), seat(32, 8, era > 1 ? 7 : 8.6, 4)]);
     /* 열풍로. 밑동이 땅을 딛고 서 보이게 둥글게 마감한다 */
-    for (const [x, y, h] of [[5, -13, 41 + era * 2], [27, -8, 36 + era * 2]]) {
+    for (const [x, y, h] of [[6, -11, 42 + era * 2], [30, -5, 36 + era * 2]]) {
       const col = steel ? '#aab4b8' : era === 2 ? '#857d70' : '#6a5f58'; g.beginPath(); g.moveTo(x - 4.4, y); g.lineTo(x - 4.4, y - h); g.arc(x, y - h, 4.4, Math.PI, 0); g.lineTo(x + 4.4, y); g.ellipse(x, y, 4.4, 2.2, 0, 0, Math.PI); g.closePath(); g.fillStyle = col; g.fill();
       g.save(); g.clip(); rect(x + 1.2, y - h - 5, 4, h + 9, 'rgba(255,255,255,.14)'); rect(x - 5, y - h * .55, 10, 1.5, shade(col, .55)); rect(x - 5, y - h, 10, 1.2, shade(col, .6)); g.restore(); g.strokeStyle = LINE; g.lineWidth = .9; g.stroke();
+      g.beginPath(); g.moveTo(x - 5.4, y - 2.4); g.lineTo(x - 5.4, y); g.ellipse(x, y, 5.4, 2.7, 0, Math.PI, 0, true); g.lineTo(x + 5.4, y - 2.4); g.ellipse(x, y - 2.4, 5.4, 2.7, 0, 0, Math.PI); g.closePath(); g.fillStyle = shade(col, .74); g.fill(); g.stroke();
     }
-    line([[9, -38 - era * 2], [23, -32 - era * 2]], shade(body, .6), 1.8); if (steel) stack(-20, -8, 56, 2.6, '#b9bec0', [[.86, .93, '#b5543e']]); else if (era > 1) stack(-20, -8, 54, 4.2, '#b3aa97', [[.88, .94, '#8d8474']]); else if (era) chimney(-20, -9, 49);
-    const h = [21, 25, 22, 19][era], b = steel ? flat(-9, 1, 27, 22, h, wall, c.roof) : box(-9, 1, 27, 22, h, wall), u = (t, o) => up(mix(b.L, b.B, t), o);
-    if (steel) ribbon(b, h, 13, 1, on); else { wins(b, h, 3, 2, 5, [.3, .45], on ? .7 : 0); roof(-9, 1, 27, 22, h, era === 2 ? 7 : 11, era === 2 ? '#6d7274' : era ? shade(c.roof, .86) : c.roof, wall); }
-    poly(steel ? [u(.28, 0), u(.62, 0), u(.62, 11), u(.28, 11)] : [u(.28, 0), u(.62, 0), u(.62, 10), u(.45, 13), u(.28, 10)], on ? '#e08438' : '#33241b');
-    const x = 17, y = -1, w = z => 10 - z * .085;
-    poly([[x - 10, y], [x - w(43), y - 43], [x + w(43), y - 43], [x + 10, y], [x, y + 5]], body); poly([[x + 1, y + 4.6], [x + 1, y - 43], [x + w(43), y - 43], [x + 10, y]], hood);
-    g.beginPath(); for (const z of [10, 22, 34]) { g.moveTo(x - w(z), y - z); g.quadraticCurveTo(x, y - z + 4.4, x + w(z), y - z); } g.strokeStyle = edge; g.lineWidth = 1.5; g.stroke();
-    box(x, y - 43, 12, 12, 4, steel ? '#59646a' : '#332a26');
-    /* 2차 대전부터는 광석을 띠로 실어 올린다 */
-    if (era > 1) { const A = [-4, 20], B = [14, -28], n = [3.2, 1.6]; line([[5, 9], [5, -4]], '#4b4f52', 1.4); poly([A, B, [B[0] + n[0], B[1] + n[1]], [A[0] + n[0] + 2, A[1] + n[1]]], steel ? '#8b979c' : '#6f6a5f'); for (let i = 1; i < 7; i++) { const p = mix(A, B, i / 7.5); oval(p[0] + 2, p[1], 1.5, 1.1, '#33302c'); } }
-    else for (const [a, b, r] of [[8, 11, 3], [2, 14, 3.2], [12.6, 14, 3.2], [7, 16.6, 3.8], [1, 18, 2.6]]) lump(a, b, r, a + 3);
-    for (let i = 0; i < 3; i++) poly([[17 + i * 3, 11 - i * 2], [28 + i * 3, 5.4 - i * 2], [27 + i * 3, 3.2 - i * 2], [16 + i * 3, 8.8 - i * 2]], '#8e8f93');
+    if (steel) stack(-26, -12, 56, 2.6, '#b9bec0', [[.86, .93, '#b5543e']]); else if (era > 1) stack(-26, -12, 54, 4.2, '#b3aa97', [[.88, .94, '#8d8474']]); else if (era) chimney(-26, -12, 49);
+    const h = [21, 25, 22, 19][era], b = steel ? flat(-14.5, -2, 24, 19, h, wall, c.roof) : box(-14.5, -2, 24, 19, h, wall), u = (t, o) => up(mix(b.L, b.B, t), o);
+    if (steel) ribbon(b, h, 13, 1, on); else { wins(b, h, 3, 2, 5, [.3, .45], on ? .7 : 0); roof(-14.5, -2, 25, 20, h, era === 2 ? 7 : 11, era === 2 ? '#6d7274' : era ? shade(c.roof, .86) : c.roof, wall); }
+    ruts(u(.28, 0), u(.62, 0)); poly(steel ? [u(.28, 0), u(.62, 0), u(.62, 11), u(.28, 11)] : [u(.28, 0), u(.62, 0), u(.62, 10), u(.45, 13), u(.28, 10)], on ? '#e08438' : '#33241b');
+    /* 용광로. 네모난 돌 받침에서 위로 갈수록 좁아진다. 공장 벽에 걸치지 않게 옆에 따로 세운다 */
+    box(X, Y, 10.5, 10.5, 3.4, steel ? '#8b979c' : '#7d7364'); const w = z => 9.4 - z * .076, ring = z => [[X - w(z), Y - z], [X, Y + w(z) / 2 - z], [X + w(z), Y - z]], [a, m, r] = ring(3.4), [d, e, f] = ring(41), v = (t, o) => up(mix(a, m, t), o);
+    poly([a, m, e, d], shade(body, .84)); hatch([a, m, e, d]); poly([m, r, f, e], shade(body, 1.14)); g.lineCap = 'butt'; for (const z of [13, 23, 33]) line(ring(z), edge, 1.4);
+    box(X, Y - 41, 8.4, 8.4, 3.4, steel ? '#6d787e' : '#4a403a'); oval(X, Y - 44.4, 4.8, 2.4, on ? '#e08438' : '#1c1613'); g.strokeStyle = INK; g.lineWidth = .7; g.stroke();
+    /* 쇳물이 나오는 구멍에서 모래판까지 홈이 이어지고, 거기서 쇳덩이가 굳는다 */
+    const hot = on ? '#f2a63e' : '#4c4137', p = [2, 13]; poly([v(.26, 0), v(.74, 0), v(.74, 5), v(.5, 7.4), v(.26, 5)], on ? '#f0a03a' : '#231812');
+    poly([[p[0] - 10, p[1]], [p[0], p[1] + 5], [p[0] + 10, p[1]], [p[0], p[1] - 5]], '#b79c69'); g.lineJoin = 'round'; for (const [col, q] of [[LINE, 3.2], [hot, 1.6]]) line([[13.6, 1.8], [10.4, 7.2], [6.6, 9.4]], col, q);
+    for (let i = 0; i < 4; i++) { const [s, t] = [p[0] - 7.2 + i * 2.7, p[1] + .5 + i * 1.35], glow = on && i < 2; fillIn([[s, t], [s + 7, t - 3.5], [s + 8.7, t - 2.65], [s + 1.7, t + .85]], glow ? '#f6b04a' : '#a9adb1'); fillIn([[s + 1.7, t + .85], [s + 8.7, t - 2.65], [s + 8.7, t - 1.5], [s + 1.7, t + 2]], glow ? '#c9672a' : '#6d7074'); trace([[s, t], [s + 7, t - 3.5], [s + 8.7, t - 2.65], [s + 8.7, t - 1.5], [s + 1.7, t + 2], [s, t + 1.1]]); g.closePath(); g.strokeStyle = INK; g.lineWidth = .6; g.stroke(); }
+    /* 석탄 더미. 2차 대전부터는 통에 담아 두고 비탈길로 끌어 올려 아가리에 붓는다 */
+    if (era < 2) for (const [a, b, r] of [[27.4, 6, 3], [33, 4.6, 3.4], [37.6, 7.4, 2.8], [30, 10, 3.4], [35.2, 11, 3.2], [25.4, 10.4, 2.4]]) lump(a, b, r, a + 3);
+    else {
+      const A = [32.4, 6], B = [X + 2.6, Y - 43], n = [1.5, .8], s = k => [A[0] + n[0] * k, A[1] + n[1] * k], t = k => [B[0] + n[0] * k, B[1] + n[1] * k], M = mix(A, B, .42), col = steel ? '#7f8b91' : '#6b665c';
+      box(32, 8, 5.6, 5.6, 4.4, steel ? '#a3adb1' : '#9a927f'); lump(29.6, 5.4, 2.6, 4); lump(34.6, 5.2, 2.6, 9);
+      frame([[[M, [M[0], 6.6]], col, 1.3], [[s(-1), t(-1)], col, 1.2], [[s(1), t(1)], col, 1.2]].concat([.14, .26, .38, .5, .62, .74, .86].map(k => [[mix(s(-1), t(-1), k), mix(s(1), t(1), k)], col, .9]))); lump(32.2, 8, 3, 6); const q = mix(A, B, .58); poly([[q[0] - 2.4, q[1] + 1], [q[0] + 2.2, q[1] + 2.4], [q[0] + 2.6, q[1] - 2.4], [q[0] - 2, q[1] - 3.8]], '#3b3a3f');
+    }
+    weeds(b, [.08, .8, 1.6]);
     g.restore();
   }
 };
@@ -901,7 +960,7 @@ function yard(ctx, x, y, team, kind, o) {
   if (o.lvl) live(ctx, x, y, () => {
     if (kind === 'home') { if (era < 2) for (let i = 0; i < o.lvl; i++) { const [a, d, , , h] = ROW(i, era); puffs(a + 3, d - h - 17, i * 7 + 2, o.time, 2, 0, .8); } }
     else if (kind === 'hall') { const z = -1 - PEAK[era]; frame([[[[0, z], [0, z - 18]], '#6b4a2e', 1.5]], LIVE); g.beginPath(); const at = i => Math.sin(o.time * 3.2 - i) * .3 * i; g.moveTo(.8, z - 17); for (let i = 1; i < 5; i++) g.lineTo(.8 + i * 3, z - 17 + at(i)); for (let i = 4; i >= 0; i--) g.lineTo(.8 + i * 3, z - 9.6 + at(i)); g.closePath(); g.fillStyle = c.flag; g.fill(); g.strokeStyle = LINE; g.lineWidth = 1.2; g.lineJoin = 'round'; g.stroke(); }
-    else if (kind === 'mill') { if (o.on > 0) { g.globalAlpha = o.on; flame(11, -35, 1, o.time); g.globalAlpha = 1; puffs(11, -45, 3, o.time, 5, era < 3 ? 1 : 0, o.on); } }
+    else if (kind === 'mill') { if (o.on > 0) { g.globalAlpha = o.on; flame(13.8, -30.6, 1, o.time); g.globalAlpha = 1; puffs(13.8, -40.6, 3, o.time, 5, era < 3 ? 1 : 0, o.on); } }
     else if (o.on > 0) puffs(...FUME[era], 4, o.time, 4, era < 3 ? 1 : 0, o.on);
   });
 }
@@ -932,16 +991,24 @@ function quartz(x, y, w, h, sd) {
   for (const [v, t] of [[[at(-.34, .1, 1), at(-.2, .3, 2), at(-.12, .55, 3), at(0, .8, 4)], .9], [[at(-.2, .3, 2), at(-.02, .36, 5), at(.1, .5, 6)], .6], [[at(.12, .06, 7), at(.2, .26, 8), at(.32, .34, 9)], .6]]) { line(v, 'rgba(96,66,20,.6)', (t + .6) * z); line(v, '#cf9f3a', t * z); }
   if (w > 9) [[-.26, .02, 1.7], [.05, -.04, 2.1], [.3, .02, 1.5]].forEach(([a, b, q], i) => lump(x + w * a, y - h * b + 1.8, q * z, sd + i, '#bf9136'));
 }
+/* 돌무더기 밑에 흩어진 가루. 겹쳐도 진해지지 않게 한 번에 칠한다 */
+function dust(list, col) {
+  if (inking) return;
+  g.beginPath(); list.forEach(([x, y, r], i) => { for (let k = 0; k <= 10; k++) { const a = k / 10 * TAU, q = r * (.88 + rnd(i * 7 + k % 10) * .24), p = [x + Math.cos(a) * q, y + Math.sin(a) * q * .5]; if (k) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); } g.closePath(); }); g.fillStyle = col; g.fill();
+}
 /* 탄광. 원본의 탄광(mine) 그대로에 석탄 더미를 쌓았다 */
 const COALS = [[-19, 11, 13, 11], [-8, 16, 15, 12], [6, 15, 14, 11], [17, 12, 15, 13], [27, 7, 11, 9], [-1, 20, 9, 6], [12, 19, 9, 7]];
 function mine(ctx, x, y, left, o) {
   const n = Math.ceil(left * COALS.length);
   put(ctx, x, y, 'mine' + n, [-44, -56, 88, 84], () => {
-    cast([[[[-30, 2], [-8, 11], [7, 11], [3, -4]], 10], [[[0, 8], [25, 2]], 9]]);
+    /* 더미 밑에 깔린 석탄 가루 */
+    if (n) dust(COALS.slice(0, n).map(([a, b, w]) => [a, b + 1.6, w * .78]), 'rgba(44,38,36,.34)');
+    cast([[[[-30, 2], [-8, 11], [7, 11], [3, -4]], 10], [[[0, 8], [25, 2]], 9]].concat([[-31, 6, 6], [30, 9, 6]].map(([a, b, r]) => seat(a, b, r, 3))));
     poly([[-30, 2], [-12, -22], [3, -10], [7, 11], [-8, 11]], '#6d6459'); poly([[-12, -22], [3, -10], [7, 11]], '#847a6c');
     poly([[-18, 6.9], [-11.4, -6], [-5.4, 11]], '#161110');
     /* 권양탑. 두 다리를 가로대와 버팀대로 묶었다 */
-    frame([[[[4.7, -13], [23.6, -2]], '#5d3c25', 2.4], [[[4.7, -13], [19, -16]], '#5d3c25', 2.4], [[[0, 8], [11, -41], [25, 2]], '#6e482c', 3]]);
+    box(25, 3.4, 4, 4, 2.6, '#8f8674'); box(0, 9.4, 4, 4, 2.6, '#8f8674');
+    frame([[[[4.7, -13], [23.6, -2]], '#5d3c25', 2.4], [[[4.7, -13], [19, -16]], '#5d3c25', 2.4], [[[0, 7], [11, -41], [25, 1]], '#6e482c', 3]]);
     [[-31, 6, 9, 6], [30, 9, 9, 6]].forEach(([a, b, w, h], i) => rockB(a, b, w, h, '#8f8674', i + 4));
     COALS.slice(0, n).sort((p, q) => p[1] - q[1]).forEach(([a, b, w], i) => { lump(a - w * .3, b + 1, w * .34, i * 3 + 1); lump(a + w * .32, b, w * .3, i * 5 + 2); lump(a, b + 2.4, w * .36, i * 7 + 3); });
   });
@@ -956,6 +1023,7 @@ const NUGGETS = [[-22, 11, 13, 15], [-9, 15, 15, 17], [5, 14, 14, 14], [17, 12, 
 function hill(ctx, x, y, left) {
   const n = Math.ceil(left * NUGGETS.length);
   put(ctx, x, y, 'hill' + n, [-56, -54, 104, 84], () => {
+    dust(NUGGETS.slice(0, n).map(([a, b, w]) => [a, b + 1.2, w * .72]).concat([[8, 3, 24], [-17, 6, 18], [30, 8, 12], [-33, 8, 9.6]]), 'rgba(92,72,42,.26)');
     cast([[[[-41, 8], [-33, 2], [29, 2], [40, 8], [30, 11], [-33, 11]], 13]]);
     [[8, 2, 42, 52, 8], [-17, 5, 32, 34, 3], [30, 8, 20, 22, 5], [-33, 8, 16, 13, 6]].forEach(([a, b, w, h, k]) => rockB(a, b, w, h, '#978d7b', k));
     NUGGETS.slice(0, n).sort((p, q) => p[1] - q[1]).forEach(([a, b, w, h], i) => quartz(a, b, w * 1.05, h * .9, i * 3 + 1));
@@ -966,9 +1034,10 @@ const ROCKS = { iron: [[0, -1, 19, 13], [-9, 3, 12, 9], [8, 4, 12, 8], [0, 7, 9,
 function ore(ctx, x, y, left, kind) {
   const n = left > 0 ? Math.max(1, Math.ceil(left * ROCKS[kind].length)) : 0;
   put(ctx, x, y, kind + n, [-21, -24, 40, 37], () => {
-    oval(-2.6, 3.4, 13.4, 5, SHADE);
+    const list = ROCKS[kind].slice(0, n); dust(list.map(([a, b, w]) => [a, b + .8, w * .74]).concat([[-10, 4.4, 5], [10, 6.4, 5], [3, 8.4, 4.4]]), 'rgba(92,72,42,.26)');
+    cast(list.map(([a, b, w]) => seat(a, b, w * .46, 3.4)));
     [[-10, 4, 7, 4], [10, 6, 7, 4], [3, 8, 6, 3]].forEach(([a, b, w, h], i) => rockB(a, b, w, h, '#a39780', i));
-    ROCKS[kind].slice(0, n).sort((p, q) => p[1] - q[1]).forEach(([a, b, w, h], i) => (kind === 'iron' ? ironRock : quartz)(a, b, w, h, i * 5 + 2));
+    list.sort((p, q) => p[1] - q[1]).forEach(([a, b, w, h], i) => (kind === 'iron' ? ironRock : quartz)(a, b, w, h, i * 5 + 2));
   });
 }
 /* 마을 집. 원본의 노동자 주택(home) */
@@ -981,7 +1050,7 @@ function station(back) {
     boards(c.L, c.B, .12); boards(c.B, c.R, .14); boards(c.B, c.R, .62); door(c, .56, '#33261b'); roof(0, 0, 23, 27, h, 9, '#5d5148', '#a98b6b');
   };
   const board = (x, y) => { frame([-6, 6].map(k => post([x + k, y - k / 2], 13, 1.4))); poly([[x - 7.4, y - 8.4 + 3.7], [x + 7.4, y - 8.4 - 3.7], [x + 7.4, y - 13.4 - 3.7], [x - 7.4, y - 13.4 + 3.7]], '#d8cba6'); line([[x - 4.6, y - 11 + 2.3], [x + 4.6, y - 11 - 2.3]], '#5d4630', 1.3); };
-  shadow([[0, 0, 20, 24, 15], back ? [-20, -10, 18, 46, 3] : [20, 10, 18, 46, 3]]);
+  shadow([[0, 0, 20, 24, 15], back ? [-20, -10, 18, 46, 3] : [20, 10, 18, 46, 3]], 1, back ? [] : [seat(-5, 24, 6), seat(3.4, 28, 6)]);
   if (back) { deck(); board(-22, -16); hut(); } else { hut(); deck(); board(24, 6); crate(-5, 24); crate(3.4, 28); }
 }
 function house(ctx, x, y, kind, v, time) {
@@ -990,10 +1059,10 @@ function house(ctx, x, y, kind, v, time) {
   put(ctx, x, y, 'house' + kind + v % 3 + (v >> 2) % 3, [-37, -44, 82, 62], () => {
     if (row) {
       shadow([[0, -1, 36, 15, 15]]); const c = box(0, -1, 36, 15, 15, wall);
-      wins(c, 15, [6, 2], 1, v, [.096, .432, .768]); [.1, .43, .77].forEach(t => door(c, t)); flue(-6, -21, 13); flue(5, -26.6, 13); roof(0, -1, 37, 16, 15, 10, top, wall);
+      wins(c, 15, [6, 2], 1, v, [.096, .432, .768]); [.1, .43, .77].forEach(t => door(c, t)); flue(-6, -21, 13); flue(5, -26.6, 13); roof(0, -1, 37, 16, 15, 10, top, wall); weeds(c, [.03, .35, 1.18, 1.8]);
     } else {
       shadow([[0, 0, 21, 16, 14]]); const c = box(0, 0, 21, 16, 14, wall);
-      wins(c, 14, 2, 1, v, [.35]); door(c, .35); flue(4, -21.5, 13); roof(0, 0, 22, 17, 14, 11, top, wall);
+      wins(c, 14, 2, 1, v, [.35]); door(c, .35); flue(4, -21.5, 13); roof(0, 0, 22, 17, 14, 11, top, wall); weeds(c, [.08, .86, 1.5]);
     }
   });
   live(ctx, x, y, () => row ? puffs(5, -40.4, v, time, 3, 0) : puffs(4, -35.3, v, time, 3, 0));
@@ -1008,11 +1077,17 @@ function mark(ctx, x, y, t) {
 }
 
 /* ---------- 나무와 바위 ---------- */
+/* 밑동은 땅에서 벌어진다. 막대기 끝처럼 둥글게 끝나면 꽂아 둔 것처럼 보인다 */
+function bole(w, h) {
+  g.beginPath(); g.moveTo(-w * 2.1, 1.1); g.quadraticCurveTo(-w * .8, .2, -w * .62, -h); g.lineTo(w * .62, -h); g.quadraticCurveTo(w * .8, .2, w * 2, .9); g.quadraticCurveTo(w * .9, .9, w * .5, 1.8); g.quadraticCurveTo(0, .9, -w * .6, 2); g.quadraticCurveTo(-w, 1, -w * 2.1, 1.1); g.closePath();
+  g.fillStyle = '#5d4028'; g.fill(); g.strokeStyle = LINE; g.lineWidth = .9; g.lineJoin = 'round'; g.stroke(); g.beginPath(); g.moveTo(w * .1, 0); g.quadraticCurveTo(w * .22, -h * .5, w * .16, -h); g.lineTo(w * .5, -h); g.quadraticCurveTo(w * .6, -.6, w * 1.3, .8); g.closePath(); g.fillStyle = '#7a5636'; g.fill();
+}
+const tufts = (x, y, flip = 1) => { if (inking) return; for (const [d, h, a] of [[-1.7, 2.1, -.8], [1.8, 2.4, .9], [0, 3.2, .2]]) { trace([[x + d * flip - .8, y], [x + d * flip + a * flip, y - h], [x + d * flip + .8, y]]); g.closePath(); g.fillStyle = '#76864d'; g.fill(); g.strokeStyle = 'rgba(40,35,18,.6)'; g.lineWidth = .5; g.lineJoin = 'round'; g.stroke(); } };
 function treeRaw(r, v) {
   const kind = v < .24 ? 'fir' : v < .36 ? 'poplar' : 'oak', h = r * (kind === 'oak' ? 1.5 : 1.9);
   oval(-r * .34, .6, r * (kind === 'poplar' ? .8 : 1.02), r * .36, SHADE);
-  if (kind === 'fir') { frame([[[[0, .4], [0, -4]], '#5d4028', 1.8]]); for (let i = 0; i < 3; i++) { const w = r * (1 - i * .22), b = -3 - i * r * .55, top = [0, b - r * 1.05]; poly([[-w, b], top, [w, b], [0, b + r * .14]], '#566b4b'); fillIn([[r * .1, b + r * .1], [r * .04, b - r * .9], [w - .8, b - .3]], '#6a805b'); } return; }
-  frame([[[[0, 0], [0, -h * .8]], '#5d4028', 2], [[[0, -h * .4], [-r * .45, -h * .85]], '#5d4028', 1.7], [[[0, -h * .5], [r * .45, -h * .9]], '#5d4028', 1.7]]); g.lineCap = 'butt';
+  if (kind === 'fir') { bole(1.5, 4); for (let i = 0; i < 3; i++) { const w = r * (1 - i * .22), b = -3 - i * r * .55, top = [0, b - r * 1.05]; poly([[-w, b], top, [w, b], [0, b + r * .14]], '#566b4b'); fillIn([[r * .1, b + r * .1], [r * .04, b - r * .9], [w - .8, b - .3]], '#6a805b'); } return; }
+  bole(1.7, h * .5); frame([[[[0, -h * .45], [0, -h * .8]], '#5d4028', 2], [[[0, -h * .4], [-r * .45, -h * .85]], '#5d4028', 1.7], [[[0, -h * .5], [r * .45, -h * .9]], '#5d4028', 1.7]]); g.lineCap = 'butt';
   const cy = -h, rx = kind === 'poplar' ? r * .55 : r, ry = kind === 'poplar' ? r * 1.35 : r * .82, n = 9;
   const crown = () => {
     g.beginPath();
@@ -1032,7 +1107,7 @@ function tree(ctx, x, y, a, b) {
 }
 function rock(ctx, x, y, a, b) {
   const v = Math.floor(a * 6), s = 12 + Math.floor(b * 3) * 4;
-  put(ctx, x, y, 'rock' + v + '|' + s, [-s * .86 - 1, -s, s * 1.5 + 2, s * 1.4 + 3], () => { oval(-s * .14, 3, s * .62, s * .2, SHADE); rockB(0, 3, s, s * .72, '#a39780', v + 1); });
+  put(ctx, x, y, 'rock' + v + '|' + s, [-s * .86 - 1, -s, s * 1.5 + 2, s * 1.4 + 3], () => { oval(-s * .14, 3, s * .62, s * .2, SHADE); rockB(0, 3, s, s * .72, '#a39780', v + 1); tufts(-s * .34, 4.6, -1); if (v % 2) tufts(s * .3, 4.8); });
 }
 
 /* ---------- 땅 ---------- */
@@ -1068,22 +1143,36 @@ function bare(p) {
   g.fillStyle = c; g.fillRect(-1, -1, 2, 2); g.restore();
 }
 /* 길. 땅에 누운 원처럼 납작한 붓으로 그어야 비스듬히 본 폭이 나온다 */
-const [ROAD, TRAIL] = [World.ROADS, World.TRAILS].map(list => list.map(r => r.map(([x, y]) => [x * U, y * U * 2])));
+/* 집 앞까지 난 오솔길은 집에서 끝낸다. 집 뒤로 삐져나오면 집이 길 위에 얹힌 것처럼 보인다 */
+const toDoor = r => { const i = r.findIndex(([x, y]) => World.HOUSES.some(h => Math.abs(x - h.x) < 1.3 && Math.abs(y - h.y) < .7)); return i > 1 ? r.slice(0, i + 1) : r; };
+const [ROAD, TRAIL] = [World.ROADS, World.TRAILS.map(toDoor)].map(list => list.map(r => r.map(([x, y]) => [x * U, y * U * 2])));
 function strip(list, coats) {
   g.save(); g.scale(1, .5); g.lineCap = g.lineJoin = 'round';
   for (const [col, w] of coats) for (const r of list) line(r, col, w);
   g.restore();
 }
+const gap = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t); };
 const slant = (x, y, a) => [[x - a, y], [x, y + a / 2], [x + a, y], [x, y - a / 2]];
-/* 건물 터. 벽과 같은 각도로 누운 마름모 */
+/* 건물 터. 벽과 같은 각도로 누웠다. 기지 앞은 돌을 깐 마당이라 턱이 지고, 나머지는 사람이 밟아 풀이 벗겨진 흙이라 가장자리가 풀밭에 섞인다 */
 function lot(x, y, a, col, tiled) {
   const D = slant(x, y, a);
+  if (!tiled) return dirt(x, y, a, col);
+  fillIn([[x - a - 2.4, y + 1.4], [x - 2.4, y + a / 2 + 1.4], [x, y + a / 2 + 1.8], [x - a, y]], SHADE); fillIn([D[0], D[1], [x, y + a / 2 + 2], [x - a, y + 2]], '#97835e'); fillIn([D[1], D[2], [x + a, y + 2], [x, y + a / 2 + 2]], '#b9a57c'); line([[x - a, y + 2], [x, y + a / 2 + 2], [x + a, y + 2]], 'rgba(60,44,26,.6)', .9);
   g.save(); trace(D); g.closePath(); g.fillStyle = col; g.fill(); g.clip();
-  if (tiled) for (let k = -a; k <= a; k += a / 5) { line([[x - a + (k + a) / 2, y - (k + a) / 4], [x + (k + a) / 2, y + a / 2 - (k + a) / 4]], 'rgba(92,70,42,.22)', .7); line([[x - a + (k + a) / 2, y + (k + a) / 4], [x + (k + a) / 2, y - a / 2 + (k + a) / 4]], 'rgba(92,70,42,.22)', .7); }
+  for (let k = -a; k <= a; k += a / 5) { line([[x - a + (k + a) / 2, y - (k + a) / 4], [x + (k + a) / 2, y + a / 2 - (k + a) / 4]], 'rgba(92,70,42,.22)', .7); line([[x - a + (k + a) / 2, y + (k + a) / 4], [x + (k + a) / 2, y - a / 2 + (k + a) / 4]], 'rgba(92,70,42,.22)', .7); }
   g.fillStyle = 'rgba(70,50,30,.2)';
   for (let i = 0; i < a * .8; i++) { const p = rnd(i + x) - .5, q = rnd(i + y + 7) - .5; g.fillRect(x + (p + q) * a, y + (p - q) * a / 2, 2, 1); }
   g.restore();
-  if (tiled) { trace(D); g.closePath(); g.strokeStyle = 'rgba(80,60,36,.55)'; g.lineWidth = 1.2; g.lineJoin = 'round'; g.stroke(); }
+  trace(D); g.closePath(); g.strokeStyle = 'rgba(80,60,36,.55)'; g.lineWidth = 1.2; g.lineJoin = 'round'; g.stroke();
+}
+/* 밟혀 드러난 흙. 바깥으로 갈수록 풀이 섞여 옅다 */
+function dirt(x, y, a, col) {
+  const n = 26, edge = (k, sd, rough) => Array.from({ length: n }, (_, i) => { const t = i / n * TAU, c = Math.cos(t), s = Math.sin(t), r = a * k / Math.pow(Math.pow(Math.abs(c), 1.24) + Math.pow(Math.abs(s), 1.24), 1 / 1.24) * (1 + (rnd(i * 2.3 + x * .7 + sd) - .5) * rough); return [x + c * r, y + s * r / 2]; });
+  const blob = (p, c) => { g.beginPath(); p.forEach((q, i) => { const m = mix(q, p[(i + 1) % n], .5); if (i) g.quadraticCurveTo(q[0], q[1], m[0], m[1]); else g.moveTo(m[0], m[1]); }); g.quadraticCurveTo(p[0][0], p[0][1], ...mix(p[0], p[1], .5)); g.closePath(); g.globalAlpha = c; g.fillStyle = col; g.fill(); g.globalAlpha = 1; };
+  blob(edge(1.12, 3, .1), .38); blob(edge(1, 8, .12), .5); blob(edge(.86, 5, .1), .9);
+  g.fillStyle = 'rgba(70,50,30,.2)'; for (let i = 0; i < a * .7; i++) { const p = rnd(i + x) - .5, q = rnd(i + y + 7) - .5; g.fillRect(x + (p + q) * a * .96, y + (p - q) * a * .48, 2, 1); }
+  /* 가장자리를 파고든 풀 */
+  g.fillStyle = 'rgba(66,66,34,.42)'; for (const [i, p] of edge(1, 1, .2).entries()) if (i % 3 === 0 && rnd(i * 5.7 + y) < .5) for (let k = 0; k < 3; k++) g.fillRect(p[0] + k * 2.6 - 3, p[1] - (k === 1 ? 1.2 : 0), 1, 3);
 }
 /* 강. 건너편 둑은 흙벽이 드러나고, 앞쪽 둑은 물을 가린다 */
 const WALL = 6.5;
@@ -1110,22 +1199,38 @@ function ford(p) {
   for (const k of [-1, 1]) oval(x + k * 28, y - k * 14 + (k > 0 ? 3 : 0), 13, 6.5, '#d3c69c');
   for (let i = -3; i <= 3; i++) for (let j = -1; j <= 1; j++) {
     const n = rnd(i * 3 + j + x), a = x + i * 7.6 + j * 8 + n * 3, b = y - i * 3.8 + j * 4 + n * 1.6;
-    oval(a, b + 1.6, 4.6, 2.5, '#7f7767'); oval(a, b, 4.6, 2.4, '#c3baa4'); g.strokeStyle = 'rgba(65,56,40,.6)'; g.lineWidth = .7; g.stroke();
+    g.beginPath(); g.ellipse(a, b + 2, 5.6, 3.1, 0, .2, Math.PI - .2); g.strokeStyle = 'rgba(243,243,222,.6)'; g.lineWidth = .8; g.stroke(); oval(a, b + 1.6, 4.6, 2.5, '#7f7767'); oval(a, b, 4.6, 2.4, '#c3baa4'); g.strokeStyle = 'rgba(65,56,40,.6)'; g.lineWidth = .7; g.stroke();
   }
 }
 /* 다리. 길 방향으로 누운 상판에 앞쪽 옆면과 말뚝, 난간이 선다. s는 길이 방향, t는 폭 방향(-1 뒤, 1 앞) */
 const SPAN = 37, DECK = 11.5, at = (b, s, t, h) => [b.x * U + s * SPAN + t * DECK, b.y * U - s * SPAN / 2 + t * DECK / 2 - (h || 0)];
-const POSTS = [-1, -.5, 0, .5, 1];
+const POSTS = [-1, -.5, 0, .5, 1], LIFT = 3.6;
 function handrail(b, t, from, to) {
   const list = POSTS.filter(s => s >= from && s <= to);
-  frame([4.6, 8.6].map(h => [[at(b, from, t, h), at(b, to, t, h)], '#7d5a3a', 1.5]).concat(list.map(s => post(at(b, s, t), 10.4, 2.2))), LIVE);
+  frame([4.6, 8.6].map(h => [[at(b, from, t, LIFT + h), at(b, to, t, LIFT + h)], '#7d5a3a', 1.5]).concat(list.map(s => post(at(b, s, t, LIFT), 10.4, 2.2))), LIVE);
 }
+/* 상판은 땅보다 LIFT만큼 높다. 양 끝은 강둑에 박힌 돌받침이 받치고, 흙을 돋워 길과 잇는다. 물은 강둑보다 WALL만큼 낮다 */
 function bridge(b) {
-  poly([at(b, -.42, 1, -4), at(b, .74, 1, -4), at(b, .74, 2.1, -4), at(b, -.42, 2.1, -4)], 'rgba(40,52,50,.3)');
-  frame([-.5, 0, .5].map(s => { const p = at(b, s, 1); return [[up(p, -3), up(p, -12.4)], '#5d4028', 2.8]; }), LIVE);
-  poly([at(b, -1, 1), at(b, 1, 1), at(b, 1, 1, -4.6), at(b, -1, 1, -4.6)], '#8b6842');
-  poly([at(b, -1, -1), at(b, 1, -1), at(b, 1, 1), at(b, -1, 1)], '#a98556');
-  for (let s = -.95; s < 1; s += .1) line([at(b, s, -1), at(b, s, 1)], 'rgba(60,40,20,.5)', .7);
+  const T = 1.12, W = -WALL, shore = World.HALF * U / SPAN, foot = shore - WALL / SPAN;
+  /* 상판 밑의 그늘과 그 안에 선 말뚝 */
+  fillIn([at(b, -shore, 1, LIFT - 4), at(b, shore, 1, LIFT - 4), at(b, shore, 1, W), at(b, -foot, 1, W)], 'rgba(34,46,46,.5)');
+  fillIn([at(b, .5, T, W), at(b, .5, T, 0), at(b, .5, .3, 0), at(b, .5, .3, W)], '#5f584b');
+  for (const s of [-.24, .2]) { const p = at(b, s, 1); frame([[[up(p, LIFT - 3), up(p, W)], '#5d4028', 2.8]], LIVE); oval(p[0], p[1] - W + 1.5, 3.6, 1.7, '#7f9691'); g.beginPath(); g.ellipse(p[0], p[1] - W + .7, 4.4, 1.9, 0, .1, Math.PI - .1); g.strokeStyle = 'rgba(243,243,222,.75)'; g.lineWidth = .8; g.stroke(); }
+  /* 그늘은 왼쪽 강둑에 진다 */
+  fillIn([at(b, -1.06, -T), at(b, -shore, -T), [at(b, -shore, -T)[0] - 5, at(b, -shore, -T)[1]], [at(b, -1.06, -T)[0] - 5, at(b, -1.06, -T)[1]]], SHADE);
+  const stone = (pts, rows) => { poly(pts, '#948b78'); g.save(); trace(pts); g.closePath(); g.clip(); for (const [a, z] of rows) line([a, z], 'rgba(50,42,30,.5)', .6); g.restore(); };
+  stone([at(b, .5, T, W), at(b, shore, T, W), at(b, shore, T, 0), at(b, 1.07, T, 0), at(b, 1.07, T, LIFT - 1), at(b, .5, T, LIFT - 1)], [[at(b, .4, T, -.4), at(b, 1.1, T, -.4)], [at(b, .4, T, -3.4), at(b, .8, T, -3.4)], [at(b, .58, T, -3.4), at(b, .58, T, -.4)], [at(b, .64, T, -7), at(b, .64, T, -3.4)], [at(b, .74, T, -.4), at(b, .74, T, 3)], [at(b, .92, T, -.4), at(b, .92, T, 3)]]);
+  stone([at(b, -foot, T, W), at(b, -.5, T, W), at(b, -.5, T, LIFT - 1), at(b, -1.07, T, LIFT - 1), at(b, -1.07, T, 0), at(b, -shore, T, 0)], [[at(b, -1.1, T, -.4), at(b, -.4, T, -.4)], [at(b, -.8, T, -3.4), at(b, -.4, T, -3.4)], [at(b, -.58, T, -3.4), at(b, -.58, T, -.4)], [at(b, -.74, T, -.4), at(b, -.74, T, 3)], [at(b, -.92, T, -.4), at(b, -.92, T, 3)]]);
+  line([at(b, .5, T, W - .6), at(b, shore, T, W - .6)], 'rgba(243,243,222,.75)', .8);
+  /* 돋운 흙 */
+  for (const e of [-1, 1]) {
+    const side = t => { const p = at(b, e * .98, t, LIFT), q = at(b, e * 1.3, t * .8); return [p, mix(p, q, .5).map((v, i) => v + (i ? 1 : 0)), q]; }, near = side(1), far = side(-1);
+    fillIn([...near, at(b, e * 1.07, T, 0)], '#b09d72'); fillIn([...near, ...far.reverse()], '#d8caa6'); line(near, 'rgba(110,92,58,.5)', .8); if (e < 0) line(far, 'rgba(110,92,58,.5)', .8);
+    for (const t of [-.42, .42]) line([at(b, e * 1.02, t, LIFT - .2), at(b, e * 1.32, t * .94)], '#c3b087', .8);
+  }
+  poly([at(b, -1, 1, LIFT), at(b, 1, 1, LIFT), at(b, 1, 1, LIFT - 2), at(b, shore, 1, LIFT - 2), at(b, .5, 1, LIFT - 4), at(b, -.5, 1, LIFT - 4), at(b, -shore, 1, LIFT - 2), at(b, -1, 1, LIFT - 2)], '#8b6842');
+  poly([at(b, -1, -1, LIFT), at(b, 1, -1, LIFT), at(b, 1, 1, LIFT), at(b, -1, 1, LIFT)], '#a98556');
+  for (let s = -.95; s < 1; s += .1) line([at(b, s, -1, LIFT), at(b, s, 1, LIFT)], 'rgba(60,40,20,.5)', .7);
   handrail(b, -1, -1, 1);
 }
 /* 앞쪽 난간은 다리 위 사람을 가려야 해서 땅이 아니라 그림 쪽에서 토막으로 그린다 */
@@ -1141,9 +1246,10 @@ function track([p, q]) {
 }
 function field(p, s) {
   const x = p.x * U, y = p.y * U, a = 44, D = slant(x, y, a), [land, furrow] = s % 2 ? ['#c9bd84', 'rgba(134,112,62,.42)'] : ['#bfc48c', 'rgba(96,104,56,.38)'];
-  poly(D, land, null);
-  for (let k = 1; k < 13; k++) { const q = k / 13 * a; line([[x - a + q, y - q / 2], [x + q, y + a / 2 - q / 2]], furrow, 1.5); }
-  trace(D); g.closePath(); g.strokeStyle = 'rgba(70,55,30,.45)'; g.lineWidth = .9; g.stroke();
+  /* 갈아 놓은 흙이 풀밭보다 조금 솟아 있고, 이랑 끝은 고르지 않다 */
+  trace(slant(x, y + 1.6, a + 2.6)); g.closePath(); g.fillStyle = 'rgba(112,88,50,.42)'; g.fill();
+  trace(D); g.closePath(); g.fillStyle = shade(land, .8); g.fill(); g.lineCap = 'round';
+  for (let k = 0; k < 13; k++) { const q = (k + .5) / 13 * a, e = rnd(k + x) * 2.4, f = rnd(k * 3 + y) * 2.4, A = [x - a + q + e, y - q / 2 + e / 2], B = [x + q - f, y + a / 2 - q / 2 - f / 2]; line([up(A, -.7), up(B, -.7)], furrow, 2.6); line([A, B], land, 2.1); for (let t = .04 + rnd(k) * .05; t < .97; t += .075) { const p = mix(A, B, t); line([up(p, -.3), up(p, 1.6)], s % 2 ? '#a8944f' : '#7f9152', 1); } }
 }
 /* 한 화면 몫의 땅. ctx는 (0, 0)칸이 원점이고 1이 한 칸이다. pad만큼 넘치게 칠해 이음매를 없앤다.
    spots는 지금까지 찾은 기지와 광물 */
@@ -1164,13 +1270,15 @@ function ground(ctx, sx, sy, pad, spots) {
     /* 테두리를 먼저 다 긋고 속을 채워야 갈림길이 끊기지 않는다 */
     strip(TRAIL, [['#a99c74', 13]]); strip(ROAD, [['#9a8a63', 23.6]]);
     strip(TRAIL, [['#d3c69c', 11.4]]); strip(ROAD, [['#d8caa6', 21.6], ['#c3b087', 12], ['#d8caa6', 10.4]]);
-    for (const h of World.HOUSES) lot(h.x * U, h.y * U, h.k === 'row' ? 32 : 25, '#cfc296');
-    for (const b of spots) if (!b.k) { for (const p of World.PLOTS[b.y > N / 2 ? 0 : 1]) lot(p.x * U, p.y * U, 31, '#cbb98b'); lot(b.x * U, b.y * U + 2, 60, '#d2bf95', true); }
+    /* 오솔길이 끝나는 곳은 밟힌 흙으로 번진다. 둥근 끝이 잘려 보이지 않게 한다 */
+    for (const r of TRAIL) for (const [px, py] of [r[0], r[r.length - 1]]) if (!ROAD.concat(TRAIL).some(q => q !== r && q.some((b, i) => i && gap([px, py], q[i - 1], b) < 16))) { const x = px, y = py / 2, c = g.createRadialGradient(0, 0, 5, 0, 0, 21); c.addColorStop(0, 'rgba(211,198,156,1)'); c.addColorStop(.5, 'rgba(211,198,156,.85)'); c.addColorStop(1, 'rgba(211,198,156,0)'); g.save(); g.translate(x, y); g.scale(1, .56); g.fillStyle = c; g.fillRect(-21, -21, 42, 42); g.restore(); }
+    for (const h of World.HOUSES) lot(h.x * U, h.y * U, h.k === 'row' ? 36 : 28, '#cfc296');
+    for (const b of spots) if (!b.k) { for (const p of World.PLOTS[b.y > N / 2 ? 0 : 1]) lot(p.x * U, p.y * U, 35, '#cbb98b'); lot(b.x * U, b.y * U + 2, 60, '#d2bf95', true); }
     World.RIVERS.forEach(f => river(f, X, X + W));
     World.FORDS.forEach(ford); World.BRIDGES.forEach(bridge); World.TRACKS.forEach(track);
     for (let y = Math.max(0, sy * SEC - 1); y <= Math.min(E, sy * SEC + SEC); y++) for (let x = Math.max(0, sx * SEC - 1); x <= Math.min(E, sx * SEC + SEC); x++) {
       const c = y * N + x, n = hash(x, y, 41);
-      if (World.roadD[c] < 1.1 || T[c] === WATER || T[c] === HOUSE || World.RIVERS.some(f => Math.abs(y - f(x)) < 2.2) || World.BASES.some(b => Math.abs(x - b.x) / 4.2 + Math.abs(y - b.y) / 2.1 < 1) || World.PLOTS.some(l => l.some(b => Math.abs(x - b.x) / 2.4 + Math.abs(y - b.y) / 1.3 < 1))) continue;
+      if (World.roadD[c] < 1.1 || T[c] === WATER || T[c] === HOUSE || World.RIVERS.some(f => Math.abs(y - f(x)) < 2.2) || World.BASES.some(b => Math.abs(x - b.x) / 4.2 + Math.abs(y - b.y) / 2.1 < 1) || World.PLOTS.some(l => l.some(b => Math.abs(x - b.x) / 2.4 + Math.abs(y - b.y) / 1.3 < 1)) || World.FIELDS.some(b => Math.abs(x - b.x) / 3.4 + Math.abs(y - b.y) / 1.7 < 1)) continue;
       const px = (x + hash(x, y, 42) - .5) * U, py = (y + hash(x, y, 43) - .5) * U;
       if (n < .34) { g.fillStyle = 'rgba(66,66,34,.42)'; for (let i = 0; i < 3; i++) g.fillRect(px + i * 3.2 - 3, py - (i === 1 ? 1.2 : 0), 1, 3); }
       else if (n < .38) { oval(px, py, 2, 1.3, '#b9ae96'); g.strokeStyle = 'rgba(65,56,40,.5)'; g.lineWidth = .6; g.stroke(); }
@@ -1198,8 +1306,9 @@ const SCHOOL = {
     const wall = MASON.rifle, c = box(2, -8, 38, 16, 17, wall); arches(c, 0, 5, 5, 6, 3, .5, 2); arches(c, 1, 2, 5, 6, 9); door(c, .415); roof(2, -8, 39, 17, 17, 10, SLATE, wall); belfry(2, -31, SLATE);
     if (lvl > 1) { const t = box(29, 4, 13, 13, 35, wall); arches(t, 0, 1, 7, 6, 2, 1); arches(t, 1, 1, 7, 6, 5, 0); dial(t, 27, 4); const p = spire(t, 35, 17, SLATE, 1.4); rect(p[0] - .5, p[1] - 5, 1, 6, '#3a2418'); }
     /* 과녁 */
-    for (const [x, y] of [[8, 17.4], [-1, 21.6]]) { frame([[[[x - 2.6, y], [x, y - 8], [x + 2.6, y]], '#7a5434', 1.3]]); oval(x, y - 9, 4, 5, '#cdb87c'); g.strokeStyle = INK; g.lineWidth = .8; g.stroke(); oval(x, y - 9, 2.4, 3, '#efe6d0'); oval(x, y - 9, 1, 1.3, '#3a2a1c'); }
-    if (lvl > 1) sacks(-33, 5, 4, 1);
+    for (const [x, y] of lvl > 1 ? [[10, 19]] : [[10, 18], [1, 22.4]]) { cast([seat(x, y, 3, 3)]); frame([[[[x - 2.6, y], [x, y - 8], [x + 2.6, y]], '#7a5434', 1.3]]); oval(x, y - 9, 4, 5, '#cdb87c'); g.strokeStyle = INK; g.lineWidth = .8; g.stroke(); oval(x, y - 9, 2.4, 3, '#efe6d0'); oval(x, y - 9, 1, 1.3, '#3a2a1c'); }
+    /* 기관총을 걸쳐 놓는 담 */
+    if (lvl > 1) { cast([strewn(-8, 20, 10, -1)]); sacks(-8, 20.8, 2, -1); }
   },
   gun(lvl) {
     const wall = MASON.gun, c = box(1, -8, 34, 20, 18, wall); arches(c, 1, 2, 5, 7, 4); gate(c, .3, .7, 13, '#4d4a41', 1); line([up(mix(c.L, c.B, .5), 0), up(mix(c.L, c.B, .5), 13)], '#2b2822', .8);
@@ -1207,8 +1316,8 @@ const SCHOOL = {
     roof(1, -8, 35, 21, 18, 9, SLATE, wall);
     /* 둥근 관측소. 먼 곳까지 재는 법을 여기서 배운다 */
     if (lvl > 1) { const x = 31, y = 4, r = 8.4, h = 30; fillIn([[x - r, y], [x - r, y - h], [x + r, y - h], [x + r, y]], shade(wall, .92)); fillIn([[x + 1, y + 3], [x + 1, y - h], [x + r, y - h], [x + r, y]], shade(wall, 1.1)); g.beginPath(); g.ellipse(x, y, r, r * .5, 0, 0, Math.PI); g.fillStyle = shade(wall, .96); g.fill(); g.strokeStyle = INK; g.lineWidth = .8; g.stroke(); line([[x - r, y], [x - r, y - h]], INK, .8); line([[x + r, y], [x + r, y - h]], INK, .8); for (const k of [-4, 3.4]) poly([[x + k - 1.4, y - 12], [x + k + 1.4, y - 12], [x + k + 1.4, y - 18], [x + k, y - 20], [x + k - 1.4, y - 18]], k < 0 ? '#ecca78' : '#5d7683'); rect(x - r - 1, y - h - 1.6, r * 2 + 2, 3, '#d9cfb4'); g.beginPath(); g.arc(x, y - h - 1.4, r, Math.PI, 0); g.closePath(); g.fillStyle = '#5f8a78'; g.fill(); g.strokeStyle = INK; g.stroke(); poly([[x + 1.4, y - h - 9.6], [x + 5, y - h - 7.4], [x + 11.6, y - h - 13.4], [x + 9, y - h - 15.4]], '#b08a4a'); }
-    /* 쌓아 둔 포탄 */
-    for (const [x, y] of [[2, 17], [6.6, 19], [11.2, 17], [4.4, 14], [8.8, 14], [6.6, 11]]) { dot(x, y, 2.5, '#3b3a3d'); dot(x + .8, y - .9, .8, '#77757a'); }
+    /* 쌓아 둔 포탄. 대공포가 들어오면 그 자리를 내준다 */
+    if (lvl < 2) for (const [x, y] of [[2, 17], [6.6, 19], [11.2, 17], [4.4, 14], [8.8, 14], [6.6, 11]]) { dot(x, y, 2.5, '#3b3a3d'); dot(x + .8, y - .9, .8, '#77757a'); }
   },
   horse(lvl) {
     const wall = MASON.horse, c = box(0, -9, 42, 15, 12, wall), at = (t, o) => up(mix(c.L, c.B, t), o);
@@ -1217,7 +1326,7 @@ const SCHOOL = {
     roof(0, -9, 44, 17, 12, 10, SLATE, wall);
     if (lvl > 1) { const { at: q } = vault(28, 2, 17, 20, 15, '#9aa79a', '#a08a68'); poly([q(.14, 0), q(.86, 0), q(.86, 7), q(.68, 10.6), q(.32, 10.6), q(.14, 7)], '#2b231c'); }
     /* 건초 */
-    for (const [x, y] of [[-37, 0], [-31.6, 2.8]]) { box(x, y, 7, 5, 4.4, '#cfb26a'); }
+    cast([seat(-37, -8, 6), seat(-31.6, -5.2, 6)]); for (const [x, y] of [[-37, -8], [-31.6, -5.2]]) box(x, y, 7, 5, 4.4, '#cfb26a');
   }
 };
 /* 마구간 앞의 울타리. 말이 도는 자리를 둘러친다. near면 앞쪽만, 아니면 뒤쪽만 그린다 */
@@ -1350,9 +1459,21 @@ for (const line of [0, 1, 2]) for (const era of [0, 1, 2, 3]) {
   for (const kind of ['gun', 'horse']) { const q = RIGS[kind][line][era]; if (q) ICONS[kind + line + era] = [() => { q.f({ team: 0, kick: 0 }, .42, .42, 0); if (q.spin) q.spin(.42, .35); }, q.fly ? .46 : kind === 'horse' ? .5 : q.crew ? .54 : .41, line === 1 && era === 1 && kind === 'gun' ? .5 : .46, q.fly ? era > 2 ? .6 : .54 : line === 2 ? .74 : .68]; }
   if (!era && line < 2) ICONS['horse' + line + era] = [() => cavalier(0, !line, null, 0), .49, .44, .93];
 }
+/* 그림이 칸 밖으로 잘리면 테두리가 끊긴 것처럼 보인다. 반만 한 크기로 먼저 그려 보고, 넘치면 줄이거나 옮긴다 */
+const FIT = {}, EDGE = .05;
+function fit(name) {
+  if (FIT[name]) return FIT[name];
+  const [f, z, x, y] = ICONS[name], n = 128, half = n / 2, c = canvas(n, n), k = c.getContext('2d', { willReadFrequently: true });
+  k.translate(half, half); k.scale(half * z, half * z); live(k, 0, 0, f);
+  const d = k.getImageData(0, 0, n, n).data; let l = n, t = n, r = 0, b = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] > 60) { const u = (i >> 2) % n, v = (i >> 2) / n | 0; if (u < l) l = u; if (u > r) r = u; if (v < t) t = v; if (v > b) b = v; }
+  const q = Math.min(1, (1 - EDGE * 2) * half / (r + 1 - l), (1 - EDGE * 2) * half / (b + 1 - t)), put = (at, lo, hi) => Math.max(EDGE - (lo - half) / half * q, Math.min(1 - EDGE - (hi + 1 - half) / half * q, at));
+  return FIT[name] = [z * q, put(x, l, r), put(y, t, b)];
+}
 /* 검은 석탄만 어두운 바닥에서 보이게 밝은 테를 두른다 */
 function icon(ctx, name, px) {
-  const old = sharp, c = canvas(px, px), k = c.getContext('2d'), [f, z, x, y] = ICONS[name];
+  const old = sharp, c = canvas(px, px), k = c.getContext('2d'), f = ICONS[name][0];
+  inking = true; const [z, x, y] = fit(name); inking = false;
   sharp = px * .7;
   k.translate(px * x, px * y); k.scale(px * z, px * z); inking = true; live(k, 0, 0, f); inking = false;
   const edge = canvas(px, px), e = edge.getContext('2d'); e.drawImage(c, 0, 0); e.globalCompositeOperation = 'source-in'; e.fillStyle = name === 'coal' ? '#c3c8cc' : LINE; e.fillRect(0, 0, px, px);
