@@ -154,10 +154,10 @@ const toolPic = (id, w = 150, h = 100, how = 'on', cls = '') => pic('tool' + id 
 /* 가운데가 (0,0)이고 -10~10 크기인 작은 그림 */
 const SMALL = {
   coin: drawCoin,
-  ore(g) { cut(g, [-10, -9.2, 1, -10, 9.8, -9, 10, 9.4, -2, 10, -9.6, 9.2], look.shade); cut(g, [-10, -9.2, 1, -10, 9.8, -9, 9.8, 7.2, -2, 7.8, -9.8, 7], look.floor); g.translate(0, -0.6); cut(g, [-5, 4.6, 8, 4.2, 9.6, 6.6, -2, 7], DIM); GEMS.gold(g); },
+  ore(g) { cut(g, [-10, -9.2, 1, -10, 9.8, -9, 10, 9.4, -2, 10, -9.6, 9.2], look.shade); cut(g, [-10, -9.2, 1, -10, 9.8, -9, 9.8, 7.2, -2, 7.8, -9.8, 7], look.floor); g.translate(0, -0.6); cut(g, [-5, 4.6, 8, 4.2, 9.6, 6.6, -2, 7], DIM); drawGem(g, 'gold'); },
   bug(g) { cut(g, [-10, -9, -1, -10, 10, -9.2, 9.6, 9.4, 2, 10, -10, 9], look.shade); cut(g, [-10, -9, -1, -10, 10, -9.2, 9.8, 7, 2, 7.8, -10, 6.8], look.floor); g.translate(-0.6, 0.2); g.scale(0.74, 0.74); castBug(g, 'spider', { turn: 0.5 }, DIM); drawBug(g, 'spider', { ...FOE, turn: 0.5, run: 0.2 }); },
 };
-for (const o of ORES) SMALL[o.id] = g => { g.scale(1.2, 1.2); GEMS[o.id](g); };
+for (const o of ORES) SMALL[o.id] = g => { g.scale(1.2, 1.2); drawGem(g, o.id); };
 SMALL.spider = g => { g.scale(0.84, 0.84); drawBug(g, 'spider', { ...FOE, turn: 0.5, run: 0.2 }); };
 const small = (name, w, col = INK) => pic('small' + name + col, w, w, g => {
   g.translate(w / 2, w / 2); g.scale(w / 21, w / 21);
@@ -279,7 +279,7 @@ function build(box) {
   const all = [-x, -y, w / k, h / k];
   if (!home) return drawRock(g, look, all);
   drawCave(g, 7, 3, (c, r) => ROOM[r][c] === '.', look, all);
-  drawVein(g, 'copper', 22, 6, false, look); drawOre(g, 'copper', 22, 6, look); drawOre(g, 'copper', 38, 6, look, 1, 0.92); drawOre(g, 'gold', 62, 5, look, 1);
+  drawVeins(g, [[1, 0], [2, 0], [3, 0]], (c, r) => !r && { 1: 'copper', 2: 'copper', 3: 'gold' }[c] || '', look, { face: () => true });
 }
 function scene(t) {
   const g = sg;
@@ -294,9 +294,9 @@ function scene(t) {
   const n = save.deck.length, k = 0.98;
   save.deck.map((id, i) => {
     const face = i > (n - 1) / 2 ? -1 : 1, q = Math.sin(t * 0.8 + i * 2.1) > 0.25 && !calm ? Math.abs(Math.sin(t * 5.2 + i)) : 0;
-    return { id, face, up: q * 4, x: 56 + (i - (n - 1) / 2) * 27, y: 40 + (i % 2 ? 4 : 0), sy: q ? 0.95 + q * 0.09 : 1 + Math.sin(t * 2.4 + i) * 0.012, s: { ...inks(colorOf(id), look), flip: face < 0, look: [Math.sin(t * 0.6 + i * 1.7) * 0.9, 0.08], lid: Math.sin(t * 1.2 + i * 2) > 0.985 ? 1 : 0 } };
+    return { id, face, up: q * 2, x: 56 + (i - (n - 1) / 2) * 27, y: 40 + (i % 2 ? 4 : 0), sy: q ? 0.95 + q * 0.09 : 1 + Math.sin(t * 2.4 + i) * 0.012, s: { ...inks(colorOf(id), look), flip: face < 0, look: [Math.sin(t * 0.6 + i * 1.7) * 0.9, 0.08], lid: Math.sin(t * 1.2 + i * 2) > 0.985 ? 1 : 0 } };
   }).sort((a, b) => a.y - b.y).forEach((a, i, all) => {
-    if (!i) for (const b of all) { g.save(); g.translate(b.x + b.up * SUN[0], b.y + b.up * SUN[1]); g.scale(k, k * b.sy); castTool(g, b.id, b.s, DIM); g.restore(); }
+    if (!i) for (const b of all) { g.save(); g.translate(b.x + b.up * SUN[0], b.y + b.up * SUN[1]); g.scale(k, k * b.sy); castTool(g, b.id, b.s, DIM); g.restore(); cut(g, TREAD, DIM, b.x, b.y, k); }
     g.save(); g.translate(a.x, a.y - a.up); g.scale(a.face * k * (2 - a.sy), k * a.sy); drawTool(g, a.id, a.s); g.restore();
   });
 }
@@ -364,16 +364,20 @@ function spawn() {
   if (k === BOSS) { run.band = { big: `${BOSS.name}가 나왔다`, t: 1.3 }; say(run.band.big); run.shake = 0.5; play('boom'); }
 }
 
-/* 굴과 가만히 있는 광물은 한 번 그려 두고, 달라진 칸 둘레만 다시 그린다.
-   캐기 시작한 광물은 흔들리고 금이 가므로 매번 따로 그린다. 그 바로 아래 광물은 줄기 끝을 덮어야 하므로 함께 그린다 */
-const hurtOre = i => run.kind[i] === ORE && run.hp[i] < run.max[i];
-const loose = i => run.kind[i] === ORE && (hurtOre(i) || hurtOre(i - W));
-const vein = (g, i, d) => { const p = midOf(i); if (run.kind[i] === ORE && run.kind[i + d] === ORE) drawVein(g, run.what[i].id, p.x, p.y - 1, d > 1, run.th); };
+/* 굴과 가만히 있는 광물은 한 번 그려 두고, 달라진 칸 둘레만 다시 그린다. 캐기 시작한 광물은 흔들리고 줄어들므로 매번 따로 그린다 */
+const oreId = (c, r) => at(c, r) === ORE ? run.what[r * W + c].id : '';
+const hurtOre = (c, r) => at(c, r) === ORE && run.hp[r * W + c] < run.max[r * W + c];
+const restOf = i => lumpsLeft(run.what[i].id, run.hp[i] / run.max[i]);
+const drawOres = (g, cells, holes) => drawVeins(g, cells, oreId, run.th, { holes, left: (c, r) => restOf(r * W + c), sway: (c, r) => { const j = run.jolt[r * W + c]; return j > 0 && !calm ? Math.sin(j * 80) * 1.3 : 0; } });
 function drawGround(g, box) {
   drawCave(g, W, H, (c, r) => at(c, r) === FLOOR, run.th, box);
   for (const i of run.pits) { const p = midOf(i); drawPit(g, p.x, p.y + 3.4, run.th); }
-  for (let i = 0; i < N; i++) vein(g, i, 1);
-  for (let i = 0; i < N; i++) if (run.kind[i] === ORE && !loose(i)) { oreAt(g, i); vein(g, i, W); }
+  const cells = [];
+  for (let i = 0; i < N; i++) {
+    const c = i % W, r = i / W | 0;
+    if (run.kind[i] === ORE && (c + 1.5) * T > box[0] && (c - 0.5) * T < box[0] + box[2] && (r + 1.5) * T > box[1] && (r - 0.5) * T < box[1] + box[3]) cells.push([c, r]);
+  }
+  drawVeins(g, cells, oreId, run.th, { face: (c, r) => at(c, r + 1) === FLOOR, left: (c, r) => hurtOre(c, r) ? 0 : 9, joint: (c, r, down) => !hurtOre(c, r) && !hurtOre(down ? c : c + 1, down ? r + 1 : r) });
 }
 function drawMap() {
   run.map = canvas(mapCv.width, mapCv.height);
@@ -467,6 +471,13 @@ function apart(dt) {
     walk(a, Math.cos(way) * push * w, Math.sin(way) * push * w);
     walk(b, -Math.cos(way) * push * (1 - w), -Math.sin(way) * push * (1 - w));
   }
+  /* 연장은 키가 커서 바로 위쪽 몬스터를 가린다. 옆으로 비켜서서 싸운다 */
+  for (const u of run.heroes) if (here(u)) for (const m of run.mon) {
+    const dx = u.x - m.x, dy = u.y - m.y;
+    if (m.rise > 0 || m.fly || dy < 2 || dy > 24 || Math.abs(dx) > 11) continue;
+    const side = Math.abs(dx) > 1.5 ? Math.sign(dx) : u.dodge = u.dodge || (u.x > W * T / 2 ? -1 : 1);
+    walk(u, side * Math.min(11 - Math.abs(dx), 34 * dt), 0);
+  }
 }
 
 /* ================= 때리고 캐기 ================= */
@@ -483,12 +494,12 @@ const ring = (x, y, r, col, dur = 0.35, wait = 0) => run.rings.push({ x, y, r, c
 function hitTile(i, pow, u) {
   const k = run.kind[i];
   if (k === FLOOR || k === BED || k === undefined) return;
-  const cols = k === ORE ? DUST[run.what[i].id] : [run.th.rock, run.th.edge, run.th.face], p = midOf(i);
-  const first = k === ORE && run.hp[i] === run.max[i];
+  const cols = k === ORE ? GEMS[run.what[i].id].cols.slice(0, 3) : [run.th.rock, run.th.edge, run.th.face], p = midOf(i);
+  const first = k === ORE && run.hp[i] === run.max[i], had = k === ORE ? restOf(i) : 0;
   run.hp[i] -= pow; run.jolt[i] = 0.14;
   if (run.hp[i] > 0.01) {
     if (first) repaint(i);
-    if (k === ORE || Math.random() < 0.6) chips(p.x - (u ? Math.cos(u.aim) * 7 : 0), p.y - (u ? Math.sin(u.aim) * 7 : 0), cols, k === ORE ? 2 : 1, 40);
+    if (k === ORE || Math.random() < 0.6) chips(p.x - (u ? Math.cos(u.aim) * 7 : 0), p.y - (u ? Math.sin(u.aim) * 7 : 0), cols, k === ORE ? 2 + (had - restOf(i)) * 3 : 1, 40);
     play('tick');
     return;
   }
@@ -995,7 +1006,7 @@ function plate(g, str, x, y, px) {
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = PAPER; g.fillText(str, x, y + px * 0.06);
 }
 const bar = (g, x, y, w, rate, col) => {
-  y = Math.max(roof + 1.5, y);
+  x = clamp(x, w / 2 + 3 - ox, vw - ox - w / 2 - 3); y = Math.max(roof + 1.5, y);
   cut(g, [x - w / 2 - 1, y + 0.3, x + w / 2 + 1, y, x + w / 2 + 0.7, y + 3.4, x - w / 2 - 0.8, y + 3.7], INK);
   const e = x - w / 2 + Math.max(0.6, w * rate); cut(g, [x - w / 2, y + 1.1, e, y + 1, e, y + 2.6, x - w / 2, y + 2.8], col);
 };
@@ -1018,8 +1029,9 @@ function poseOf(u) {
     }
   }
   p.x += Math.cos(u.aim) * along; p.y += Math.sin(u.aim) * along;
-  const hop = Math.abs(Math.sin(u.gait * Math.PI));
-  p.up += hop * 4.2;
+  /* 낮게 뛰고 바닥에 오래 붙어 있다. 높이 뜨면 그림자와 떨어져 붙여 놓은 그림 같아진다 */
+  const hop = Math.sin(u.gait * Math.PI) ** 2;
+  p.up += hop * 2.2;
   if (u.moving) p.tilt += u.face * 0.1;
   p.sy = u.moving ? 0.94 + hop * 0.1 : 1 + Math.sin(u.t * 2.6) * 0.012;
   if (u.spin > 0) p.tilt = u.face * (1 - u.spin / 0.42) * Math.PI * 4;
@@ -1044,6 +1056,7 @@ function castHero(g, u, p) {
   g.save(); g.translate(p.x + p.up * SUN[0], p.y + p.up * SUN[1]); g.scale(k, k * p.sy);
   castTool(g, u.id, { ...p.s, tilt: p.tilt }, DIM);
   g.restore();
+  if (!u.down && p.up < 6) cut(g, TREAD, DIM, p.x, p.y, k);
 }
 function drawHero(g, u, p) {
   const k = CFG.size.tool;
@@ -1079,13 +1092,6 @@ function drawMon(g, m, q) {
     g.globalAlpha = 0.85; cut(g, [-r * 0.94, -r * 0.7, -r * 0.3, -r * 1.12, r * 0.6, -r, 0, -r * 0.62], '#f2fdff', q.x, y); g.globalAlpha = 1;
     cut(g, nick(-r * 0.7, r * 0.2, -r * 0.5, -r * 0.44, 1.6), '#f2fdff', q.x, y);
   }
-}
-function oreAt(g, i) {
-  const p = midOf(i), j = run.jolt[i], q = 1 - run.hp[i] / run.max[i];
-  g.save(); g.translate(j > 0 && !calm ? Math.sin(j * 80) * 1.3 : 0, 0);
-  drawOre(g, run.what[i].id, p.x, p.y - 1, run.th, i % 2, 0.92 + spot(i, 60) * 0.14);
-  if (q > 0) { g.translate(0, -1.6); drawCrack(g, i % W, i / W | 0, q, INK); }
-  g.restore();
 }
 /* 스킬이 닿는 칸들 */
 function zone(g, [c0, r0, c1, r1], col, alpha) {
@@ -1144,10 +1150,12 @@ function drawRun() {
   g.setTransform(k, 0, 0, k, (ox + jx) * k, (oy + jy) * k);
 
   for (const t of run.trips) if (t.area && (t.kind === 'bore' ? !t.back : t.t < FUSE)) zone(g, t.area, t.u.skin.col, 0.42);
+  const worn = [];
   for (let i = 0; i < N; i++) {
-    if (loose(i)) { oreAt(g, i); vein(g, i, W); }
-    else if (run.kind[i] === ROCK && run.hp[i] < run.max[i]) drawCrack(g, i % W, i / W | 0, 1 - run.hp[i] / run.max[i], th.edge);
+    if (hurtOre(i % W, i / W | 0)) worn.push([i % W, i / W | 0]);
+    else if (run.kind[i] === ROCK && run.hp[i] < run.max[i]) drawCrack(g, i % W, i / W | 0, 1 - run.hp[i] / run.max[i], th.face);
   }
+  if (worn.length) drawOres(g, worn, false);
   /* 곧 몬스터가 나올 구멍에 붉은 눈이 뜬다 */
   if (run.door >= 0 && !run.end) {
     const p = midOf(run.door), q = ease(1.2 - run.nextAt);
@@ -1188,8 +1196,10 @@ function drawRun() {
     const o = run.focus, q = Math.min(1, (CFG.focus - o.t) / 0.05, o.t / 0.08), u = o.u, lit = new Set([u, ...o.lit.map(s => s.on)]);
     g.globalAlpha = 0.86 * Math.max(0, q); g.fillStyle = INK; g.fillRect(-ox - 9, -oy - 9, vw + 18, vh + 18); g.globalAlpha = 1;
     for (const s of o.lit) {
-      if (s.area) { zone(g, s.area, u.skin.col, 0.5); for (let r = s.area[1]; r <= s.area[3]; r++) for (let c = s.area[0]; c <= s.area[2]; c++) if (at(c, r) === ORE) oreAt(g, r * W + c); }
-      if (s.i !== undefined && run.kind[s.i] === ORE) oreAt(g, s.i);
+      const cells = [];
+      if (s.area) { zone(g, s.area, u.skin.col, 0.5); for (let r = s.area[1]; r <= s.area[3]; r++) for (let c = s.area[0]; c <= s.area[2]; c++) if (at(c, r) === ORE) cells.push([c, r]); }
+      if (s.i !== undefined && run.kind[s.i] === ORE) cells.push([s.i % W, s.i / W | 0]);
+      if (cells.length) drawOres(g, cells, true);
     }
     for (const c of cast) if (lit.has(c.u || c.m)) put1(c);
     /* 튀어나오는 소리. 화면 밖으로 나가지 않게 붙잡는다 */
@@ -1205,8 +1215,9 @@ function drawRun() {
   }
   for (const n of run.loot) {
     const to = bag[n.to], q = n.t * n.t, x = n.x + (to.x - n.x) * q, y = n.y + (to.y - n.y) * q - Math.sin(n.t * Math.PI) * 16;
-    g.save(); g.translate(x, y); g.scale(0.9, 0.9);
-    if (n.foe) drawBug(g, n.id, { ...FOE, turn: n.t * 5, run: 0 }); else GEMS[n.id](g);
+    /* 숫자를 가리지 않게 날아가며 작아진다 */
+    g.save(); g.translate(x, y); g.scale(0.95 - q * 0.5, 0.95 - q * 0.5);
+    if (n.foe) drawBug(g, n.id, { ...FOE, turn: n.t * 5, run: 0 }); else drawGem(g, n.id);
     g.restore();
   }
   if (run.band) drawBand(g, run.band.big, '', Math.min(1.3 - run.band.t, run.band.t), 24);

@@ -6,6 +6,7 @@
    3. 모든 것은 칼로 깎은 덩어리다. 둥근 선, 번지는 색, 둘레 선은 쓰지 않는다.
    4. 빛은 언제나 왼쪽 위에서 온다. 무엇이든 윗면은 밝고 오른쪽은 어둡고, 그림자는 오른쪽 아래로 눕는다.
    5. 크기는 한 칸에 맞춘다. 연장은 가로 한 칸 반, 세로 한 칸 반을 넘지 않는다.
+   6. 무엇이든 굴의 일부다. 광물은 바위 틈에 박혀 줄기로 이어지고 칸마다 모양이 다르다. 연장은 낮게 뛰고 그림자가 발에 붙는다.
 
    좌표: 발끝이 (0,0), 위가 -, 오른쪽을 본다. 한 칸이 16이다. 점은 x, y, x, y 차례로 적는다. */
 'use strict';
@@ -67,7 +68,7 @@ const strip = (p, w) => {
 /* 높이 1마다 그림자가 오른쪽과 아래로 밀리는 길이. 바위도 연장도 벌레도 이 값을 쓴다 */
 const SUN = [0.46, 0.24];
 /* 몸 색 하나에서 밝은 면, 어두운 면, 홈 색을 만든다. 어두운 쪽은 굴의 그늘 색을 섞어 굴 안에 있는 것처럼 보인다 */
-const inks = (col, th) => ({ col, lit: mix(col, th.glow, 0.56), shade: mix(col, th.face, 0.44), deep: mix(col, th.face, 0.68) });
+const inks = (col, th) => ({ col, lit: mix(col, th.glow, 0.46), shade: mix(col, th.face, 0.44), deep: mix(col, th.face, 0.68) });
 
 /* ---------- 연장 ----------
    eye 눈 [x, y, 크기], top 꼭대기 높이, body 몸, cuts 홈,
@@ -161,7 +162,7 @@ function drawEye(g, x, y, r, s) {
    still이면 도깨비가 떠난 그냥 연장이라 눈이 없다 */
 function drawTool(g, id, s) {
   const [body, cuts] = bodyOf(id, s), k = s.flip ? -1 : 1;
-  shapes(g, body, 0, -1.5); g.fillStyle = s.lit; g.fill();
+  shapes(g, body, -0.5 * k, -1.1); g.fillStyle = s.lit; g.fill();
   shapes(g, body); g.fillStyle = s.col; g.fill();
   g.save(); g.clip();
   cut(g, [3.4 * k, -30, 30 * k, -30, 30 * k, 4, -1.4 * k, 4], s.shade);
@@ -169,7 +170,9 @@ function drawTool(g, id, s) {
   for (const p of cuts) cut(g, p, s.deep);
   if (!s.still) drawEye(g, ...TOOLS[id].eye, s);
 }
-/* 땅에 누운 그림자. up은 땅에서 떠 있는 높이 */
+/* 발이 닿는 자리. 가장 짙어서 떠 보이지 않게 붙잡아 준다 */
+const TREAD = blob(0.4, -0.2, 4.4, 8, 0.2, 0.4);
+/* 땅에 누운 그림자 */
 function castTool(g, id, s, col) {
   g.save(); g.transform(1, 0, -SUN[0], -SUN[1], 0, 0);
   if (s.tilt) g.rotate(s.tilt);
@@ -258,49 +261,6 @@ function castBug(g, id, s, col, up = 0) {
   g.save(); g.translate(h * SUN[0], h * SUN[1]);
   if (id === 'bat') { g.scale(1, 0.5); shapes(g, b.body.map(wind)); } else shapes(g, [...b.legs, ...b.body].map(p => wind(laid(p, s.turn || 0, 0))));
   g.fillStyle = col; g.fill();
-  g.restore();
-}
-
-/* ---------- 광물 ---------- */
-const GEMS = {
-  copper(g) {
-    for (const [x, y, r] of [[0.2, -2.6, 4], [-3.7, 1, 3.8], [3.7, 1.4, 3.6]]) {
-      cut(g, blob(x, y, r, 7, 0.2), '#8f3a1c'); cut(g, blob(x - 0.6, y - 0.6, r * 0.8, 6, 0.5), '#d96d38'); cut(g, blob(x - 1.1, y - 1.3, r * 0.4, 5), '#ffb988');
-    }
-  },
-  iron(g) {
-    cut(g, [-7, 2.4, -5.4, -3.8, 0.4, -6.4, 6.2, -3.6, 7, 2.6, 2.4, 6, -4, 5.6], '#6e7b86'); cut(g, [-7, 2.4, -5.4, -3.8, 0.4, -6.4, 1.2, -0.6], '#dfe6e4');
-    cut(g, [0.4, -6.4, 6.2, -3.6, 1.2, -0.6], '#b9c4c6'); cut(g, [1.2, -0.6, 6.2, -3.6, 7, 2.6, 2.4, 6], '#8d9aa2');
-  },
-  gold(g) {
-    cut(g, [-7.4, 3, -6, -2.2, -2.4, -3, -0.8, -6.6, 3.6, -6.2, 5, -1.6, 7.6, 0.8, 6.4, 5, 0, 6.2, -5.6, 5.8], '#a86a06');
-    cut(g, [-7.4, 3, -6, -2.2, -2.4, -3, -0.8, -6.6, 3.6, -6.2, 1.6, -1, -1.4, 1.6], '#ffd94a'); cut(g, [1.6, -1, 3.6, -6.2, 5, -1.6, 7.6, 0.8, 2.6, 2.4], '#dd9d14'); cut(g, nick(-4.8, 0.6, -0.6, -4.6, 1.4), '#fff3b8');
-  },
-  diamond(g) {
-    cut(g, [-7.4, 1.6, -4.6, -5, -1.8, -1, 0.6, -8, 3.6, -1.6, 5.6, -4.6, 7.6, 2, 3, 6, -4, 5.8], '#0c7f9c');
-    cut(g, [-7.4, 1.6, -4.6, -5, -3.6, 5.6], '#c5f6fa'); cut(g, [-1.8, 5.6, -1.8, -1, 0.6, -8, 0.8, 5.8], '#f2ffff'); cut(g, [0.6, -8, 3.6, -1.6, 3, 6, 0.8, 5.8], '#45c6de'); cut(g, [4.2, 4.6, 3.8, -1.2, 5.6, -4.6], '#9beef6');
-  },
-};
-/* 부서질 때 튀는 조각의 색 */
-const DUST = { copper: ['#d96d38', '#8f3a1c'], iron: ['#dfe6e4', '#8d9aa2'], gold: ['#ffd94a', '#a86a06'], diamond: ['#c5f6fa', '#45c6de'] };
-/* 바위에 박힌 광물. 갈라진 틈에 뿌리를 두고, 앞쪽 바위 조각이 밑동을 가린다 */
-const SEAM = [-7.6, 2.4, -8.2, -2, -5.4, -5.6, -1.4, -7.4, 3.8, -7, 7, -4.2, 8.2, 0.6, 6.8, 4, 2.6, 5.6, -3.4, 5.4];
-const LIP = [-8, 1.6, -5.4, 3.8, -2.6, 2.4, 0.6, 4.2, 3.4, 2.6, 5.8, 3.8, 8.2, 0.8, 7.4, 4.4, 3, 6.8, -3.6, 6.6, -7, 4.6];
-function drawOre(g, id, x, y, th, turn = 0, k = 1) {
-  g.save(); g.translate(x, y); g.scale(turn ? -k : k, k);
-  cut(g, SEAM, th.face);
-  g.save(); g.translate(0, -0.5); g.scale(turn ? -0.93 : 0.93, 0.93); GEMS[id](g); g.restore();
-  cut(g, LIP, th.rock);
-  for (const p of [[-8, 1.6, -5.4, 3.8, -2.6, 2.4, -2.8, 3.4, -5.3, 4.9], [0.6, 4.2, 3.4, 2.6, 5.8, 3.8, 5.6, 4.8, 3.3, 3.7, 0.7, 5.2]]) cut(g, p, th.edge);
-  cut(g, [-2.6, 2.4, 0.6, 4.2, 0.7, 5.2, -2.8, 3.4], mix(th.rock, th.edge, 0.4));
-  g.restore();
-}
-
-/* 이웃한 광물 사이를 잇는 틈. 같은 광물이 한 줄기로 보인다. down이면 아래 칸과 잇는다 */
-function drawVein(g, id, x, y, down, th) {
-  g.save(); g.translate(x, y);
-  if (down) { cut(g, [-1.2, 3.4, 1.4, 3.9, 2.2, 6, 4, 7.4, 4.8, 9.6, -5.4, 9.8, -4.2, 7.8, -1.8, 6.4], th.face); cut(g, [1.4, 3.9, 2.2, 6, 4, 7.4, 4.8, 9.6, 5.6, 9.2, 4.9, 6.8, 3, 5.4, 2.4, 3.8], th.edge); }
-  else { cut(g, [5, -4.6, 8, -2.8, 11, -4.4, 11, 4.4, 8.2, 2.8, 5, 4.6], th.face); g.translate(8, 0.6); g.scale(0.36, 0.36); GEMS[id](g); }
   g.restore();
 }
 
@@ -403,6 +363,129 @@ function drawCrack(g, c, r, q, col) {
     const a = spot(c, r, 100 + k) * 1.2 + k * 1.75, l = 5.4 + q * 3, sx = Math.sin(a), cx = Math.cos(a), mx = x + Math.cos(a + 0.35) * l * 0.5, my = y + Math.sin(a + 0.35) * l * 0.5;
     cut(g, [x - sx, y + cx, mx - sx * 0.6, my + cx * 0.6, x + cx * l, y + sx * l, mx + sx * 0.6, my - cx * 0.6, x + sx, y - cx], col);
   }
+}
+
+/* ---------- 광물 ----------
+   바위 틈에 박힌 덩어리들이다. 같은 광물이 이웃하면 틈이 이어져 한 줄기가 되고, 덩어리 모양은 칸마다 다르다.
+   캐는 만큼 작은 덩어리부터 떨어져 나간다 */
+const LIGHT = [-0.6, -0.8];
+/* 깎인 덩어리. 변마다 빛을 받는 만큼 네 단계로 칠한다. cols는 밝은 색부터 어두운 색까지 */
+const chunk = (x, y, rx, ry, seed, cols, n = 7) => {
+  const p = [], ax = x - rx * 0.2, ay = y - ry * 0.16;
+  for (let i = 0; i < n; i++) {
+    const a = (i + 0.55 * spot(seed, i, 7)) / n * Math.PI * 2 + spot(seed, 0, 8), k = 0.84 + spot(seed, i, 9) * 0.28;
+    p.push(x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k);
+  }
+  const pt = i => [p[i % n * 2], p[i % n * 2 + 1]], tone = i => {
+    const a = pt(i + n), b = pt(i + n + 1), dx = b[0] - a[0], dy = b[1] - a[1], d = (dy * LIGHT[0] - dx * LIGHT[1]) / (Math.hypot(dx, dy) || 1);
+    return d > 0.6 ? 0 : d > 0.05 ? 1 : d > -0.65 ? 2 : 3;
+  };
+  /* 색이 같은 이웃 면은 하나로 합친다. 따로 칠하면 사이로 실금이 비친다 */
+  const out = [[p, cols[2]]];
+  for (let i = 0; i < n; i++) if (tone(i) !== 2 && tone(i - 1) !== tone(i)) {
+    const face = [ax, ay, ...pt(i)];
+    for (let j = i; j < i + n && tone(j) === tone(i); j++) face.push(...pt(j + 1));
+    out.push([face, cols[tone(i)]]);
+  }
+  return out;
+};
+/* 네모나게 갈라진 판돌. 윗면, 왼쪽 앞면, 오른쪽 앞면 */
+const slab = (x, y, w, h, s, cols) => {
+  const a = (s - 0.5) * 0.5, tl = [x - w, y - h * (0.1 - a * 0.4)], tr = [x + w * 0.96, y - h * (0.62 + a * 0.6)], fr = [x + w * (0.16 + a), y + h * 0.16], low = [x + w * (0.1 + a), y + h];
+  return [[[...tl, x - w * (0.25 + a), y - h, ...tr, ...fr], cols[0]], [[...tl, ...fr, ...low, x - w * 0.86, y + h * 0.74], cols[1]], [[...fr, ...tr, x + w * 0.84, y + h * 0.56, ...low], cols[2]]];
+};
+/* 뾰족한 결정. 왼쪽 면이 밝다 */
+const spike = (x, y, w, h, lean, cols) => {
+  const t = [x + lean, y - h], m = [x - w * 0.15 + lean * 0.3, y - h * 0.34], f = [x - w * 0.1, y + 0.6];
+  return [[[x - w, y, x - w * 0.94 + lean * 0.45, y - h * 0.5, ...t, ...m, ...f], cols[0]], [[...f, ...m, ...t, x + w + lean * 0.45, y - h * 0.46, x + w * 0.92, y], cols[1]]];
+};
+const GLINT = [['#f1feff', '#5fd0e2'], ['#a5edf4', '#1c9bb8'], ['#d6fafc', '#38b4cd']];
+const GEMS = {
+  copper: { icon: 4, cols: ['#ffbd8c', '#e57a41', '#bd4f22', '#7f3015'], bit: (s, c) => chunk(0, 0.7, 3.1, 2.7, s, c, 6) },
+  iron: { icon: 1, cols: ['#dbe3e1', '#9eabb0', '#6b7984', '#4a5661'], bit: (s, c) => slab(0, 0.6, 3, 2.9, spot(s, 3, 9), c) },
+  gold: { icon: 8, cols: ['#ffec9a', '#ffcf33', '#d9920f', '#9a5f05'], bit: (s, c) => chunk(0, 0.6, 2.9, 2.6, s, c, 6) },
+  diamond: { icon: 10, cols: ['#f1feff', '#a5edf4', '#38b4cd', '#0c7f9c'], bit: s => [...spike(-1.2, 3, 1.4, 6, -1, GLINT[1]), ...spike(1.2, 3.2, 1.5, 5, 0.8, GLINT[2])] },
+};
+/* 한 칸을 채우는 덩어리들. 가운데가 (0,0)이고 뒤에 있는 것부터 늘어놓는다. s가 다르면 모양이 다르다 */
+GEMS.copper.lump = s => [[3.6, -3, 4.1], [-3.4, -2, 4.7], [4.4, 3.8, 3.8], [-1.8, 4.6, 3.7]].map(([x, y, r], n) => {
+  const q = k => spot(s, n * 9 + k, 20);
+  return chunk(x + (q(0) - 0.5) * 2, y + (q(1) - 0.5) * 1.6, r * (0.86 + q(2) * 0.3), r * (0.8 + q(3) * 0.26), s * 13 + n, GEMS.copper.cols, 6);
+});
+GEMS.iron.lump = s => {
+  const q = k => spot(s, k, 21), f = q(1) > 0.5 ? 1 : -1, c = GEMS.iron.cols;
+  return [slab(f * 2.6, -2.4 + q(2) * 1.4, 4.9 + q(3), 5.4 + q(4), q(5), c), slab(-f * 3.4, 1.6 + q(6), 4 + q(7) * 1.2, 4.6 + q(8), q(9), c), slab(f * 3.6, 4.6, 3.4, 3.4, q(10), c)];
+};
+GEMS.gold.lump = s => {
+  const q = k => spot(s, k, 22), f = q(1) > 0.5 ? 1 : -1, x = f * (0.6 + q(2)), y = -1.4 + q(3), c = GEMS.gold.cols;
+  return [chunk(-f * 5.2, 0.6 + q(4) * 2, 3.1, 2.8, s + 5, c, 6), [...chunk(x, y, 5.6 + q(5), 5.2 + q(6) * 0.8, s, c), [nick(x - 3.6, y - 0.4, x - 0.8, y - 3.4, 1.2), '#fff8d2']], chunk(f * 5, 4.6, 3, 2.7, s + 9, c, 6), chunk(-f * 2.6, 5.4, 3.3, 2.7, s + 11, c, 6)];
+};
+GEMS.diamond.lump = s => [[-4.6, 2.2, 8.6, -2.6, 1], [4.8, 2.1, 9, 2.6, 1], [0.4, 2.7, 14, 0.4, 0], [-2.8, 2, 6.6, -1.2, 2], [3.2, 1.9, 6, 1.4, 2]].map(([x, w, h, lean, c], n) => {
+  const q = k => spot(s, n * 9 + k, 23);
+  return spike(x + (q(0) - 0.5) * 1.6, 7, w * (0.9 + q(1) * 0.25), h * (0.8 + q(2) * 0.32), lean + (q(3) - 0.5) * 2, GLINT[c]);
+});
+/* 끝까지 남는 덩어리부터 적은 차례 */
+const LAST = { copper: [1, 2, 0, 3], iron: [0, 1, 2], gold: [1, 0, 3, 2], diamond: [2, 1, 0, 4, 3] };
+const made = new Map();
+const once = (key, f) => { if (!made.has(key)) made.set(key, f()); return made.get(key); };
+const lumpOf = (id, s) => once(`${id} ${s}`, () => GEMS[id].lump(s));
+const pour = (g, list, x = 0, y = 0, dark = null) => { for (const [p, col] of list) cut(g, p, dark ? mix(col, dark, 0.42) : col, x, y); };
+/* 단추와 숫자 옆에 쓰는 광물 하나 */
+const drawGem = (g, id) => { for (const p of lumpOf(id, GEMS[id].icon)) pour(g, p); };
+/* 남은 양이 rate(0~1)일 때 몇 덩어리가 남는가 */
+const lumpsLeft = (id, rate) => Math.max(1, Math.ceil(rate * LAST[id].length - 0.001));
+
+/* 광물이 드러난 틈의 둘레. 같은 광물이 이웃한 쪽은 트인다. 점마다 [x, y, 다음 점까지가 트인 변인가] */
+const gapOf = (c, r, same) => {
+  const up = same(c, r - 1), dn = same(c, r + 1), lf = same(c - 1, r), rt = same(c + 1, r);
+  const at = (a, b, sx, sy, jx, jy) => { const q = corner(a, b); return [q[0] + (jx ? 0 : sx * (1.2 + spot(a, b, 120) * 2)), q[1] + (jy ? 0 : sy * (1 + spot(a, b, 121) * 1.8))]; };
+  const a = at(c, r, 1, 1, lf, up), b = at(c + 1, r, -1, 1, rt, up), d = at(c + 1, r + 1, -1, -1, rt, dn), e = at(c, r + 1, 1, -1, lf, dn);
+  const side = (p, q, open, nx, ny, k) => open ? [[...p, 1]] : [[...p, 0], ...[0.26, 0.5, 0.76].map((t, i) => {
+    const w = (spot(c * 5 + i, r * 3 + k, 122) - 0.4) * 2.6;
+    return [p[0] + (q[0] - p[0]) * t + nx * w, p[1] + (q[1] - p[1]) * t + ny * w, 0];
+  })];
+  return [...side(a, b, up, 0, 1, 1), ...side(b, d, rt, -1, 0, 2), ...side(d, e, dn, 0, -1, 3), ...side(e, a, lf, 1, 0, 4)];
+};
+const ringOf = (g, gap, x = 0, y = 0) => { gap.forEach((p, i) => i ? g.lineTo(p[0] + x, p[1] + y) : g.moveTo(p[0] + x, p[1] + y)); g.closePath(); };
+/* 틈을 모두 파낸다. 밝은 색으로 오른쪽 아래에 한 번 밀어 그려 두면, 빛을 받는 안쪽 모서리가 끊김 없이 남는다 */
+function drawGaps(g, gaps, th) {
+  for (const [col, x, y] of [[mix(th.rock, th.edge, 0.6), 0.8, 1.1], [th.face, 0, 0]]) {
+    g.beginPath();
+    for (const gap of gaps) {
+      ringOf(g, gap, x, y);
+      gap.forEach((p, i) => { const q = gap[(i + 1) % gap.length], t = 0.06; if (p[2]) shape(g, wind(strip([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, q[0] - (q[0] - p[0]) * t, q[1] - (q[1] - p[1]) * t], 0.7)), x, y); });
+    }
+    g.fillStyle = col; g.fill();
+  }
+}
+/* 광물 바로 아래가 바닥이면 벽 앞면에도 줄기가 비친다 */
+function drawVeinFace(g, id, c, r, th) {
+  const a = corner(c, r + 1), m = across(c, r + 1), b = corner(c + 1, r + 1), s = (c * 5 + r * 11) % 20;
+  g.save(); g.beginPath();
+  [[a[0], a[1] + 0.9], [m[0], m[1] + 0.9], [b[0], b[1] + 0.9], [b[0], b[1] + WALL], [m[0], m[1] + WALL], [a[0], a[1] + WALL]].forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p));
+  g.closePath(); g.clip();
+  [[0.3 + spot(c, r, 140) * 0.12, 3.2, 0], [0.62 + spot(c, r, 141) * 0.14, 5.4, 7]].forEach(([t, y, n]) => pour(g, once(`${id} bit ${s + n}`, () => GEMS[id].bit(s + n, GEMS[id].cols)), a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + y, th.face));
+  g.restore();
+}
+/* 한 칸의 덩어리들. 위로는 솟아도 되지만 옆과 아래는 바위에 가려진다. n은 남은 덩어리 수 */
+function drawLump(g, id, c, r, gap, same, n = 9, dx = 0) {
+  const x = c * 16 + 8, y = r * 16 + 8, up = same(c, r - 1) ? 0 : 5, keep = LAST[id].slice(0, n);
+  g.save(); g.beginPath();
+  ringOf(g, gap.map(p => [p[0], p[1] - (p[1] < y - 3 ? up : 0)])); g.clip();
+  lumpOf(id, (c * 31 + r * 17) % 40).forEach((p, i) => { if (keep.includes(i)) pour(g, p, x + dx, y); });
+  g.restore();
+}
+/* 오른쪽이나 아래 칸과 이어 주는 작은 조각. gaps는 두 칸의 틈이고, 그 밖으로 나가면 자른다 */
+function drawJoint(g, id, c, r, down, gaps) {
+  const p = down ? across(c, r + 1) : along(c + 1, r), s = (c * 7 + r * 13 + (down ? 5 : 0)) % 20;
+  g.save(); g.beginPath(); for (const q of gaps) ringOf(g, q); g.clip();
+  pour(g, once(`${id} bit ${s}`, () => GEMS[id].bit(s, GEMS[id].cols)), p[0], p[1] + (down ? 0 : 1.4)); g.restore();
+}
+/* idAt(c, r)는 그 칸의 광물 이름이나 빈 값이다. cells의 칸들만 그린다. left(c, r)는 남은 덩어리 수(0이면 틈만), sway(c, r)는 옆으로 흔들린 거리, face(c, r)는 벽 앞면이 보이는 칸인가 */
+function drawVeins(g, cells, idAt, th, { holes = true, left = () => 9, sway = () => 0, joint = () => true, face = () => false } = {}) {
+  const list = cells.map(([c, r]) => { const id = idAt(c, r), same = (a, b) => idAt(a, b) === id; return { c, r, id, same, gap: gapOf(c, r, same) }; });
+  if (holes) { drawGaps(g, list.map(o => o.gap), th); for (const o of list) if (face(o.c, o.r)) drawVeinFace(g, o.id, o.c, o.r, th); }
+  for (const o of list) { const n = left(o.c, o.r); if (n) drawLump(g, o.id, o.c, o.r, o.gap, o.same, n, sway(o.c, o.r)); }
+  for (const { c, r, id, same } of list) for (const [a, b, down] of [[c, r, 0], [c, r, 1], [c - 1, r, 0], [c, r - 1, 1]]) if (same(a, b) && same(down ? a : a + 1, down ? b + 1 : b) && joint(a, b, down)) drawJoint(g, id, a, b, down, [gapOf(a, b, same), gapOf(down ? a : a + 1, down ? b + 1 : b, same)]);
 }
 
 /* ---------- 단추 그림(가운데가 (0,0), 크기는 -10~10) ---------- */
