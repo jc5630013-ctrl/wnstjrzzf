@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>세로 RTS 프로토타입</title>
-<meta name="claude:search" content="휴대폰 세로 화면과 컴퓨터 가로 화면에서 하는 쉬운 실시간 전략(RTS) 게임의 프로토타입. 비스듬히 내려다본 큰 지도에서 광부로 철, 석탄, 금을 캐고, 소총 부대로 금맥을 지키는 도적과 적 부대를 물리친다. 먼저 10,000을 모으거나 적 기지를 부수면 이긴다.">
+<meta name="claude:search" content="휴대폰 세로 화면과 컴퓨터 가로 화면에서 하는 쉬운 실시간 전략(RTS) 게임의 프로토타입. 비스듬히 내려다본 큰 지도에서 광부로 철, 석탄, 금을 캐고, 건물 넷을 짓고, 가스등 시대에서 1차 대전, 2차 대전, 현대로 넘어가며 소총과 대포로 적 기지를 부순다.">
 <style>
 @font-face{font-family:Hahmlet;font-weight:700;src:url(font/Hahmlet-Bold.woff2) format("woff2")}
 /* 색의 뜻: 푸른색 우리, 붉은색 적과 모자란 것, 놋쇠색 지금 고른 것. 나머지 글자와 선은 종이색으로만 쓴다.
    크기는 모두 --u에 비례한다. 390×680 화면에서 1px이다 */
-:root{color-scheme:dark;--u:clamp(.8px,min(100vw / 390,100vh / 680),1.6px);--ink:#231c17;--panel:#332a23;--rule:#5a4c40;--line:#463a31;--text:#eadfc6;--dim:#a3957c;--brass:#d0a748;--me:#5f86bd;--foe:#bb5a44;--poor:#d98a75}
+:root{color-scheme:dark;--u:clamp(.8px,min(100vw / 390,100vh / 680),1.6px);--tap:max(40px,calc(var(--u)*44));--ink:#231c17;--panel:#332a23;--rule:#5a4c40;--line:#463a31;--text:#eadfc6;--dim:#a3957c;--brass:#d0a748;--me:#5f86bd;--foe:#bb5a44;--poor:#d98a75}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--ink);color:var(--text);font:700 calc(var(--u)*17)/1.2 Hahmlet,"Nanum Myeongjo","Noto Serif KR",serif;display:grid;grid-template:"race" auto "field" minmax(0,1fr) "foot" auto / minmax(0,1fr);overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -25,14 +25,22 @@ em{font-style:normal}
 /* 단축키는 마우스가 있을 때만 적는다 */
 kbd{display:none;position:absolute;left:calc(var(--u)*5);top:calc(var(--u)*4);font:inherit;font-size:calc(var(--u)*10);line-height:1;color:var(--dim)}
 
-header{grid-area:race;display:grid;grid-template-columns:1fr 1fr calc(var(--u)*44);gap:calc(var(--u)*14);align-items:center;padding:calc(var(--u)*6) calc(var(--u)*2) calc(var(--u)*6) calc(var(--u)*14)}
-.race{display:grid;grid-template-columns:calc(var(--u)*16) 1fr;gap:calc(var(--u)*8);align-items:center}
-.race>i{height:calc(var(--u)*28);border-left:calc(var(--u)*2) solid #c9b48c}
-.race>i::before{content:"";display:block;width:calc(var(--u)*14);height:calc(var(--u)*10);margin-top:1px;background:var(--c)}
-.race s{display:block;height:calc(var(--u)*5);margin-bottom:calc(var(--u)*4);background:var(--line)}
-.race s i{display:block;height:100%;width:0;background:var(--c);transition:width .35s ease-out}
-.race b{display:block;font-size:calc(var(--u)*14);line-height:1.15;white-space:nowrap}
-#pause{height:calc(var(--u)*44);display:grid;place-items:center}
+header{grid-area:race;display:grid;grid-template:"me time foe pause" / 1fr calc(var(--u)*76) 1fr var(--tap);gap:calc(var(--u)*12);align-items:center;padding:calc(var(--u)*6) calc(var(--u)*2) calc(var(--u)*6) calc(var(--u)*14)}
+.team{display:grid;grid-template-columns:calc(var(--u)*16) 1fr;gap:calc(var(--u)*8);align-items:center}
+.team>i{height:calc(var(--u)*28);border-left:calc(var(--u)*2) solid #c9b48c}
+.team>i::before{content:"";display:block;width:calc(var(--u)*14);height:calc(var(--u)*10);margin-top:1px;background:var(--c)}
+.team s{display:block;height:calc(var(--u)*6);margin-bottom:calc(var(--u)*4);background:var(--line)}
+.team s i{display:block;height:100%;width:100%;background:var(--c);transition:width .25s ease-out}
+.team b{display:block;font-size:calc(var(--u)*13);line-height:1.15;white-space:nowrap}
+.team.foe{grid-area:foe}
+.time{grid-area:time;display:grid;gap:calc(var(--u)*5);text-align:center}
+#clock{font-size:calc(var(--u)*20);line-height:1;font-variant-numeric:tabular-nums}
+#clock.late{color:var(--poor)}
+/* 모은 양을 저울처럼 견준다. 가운데 눈금보다 푸른 쪽이 길면 우리가 앞선다 */
+#lead{position:relative;display:block;height:calc(var(--u)*4);background:var(--foe)}
+#lead i{display:block;height:100%;width:50%;background:var(--me);transition:width .35s ease-out}
+#lead::after{content:"";position:absolute;left:calc(50% - 1px);top:-2px;bottom:-2px;width:2px;background:var(--text)}
+#pause{grid-area:pause;height:var(--tap);display:grid;place-items:center}
 #pause::before{content:"";width:calc(var(--u)*13);height:calc(var(--u)*16);border:solid var(--text);border-width:0 calc(var(--u)*4)}
 
 #field{grid-area:field;position:relative;background:#0b0d11;overflow:hidden;border-block:1.5px solid var(--rule)}
@@ -40,56 +48,73 @@ header{grid-area:race;display:grid;grid-template-columns:1fr 1fr calc(var(--u)*4
 #fg.aim{cursor:crosshair}
 #hint{position:absolute;left:8px;right:8px;top:calc(var(--u)*12);text-align:center;font-size:calc(var(--u)*18);pointer-events:none;text-shadow:2px 0 var(--ink),-2px 0 var(--ink),0 2px var(--ink),0 -2px var(--ink),1.5px 1.5px var(--ink),-1.5px 1.5px var(--ink),1.5px -1.5px var(--ink),-1.5px -1.5px var(--ink)}
 #hint.warn{color:var(--poor)}
-#home{position:absolute;right:calc(var(--u)*10);bottom:calc(var(--u)*10);height:calc(var(--u)*44);padding:0 calc(var(--u)*14)}
+/* 시대가 바뀌는 순간에만 크게 뜬다 */
+#era{position:absolute;inset:26% 0 auto;text-align:center;font-size:calc(var(--u)*46);line-height:1.1;pointer-events:none;opacity:0;transition:opacity .45s;text-shadow:3px 0 var(--ink),-3px 0 var(--ink),0 3px var(--ink),0 -3px var(--ink),2px 2px var(--ink),-2px 2px var(--ink),2px -2px var(--ink),-2px -2px var(--ink)}
+#era.show{opacity:1;transition-duration:.12s}
+#home{position:absolute;right:calc(var(--u)*10);bottom:calc(var(--u)*10);height:var(--tap);padding:0 calc(var(--u)*14)}
 #home.hit{border-color:var(--foe)}
 /* 광산을 누르면 그 위에 뜨는 인원 창 */
-#crew{position:absolute;left:0;top:0;width:calc(var(--u)*150);height:calc(var(--u)*44);display:grid;grid-template-columns:calc(var(--u)*44) 1fr calc(var(--u)*44);align-items:center;text-align:center;font-size:calc(var(--u)*16)}
+#crew{position:absolute;left:0;top:0;width:calc(var(--u)*150);height:calc(var(--tap) + 3px);display:grid;grid-template-columns:var(--tap) 1fr var(--tap);align-items:center;text-align:center;font-size:calc(var(--u)*16)}
 #crew button{height:100%;font-size:calc(var(--u)*24);line-height:1}
 #crew button:disabled{opacity:.3}
 /* 부대 칸은 병과마다 하나씩, 전장 왼쪽 아래에 늘어선다 */
 #squads{grid-area:field;place-self:end start;z-index:1;margin:calc(var(--u)*10);display:flex;gap:calc(var(--u)*6);align-items:flex-end}
-.sq{width:calc(var(--u)*56);height:calc(var(--u)*72);overflow:hidden}
+.sq{width:calc(var(--u)*60);height:calc(var(--u)*72);overflow:hidden}
 .sq>canvas{position:absolute;left:50%;top:calc(var(--u)*-4);width:calc(var(--u)*51);height:calc(var(--u)*51);margin-left:calc(var(--u)*-26)}
 .sq.empty>canvas{opacity:.45}
-.sq b{position:absolute;left:0;right:0;bottom:calc(var(--u)*7);display:flex;justify-content:center;align-items:center;gap:calc(var(--u)*2);font-size:calc(var(--u)*14);line-height:1;white-space:nowrap}
-.sq b canvas{width:calc(var(--u)*18);height:calc(var(--u)*18)}
-.sq:not(.empty) b canvas{display:none}
-.sq.poor b{color:var(--poor)}
+.sq b{position:absolute;left:0;right:0;bottom:calc(var(--u)*8);text-align:center;font-size:calc(var(--u)*14);line-height:1;white-space:nowrap}
+.sq .cost{position:absolute;left:0;right:0;bottom:calc(var(--u)*6);justify-items:center;gap:0;font-size:calc(var(--u)*14)}
+.sq .cost canvas{width:calc(var(--u)*17);height:calc(var(--u)*17)}
+/* 값이 두 줄이면 그림을 올려 겹치지 않게 한다 */
+.sq.pair>canvas{top:calc(var(--u)*-10)}
 .sq.on{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass)}
 .sq>i{position:absolute;left:0;bottom:0;height:calc(var(--u)*4);width:calc(var(--p,0)*100%);background:var(--me)}
-#back{height:calc(var(--u)*44);padding:0 calc(var(--u)*13)}
+#back{height:var(--tap);padding:0 calc(var(--u)*13)}
+/* 건설 창. 버튼 바로 위로 열리고, 지을 수 있는 것만 한 줄씩 적는다 */
+#yard{grid-area:field;place-self:end stretch;z-index:3;background:var(--panel);border-top:1.5px solid var(--rule)}
+#yard button{display:grid;grid-template-columns:calc(var(--u)*54) 1fr auto;align-items:center;gap:calc(var(--u)*8);width:100%;height:calc(var(--u)*58);padding:0 calc(var(--u)*14) 0 calc(var(--u)*8);text-align:left}
+#yard button+button::after{content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--line)}
+#yard button:active:not(:disabled){background:var(--line)}
+#yard button>canvas{width:calc(var(--u)*54);height:calc(var(--u)*54)}
+#yard .no>canvas{opacity:.45}
+#yard .on{background:var(--line)}
+#yard .call{box-shadow:inset 0 0 0 1.5px var(--rule);animation:row 1.1s ease-in-out infinite}
+@keyframes row{50%{box-shadow:inset 0 0 0 1.5px var(--text)}}
+#yard b{display:block;font-size:calc(var(--u)*16);line-height:1.25;white-space:nowrap}
+#yard em{margin-left:calc(var(--u)*7);color:var(--dim);font-size:calc(var(--u)*13)}
+#yard small{display:block;font-size:calc(var(--u)*13);line-height:1.25;color:var(--dim);white-space:nowrap}
+#yard .cost{font-size:calc(var(--u)*16)}
+#yard .cost em{margin:0;font-size:inherit;color:inherit}
 
 footer{grid-area:foot;padding:calc(var(--u)*12) calc(var(--u)*14) calc(var(--u)*14);display:flex;gap:calc(var(--u)*14)}
 #map{flex:none;width:calc(var(--u)*108);height:calc(var(--u)*108);outline:1.5px solid var(--rule);background:#0b0d11;touch-action:none;cursor:pointer}
 .side{flex:1;display:flex;flex-direction:column;justify-content:space-between}
-/* 재화와 강화는 자리를 미리 잡아 두고, 찾을 때마다 하나씩 나타난다 */
-.stock{display:grid;grid-template-columns:1.22fr 1fr 1.15fr}
-.stock p{margin:0;display:flex;align-items:center;gap:calc(var(--u)*3);font-size:calc(var(--u)*18);line-height:1;white-space:nowrap;transition:opacity .3s}
+/* 재화는 자리를 미리 잡아 두고, 찾을 때마다 하나씩 나타난다 */
+.stock{display:grid;grid-template-columns:minmax(max-content,1.22fr) minmax(max-content,1fr) minmax(max-content,1.15fr);column-gap:calc(var(--u)*2)}
+.stock p{margin:0;display:flex;align-items:center;gap:calc(var(--u)*3);font-size:calc(var(--u)*17);line-height:1;white-space:nowrap;transition:opacity .3s}
 .stock p.off{opacity:0}
 .stock p.out{color:var(--poor)}
-.stock canvas{flex:none;width:calc(var(--u)*26);height:calc(var(--u)*26)}
+.stock canvas{flex:none;width:calc(var(--u)*25);height:calc(var(--u)*25)}
 #acts{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*8)}
 #acts button{height:calc(var(--u)*66);display:flex;align-items:center;justify-content:space-between;padding:0 calc(var(--u)*10) calc(var(--u)*5) calc(var(--u)*2);transition:opacity .3s}
 #acts button>canvas{flex:none;width:calc(var(--u)*50);height:calc(var(--u)*50)}
 #acts .no>canvas{opacity:.45}
-#acts:not(.two) #up{opacity:0;pointer-events:none}
 .in{display:grid;gap:calc(var(--u)*5);justify-items:end;line-height:1;white-space:nowrap}
-.cost{display:flex;align-items:center;gap:calc(var(--u)*3);font-size:calc(var(--u)*19)}
+.cost{display:grid;gap:calc(var(--u)*2);justify-items:end;font-size:calc(var(--u)*19);line-height:1}
+.cost>span{display:flex;align-items:center;gap:calc(var(--u)*3)}
 .cost canvas{width:calc(var(--u)*22);height:calc(var(--u)*22)}
-.poor .cost em{color:var(--poor)}
-.max .cost{display:none}
-#pop,#lvl{font-size:calc(var(--u)*14);color:var(--dim)}
+.cost .poor{color:var(--poor)}
+#pop{font-size:calc(var(--u)*14);color:var(--dim)}
 .bar{position:absolute;left:0;right:0;bottom:0;height:calc(var(--u)*4);display:flex;gap:2px}
 .bar i{flex:1;overflow:hidden}
 .bar i.on{background:var(--line)}
 .bar i::before{content:"";display:block;height:100%;background:var(--me);width:calc(var(--p,0)*100%)}
-#upBar::before{background:var(--dim)}
 
 #cover{position:fixed;inset:0;display:grid;place-items:center;background:#0b0d11b8;z-index:5}
-.box{width:min(calc(var(--u)*300),86vw);height:calc(var(--u)*256);padding:calc(var(--u)*22);display:grid;grid-template-rows:auto 1fr auto auto;gap:calc(var(--u)*8);text-align:center;background:var(--ink);border:1.5px solid var(--rule)}
+.box{width:min(calc(var(--u)*316),88vw);min-height:calc(var(--u)*256);padding:calc(var(--u)*22);display:grid;grid-template-rows:auto 1fr auto auto;gap:calc(var(--u)*8);text-align:center;background:var(--ink);border:1.5px solid var(--rule)}
 .box h1{margin:0;font-size:calc(var(--u)*30);line-height:1.1}
 .box p{margin:0;align-self:center;line-height:1.5;white-space:pre-line;word-break:keep-all}
-.box button{height:calc(var(--u)*46)}
+.box button{height:max(40px,calc(var(--u)*46))}
 #more2{display:flex;gap:calc(var(--u)*8)}
 #more2 button{flex:1}
 #go{background:var(--text);color:var(--ink)}
@@ -99,26 +124,38 @@ footer{grid-area:foot;padding:calc(var(--u)*12) calc(var(--u)*14) calc(var(--u)*
 :root{--u:clamp(.62px,min(100vh / 560,100vw / 900),2.4px)}
 body{grid-template:"field race" auto "field map" auto "field stock" auto "field acts" auto "field squads" 1fr / minmax(0,1fr) calc(var(--u)*236);gap:calc(var(--u)*14);padding-right:max(env(safe-area-inset-right),calc(var(--u)*14))}
 #field{border-block:0;border-right:1.5px solid var(--rule)}
-header{grid-template-columns:1fr max(40px,calc(var(--u)*30));gap:calc(var(--u)*8) calc(var(--u)*6);padding:calc(var(--u)*14) 0 0}
-#pause{grid-area:1/2/3/3;min-height:40px}
+header{grid-template:"time time pause" auto "me foe foe" auto / calc(50% - var(--u)*7) 1fr max(40px,calc(var(--u)*30));gap:calc(var(--u)*6) calc(var(--u)*14);padding:calc(var(--u)*8) 0 0}
+.time{grid-template-columns:auto 1fr;align-items:center;gap:calc(var(--u)*12)}
+#clock{font-size:calc(var(--u)*24)}
+#lead{height:calc(var(--u)*6)}
+#pause{height:max(40px,calc(var(--u)*34));justify-items:end;padding-right:calc(var(--u)*4)}
 footer,.side{display:contents}
 #map{grid-area:map;width:100%;height:auto;aspect-ratio:1}
 .stock{grid-area:stock}
 #acts{grid-area:acts}
 #acts button>canvas{margin-top:calc(var(--u)*6)}
 #squads{grid-area:squads;place-self:start stretch;margin:0;gap:calc(var(--u)*8);align-items:stretch}
-#squads>*{flex:1 1 0;max-width:calc(50% - var(--u)*4)}
-#back{height:auto}
+#squads>*{flex:0 0 calc((100% - var(--u)*16)/3);width:auto}
+#back{height:auto;padding:0}
+#yard{grid-area:map;border:1.5px solid var(--rule)}
+#yard button{grid-template-columns:calc(var(--u)*46) 1fr auto;gap:calc(var(--u)*5);padding:0 calc(var(--u)*9) 0 calc(var(--u)*5)}
+#yard button>canvas{width:calc(var(--u)*46);height:calc(var(--u)*46)}
+#yard b{font-size:calc(var(--u)*15)}
+#yard em{margin-left:calc(var(--u)*5)}
+#yard em,#yard small{font-size:calc(var(--u)*12)}
+#yard .cost{font-size:calc(var(--u)*15)}
+#yard .cost canvas{width:calc(var(--u)*18);height:calc(var(--u)*18)}
 }
 @media(max-height:620px) and (max-aspect-ratio:1/1){header{padding-block:calc(var(--u)*2)}}
-@media(hover:hover) and (pointer:fine){kbd{display:block}.flat:hover{border-color:var(--dim)}.sq.on:hover{border-color:var(--brass)}}
+@media(hover:hover) and (pointer:fine){kbd{display:block}#home{padding-top:calc(var(--u)*9)}.flat:hover{border-color:var(--dim)}.sq.on:hover{border-color:var(--brass)}}
 @media(prefers-reduced-motion:reduce){.call{animation:none;border-color:var(--text)}*{transition:none!important}}
 </style>
 </head>
 <body>
-<header aria-label="먼저 10,000을 모으거나 적 기지를 부수면 이긴다">
-  <div class="race" style="--c:var(--me)" aria-label="나"><i></i><div><s><i id="barMe"></i></s><b id="numMe">0 / 10,000</b></div></div>
-  <div class="race" style="--c:var(--foe)" aria-label="적"><i></i><div><s><i id="barFoe"></i></s><b id="numFoe">0 / 10,000</b></div></div>
+<header aria-label="적 기지를 부수면 이긴다. 10분이 지나면 더 많이 모은 쪽이 이긴다">
+  <div class="team" style="--c:var(--me)" aria-label="우리 기지"><i></i><div><s><i id="hpMe"></i></s><b id="eraMe"></b></div></div>
+  <div class="time"><b id="clock" aria-label="남은 시간"></b><s id="lead" role="img"><i></i></s></div>
+  <div class="team foe" style="--c:var(--foe)" aria-label="적 기지"><i></i><div><s><i id="hpFoe"></i></s><b id="eraFoe"></b></div></div>
   <button id="pause" type="button" aria-label="일시정지"></button>
 </header>
 
@@ -126,14 +163,18 @@ footer,.side{display:contents}
   <canvas id="bg" aria-hidden="true"></canvas>
   <canvas id="fg" role="img" aria-label="전장. 끌면 화면이 움직이고 두 손가락을 벌리면 커진다. 광산을 누르면 광부 수를 정하고, 어두운 곳을 누르면 광부가 밝히러 가고, 적을 누르면 부대가 간다."></canvas>
   <div id="hint" role="status"></div>
+  <div id="era" role="status"></div>
   <div id="crew" class="flat" role="group" aria-label="이곳에서 일하는 광부" hidden><button id="less" type="button" aria-label="한 명 빼기">−</button><span id="crewN"></span><button id="more" type="button" aria-label="한 명 보내기">+</button></div>
   <button id="home" class="flat" type="button" hidden><kbd>Space</kbd>기지</button>
 </div>
 
 <div id="squads">
-  <button id="rifle" class="sq flat empty" type="button" hidden><canvas data-ic="rifle"></canvas><kbd>1</kbd><b><canvas data-ic="iron"></canvas><span id="rifleN"></span></b><i></i></button>
+  <button id="rifle" class="sq flat" type="button" hidden><canvas></canvas><kbd>1</kbd><b></b><span class="cost"></span><i></i></button>
+  <button id="gun" class="sq flat" type="button" hidden><canvas></canvas><kbd>2</kbd><b></b><span class="cost"></span><i></i></button>
   <button id="back" class="flat" type="button" hidden><kbd>R</kbd>후퇴</button>
 </div>
+
+<div id="yard" role="group" aria-label="건설" hidden></div>
 
 <footer>
   <canvas id="map" role="img" aria-label="전체 지도. 누른 곳으로 화면이 옮겨 간다."></canvas>
@@ -146,13 +187,13 @@ footer,.side{display:contents}
     <div id="acts">
       <button id="train" class="flat" type="button" aria-label="광부 뽑기">
         <kbd>Q</kbd><canvas data-ic="miner"></canvas>
-        <span class="in"><span class="cost"><canvas data-ic="iron"></canvas><em id="cost">50</em></span><span id="pop">0 / 12</span></span>
+        <span class="in"><span class="cost"></span><span id="pop"></span></span>
         <span class="bar" id="queue"><i></i><i></i><i></i><i></i><i></i></span>
       </button>
-      <button id="up" class="flat" type="button" aria-label="곡괭이 강화" disabled>
-        <kbd>E</kbd><canvas data-ic="pick"></canvas>
-        <span class="in"><span class="cost"><canvas data-ic="gold"></canvas><em id="upCost">100</em></span><span id="lvl">0 / 3</span></span>
-        <span class="bar"><i id="upBar"></i></span>
+      <button id="build" class="flat" type="button" aria-expanded="false" aria-controls="yard">
+        <kbd>E</kbd><canvas data-ic="hammer"></canvas>
+        <span class="in">건설</span>
+        <span class="bar" id="works"><i></i><i></i><i></i><i></i><i></i></span>
       </button>
     </div>
   </div>

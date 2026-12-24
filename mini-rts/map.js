@@ -13,22 +13,50 @@ const both = list => list.concat(list.map(turn));
 
 const GOLD = { x: 40, y: 40 };
 const BASES = both([{ x: 40, y: 67, r: [1.95, 1.1] }]);
-/* 캘 것들. 앞의 절반이 아래쪽 편 것이고, 맨 끝이 한가운데 금광이다. 철 말고는 모두 안개 속에 숨어 있다.
-   r은 뚫고 지나갈 수 없는 크기 */
-const SITES = both([
-  { k: 'iron', x: 35.7, y: 64.6 }, { k: 'iron', x: 35.1, y: 67.1 }, { k: 'iron', x: 36, y: 69.5 },
-  { k: 'coal', x: 41.2, y: 59.4 }, { k: 'coal', x: 21, y: 42.4 },
-  { k: 'gold', x: 25.4, y: 68 }, { k: 'gold', x: 56.6, y: 65.4 }, { k: 'gold', x: 53, y: 44 }
-]).concat({ k: 'gold', x: GOLD.x, y: GOLD.y, big: true });
-for (const s of SITES) s.r = s.big ? [2.5, 1.15] : s.k === 'coal' ? [1.9, 1.05] : [.55, .5];
-/* 부대가 모이는 자리. 기지에서 큰길로 나가는 어귀다 */
-const RALLY = both([{ x: 37.1, y: 62.7 }]);
-/* 작은 금맥은 도적이 지킨다. 가까운 곳일수록 수가 적다. ore는 광물 번호, side는 금맥의 어느 쪽에 천막을 쳤는가 */
-const POSTS = [[1.75, -.5], [2.15, .35], [1.55, 1.2], [2.75, 1.1], [2.95, -.15]];
-const CAMPS = both([{ x: 25.4, y: 68, n: 4, side: -1 }, { x: 56.6, y: 65.4, n: 3, side: 1 }, { x: 53, y: 44, n: 5, side: 1 }]).map((c, i) => {
-  const far = i > 2, side = far ? -c.side : c.side, men = POSTS.slice(0, c.n).map(([x, y]) => ({ x: c.x + x * side, y: c.y + (far ? -y : y) }));
-  return { ore: SITES.findIndex(s => s.x === c.x && s.y === c.y), x: c.x + 2.1 * side, y: c.y + (far ? -.4 : .4), side, men };
-});
+/* 건물 터. 고를 것은 자리가 아니라 순서뿐이라서 건물마다 자리가 정해져 있다. 넷 다 휴대폰 첫 화면에 들어온다 */
+const YARD = [{ b: 'home', x: 42.5, y: 70.5 }, { b: 'hall', x: 42.3, y: 61.9 }, { b: 'mill', x: 37.7, y: 58.3 }, { b: 'shop', x: 42.2, y: 57.9 }].map(p => Object.assign(p, { r: [1.6, .85] }));
+const PLOTS = [YARD, YARD.map(turn)];
+/* 부대가 모이는 자리. 앞이 소총, 뒤가 대포다. 기지에서 큰길로 나가는 어귀다 */
+const RALLY = [{ rifle: { x: 37.1, y: 62.7 }, gun: { x: 38.8, y: 60.8 } }];
+RALLY.push({ rifle: turn(RALLY[0].rifle), gun: turn(RALLY[0].gun) });
+
+/* 캘 것이 나올 수 있는 자리. 빈터는 늘 그대로 있고, 판마다 그 가운데 몇 군데에만 광물이 묻힌다.
+   way는 기지에서 온 사람이 그 자리로 들어서는 방향이다. 도적은 그 너머에 천막을 쳐서, 정찰 간 광부가 도적보다 금을 먼저 본다 */
+const IRONS = [{ x: 35.7, y: 64.6 }, { x: 35.1, y: 67.1 }, { x: 36, y: 69.5 }];
+const SPOTS = {
+  ce: { x: 48.8, y: 61.6 }, cw: { x: 28.8, y: 66.4 }, cs: { x: 47.6, y: 73 }, cf: { x: 21, y: 42.4 },
+  e1: { x: 54.6, y: 65.6, way: [.88, -.48] }, e2: { x: 53.8, y: 59.6, way: [.75, -.66] }, e3: { x: 54.6, y: 71.6, way: [.89, .45] },
+  w1: { x: 25.4, y: 68, way: [-.93, .36] }, w2: { x: 26.6, y: 56.4, way: [-.2, -.98] }, w3: { x: 21.6, y: 72.6, way: [-1, 0] },
+  n1: { x: 53, y: 44, way: [.79, -.61] }, n2: { x: 29.6, y: 41.6, way: [-.92, -.4] }
+};
+/* p에서 way 쪽으로 a, 거기서 옆으로 b만큼 간 자리 */
+const beyond = (p, [dx, dy], a, b) => ({ x: p.x + dx * a - dy * b, y: p.y + (dy * a + dx * b) * FLAT });
+/* 한 판에 쓰는 자리. 기지에서 가까운 탄광 하나와 금맥 셋이고, 금맥은 앞에 적은 것일수록 도적이 적다.
+   도적이 지키는 금맥은 탄광에서 떨어져 있어야 탄광의 광부가 겁먹지 않는다 */
+const LAYOUTS = [
+  ['ce', 'e1', 'w1', 'n1'], ['cw', 'e2', 'w2', 'n2'], ['cs', 'w1', 'e1', 'n1'],
+  ['ce', 'w2', 'e3', 'n2'], ['cw', 'e1', 'w3', 'n1'], ['cs', 'e2', 'w1', 'n2'],
+  ['ce', 'w1', 'e3', 'n1'], ['cw', 'w2', 'e3', 'n1'], ['cs', 'w2', 'e1', 'n2']
+];
+/* 도적이 서는 자리와 수 */
+const POSTS = [[1.75, -.5], [2.15, .35], [1.55, 1.2], [2.75, 1.1], [2.95, -.15]], BAND = [3, 4, 5], TENT = [2.1, .4], FIRE = [2.4, -.6];
+/* r은 뚫고 지나갈 수 없는 크기 */
+const SOLID = { iron: [.55, .5], coal: [1.9, 1.05], gold: [.55, .5] };
+/* 그 판의 광물. 앞의 절반이 아래쪽 편 것이고, 맨 끝이 한가운데 금광이다 */
+const plans = new Map();
+function plan(n) {
+  if (plans.has(n)) return plans.get(n);
+  const [coal, ...veins] = LAYOUTS[n], put = (k, p) => ({ k, x: p.x, y: p.y, r: SOLID[k] });
+  const sites = both([...IRONS.map(p => put('iron', p)), put('coal', SPOTS[coal]), put('coal', SPOTS.cf), ...veins.map(v => put('gold', SPOTS[v]))]).concat({ k: 'gold', x: GOLD.x, y: GOLD.y, big: true, r: [2.5, 1.15] });
+  const half = (sites.length - 1) / 2, camps = [];
+  for (const far of [0, 1]) veins.forEach((v, i) => {
+    const ore = 5 + i + far * half, p = sites[ore], way = SPOTS[v].way.map(d => far ? -d : d), men = POSTS.slice(0, BAND[i]).map(([a, b]) => beyond(p, way, a, b));
+    camps.push(Object.assign({ ore, men, fire: beyond(p, way, ...FIRE) }, beyond(p, way, ...TENT)));
+  });
+  const made = { sites, camps, bulky: heavy(sites), flows: new Map() };
+  plans.set(n, made);
+  return made;
+}
 const HOUSES = both([
   { x: 16.5, y: 59.95, k: 'row' }, { x: 12.9, y: 58.15, k: 'cot' }, { x: 9.5, y: 56.45, k: 'cot' }, { x: 11.1, y: 61.05, k: 'cot' }, { x: 6.7, y: 58.85, k: 'row' },
   { x: 68.3, y: 45.75, k: 'row' }, { x: 71.9, y: 47.55, k: 'cot' }, { x: 72.8, y: 44.9, k: 'cot' }, { x: 65.5, y: 48.15, k: 'cot' }
@@ -42,10 +70,17 @@ const ROADS = [
   [[44, 49.5], [48, 47.5], [54, 50.5], [64, 45.5], [74, 50.5], [81, 47]]
 ].map(bend);
 const TRAILS = [
-  [[38.8, 62], [41.8, 60.5]],
   [[27, 61.1], [23.8, 62.7], [24, 65], [25.4, 67.7]],
-  [[43.2, 67.6], [47.2, 69.6], [56.2, 65.1]],
-  [[56.6, 65.2], [57.6, 62], [61, 60.3], [62, 55.5], [73, 50]],
+  [[43.2, 67.6], [47.2, 69.6], [54.4, 66]],
+  [[44, 66.4], [47.6, 64.6], [48.8, 62.8]],
+  [[31, 63.1], [28.6, 64.3], [28.8, 65.8]],
+  [[47.2, 69.6], [49, 70.5], [47.8, 72.2]],
+  [[24, 64.8], [20.6, 68], [21.4, 72]],
+  [[27, 61.1], [24.8, 59.9], [26.4, 57]],
+  [[54.8, 66], [56.8, 68.6], [54.8, 71.2]],
+  [[58, 62.2], [55.6, 61.2], [54, 60]],
+  [[29.2, 44.4], [31, 43.2], [29.8, 42]],
+  [[54.8, 65.4], [57.6, 64], [58.2, 61.7], [61, 60.3], [62, 55.5], [73, 50]],
   [[48, 47.5], [50, 45.6], [52.8, 44.2]],
   [[39.4, 41.1], [31, 45.3], [25, 42.3], [22.6, 43.5]],
   [[7, 57.1], [3, 55.1], [2.6, 52.2], [17, 45], [19.4, 43.8]]
@@ -93,14 +128,19 @@ const roadD = new Float32Array(N * N).fill(99), roadP = [], thin = new Uint8Arra
 });
 const inOval = (x, y, p, rx, ry) => Math.hypot((x - p.x) / rx, (y - p.y) / ry) < 1;
 const wide = s => s.r[0] > 1;
+/* 나무를 비워 둘 자리. 광물이 나올 수 있는 곳은 이번 판에 없어도 비워 두어, 어둠 속 빈터가 가 볼 만한 곳이 되게 한다 */
+const GLADES = [[GOLD, 7, 5]].concat(IRONS.map(p => [p, 3, 2.3]), YARD.map(p => [p, 2.9, 1.9]));
+for (const [k, p] of Object.entries(SPOTS)) {
+  if (k[0] === 'c') GLADES.push([p, 4.6, 3.4]);
+  else GLADES.push([p, 3, 2.3], [beyond(p, p.way, ...TENT), 2.6, 2.4]);
+}
 function kindAt(x, y) {
   if (y < GOLD.y || (y === GOLD.y && x < GOLD.x)) { x = E - x; y = E - y; }
   const c = y * N + x, dr = Math.abs(y - lower(x)), road = roadD[c], b = BASES[0];
   if (HOUSES.some(h => inOval(x, y, h, h.k === 'row' ? 1.7 : 1.3, .9))) return HOUSE;
   if (dr < HALF) return road < .8 ? GRASS : WATER;
   if (road < (thin[c] ? 1.2 : 1.7) || dr < 2.5) return GRASS;
-  if (SITES.some(s => inOval(x, y, s, s.big ? 7 : wide(s) ? 4.6 : 3, s.big ? 5 : wide(s) ? 3.4 : 2.3))) return GRASS;
-  if (CAMPS.some(c => inOval(x, y, c, 2.6, 2.4)) || HOUSES.some(h => inOval(x, y, h, 3, 2.2)) || FIELDS.some(f => inOval(x, y, f, 3.5, 2.2))) return GRASS;
+  if (GLADES.some(([p, rx, ry]) => inOval(x, y, p, rx, ry)) || HOUSES.some(h => inOval(x, y, h, 3, 2.2)) || FIELDS.some(f => inOval(x, y, f, 3.5, 2.2))) return GRASS;
   /* 숲과 바위 무리도 비스듬히 보아 가로로 납작하다 */
   const wood = noise(x / 8, y / 5.4, 3) * .62 + noise(x / 3.4, y / 2.6, 5) * .38;
   if (inOval(x, y, b, 7.6, 6.4)) return x > b.x + 3.6 && hash(x, y, 8) < .26 ? TREE : GRASS;
@@ -141,14 +181,19 @@ function nearest(x, y) {
 }
 
 /* ---------- 길 찾기 ---------- */
-/* 기지와 광물은 뚫고 지나갈 수 없으니, 그 자리를 피해 돌아가는 길을 잡는다 */
-const bulky = new Uint8Array(N * N);
-for (const p of BASES.concat(SITES)) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-  if (inOval(x, y, p, p.r[0] + (wide(p) ? .75 : .25), p.r[1] + (wide(p) ? .5 : .2))) bulky[y * N + x] = 1;
+/* 기지와 건물 터와 광물은 뚫고 지나갈 수 없으니, 그 자리를 피해 돌아가는 길을 잡는다 */
+function heavy(sites) {
+  const b = new Uint8Array(N * N);
+  for (const p of BASES.concat(...PLOTS, sites)) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (inOval(x, y, p, p.r[0] + (p.b ? .3 : wide(p) ? .75 : .25), p.r[1] + (p.b ? .25 : wide(p) ? .5 : .2))) b[y * N + x] = 1;
+  }
+  return b;
 }
+/* 광물 자리가 판마다 달라서 길도 판마다 따로 잡는다. 규칙을 돌리기 전에 그 판의 것으로 맞춘다 */
+let bulky, flows;
+function use(n) { const p = plan(n); bulky = p.bulky; flows = p.flows; return p; }
 /* 목적지까지 남은 거리를 칸마다 매긴다. 길 위는 가깝게 쳐서 되도록 길로 다닌다 */
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
-const flows = new Map();
 function flow(goal) {
   let f = flows.get(goal);
   if (f) { flows.delete(goal); flows.set(goal, f); return f; }
@@ -169,6 +214,7 @@ function flow(goal) {
   if (flows.size > 40) flows.delete(flows.keys().next().value);
   return f;
 }
+use(0);
 /* 몸 너비를 생각해 곧장 걸어갈 수 있는가. 기지나 광물에 볼일이 있을 때만 그 자리를 밟는다 */
 function clear(ax, ay, bx, by) {
   const near = bulky[cell(ax, ay)] || bulky[cell(bx, by)];
@@ -204,7 +250,7 @@ function guide(x, y, tx, ty) {
   return way && Math.hypot(way.x - x, way.y - y) > .05 ? way : { x: tx, y: ty };
 }
 
-const api = { SEC, N, E, FLAT, GRASS, TREE, ROCK, WATER, HOUSE, GOLD, BASES, RALLY, SITES, CAMPS, HOUSES, FIELDS, ROADS, TRAILS, RIVERS, BRIDGES, FORDS, HALF, T, open, roadD, hash, noise, cell, nearest, clear, guide };
+const api = { SEC, N, E, FLAT, GRASS, TREE, ROCK, WATER, HOUSE, GOLD, BASES, PLOTS, RALLY, SPOTS, LAYOUTS, plan, use, HOUSES, FIELDS, ROADS, TRAILS, RIVERS, BRIDGES, FORDS, HALF, T, open, roadD, hash, noise, cell, nearest, clear, guide };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.World = api;
 })(typeof self !== 'undefined' ? self : this);
