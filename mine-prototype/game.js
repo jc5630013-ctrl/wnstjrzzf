@@ -350,7 +350,7 @@ function newRun(f) {
       cool: h.cool * 0.3, think: rnd(0, 0.3), path: [], go: [0, 0], foe: null, pal: null, ore: -1, swing: 0, act: '', aim: 0,
       down: false, away: 0, trip: false, rush: 0, taunt: 0, spin: 0, flash: 0, moving: false,
       /* 아래는 그림에만 쓴다 */
-      face: p.x > W * T / 2 ? -1 : 1, t: rnd(0, 9), gait: 0, work: 0, sore: 0, glow: 0, turn: 0, up: 0, fell: 0, eye: [0.5, 0], blink: rnd(1, 4), skin: inks(ROLES[h.role].color, run.th),
+      face: p.x > W * T / 2 ? -1 : 1, t: rnd(0, 9), gait: 0, work: 0, glow: 0, turn: 0, up: 0, fell: 0, eye: [0.5, 0], blink: rnd(1, 4), skin: inks(ROLES[h.role].color, run.th), hurt: inks(mix(ROLES[h.role].color, PAPER, 0.55), run.th),
     });
   });
   drawMap();
@@ -363,7 +363,7 @@ function spawn() {
   run.left--; run.door = -1;
   run.mon.push({
     k, x: p.x + rnd(-1, 1), y: p.y + rnd(-1, 1), r: k.size, hp, max: hp, atk: k.atk * CFG.monAtk(f), mine: k.dig, speed: k.speed, fly: !k.dig,
-    think: 0, path: [], foe: null, swing: 0.3, t: rnd(0, 9), rise: 0.6, flash: 0, kt: 0, kx: 0, ky: 0, lunge: 0, moving: false, aim: way,
+    think: 0, path: [], foe: null, perch: 0, swing: 0.3, t: rnd(0, 9), rise: 0.6, flash: 0, kt: 0, kx: 0, ky: 0, lunge: 0, moving: false, aim: way,
     turn: way, run: 0, trail: Array.from({ length: 44 }, (_, i) => [p.x - Math.cos(way) * i * 0.2, p.y - Math.sin(way) * i * 0.2]),
   });
   chips(p.x, p.y, [run.th.rock, run.th.face], 7, 44);
@@ -471,7 +471,8 @@ function follow(u, dt) {
 function apart(dt) {
   const all = [...run.heroes.filter(here), ...run.mon.filter(m => m.rise <= 0)];
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-    const a = all[i], b = all[j], room = (a.r + b.r) * (!a.k === !b.k ? 1.55 : 1.05), d = far(a, b);
+    const a = all[i], b = all[j], pals = !a.k && !b.k, room = (a.r + b.r) * (a.fly ? 2 : !a.k === !b.k ? 1.55 : 1.35);
+    const d = Math.hypot(a.x - b.x, (a.y - b.y) * (pals ? 0.76 : 1));   // 연장은 키가 커서 위아래로는 더 멀리 선다
     if (!a.fly !== !b.fly || d >= room) continue;
     const way = d > 0.1 ? Math.atan2(a.y - b.y, a.x - b.x) : rnd(0, 6.3), push = (room - d) * Math.min(1, dt * (a.moving || b.moving ? 4 : 7)), w = b.r / (a.r + b.r);
     walk(a, Math.cos(way) * push * w, Math.sin(way) * push * w);
@@ -479,10 +480,10 @@ function apart(dt) {
   }
   /* 연장은 키가 커서 바로 위쪽 몬스터를 가린다. 옆으로 비켜서서 싸운다 */
   for (const u of run.heroes) if (here(u)) for (const m of run.mon) {
-    const dx = u.x - m.x, dy = u.y - m.y;
-    if (m.rise > 0 || m.fly || dy < 2 || dy > 24 || Math.abs(dx) > 11) continue;
+    const dx = u.x - m.x, dy = u.y - m.y, wide = m.k.size + 5;
+    if (m.rise > 0 || m.fly || dy < 2 || dy > 24 || Math.abs(dx) > wide) continue;
     const side = Math.abs(dx) > 1.5 ? Math.sign(dx) : u.dodge = u.dodge || (u.x > W * T / 2 ? -1 : 1);
-    walk(u, side * Math.min(11 - Math.abs(dx), 34 * dt), 0);
+    walk(u, side * Math.min(wide - Math.abs(dx), 34 * dt), 0);
   }
 }
 
@@ -538,7 +539,7 @@ function hurtMon(m, dmg, from) {
 function hurtHero(u, dmg) {
   if (u.down || u.away > 0 || u.trip) return;
   u.hp -= u.taunt > 0 ? dmg * 0.3 : dmg;
-  u.flash = 0.12; u.sore = 1.6;
+  u.flash = 0.12;
   play('hurt');
   if (u.hp > 0) return;
   Object.assign(u, { hp: 0, down: true, rush: 0, taunt: 0, spin: 0, ore: -1, foe: null, pal: null, path: [], act: '', work: 0, fell: 0 });
@@ -600,7 +601,7 @@ function plan(u) {
 /* 걸은 만큼 콩콩 뛰고, 보는 것 쪽으로 눈을 돌린다. 그림에만 쓴다 */
 function liven(u, dt, went) {
   u.t += dt;
-  for (const k of ['flash', 'work', 'sore', 'glow']) u[k] = Math.max(0, u[k] - dt);
+  for (const k of ['flash', 'work', 'glow']) u[k] = Math.max(0, u[k] - dt);
   u.fell = u.down ? Math.min(1, u.fell + dt / 0.22) : 0;
   if (went > 0.05) u.gait += went / 11;
   else if (u.gait % 1) u.gait = Math.min(Math.ceil(u.gait), u.gait + dt * 4.5);
@@ -660,16 +661,33 @@ function chase(m) {
   m.foe = best;
   m.path = best && !m.fly ? route(cellOf(best)) : [];
 }
+/* 박쥐가 떠서 덤비는 자리. 대상의 양옆과 머리 위 가운데 가장 빈 곳을 고른다. 아무도 덮지 않아야 누가 싸우는지 보인다 */
+const PERCH = [[17, -2], [-17, -2], [11, -13], [-11, -13]];
+function perch(m) {
+  const all = [...run.heroes.filter(here), ...run.mon.filter(o => o !== m && o.rise <= 0)];
+  let low = 1e9, best = 0;
+  PERCH.forEach(([dx, dy], n) => {
+    const p = { x: m.foe.x + dx, y: m.foe.y + dy };
+    if (p.x < T + 4 || p.x > (W - 1) * T - 4 || p.y < T) return;
+    const s = all.reduce((sum, o) => sum + Math.max(0, 22 - far(o, p)), 0) + far(m, p) * 0.3 - (n === m.perch ? 4 : 0);
+    if (s < low) { low = s; best = n; }
+  });
+  return best;
+}
 function stepMon(m, dt) {
   m.moving = false;
   m.lunge = Math.max(0, m.lunge - dt);
   if (m.rise > 0) { m.rise -= dt; return; }
   m.swing = Math.max(0, m.swing - dt);
   if (m.kt > 0) { m.kt -= dt; walk(m, m.kx * dt, m.ky * dt); return; }
-  if ((m.think -= dt) <= 0) { m.think = rnd(0.25, 0.4); chase(m); }
+  if ((m.think -= dt) <= 0) { m.think = rnd(0.25, 0.4); chase(m); if (m.fly && m.foe) m.perch = perch(m); }
   const u = m.foe;
   if (!u) return;
   if (u.down || u.away > 0 || u.trip) { m.think = 0; return; }
+  if (m.fly) {
+    const x = u.x + PERCH[m.perch][0] - m.x, y = u.y + PERCH[m.perch][1] - m.y, d = Math.hypot(x, y), a = Math.atan2(y, x) + Math.sin(m.t * 3.4) * Math.min(0.7, d / 40), v = Math.min(d, m.speed * dt);
+    walk(m, Math.cos(a) * v, Math.sin(a) * v);
+  }
   if (far(m, u) <= m.k.size + 13) {
     m.aim = Math.atan2(u.y - m.y, u.x - m.x);
     if (m.swing > 0) return;
@@ -677,12 +695,8 @@ function stepMon(m, dt) {
     hurtHero(u, m.atk);
     return;
   }
+  if (m.fly) return;
   const x = m.x, y = m.y;
-  if (m.fly) {
-    const a = Math.atan2(u.y - m.y, u.x - m.x) + Math.sin(m.t * 3.4) * 0.7;
-    walk(m, Math.cos(a) * m.speed * dt, Math.sin(a) * m.speed * dt);
-    return;
-  }
   follow(m, dt);
   if (Math.hypot(m.x - x, m.y - y) > 0.02) m.aim = Math.atan2(m.y - y, m.x - x);
   if (m.k !== BOSS) return;
@@ -994,7 +1008,8 @@ function fit() {
 }
 
 /* ================= 그리기 ================= */
-const HURT = inks('#fff1e2', CAVES[0]), CHILL = { col: '#3f8fb3', lit: '#a9e2f2', deep: '#1f5f7d', eye: '#eafcff' }, STRUCK = { col: '#f4e6d2', lit: '#ffffff', deep: '#8a7f70', eye: INK };
+/* 맞는 순간의 색. 몬스터는 먹빛이라야 몬스터로 보이므로 하얘지지 않고 잿빛으로만 밝아진다 */
+const CHILL = { col: '#3f8fb3', lit: '#a9e2f2', deep: '#1f5f7d', eye: '#eafcff' }, STRUCK = { col: '#5f6871', lit: '#a3acb4', deep: '#2f343a', eye: PAPER };
 const ease = q => q <= 0 ? 0 : q >= 1 ? 1 : 1 - (1 - q) ** 3;
 /* 글자. 오른쪽 아래로 두께가 보인다 */
 function carve(g, str, x, y, px, col, deep) {
@@ -1011,16 +1026,25 @@ function plate(g, str, x, y, px) {
   cut(g, block(-w, -h, w, h, 1.6), INK, x, y);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = PAPER; g.fillText(str, x, y + px * 0.06);
 }
-const bar = (g, x, y, w, rate, col) => {
-  x = clamp(x, w / 2 + 3 - ox, vw - ox - w / 2 - 3); y = Math.max(roof + 1.5, y);
-  cut(g, block(x - w / 2 - 1, y, x + w / 2 + 1, y + 3.7, 0.7), INK);
-  cut(g, block(x - w / 2, y + 1, x - w / 2 + Math.max(0.6, w * rate), y + 2.7), col);
+const bar = (g, b) => {
+  cut(g, block(b.x - b.w / 2 - 1, b.y, b.x + b.w / 2 + 1, b.y + 3.7, 0.7), INK);
+  cut(g, block(b.x - b.w / 2, b.y + 1, b.x - b.w / 2 + Math.max(0.6, b.w * b.rate), b.y + 2.7), b.col);
 };
+/* 막대를 화면 안에 두고, 이미 놓인 막대와 겹치면 그 위로 비켜 쌓는다 */
+function rack(bars, x, y, w, rate, col) {
+  const b = { x: clamp(x, w / 2 + 3 - ox, vw - ox - w / 2 - 3), y: Math.max(roof + 1.5, y), w, rate, col };
+  for (let n = 0; n < 6; n++) {
+    const o = bars.find(o => Math.abs(o.x - b.x) < (o.w + w) / 2 + 3 && Math.abs(o.y - b.y) < 4.6);
+    if (!o) break;
+    b.y = o.y - 4.7 > roof + 1 ? o.y - 4.7 : o.y + 4.7 * (n + 1);
+  }
+  bars.push(b);
+}
 
 /* 연장이 지금 어떤 자세인지. 맞는 순간(q=0) 앞으로 확 쏠렸다가 다시 쳐든다 */
 function poseOf(u) {
   const act = TOOLS[u.id].act, dig = u.act === 'dig', how = dig && (act === 'aim' || act === 'wave') ? 'bump' : act;
-  const p = { x: u.x, y: u.y + 5, up: u.up, tilt: 0, sx: 1, sy: 1 }, s = { ...(u.flash > 0 ? HURT : u.skin), flip: u.face < 0, turn: u.turn, pull: 0 };
+  const p = { x: u.x, y: u.y + 5, up: u.up, tilt: 0, sx: 1, sy: 1 }, s = { ...(u.flash > 0 ? u.hurt : u.skin), flip: u.face < 0, turn: u.turn, pull: 0 };
   const w = Math.min(1, u.work * 5), full = dig ? CHIP : u.h.gap, long = Math.min(0.42, full), q = w > 0 ? clamp((full - u.swing) / long, 0, 1) : 1, hit = w > 0 ? (1 - q) ** 2 : 0;
   let along = 0;
   if (w > 0 && !run.end) {
@@ -1043,7 +1067,7 @@ function poseOf(u) {
   if (u.spin > 0) p.tilt = u.face * (1 - u.spin / 0.42) * Math.PI * 4;
   if (u.taunt > 0) { p.sy *= 1.12; p.sx = 1.12 / p.sy; p.tilt += calm ? 0 : Math.sin(u.t * 26) * 0.05; }
   for (const t of run.trips) if (t.u === u) {
-    if (t.kind === 'bomb') { p.tilt = u.face * Math.min(1, t.t / FLY) * Math.PI * 2; if (t.t > FLY && t.t < FUSE) p.sx = p.sy = 1 + (t.t - FLY) * 0.9; if (t.t > FUSE) p.tilt = 0; if (t.t > FLY && t.t < FUSE && t.t % 0.12 < 0.06) Object.assign(s, HURT); }
+    if (t.kind === 'bomb') { p.tilt = u.face * Math.min(1, t.t / FLY) * Math.PI * 2; if (t.t > FLY && t.t < FUSE) p.sx = p.sy = 1 + (t.t - FLY) * 0.9; if (t.t > FUSE) p.tilt = 0; if (t.t > FLY && t.t < FUSE && t.t % 0.12 < 0.06) Object.assign(s, u.hurt); }
     if (t.kind === 'bore' && !t.back && t.t > 0.2) { p.sx = p.sy = 1.15; if (!t.across) { p.tilt = u.face * t.way * 1.2; p.x -= Math.sin(p.tilt) * 13.8; p.y -= (1 - Math.cos(p.tilt)) * 13.8; } }
   }
   const dawn = run.end && !run.end.win && run.time <= 0 ? ease((1.7 - run.end.t) / 0.4) : 0, lie = u.down ? ease(u.fell) : dawn;
@@ -1184,15 +1208,17 @@ function drawRun() {
     cut(g, nick(x, y, x - l, y + 3, 1.8 + spot(n, 4) * 1.6), n % 3 ? PAPER : '#a9e2f2');
   }
 
-  /* 막 다쳤거나 위험한 것만 체력을 보여 준다. 스킬이 막 준비된 연장 위에는 잠깐 도깨비불이 뜬다 */
-  if (!run.end) for (const c of cast) {
+  /* 연장의 체력은 아래 카드에 있으니 굴에서는 위험할 때만 보여 준다. 스킬이 막 준비된 연장 위에는 잠깐 도깨비불이 뜬다 */
+  const bars = [];
+  if (!run.end) for (const c of [...cast].reverse()) {
     if (c.u) {
-      const u = c.u, low = u.hp < u.max * 0.35, hurt = u.sore > 0 || low, y = c.p.y - c.p.up + TOOLS[u.id].top * CFG.size.tool - 6;
+      const u = c.u, low = u.hp < u.max * 0.35, y = c.p.y - c.p.up + TOOLS[u.id].top * CFG.size.tool - 6;
       if (u.down || u.trip) continue;
-      if (hurt) bar(g, u.x, y, 15, u.hp / u.max, low && !calm && u.t % 0.5 < 0.2 ? RED : PAPER);
-      if (u.glow > 0) drawFire(g, u.x, Math.max(roof + 11, y - (hurt ? 2 : -2)), Math.min(0.62, (1.4 - u.glow) * 5, u.glow * 3), calm ? 0 : u.t);
-    } else if (c.m.rise <= 0 && (c.m.k === BOSS || c.m.hp < c.m.max)) bar(g, c.m.x, c.p.y - c.p.up - c.m.k.size - (c.m.k === BOSS ? 12 : 9), c.m.k === BOSS ? 34 : 15, c.m.hp / c.m.max, RED);
+      if (low) rack(bars, u.x, y, 15, u.hp / u.max, !calm && u.t % 0.5 < 0.2 ? RED : PAPER);
+      if (u.glow > 0) drawFire(g, u.x, Math.max(roof + 11, y - (low ? 2 : -2)), Math.min(0.62, (1.4 - u.glow) * 5, u.glow * 3), calm ? 0 : u.t);
+    } else if (c.m.rise <= 0 && (c.m.k === BOSS || c.m.hp < c.m.max)) rack(bars, c.m.x, c.p.y - c.p.up - c.m.k.size - (c.m.k === BOSS ? 12 : 9), c.m.k === BOSS ? 34 : 15, c.m.hp / c.m.max, RED);
   }
+  for (const b of bars) bar(g, b);
   for (const n of run.notes) plate(g, n.str, n.x, n.y - 27 - ease(n.t * 5) * 4, 7);
 
   /* 스킬을 쓰는 순간: 굴을 어둡게 하고 쓴 연장과 스킬이 닿는 것만 다시 그린다 */
@@ -1220,7 +1246,7 @@ function drawRun() {
   for (const n of run.loot) {
     const to = bag[n.to], q = n.t * n.t, x = n.x + (to.x - n.x) * q, y = n.y + (to.y - n.y) * q - Math.sin(n.t * Math.PI) * 16;
     /* 숫자를 가리지 않게 날아가며 작아진다 */
-    g.save(); g.translate(x, y); g.scale(0.95 - q * 0.5, 0.95 - q * 0.5);
+    g.save(); g.translate(x, y); g.scale(0.72 - q * 0.27, 0.72 - q * 0.27);
     if (n.foe) drawBug(g, n.id, { ...FOE, turn: n.t * 5, run: 0 }); else drawGem(g, n.id);
     g.restore();
   }

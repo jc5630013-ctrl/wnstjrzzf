@@ -48,7 +48,7 @@ em{font-style:normal}
 .rail{background:var(--face)}
 /* 남은 목표를 적은 판. 첫 화면과 광산에서 똑같이 생겼다 */
 .aim{display:flex;align-items:center;justify-content:center;background:linear-gradient(var(--lamp) 3px,var(--floor) 3px);color:var(--ink);--q:6px;clip-path:var(--cut);font-weight:800;line-height:1}
-.goal{display:flex;align-items:center;justify-content:center;gap:4px}
+.goal{flex:none;display:flex;align-items:center;justify-content:center;gap:4px}
 .goal+.goal{border-left:3px solid var(--shade)}
 
 /* ---------- 첫 화면과 연장통 ---------- */
@@ -180,6 +180,7 @@ em{font-style:normal}
 @media(max-height:600px){#home p{margin-top:9px}#home h1{font-size:min(60px,16vw)}.card{height:112px}#floor{font-size:28px;line-height:30px}#goal{height:36px;font-size:21px}#enter{min-height:56px}#bar button{height:54px}#top{height:calc(var(--st) + 48px)}}
 @media(min-height:780px){.card{height:148px}.card img{bottom:36px;height:calc(100% - 58px)}.card .left{top:40px}.card .name{padding:10px 0 16px;font-size:18px}.slot{height:128px}#all{--low:84px}#info{height:216px}#home{padding-top:26px}#enter{min-height:76px}#bar button{height:68px}}
 @media(min-height:860px){.card{height:172px}.card .left{top:50px}}
+@media(max-width:374px){#cock{width:38px;height:38px}#sec{font-size:46px}#hud .aim{font-size:27px}#hud .goal{padding:0 8px 0 6px}}
 @media(max-width:350px){#cock{width:36px;height:36px}#sec{font-size:42px}#hud .aim{height:40px;font-size:25px}#hud .goal{min-width:60px;padding:0 6px}#hud .goal img{width:25px;height:25px}.card .name{font-size:15px}#info{height:218px}#info h3{font-size:22px}.pow{gap:8px;font-size:15px}#info .btn{font-size:17px}#enter{font-size:28px}#floor{font-size:26px}#sign{grid-template-columns:48px 1fr 48px;gap:6px}.boss{padding:5px 6px 4px;vertical-align:3px}}
 @media(orientation:landscape) and (max-height:480px) and (pointer:coarse){#app{max-width:none}#turn{display:grid}}
 @media(prefers-reduced-motion:reduce){.swap .slot,.card.ready{animation:none}}
