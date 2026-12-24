@@ -7,30 +7,69 @@ const PAL = {
   n: '#9c6440', N: '#643b2a', l: '#a9dc5c', L: '#649c3a',
 };
 
-const MINER_LEGS = {
-  d: ['....kbbkkbbk....', '....kNNkkNNk....'],
-  da: ['....kNNkkbbk....', '.....kk.kNNk....'],
-  db: ['....kbbkkNNk....', '....kNNk.kk.....'],
-  r: ['....kbbkbbk.....', '....kNNkNNNk....'],
-  ra: ['...kbbk.kbbk....', '...kNk..kNNk....'],
-  rb: ['.....kbbbk......', '.....kNNNk......'],
+/* 캐릭터는 모두 오른쪽을 보고 있다. 아래 두 줄(다리)은 LEGS에서 가져와 걷는 모습을 만든다.
+   다리 색 b는 캐릭터마다 pal로 바꾼다. */
+const LEGS = {
+  foot: [
+    ['....kbbkbbk.....', '....kNNkNNNk....'],
+    ['...kbbk.kbbk....', '...kNk..kNNk....'],
+    ['.....kbbbk......', '.....kNNNk......']],
+  wheel: [
+    ['..kdGdGdGdGk....', '..kkkkkkkkkk....'],
+    ['..kGdGdGdGdk....', '..kkkkkkkkkk....'],
+    ['..kdGdGdGdGk....', '..kkkkkkkkkk....']],
 };
-const MINER = {
-  d: [
-    '................', '.....kkkkkk.....', '....kyyyyyyk....', '...kyywwwwyyk...',
-    '...kyywwwwyyk...', '..kYYYYYYYYYYk..', '...kssssssssk...', '...kskssssksk...',
-    '...kssssssssk...', '....kSSSSSSk....', '...krbrrrrbrk...', '..krrbbbbbbrrk..',
-    '..ksskbbbbkssk..', '...kkbbbbbbkk...'],
-  u: [
-    '................', '.....kkkkkk.....', '....kyyyyyyk....', '...kyyyyyyyyk...',
-    '...kyyyyyyyyk...', '..kYYYYYYYYYYk..', '...knnnnnnnnk...', '...knnnnnnnnk...',
-    '...ksnnnnnnsk...', '....kSSSSSSk....', '...krbrrrrbrk...', '..krrbbbbbbrrk..',
-    '..ksskbbbbkssk..', '...kkbbbbbbkk...'],
-  r: [
+const HERO_ART = {
+  miner: { legs: 'foot', tool: 'pick', rows: [
     '................', '.....kkkkkk.....', '....kyyyyyyk....', '...kyyyyyywwk...',
     '...kyyyyyywwk...', '...kYYYYYYYYYk..', '...knnsssssk....', '...knnssskssk...',
     '...knsssssssk...', '....kSSSSSk.....', '....krrbbrk.....', '....krrbbbk.....',
-    '....kssbbbk.....', '....kbbbbbk.....'],
+    '....kssbbbk.....', '....kbbbbbk.....'] },
+  bomber: { legs: 'foot', tool: 'pick', pal: { b: '#5f5468' }, rows: [
+    '................', '.....kkkkkk.....', '....krrrrrrk....', '...krrrrrrrrk...',
+    '...krrkkkkkkk...', '...kRRktwktwk...', '...knnkkkkkkk...', '...knnssskssk...',
+    '...knsnnnnnsk...', '....knnnnnk.....', '....kddyddk.....', '....kdddddk.....',
+    '....kssdddk.....', '....kdddddk.....'] },
+  mole: { legs: 'foot', pal: { b: '#8a5a44', n: '#a8735a', N: '#7a4c3a' }, rows: [
+    '................', '................', '.....kkkkk......', '....kyyyyyk.....',
+    '...kYYYYYYYk....', '...knnnnnnnkk...', '..knnnnknnnnrk..', '..knnnnnnnnrrk..',
+    '..knnnnnnwwkk...', '..knNnnnnnnk....', '.knNnnsssnnwk...', '.knNnnsssnnwwk..',
+    '.knnnnsssnnwk...', '..knnnnnnnnk....'] },
+  robot: { legs: 'wheel', rows: [
+    '.......r........', '.......k........', '...kkkkkkkkk....', '..kggggggggGk...',
+    '..kgkkkkkkkGk...', '..kgkttkttkGk...', '..kgkkkkkkkGk...', '..kGGGGGGGGdk...',
+    '...kkkkkkkkk....', '..koooooooOkkk..', '..koookkooOGgGk.', '..kooOkkooOgGgGk',
+    '..koooooooOGgGk.', '..kOOOOOOOOkkk..'] },
+  shield: { legs: 'foot', pal: { b: '#968b9e' }, rows: [
+    '......rr........', '.....krrkk......', '....kggggggk....', '...kggggggGGk...',
+    '...kgggkkkkkk...', '...kggGskskkk...', '...kGGGsssskkk..', '....kGGGGGkwyk..',
+    '....kkkkkkgggyk.', '....kggggkgbbgk.', '...kggggGkgBBgk.', '...kgggGGkgyygk.',
+    '...kssGGGkgBBgk.', '....kGGGGkkggkk.'], keep: { b: '#4a86c8' } },
+  sword: { legs: 'foot', tool: 'blade', pal: { b: '#643b2a' }, rows: [
+    '................', '.....kkkkkk.....', '....kOOoooOk....', '...kOooooooOk...',
+    '..kkwwwwwwwwk...', '..kwkOosssssk...', '..kkkOosskssk...', '...kkossssssk...',
+    '....kkSSSSSk....', '...krkttttk.....', '..krrktttttk....', '..krrktyyttk....',
+    '..krRkssttTk....', '...kkkTTTTTk....'] },
+  archer: { legs: 'foot', tool: 'bow', pal: { b: '#643b2a' }, rows: [
+    '................', '.....kkkkk......', '....klllllk.....', '...kllllllLk....',
+    '..klllLkkkkLk...', '..kllLksssskk...', '..kllLksskssk...', '..klLLksssssk...',
+    '...kLLkSSSSk....', '....kkllllk.....', '...kNklllllk....', '...kNkNNNNNk....',
+    '...kkkssllLk....', '.....kLLLLLk....'] },
+  mage: { legs: 'foot', tool: 'staffIce', pal: { b: '#6b4099' }, rows: [
+    '.......kk.......', '......kppk......', '.....kppppk.....', '.....kpppPk.....',
+    '....kppppyPk....', '..kkpppppppPkk..', '..kPPPPPPPPPPk..', '...kkssssksk....',
+    '....kswwwwsk....', '....kwwwwwwk....', '...kpwwwwwPk....', '...kppwwwpPk....',
+    '...ksspwppPk....', '...kppppppPk....'] },
+  healer: { legs: 'foot', tool: 'staffHeal', pal: { b: '#cfc6d2' }, rows: [
+    '................', '.....kkkkkk.....', '....kwwwwwwk....', '...kwwwrrwwwk...',
+    '...kwwrrrrwwk...', '..kwwwwrrwwwwk..', '..kwgssssssgk...', '..kwgsssksskk...',
+    '..kwgsssssskk...', '...kkSSSSSk.....', '....kwwrwwk.....', '...kwwrrrwwk....',
+    '...ksswrwwgk....', '...kwwwwwwgk....'] },
+  clock: { legs: 'foot', tool: 'staffTime', pal: { b: '#5f5468' }, rows: [
+    '.....kkkkkkk....', '.....kNNNNNk....', '.....kNwwwNk....', '.....kNwkwNk....',
+    '.....kNwwkNk....', '...kkkkkkkkkkk..', '....knsssssk....', '....knskyykk....',
+    '....knssyyssk...', '....knnnnnsk....', '...kOOwwwOOk....', '...kOOwyyOOk....',
+    '...kssOwOOOk....', '...kOOOOOOOk....'] },
 };
 
 const ART = {
@@ -82,31 +121,11 @@ const ART = {
     '......kkNk......', '....kkddddkk....', '...kdwwdddddk...', '..kdwwddddddKk..',
     '..kdwddddddKKk..', '..kdddddddddKk..', '..kddddddddKKk..', '..kKdddddddKKk..',
     '...kKdddddKKk...', '....kkKKKKkk....', '......kkkk......', '................'],
-  double: [
-    '................', '.....kkkkk......', '....kwyyyyk.....', '...kwyyyyyYk....',
-    '...kyyyyyYYk....', '...kyyyyYYYk....', '....kYYYYYkkkk..', '.....kkkkkwyyyk.',
-    '..kkkk..kwyyyyYk', '.kwyyyk.kyyyyYYk', 'kwyyyyYkkyyyYYYk', 'kyyyyYYk.kYYYYk.',
-    'kyyyYYYk..kkkk..', '.kYYYYk.........', '..kkkk..........', '................'],
-  boots: [
-    '................', '....kkkkkk......', '....kwwwwk......', '....krrrrk......',
-    '....krrrRk......', '....krrrRk......', '....krrrRk......', '....krrrRk......',
-    '...krrrrRkk.....', '...krrrrrrrkk...', '..krrrrrrrrrrk..', '..kRRRRRRRRRRk..',
-    '..kNNNNNNNNNNk..', '..kkkkkkkkkkkk..', '................', '................'],
   sword: [
     '.............kk.', '............kwgk', '...........kwgGk', '..........kwgGk.',
     '.........kwgGk..', '........kwgGk...', '.......kwgGk....', '..k...kwgGk.....',
     '.kyk.kwgGk......', '.kYykwgGk.......', '..kYykGk........', '...kYykk........',
     '..knkYyk........', '.knNkkYk........', '.kNk..kk........', '..k.............'],
-  saw: [
-    '.......kk.......', '...kk.kggk.kk...', '..kggkkggkkggk..', '..kgGGggggGGgk..',
-    '...kGggggggGk...', '.kkkggkkkkggkkk.', 'kggggkrrrrkggggk', '.kkggkrwwrkggkk.',
-    '.kkggkrwwrkggkk.', 'kggggkrrrrkggggk', '.kkkggkkkkggkkk.', '...kGggggggGk...',
-    '..kgGGggggGGgk..', '..kggkkggkkggk..', '...kk.kggk.kk...', '.......kk.......'],
-  bolt: [
-    '........kkkkk...', '.......kwyyk....', '......kwyyk.....', '.....kwyyk......',
-    '....kwyyk.......', '...kwyykkkk.....', '..kwyyyyyyk.....', '..kkkkyyyk......',
-    '.....kyyk.......', '....kyyk........', '....kyk.........', '...kyk..........',
-    '...kk...........', '..kk............', '..k.............', '................'],
   sand: [
     '..kkkkkkkkkkkk..', '..koooooooooOk..', '..kkkkkkkkkkkk..', '...kwwwwwwwwk...',
     '...kwyyyyyywk...', '....kyyyyyyk....', '.....kyyyyk.....', '......kyyk......',
@@ -117,11 +136,34 @@ const ART = {
     '...kttkttkttk...', '....kttttttk....', '.kkkkttttttkkkk.', 'ktttttwwwwtttttk',
     'ktttttwwwwtttttk', '.kkkkttttttkkkk.', '....kttttttk....', '...kttkttkttk...',
     '..kttkkttkkttk..', '...kk.kttk.kk...', '......kttk......', '.......kk.......'],
-  hunter: [
-    '................', '...kkkkkkkkkk...', '..kwwwwwwwwwwk..', '.kwwwwwwwwwwggk.',
-    '.kwwwwwwwwwwggk.', '.kwkkkwwwkkkwgk.', '.kwkrkwwwkrkwgk.', '.kwkkkwwwkkkwgk.',
-    '.kwwwwkkwwwwggk.', '..kwwwwwwwwggk..', '...kwkwkwkwgk...', '...kwkwkwkwgk...',
-    '...kkkkkkkkkk...', '................', '................', '................'],
+
+  /* 손에 드는 것 */
+  bow: [
+    '.kkk....', '.kOOkk..', '..kkOOk.', '...wkOk.', '...w.kOk', '...w.kOk',
+    '...w.kOk', '...w.kOk', '...wkOk.', '..kkOOk.', '.kOOkk..', '.kkk....'],
+  blade: [
+    '..k..', '.kwk.', '.kwk.', '.kwk.', '.kwk.', '.kwk.', '.kwk.', '.kGk.', 'kyyyk', '.kNk.', '.kNk.', '..k..'],
+  staff: [
+    '.kkk.', 'kawak', 'kaack', '.kkk.', '.kNk.', '.kNk.', '.kNk.', '.kNk.', '.kNk.', '.kNk.', '.kNk.', '.kkk.'],
+
+  /* 스킬 그림 */
+  guard: [
+    '................', '..kkkkkkkkkkkk..', '..kggggggggggk..', '..kgbbbyybbbgk..',
+    '..kgbbbyybbbgk..', '..kgbbbyybbbgk..', '..kgyyyyyyyygk..', '..kgyyyyyyyygk..',
+    '..kgBBByyBBBgk..', '..kgBBByyBBBgk..', '...kgBByyBBgk...', '...kgBByyBBgk...',
+    '....kgByyBgk....', '.....kgyygk.....', '......kggk......', '.......kk.......'],
+  arrows: [
+    '....k.....k.....', '...kNk...kNk....', '...kNk...kNk....', '...kNk...kNk..k.',
+    '...kNk...kNk.kNk', '...kNk...kNk.kNk', '..kgNgk.kgNgkkNk', '..kggGk.kggGkkNk',
+    '...kGk...kGk.kNk', '....k.....k.kgNg', '............kggG', '.............kGk',
+    '..............k.', '................', '................', '................'],
+  heart: [
+    '..........', '.kkk..kkk.', 'krrrkkrrrk', 'krwrrrrrrk', 'krrrrrrrRk',
+    '.krrrrrRk.', '..krrrRk..', '...krRk...', '....kk....', '..........'],
+  arrow: ['kk......kk.', 'kNNNNNNNggk', 'kk......kk.'],
+  prev: [
+    '......kk..', '.....kwk..', '....kwwk..', '...kwwwk..', '..kwwwwk..',
+    '..kwwwwk..', '...kwwwk..', '....kwwk..', '.....kwk..', '......kk..'],
 
   /* 작은 아이콘 */
   clock: [
@@ -199,15 +241,29 @@ function flipSprite(src) {
 }
 
 const SPR = {};
-for (const k in ART) if (k !== 'nugget' && k !== 'gem') SPR[k] = mkSprite(ART[k]);
+for (const k in ART) if (!['nugget', 'gem', 'staff'].includes(k)) SPR[k] = mkSprite(ART[k]);
 SPR.ore = {};
 for (const k in ORE_PAL) SPR.ore[k] = mkSprite(k === 'diamond' ? ART.gem : ART.nugget, ORE_PAL[k]);
-SPR.miner = {};
-for (const [dir, legs] of [['d', 'd'], ['u', 'd'], ['r', 'r']]) {
-  SPR.miner[dir] = ['', 'a', 'b'].map(f => mkSprite([...MINER[dir], ...MINER_LEGS[legs + f]]));
+SPR.next = flipSprite(SPR.prev);
+SPR.staffIce = mkSprite(ART.staff, ORE_PAL.diamond);
+SPR.staffHeal = mkSprite(ART.staff, { a: '#ffb3a8', c: '#e0483f' });
+SPR.staffTime = mkSprite(ART.staff, ORE_PAL.gold);
+
+/* 캐릭터마다 걷는 그림 석 장. 방패병처럼 몸에 b색을 따로 쓰면 keep으로 지킨다 */
+SPR.hero = {};
+SPR.down = {};
+for (const id in HERO_ART) {
+  const h = HERO_ART[id];
+  SPR.hero[id] = LEGS[h.legs].map(legs => {
+    const cv = mkSprite([...h.rows, ...legs], h.pal);
+    if (h.keep) cv.getContext('2d').drawImage(mkSprite(h.rows, h.keep), 0, 0);
+    return cv;
+  });
+  SPR.down[id] = tintSprite(SPR.hero[id][0], '#5d4a63', 0.7);
 }
-SPR.miner.l = SPR.miner.r.map(flipSprite);
 SPR.white = {};
-for (const k of ['slime', 'bat0', 'bat1', 'golem']) SPR.white[k] = tintSprite(SPR[k], '#fff4e2');
 SPR.ice = {};
-for (const k of ['slime', 'bat0', 'bat1', 'golem']) SPR.ice[k] = tintSprite(SPR[k], '#8ff0e2', 0.62);
+for (const k of ['slime', 'bat0', 'bat1', 'golem']) {
+  SPR.white[k] = tintSprite(SPR[k], '#fff4e2', 0.6);
+  SPR.ice[k] = tintSprite(SPR[k], '#8ff0e2', 0.62);
+}
