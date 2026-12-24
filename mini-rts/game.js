@@ -56,7 +56,8 @@ function begin(state) {
   /* 로비가 제 크기로 그려 둔 그림을 전장 크기로 다시 그린다 */
   sharp = 0; $('cover').hidden = true; $('era').className = '';
   eyes = []; survey(); between(1);
-  if (S.over >= 0) finish();
+  if (S.over >= 0) return finish();
+  Sound.hush(false); Sound.tune('era' + t.era); if (!state) Sound.call('start');
 }
 /* 기지와 건물 터 넷, 본진 철이 한눈에 들어오는 자리 */
 const homeView = () => ({ x: S.teams[ME].base.x - .5, y: S.teams[ME].base.y - 2.7 });
@@ -149,6 +150,9 @@ function spread() {
 }
 /* 지금 눈에 보이는 자리인가 */
 const lit = (x, y) => eyes.some(e => Sim.reach(x - e.x, y - e.y) < e.r - .3);
+/* 소리도 보고 있는 곳에서 난다. 화면 밖으로 멀어질수록 작아지고 화면 하나만큼 더 가면 안 들린다. least는 멀리서도 들려야 하는 것의 가장 작은 크기 */
+const heard = p => { const u = (p.x - cam.x) * C / (W / 2), d = Math.max(Math.abs(u), Math.abs(p.y - cam.y) * C / (H / 2)); return [d < 1 ? 1 - d * .2 : Math.max(0, .8 * (2.2 - d) / 1.2), u]; };
+const hear = (name, p, v = 1, least = 0) => { const [k, u] = heard(p); Sound.cut(name, v * Math.max(k, least), u); };
 /* 셈은 1초에 스무 번만 하고, 그 사이에는 있던 자리에 그대로 다시 찍는다 */
 function fog() {
   const l = cam.x - W / 2 / C, t = cam.y - H / 2 / C;
@@ -436,7 +440,7 @@ function visit(b) {
 /* ---------- 멈춤과 끝 ---------- */
 function stop() {
   if (!S || S.over >= 0 || paused) return;
-  paused = true; keys.clear(); open('');
+  paused = true; keys.clear(); open(''); Sound.hush(true);
   cover('멈춤', '적 기지를 부수면 이긴다', '계속하기', '나가기');
 }
 $('pause').addEventListener('click', stop);
@@ -448,10 +452,10 @@ function keep() {
 function kept() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch (_) { return null; } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); keep(); } });
 addEventListener('pagehide', keep);
-$('go').addEventListener('click', () => { if (S.over >= 0) leave(); else { paused = false; $('cover').hidden = true; } });
+$('go').addEventListener('click', () => { if (S.over >= 0) leave(); else { paused = false; $('cover').hidden = true; Sound.hush(false); } });
 /* 끝난 판에서는 바로 한 판 더, 멈춘 판에서는 버리고 나간다 */
 $('again').addEventListener('click', () => { if (S.over >= 0) begin(); else leave(); });
-function leave() { const done = S.over >= 0; S = null; follow = 0; fly = null; picked.clear(); $('cover').hidden = true; keep(); Lobby.show(done); }
+function leave() { const done = S.over >= 0; S = null; follow = 0; fly = null; picked.clear(); $('cover').hidden = true; keep(); Sound.hush(false); Lobby.show(done); }
 /* 앱으로 묶었을 때만 있는 것들. 컴퓨터의 전체 화면에는 닫는 단추가 없어서 끝내기를 여기에 둔다 */
 const desk = window.desktop, phone = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
 $('quit').addEventListener('click', () => { keep(); desk.quit(); });
@@ -459,7 +463,7 @@ $('quit').addEventListener('click', () => { keep(); desk.quit(); });
 if (phone) phone.addListener('backButton', () => { if (!S || paused || S.over >= 0) { keep(); phone.minimizeApp(); } else stop(); });
 function cover(title, msg, go, again) {
   $('ttl').textContent = title; $('msg').textContent = msg; $('go').textContent = go;
-  $('again').textContent = again || ''; $('again').hidden = !again; $('quit').hidden = !desk; $('more2').hidden = !again && !desk; $('cover').hidden = false; $('go').focus({ preventScroll: true });
+  $('again').textContent = again || ''; $('again').hidden = !again; $('quit').hidden = !desk; $('cover').hidden = false; $('go').focus({ preventScroll: true });
 }
 function finish() {
   const s = Math.round(S.tick / R.tps), time = Math.floor(s / 60) + '분 ' + s % 60 + '초', t = S.teams[ME];
@@ -479,8 +483,8 @@ const josa = (w, a, b) => w + ((w.charCodeAt(w.length - 1) - 44032) % 28 ? a : b
 const nameOf = (kind, line, team = ME) => TROOPS[kind][line || 0][eraOf(team)][0];
 function say(text, cls) { toast = { text, cls: cls || '', until: clock + 2.2 }; hudAt = 0; }
 /* 같은 경고는 gap초에 한 번만 글로 알리고, 작은 지도에는 그때마다 표시한다 */
-function seldom(text, gap, cls) { if (clock - (told[text] === undefined ? -999 : told[text]) > gap) { told[text] = clock; say(text, cls); } }
-function warn(text, p, gap) { blink(p); seldom(text, gap, 'warn'); }
+function seldom(text, gap, cls, cut) { if (clock - (told[text] === undefined ? -999 : told[text]) > gap) { told[text] = clock; say(text, cls); if (cut) Sound.cut(cut); } }
+function warn(text, p, gap, cut) { blink(p); seldom(text, gap, 'warn', cut); }
 function blink(p) { const a = alerts.find(v => len(v, p) < 6); if (a) a.until = clock + 3; else alerts.push({ x: p.x, y: p.y, until: clock + 3 }); }
 const ring = (p, r) => fx.push({ k: 'ring', x: p.x, y: p.y, r, t: 0, life: .5 });
 const HANDLE = {
@@ -488,12 +492,14 @@ const HANDLE = {
     const b = S.teams[e.team].base;
     if (lit(e.x, e.y) && lit(b.x, b.y - 2)) fx.push({ k: 'throw', team: e.team, kind: e.kind, n: e.n, x: e.x, y: e.y, bx: b.x - .2, by: b.y - .5, t: 0, life: .34 });
   },
-  born(e) { if (lit(e.x, e.y)) puff(e.x, e.y, 6); },
+  born(e) { if (lit(e.x, e.y)) puff(e.x, e.y, 6); if (e.team === ME) Sound.cut('ding'); },
   shot(e) {
-    if (e.foe === ME && e.unit < 0) warn('기지가 공격받는다', S.teams[ME].base, 12);
+    if (e.team === ME || e.foe === ME) Sound.fight();
+    if (e.foe === ME && e.unit < 0) warn('기지가 공격받는다', S.teams[ME].base, 12, 'alarm');
     else if (e.foe === ME && !onScreen({ x: e.tx, y: e.ty }, 0)) blink({ x: e.tx, y: e.ty });
     if (!lit(e.x, e.y) && !lit(e.tx, e.ty)) return;
     const v = view.get(e.man), era = eraOf(e.team), o = { team: e.team, kind: e.arm, line: e.line, era }, q = Art.traits(o), hit = S.men.find(m => m.id === e.unit), ty = e.ty - (e.unit < 0 ? .9 : .45) - (hit ? tall(hit) : 0);
+    Sound.shot(e.arm + (e.line || 0) + era, ...heard(e));
     if (v) v.kick = 1;
     if (q.tip) {
       /* 탈것은 포구에서 쏜다. 비행기는 떠 있는 자리에서 쏘되, 앞을 볼 때만 불꽃이 보인다 */
@@ -518,14 +524,16 @@ const HANDLE = {
   },
   /* 기병이 칼로 벤다 */
   slash(e) {
-    if (e.foe === ME) { if (e.unit < 0) warn('기지가 공격받는다', S.teams[ME].base, 12); else if (!onScreen({ x: e.tx, y: e.ty }, 0)) blink({ x: e.tx, y: e.ty }); }
+    if (e.team === ME || e.foe === ME) Sound.fight();
+    if (e.foe === ME) { if (e.unit < 0) warn('기지가 공격받는다', S.teams[ME].base, 12, 'alarm'); else if (!onScreen({ x: e.tx, y: e.ty }, 0)) blink({ x: e.tx, y: e.ty }); }
     const v = view.get(e.man);
     if (v) v.cut = 1;
-    if (lit(e.tx, e.ty)) puff(e.tx, e.ty - .2, 3);
+    if (lit(e.tx, e.ty)) { puff(e.tx, e.ty - .2, 3); hear('sabre', e); }
   },
   burst(e) {
     if (!lit(e.x, e.y)) return;
     fx.push({ k: 'burst', x: e.x + (e.wall ? (Math.random() - .5) * .8 : 0), y: e.y - (e.wall ? .7 : 0), seed: S.tick % 97, t: 0, life: 1.1 });
+    hear('boom', e); if (e.wall) hear('crumble', e, .5);
   },
   fall(e) {
     const v = view.get(e.unit), era = eraOf(e.team), o = { team: e.team, kind: e.arm || '', line: e.line || 0, era }, q = Art.traits(o), body = Object.assign(o, { x: e.x, y: e.y, man: e.man, aid: e.aid, face: e.face, t: 0 });
@@ -534,7 +542,7 @@ const HANDLE = {
     if (!q.tip) { bodies.push(body); return; }
     /* 비행기는 연기를 끌며 떨어진 다음에 터진다 */
     bodies.push(Object.assign(body, { wreck: true, dir: v && v.dir !== undefined ? v.dir : 0, car: v && v.car, x: q.fly && v ? v.px : e.x, y: q.fly && v ? v.py : e.y, high: tall(o) }));
-    if (!q.fly) fx.push({ k: 'burst', x: e.x, y: e.y - .3, seed: e.unit, t: 0, life: 1.1 });
+    if (!q.fly) { fx.push({ k: 'burst', x: e.x, y: e.y - .3, seed: e.unit, t: 0, life: 1.1 }); hear('boom', e, .8); }
     if (q.crew) for (const d of [-1, 1]) bodies.push({ x: e.x + d * .7, y: e.y + .35 + d * .12, team: e.team, man: 1, era, line: 0, face: d, t: 0 });
   },
   built(e) {
@@ -543,58 +551,67 @@ const HANDLE = {
   },
   era(e) {
     for (const m of S.men) if (m.team === e.team && lit(m.x, m.y)) puff(m.x, m.y - .3, m.kind === 'rifle' ? 6 : 10);
-    if (e.team === FOE) return say('적이 ' + ERA[e.era] + '에 들어섰다', 'warn');
+    if (e.team === FOE) { Sound.cut('toll'); return say('적이 ' + ERA[e.era] + '에 들어섰다', 'warn'); }
+    Sound.call('era'); Sound.tune('era' + e.era);
     $('era').textContent = ERA[e.era]; $('era').className = 'show'; eraEnd = clock + 2;
   },
-  gone(e) { const o = S.ores[e.ore]; if (lit(o.x, o.y)) for (let i = 0; i < 12; i++) chip(o.x, o.y - .2, o.k); },
+  gone(e) { const o = S.ores[e.ore]; if (lit(o.x, o.y)) { for (let i = 0; i < 12; i++) chip(o.x, o.y - .2, o.k); hear('crumble', o, .4); } },
   wiped(e) {
     if (e.kind === 'loco') return;
-    if (e.team === ME) { picked.delete(e.kind); if (shelf === e.kind) open(''); say('부대 전멸', 'warn'); }
+    if (e.team === ME) { picked.delete(e.kind); if (shelf === e.kind) open(''); say('부대 전멸', 'warn'); Sound.cut('toll'); }
     else if (lit(e.x, e.y)) { if (e.team === FOE) say('적 부대 전멸'); else if (troops().some(q => Sim.reach(q.x - e.x, q.y - e.y) < 10)) say('금맥 확보'); }
   },
   /* 장갑열차는 멀리서도 기적이 들린다 */
-  loco(e) { blink(e); say((e.side ? '오른쪽' : '왼쪽') + ' 역에 장갑열차가 온다'); },
+  loco(e) { blink(e); hear('whistle', e, 1, .5); say((e.side ? '오른쪽' : '왼쪽') + ' 역에 장갑열차가 온다'); },
   boon(e) {
-    if (e.team === ME) { for (const m of S.men) if (m.team === ME && lit(m.x, m.y)) puff(m.x, m.y - .3, 7); say('부대가 다 나았다, 한동안 두 배로 빨리 쏜다'); }
-    else say('적이 장갑열차를 부쉈다', 'warn');
+    if (e.team === ME) { for (const m of S.men) if (m.team === ME && lit(m.x, m.y)) puff(m.x, m.y - .3, 7); say('부대가 다 나았다, 한동안 두 배로 빨리 쏜다'); Sound.call('boon'); }
+    else { say('적이 장갑열차를 부쉈다', 'warn'); Sound.cut('toll'); }
   },
   over(e) {
     picked.clear(); open(''); crewAt = -1; follow = 0; endAt = clock + 2.4;
+    Sound.tune(null); Sound.call(e.team === ME ? 'win' : 'lose'); Sound.cut('crumble');
     { const b = S.teams[1 - e.team].base; jump(b.x, b.y - 1); for (let i = 0; i < 9; i++) fx.push({ k: 'smoke', x: b.x + (i % 3 - 1) * .9, y: b.y - .5 - (i % 4) * .4, seed: i * 11, face: i % 2 ? 1 : -1, t: -i * .13, life: 2 }); }
   }
 };
 /* 우리 편 일일 때만 알리는 것들 */
 const MINE = {
-  sent(e) { fx.push({ k: 'path', unit: e.unit, t: 0, life: .9 }); },
-  scouted(e) { chase(e.unit); ring(e, .8); },
-  marched(e) { chase(e.squad); ring(e, 1.1); },
+  /* 명령을 알아들었다는 표시. 광부는 똑 소리로, 부대는 북소리로 답한다 */
+  queued() { Sound.cut('tick'); },
+  sent(e) { fx.push({ k: 'path', unit: e.unit, t: 0, life: .9 }); Sound.cut('tick'); },
+  pulled() { Sound.cut('tick', .7); },
+  scouted(e) { chase(e.unit); ring(e, .8); Sound.cut('tick'); },
+  marched(e) { chase(e.squad); ring(e, 1.1); Sound.cut('drum'); },
+  retreated() { Sound.cut('back'); },
+  drafted() { Sound.cut('drum'); },
   found(e) {
     const p = S.ores[e.ore];
     if (p.k === 'iron') return;
     if (Sim.guarded(S, e.ore)) say(SAY.guarded); else say(p.k === 'coal' ? '탄광 발견' : p.big ? '금광 발견' : '금맥 발견');
-    ring(p, p.big || p.k === 'coal' ? 3 : 1.5);
+    ring(p, p.big || p.k === 'coal' ? 3 : 1.5); Sound.cut('chime');
   },
-  flee(e) { if (e.from > 1 && e.ore >= 0) say(SAY.guarded); else warn('광부가 적을 피한다', e, 10); },
+  flee(e) { if (e.from > 1 && e.ore >= 0) { say(SAY.guarded); Sound.cut('pipe'); } else warn('광부가 적을 피한다', e, 10, 'pipe'); },
   /* 피했던 광부가 제 일터로 돌아간다. 다시 보낼 필요가 없다는 것을 알려 준다 */
   resumed(e) { const o = S.ores[e.ore]; if (o.k !== 'iron') seldom('광부가 ' + (o.k === 'coal' ? '탄광' : o.big ? '금광' : '금맥') + '으로 돌아간다', 25); },
-  cap() { say('광부는 ' + Sim.cap(S.teams[ME]) + '명까지다' + (S.teams[ME].site.home.lvl < R.build.home.cost.length ? ', 주택을 지어라' : ''), 'warn'); },
+  cap() { say('광부는 ' + Sim.cap(S.teams[ME]) + '명까지다' + (S.teams[ME].site.home.lvl < R.build.home.cost.length ? ', 주택을 지어라' : ''), 'warn'); Sound.cut('no'); },
   /* 지으러 가는 모습을 보여 준다 */
-  building(e) { const p = PLOTS[ME].find(v => v.b === e.b); ring({ x: p.x, y: p.y }, 1.7); if (!onScreen(p, 0)) jump(p.x, p.y - 1); },
+  building(e) { const p = PLOTS[ME].find(v => v.b === e.b); ring({ x: p.x, y: p.y }, 1.7); if (!onScreen(p, 0)) jump(p.x, p.y - 1); Sound.cut('knock'); },
   /* 제철소는 석탄이 있으면 곧바로 돌면서 따로 알린다 */
-  built(e) { if (e.b !== 'mill' || !S.teams[ME].have.coal) say(NAME[e.b] + (e.b === 'home' || e.b === 'shop' ? '을' : '를') + ' 지었다'); },
-  mustered(e) { puff(e.x, e.y, 9); say(josa(nameOf(e.kind, e.line), '이', '가') + ' 모였다'); },
+  built(e) { hear('build', PLOTS[ME].find(v => v.b === e.b), 1, .5); if (e.b !== 'mill' || !S.teams[ME].have.coal) say(NAME[e.b] + (e.b === 'home' || e.b === 'shop' ? '을' : '를') + ' 지었다'); },
+  mustered(e) { puff(e.x, e.y, 9); say(josa(nameOf(e.kind, e.line), '이', '가') + ' 모였다'); Sound.call('muster'); },
   /* 갈래를 옮긴 부대는 그 자리에서 무기를 바꿔 든다 */
-  branched(e) { for (const m of S.men) if (m.sq === e.squad) puff(m.x, m.y - .3, 7); },
+  branched(e) { for (const m of S.men) if (m.sq === e.squad) puff(m.x, m.y - .3, 7); Sound.cut('clank'); },
+  /* 넘어갈 시대의 음악을 그사이 받아 둔다 */
+  advancing() { Sound.cut('clank'); Sound.ready('era' + (S.teams[ME].era + 1)); },
   refill(e) { const p = RALLY[ME][e.kind]; Object.keys(e.cost).forEach((k, i) => fx.push({ k: 'plus', x: p.x, y: p.y - 1.2 - i * .5, n: -e.cost[k], kind: k, t: 0, life: .95 })); },
-  run() { if (ranAt < 0) say('제철소 가동, 철 두 배'); ranAt = clock; },
+  run() { if (ranAt < 0 || clock - ranAt > 12) hear('steam', PLOTS[ME].find(v => v.b === 'mill'), 1, ranAt < 0 ? .6 : 0); if (ranAt < 0) say('제철소 가동, 철 두 배'); ranAt = clock; },
   /* 석탄이 바닥에서 오르내릴 때마다 말하면 시끄럽다 */
   stop() { if (clock - ranAt > 12) seldom('석탄이 떨어졌다', 90, 'warn'); ranAt = Math.max(ranAt, 0); },
-  upgraded(e) { say('캐는 양 +' + e.lvl * 50 + '%'); }
+  upgraded(e) { say('캐는 양 +' + e.lvl * 50 + '%'); Sound.cut('clank'); }
 };
 function handle(e) {
   if (HANDLE[e.k]) HANDLE[e.k](e);
   if (e.team !== ME) return;
-  if (MINE[e.k]) MINE[e.k](e); else if (SAY[e.k]) say(SAY[e.k], 'warn');
+  if (MINE[e.k]) MINE[e.k](e); else if (SAY[e.k]) { say(SAY[e.k], 'warn'); Sound.cut('no'); }
 }
 /* 그 편의 시대. 도적은 언제나 가스등 시대에 산다 */
 const eraOf = team => team > 1 ? 0 : S.teams[team].era;
@@ -628,12 +645,12 @@ function drawUnit(u, x, y, dt, a) {
   const pose = u.load ? u.kind : u.st === 'mine' || u.st === 'raise' ? 'mine' : going ? 'walk' : 'idle';
   let f = v.ph;
   /* 지을 때도 같은 몸짓으로 두드리고, 칠 때마다 먼지가 난다 */
-  if (u.st === 'raise') { f = swing(beat % 1); if (Math.floor(beat + .18) > v.hits) { v.hits = Math.floor(beat + .18); puff(x + .66, y - .1, 4); } }
+  if (u.st === 'raise') { f = swing(beat % 1); if (Math.floor(beat + .18) > v.hits) { v.hits = Math.floor(beat + .18); puff(x + .66, y - .1, 4); hear('knock', { x, y }, .8); } }
   if (u.st === 'mine' && u.ore >= 0) {
     const o = S.ores[u.ore], sec = R[o.k].sec, n = Math.round(sec / .66), c = clamp((sec - u.t + a / R.tps) / sec, 0, 1) * n;
     f = swing(c % 1);
     if (Math.floor(c + .18) > v.hits) {
-      v.hits = Math.floor(c + .18); shake[o.id] = 1;
+      v.hits = Math.floor(c + .18); shake[o.id] = 1; hear('pick', { x, y });
       for (let i = 0; i < 3; i++) chip(x + u.face * .62, y - .12, o.k);
     }
   }
@@ -827,7 +844,7 @@ function draw(a, dt) {
     b.t += dt;
     /* 떨어지는 비행기는 땅에 닿을 때 터진다 */
     const z = b.high ? Math.max(0, b.high * (1 - b.t * b.t / .3)) : 0;
-    if (b.high && !z) { b.high = 0; fx.push({ k: 'burst', x: b.x, y: b.y - .3, seed: S.tick % 97, t: 0, life: 1.1 }); }
+    if (b.high && !z) { b.high = 0; fx.push({ k: 'burst', x: b.x, y: b.y - .3, seed: S.tick % 97, t: 0, life: 1.1 }); hear('boom', b); }
     if (!onScreen(b, 3)) continue;
     add(b.y - .1 + (z ? 90 : 0), () => { if (b.wreck) return Art.wreck(g, b.x, b.y - z, b, b.t / 7, time); g.globalAlpha = clamp(7 - b.t, 0, 1); Art.fallen(g, b.x, b.y, b, ease(Math.min(1, b.t / .32))); g.globalAlpha = 1; });
   }
@@ -960,7 +977,7 @@ function hud(dt) {
   css(fg, [picked.size && 'aim']);
   $('home').hidden = onScreen(t.base, 0);
   css($('home'), ['flat', t.hit && S.tick - t.hit < 4 * R.tps && 'hit']);
-  crewBox();
+  crewBox(); Sound.beat();
 
   if (toast && toast.until < clock) toast = null;
   if (eraEnd && clock > eraEnd) { eraEnd = 0; $('era').className = ''; }
@@ -1056,6 +1073,19 @@ function frame(now) {
 for (const k of ['pointerdown', 'pointerup', 'click', 'keydown']) addEventListener(k, () => { hudAt = 0; });
 
 for (const c of document.querySelectorAll('[data-ic]')) pic(c, c.dataset.ic);
+/* 음악과 효과음을 따로 끄는 단추. 로비와 멈춤 창에 같은 것을 둔다 */
+const MUTES = {
+  music: ['음악', '<path d="M8.8 17.6V5.7L20 3.4v11.8M8.8 9.6 20 7.3"/><ellipse class="f" cx="6.2" cy="17.7" rx="2.8" ry="2.2"/><ellipse class="f" cx="17.4" cy="15.3" rx="2.8" ry="2.2"/>'],
+  fx: ['효과음', '<path class="f" d="M3.4 9.3h3.4l5.4-4.4v14.2l-5.4-4.4H3.4z"/><path d="M15.4 8.9a4.4 4.4 0 0 1 0 6.2M18 6.2a8.2 8.2 0 0 1 0 11.6"/>']
+};
+const mutes = [];
+for (const box of document.querySelectorAll('.snd')) for (const k in MUTES) {
+  const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', MUTES[k][0]);
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + MUTES[k][1] + '<path class="x" d="M4 21 20 3"/></svg>';
+  b.addEventListener('click', () => { Sound.set(k, !Sound.on[k]); mute(); }); mutes.push([b, k]); box.append(b);
+}
+function mute() { for (const [b, k] of mutes) { b.setAttribute('aria-pressed', Sound.on[k]); css(b, [!Sound.on[k] && 'off']); } }
+mute();
 /* 전장 위 글자는 캔버스에 그리므로 글꼴을 미리 불러 둔다 */
 if (document.fonts) document.fonts.load('700 17px Hahmlet').catch(() => {});
 const boot = live => {

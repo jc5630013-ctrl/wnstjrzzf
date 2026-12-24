@@ -231,16 +231,16 @@ function frame(dt) {
   if (word && word.until < clock) word = null;
   ui.put($('word'), word ? word.text : ''); ui.css($('word'), [word && word.cls]);
 }
-const say = (text, cls) => { word = { text, cls, until: clock + 2.4 }; };
+const say = (text, cls, cut) => { word = { text, cls, until: clock + 2.4 }; if (cut) Sound.cut(cut); };
 
 /* ---------- 글과 단추 ---------- */
 let rows;
 function build(kind) {
   if (price(kind) === undefined) return;
-  if (!able(kind)) return say('국고가 £' + (price(kind) - own.money).toLocaleString('en-US') + ' 모자란다', 'warn');
+  if (!able(kind)) return say('국고가 £' + (price(kind) - own.money).toLocaleString('en-US') + ' 모자란다', 'warn', 'no');
   own.money -= price(kind); own.lvl[kind]++; keep(); leaf[kind] = { t: 0 };
   if (!calm) { rise[kind] = 0; puff(LOT[kind].x, LOT[kind].y + .6, 12); }
-  say(josa(firstOf(kind, own.lvl[kind]), '이', '가') + ' 열렸다'); refresh();
+  Sound.cut('build'); say(josa(firstOf(kind, own.lvl[kind]), '이', '가') + ' 열렸다', '', 'coin'); refresh();
 }
 function refresh() {
   ui.put($('money'), '£' + own.money.toLocaleString('en-US')); ui.put($('score'), own.win + own.loss ? own.win + '승 ' + own.loss + '패' : '');
@@ -293,7 +293,7 @@ function setup(o) {
   addEventListener('keydown', e => { if (!on || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'ArrowRight' || e.code === 'KeyD') step(1); else if (e.code === 'ArrowLeft' || e.code === 'KeyA') step(-1); else if (e.code === 'Enter' && tab === 'march' && document.activeElement === document.body) ui.start(); else return; e.preventDefault(); });
 }
 /* done이면 싸우고 돌아온 길이다. 지을 것이 있으면 도시부터 보여 준다 */
-function show(done) { on = true; document.body.classList.add('lobby'); $('lobby').hidden = false; tab = done && KINDS.some(able) ? 'town' : 'march'; cam = null; sharp = 0; word = null; refresh(); }
+function show(done) { on = true; document.body.classList.add('lobby'); $('lobby').hidden = false; tab = done && KINDS.some(able) ? 'town' : 'march'; cam = null; sharp = 0; word = null; refresh(); Sound.tune('lobby'); }
 function hide() { on = false; document.body.classList.remove('lobby'); $('lobby').hidden = true; dust = []; }
 function earn(win) { const n = win ? WIN : LOSS; own.money += n; own[win ? 'win' : 'loss']++; keep(); return n; }
 /* 이번 판에 두 편이 쓸 수 있는 갈래 */

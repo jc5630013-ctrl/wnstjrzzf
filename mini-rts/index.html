@@ -118,7 +118,15 @@ footer{grid-area:foot;padding:calc(var(--u)*12) calc(var(--u)*14) calc(var(--u)*
 .box p{margin:0;align-self:center;line-height:1.5;white-space:pre-line;word-break:keep-all}
 .box button{height:max(40px,calc(var(--u)*46))}
 #more2{display:flex;gap:calc(var(--u)*8)}
-#more2 button{flex:1}
+#more2>button{flex:1}
+/* 음악과 효과음 단추. 끈 것은 줄을 긋고 어둡게 둔다 */
+.snd{display:flex}
+.snd button{width:var(--tap);height:var(--tap);display:grid;place-items:center}
+.snd svg{width:calc(var(--u)*25);height:calc(var(--u)*25);fill:none;stroke:currentColor;stroke-width:1.9}
+.snd .f{fill:currentColor;stroke:none}
+.snd .x{display:none}
+.snd .off{color:var(--dim)}
+.snd .off .x{display:block;stroke-width:2.2}
 #go{background:var(--text);color:var(--ink)}
 
 /* 로비. 도시와 나무는 화면 가득 이어지고, 누를 것은 전투와 같은 띠와 줄에 둔다 */
@@ -128,7 +136,7 @@ body.lobby>:not(#lobby){visibility:hidden}
 #purse{position:absolute;inset:0 0 auto;height:var(--bar);padding:env(safe-area-inset-top) calc(var(--u)*16) 0;display:flex;align-items:center;justify-content:space-between;background:var(--ink);border-bottom:1.5px solid var(--rule)}
 #purse b{font-size:calc(var(--u)*23);font-variant-numeric:tabular-nums}
 #purse b::before{content:"국고";margin-right:calc(var(--u)*9);font-size:calc(var(--u)*14);color:var(--dim)}
-#score{font-size:calc(var(--u)*15);color:var(--dim)}
+#score{margin:0 calc(var(--u)*6) 0 auto;font-size:calc(var(--u)*15);color:var(--dim)}
 #word{top:calc(var(--bar) + var(--u)*12)}
 #dock{position:absolute;inset:auto 0 0;padding-bottom:env(safe-area-inset-bottom);background:var(--ink);border-top:1.5px solid var(--rule)}
 #schools{background:var(--panel)}
@@ -240,12 +248,12 @@ footer,.side{display:contents}
 <div id="cover" role="dialog" aria-modal="true" aria-labelledby="ttl" hidden><div class="box">
   <h1 id="ttl"></h1><p id="msg"></p>
   <button id="go" type="button"></button>
-  <div id="more2"><button id="again" class="flat" type="button">처음부터</button><button id="quit" class="flat" type="button" hidden>끝내기</button></div>
+  <div id="more2"><div class="snd"></div><button id="again" class="flat" type="button">처음부터</button><button id="quit" class="flat" type="button" hidden>끝내기</button></div>
 </div></div>
 
 <div id="lobby" hidden>
   <canvas id="view" role="img" aria-label="도시, 연병장, 병과 나무. 옆으로 쓸면 차례로 넘어간다."></canvas>
-  <div id="purse"><b id="money"></b><span id="score"></span></div>
+  <div id="purse"><b id="money"></b><span id="score"></span><div class="snd"></div></div>
   <div id="word" role="status"></div>
   <div id="dock">
     <div id="schools"></div>
@@ -261,6 +269,7 @@ footer,.side{display:contents}
 <script src="map.js"></script>
 <script src="sim.js"></script>
 <script src="art.js"></script>
+<script src="sound.js"></script>
 <script src="lobby.js"></script>
 <script src="game.js"></script>
 </body>
