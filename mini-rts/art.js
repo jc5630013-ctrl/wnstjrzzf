@@ -577,7 +577,7 @@ function icon(ctx, name, px) {
   sharp = px * .7;
   k.translate(px * x, px * y); k.scale(px * z, px * z); live(k, 0, 0, f);
   const edge = canvas(px, px), e = edge.getContext('2d'); e.drawImage(c, 0, 0); e.globalCompositeOperation = 'source-in'; e.fillStyle = name === 'coal' ? '#c3c8cc' : LINE; e.fillRect(0, 0, px, px);
-  for (let a = 0; a < 16; a++) ctx.drawImage(edge, Math.cos(a / 16 * TAU) * px * .024, Math.sin(a / 16 * TAU) * px * .024);
+  for (let a = 0; a < 48; a++) ctx.drawImage(edge, Math.cos(a / 48 * TAU) * px * .024, Math.sin(a / 48 * TAU) * px * .024);
   ctx.drawImage(c, 0, 0); sharp = old;
 }
 

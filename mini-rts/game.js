@@ -321,9 +321,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { sto
 addEventListener('pagehide', keep);
 $('go').addEventListener('click', () => { if (S.over >= 0) begin(); else { paused = false; $('cover').hidden = true; } });
 $('again').addEventListener('click', () => begin());
+/* 앱으로 묶었을 때만 있는 것. 전체 화면에는 닫는 단추가 없어서 끝내기를 여기에 둔다 */
+const desk = window.desktop;
+$('quit').addEventListener('click', () => { keep(); desk.quit(); });
 function cover(title, msg, go, again) {
   $('ttl').textContent = title; $('msg').textContent = msg; $('go').textContent = go;
-  $('again').hidden = !again; $('cover').hidden = false; $('go').focus({ preventScroll: true });
+  $('again').hidden = !again; $('quit').hidden = !desk; $('more2').hidden = !again && !desk; $('cover').hidden = false; $('go').focus({ preventScroll: true });
 }
 function finish() {
   const s = Math.round(S.tick / R.tps), time = (s >= 60 ? Math.floor(s / 60) + '분 ' : '') + s % 60 + '초', t = S.teams[ME], goal = count(R.goal);
@@ -689,8 +692,8 @@ function frame(now) {
 $('cost').textContent = R.cost;
 $('train').setAttribute('aria-label', '광부 뽑기. 철 ' + R.cost);
 icons();
-/* 글꼴은 쓰는 글자만 나눠 받는다. 게임 중에 글자가 바뀌어 보이지 않게 미리 받아 둔다 */
-if (document.fonts) document.fonts.load('700 17px Hahmlet', [HANDLE.wiped, march, cover, finish, warn, hud].join('') + Object.values(MINE).join('') + JSON.stringify([SAY, GUIDE]) + document.body.textContent + '멈춤계속하기을먼저모으거나0123456789,/+−×').catch(() => {});
+/* 전장 위 글자는 캔버스에 그리므로 글꼴을 미리 불러 둔다 */
+if (document.fonts) document.fonts.load('700 17px Hahmlet').catch(() => {});
 const boot = live => {
   const mine = v => v && v.v === R.version && v.units ? v : null, old = mine(live) || mine(kept());
   eyes = [];

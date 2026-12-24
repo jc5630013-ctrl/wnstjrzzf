@@ -1,0 +1,52 @@
+{
+  "name": "mini-rts",
+  "productName": "mini-rts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "휴대폰 세로 화면과 컴퓨터 가로 화면에서 하는 쉬운 RTS",
+  "author": "mini-rts",
+  "main": "main.js",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "www": "node build.js",
+    "start": "npm run www && electron .",
+    "steam": "npm run www && electron-builder --win --x64",
+    "android": "node phone.js android",
+    "ios": "node phone.js ios"
+  },
+  "build": {
+    "appId": "app.minirts.prototype",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "www/**"
+    ],
+    "icon": "assets/icon.png",
+    "win": {
+      "target": "dir"
+    },
+    "linux": {
+      "target": "dir",
+      "category": "Game"
+    },
+    "publish": null,
+    "electronLanguages": [
+      "ko",
+      "en-US"
+    ]
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "appId": "app.minirts.prototype",
+  "appName": "mini-rts",
+  "webDir": "www",
+  "backgroundColor": "#231c17",
+  "plugins": {
+    "SystemBars": { "style": "DARK", "initialViewportFitValueHint": "cover" }
+  }
+}
