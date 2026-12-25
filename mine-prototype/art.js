@@ -147,11 +147,19 @@ const bodyOf = (id, s = {}) => {
   return [v.body ? [...a.body, ...v.body.map(wind)] : a.body, v.cuts ? [...a.cuts, ...v.cuts] : a.cuts];
 };
 const EYE = blob(0, 0, 1, 9, 0.2), PUPIL = blob(0, 0, 1, 7, 0.6);
-/* 눈이 표정의 전부다. look 보는 쪽(-1~1), lid 감긴 정도(0 뜸, 1 감음), slant 눈꺼풀 기울기(+면 성남) */
+/* 눈이 표정의 전부다. look 보는 쪽(-1~1), lid 감긴 정도(0 뜸, 1 감음), slant 눈꺼풀 기울기(+면 성남), fire 눈에 붙은 파란 불(스킬을 쓸 수 있다. 값은 시각), joy 웃는 눈 */
 function drawEye(g, x, y, r, s) {
   const lid = s.lid || 0;
+  r *= s.wide || 1;
+  if (s.fire) {
+    const p = [], q = [];
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 - Math.PI / 2, l = i % 2 ? 1.3 : 1.56 + Math.max(0, -Math.sin(a)) * 0.62 + Math.sin(s.fire * 9 + i * 2.1) * 0.13; p.push(Math.cos(a) * l, Math.sin(a) * l); q.push(Math.cos(a) * l * 0.86, Math.sin(a) * l * 0.84); }
+    cut(g, p, FIRE, x, y, r); cut(g, q, '#8fe6fb', x, y, r);
+  }
   cut(g, EYE, s.deep, x, y, r * 1.2);
   if (lid >= 0.95) { cut(g, EYE, s.col, x, y, r); cut(g, [-1, -0.05, -0.3, 0.44, 0.35, 0.46, 1, 0, 0.35, 0.14, -0.3, 0.14], s.deep, x, y, r); return; }
+  /* 활짝 웃으면 눈이 무지개처럼 휜다 */
+  if (s.joy) { cut(g, EYE, s.col, x, y, r); cut(g, [-1.02, 0.42, -0.86, -0.3, -0.34, -0.76, 0.34, -0.76, 0.86, -0.3, 1.02, 0.42, 0.5, 0.42, 0.28, -0.08, -0.28, -0.08, -0.5, 0.42], PAPER, x, y + r * 0.1, r * 1.04); return; }
   cut(g, EYE, s.white || PAPER, x, y, r);
   g.save(); trace(g, EYE, x, y, r); g.clip();
   const lx = (s.look ? s.look[0] : 0.5) * r * 0.42, ly = (s.look ? s.look[1] : 0) * r * 0.42;
@@ -426,8 +434,22 @@ GEMS.diamond.lump = s => [[-4.6, 2.2, 8.6, -2.6, 1], [4.8, 2.1, 9, 2.6, 1], [0.4
   const q = k => spot(s, n * 9 + k, 23);
   return spike(x + (q(0) - 0.5) * 1.6, 7, w * (0.9 + q(1) * 0.25), h * (0.8 + q(2) * 0.32), lean + (q(3) - 0.5) * 2, GLINT[c]);
 });
+/* 노다지: 한 칸을 가득 채운 금덩이 */
+GEMS.nugget = { ...GEMS.gold, icon: 3, lump: s => {
+  const q = k => spot(s, k, 24), c = ['#fff2b0', '#ffd23a', '#e09a10', '#a06405'];
+  return [[...chunk(0, -0.6, 7.6, 6.9, s + 3, c, 8), [nick(-5.2, -1.4, -1.2, -5.2, 1.6), '#fffbe2'], [nick(-1.6, 2.6, 2, -0.6, 1), '#fff2b0']], chunk(-5 + q(1), 5, 3.2, 2.7, s + 7, c, 6), chunk(5.2 - q(2), 4.6, 3.4, 2.9, s + 8, c, 6)];
+} };
+/* 달돌: 바위에 박힌 초승달 */
+const MOON = (r, turn = -0.5) => {
+  const p = [], put = (x, y) => p.push(x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn));
+  for (let i = 0; i <= 7; i++) { const a = (55 + i / 7 * 250) * Math.PI / 180; put(Math.cos(a) * r, Math.sin(a) * r); }
+  for (let i = 0; i <= 5; i++) { const a = (280.6 - i / 5 * 201.2) * Math.PI / 180; put(r * 0.42 + Math.cos(a) * r * 0.833, Math.sin(a) * r * 0.833); }
+  return p;
+};
+GEMS.moon = { icon: 0, cols: ['#ffffff', '#f3f6ff', '#b9c9ee', '#7f93c4'], bit: (s, c) => chunk(0, 0.6, 2.6, 2.3, s, c, 6),
+  lump: () => [[[blob(0, 0, 7.4, 9, 0.2), '#4a63a8'], [MOON(6.9), '#b9c9ee'], [MOON(6.9).map((v, i) => i % 2 ? v - 0.9 : v - 0.7), '#ffffff']]] };
 /* 끝까지 남는 덩어리부터 적은 차례 */
-const LAST = { copper: [1, 2, 0, 3], iron: [0, 1, 2], gold: [1, 0, 3, 2], diamond: [2, 1, 0, 4, 3] };
+const LAST = { copper: [1, 2, 0, 3], iron: [0, 1, 2], gold: [1, 0, 3, 2], diamond: [2, 1, 0, 4, 3], nugget: [0, 1, 2], moon: [0] };
 const made = new Map();
 const once = (key, f) => { if (!made.has(key)) made.set(key, f()); return made.get(key); };
 const lumpOf = (id, s) => once(`${id} ${s}`, () => GEMS[id].lump(s));
@@ -502,6 +524,131 @@ const ICONS = {
   lock: [[-7, -1.6, 7, -1.8, 6.6, 8.6, -6.6, 8.4], strip([-4.4, -1, -4.6, -5.6, -2, -8.6, 2.2, -8.6, 4.6, -5.6, 4.4, -1], 2.2)],
   box: [[-9.6, -1.4, 9.6, -1.6, 9, 8.6, -9, 8.4], [-9.8, -3, -5.4, -3, -5.4, -4.6, 5.4, -4.8, 5.4, -3, 9.8, -3, 9.8, -1.8, -9.8, -1.6], strip([-3.6, -4.4, -3.2, -8.4, 3.4, -8.6, 3.6, -4.4], 1.9)],
   mine: [[-9.8, 8.6, -8.4, -1.6, -4.4, -7.6, 4.6, -7.8, 8.6, -1.6, 9.8, 8.6, 5.4, 8.6, 5, 0.2, 2.6, -3.2, -2.6, -3, -5, 0.4, -5.4, 8.6]],
+  pick: [[-1.5, -4, 1.5, -4, 1.5, 9.4, -1.5, 9.4], [-9.8, 0.4, -7.2, -4.8, -2, -7.8, 2, -7.8, 7.2, -4.8, 9.8, 0.4, 5, -2.6, 0, -3.6, -5, -2.6]],
+  foot: [[-6, -9, 1.4, -9, 1.8, -1.8, 8.4, 1, 9.2, 5.2, -6.6, 5.2], [-6.8, 6.4, 9.4, 6.4, 9.2, 9, -6.6, 9]],
+  sun: [blob(0, 0, 4.4, 8), ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * Math.PI / 4, c = Math.cos(a), k = Math.sin(a); return [c * 5.8 - k * 1.7, k * 5.8 + c * 1.7, c * 9.8, k * 9.8, c * 5.8 + k * 1.7, k * 5.8 - c * 1.7]; })],
+  flag: [[-7, -9.4, -4.6, -9.4, -4.6, 9.4, -7, 9.4], [-4.6, -8.8, 9, -4.4, -4.6, 0.4]],
+  again: [strip([4.6, -6.6, -1, -7.8, -6.4, -4.4, -7.8, 1.4, -4.6, 6.6, 1.4, 7.8, 6.6, 4.6], 3), [2.2, -9.8, 9.4, -6, 3, -1.4]],
+  out: [[-9.2, -9, 0.4, -9, 0.4, -6.2, -6.4, -6.2, -6.4, 6.2, 0.4, 6.2, 0.4, 9, -9.2, 9], [-3, -1.8, 2.6, -1.8, 2.6, -5.8, 9.6, 0, 2.6, 5.8, 2.6, 1.8, -3, 1.8]],
+  go: [[-6.4, -9, 8.8, 0, -6.4, 9]],
+  up: [[0, -9.2, 8.4, 0, 3.4, 0, 3.4, 8.8, -3.4, 8.8, -3.4, 0, -8.4, 0]],
+  down: [[0, 9.2, -8.4, 0, -3.4, 0, -3.4, -8.8, 3.4, -8.8, 3.4, 0, 8.4, 0]],
+  swap: [[-9.4, -6.6, 2.6, -6.6, 2.6, -9.8, 9.4, -5, 2.6, -0.4, 2.6, -3.4, -9.4, -3.4], [9.4, 3.4, -2.6, 3.4, -2.6, 0.4, -9.4, 5, -2.6, 9.8, -2.6, 6.6, 9.4, 6.6]],
+  moon: [MOON(9, 2.6)],
 };
 /* 엽전 */
 function drawCoin(g) { cut(g, blob(0, 0, 9.6, 11, 0.1), '#8a5200'); cut(g, blob(-0.5, -0.7, 7.8, 10, 0.3), '#ffdc6e'); cut(g, [-2.8, -3, 2.8, -2.8, 2.6, 2.8, -2.8, 2.6], '#8a5200'); }
+
+/* ---------- 새벽빛 ----------
+   밤의 굴은 남빛으로 가라앉아 있고, 빛은 톱니 난 날처럼 한쪽에서 쓸고 들어온다. 앞날의 금빛 띠 안에서 캔 광물은 두 배다 */
+const NIGHT = '#14213d';
+const dusk = th => ({ ...th, rock: mix(th.rock, NIGHT, 0.34), edge: mix(th.edge, NIGHT, 0.34), face: mix(th.face, NIGHT, 0.4), floor: mix(th.floor, NIGHT, 0.34), shade: mix(th.shade, NIGHT, 0.42), glow: mix(th.glow, NIGHT, 0.2) });
+/* 앞날 하나. lift만큼 앞으로 나와 있고 amp만큼 들쭉날쭉하다. 솥뚜껑 뒤는 그늘이라 움푹 파인다 */
+const ledge = (o, lift, amp, step, n) => {
+  const p = [];
+  for (let k = 0, v = o.from; v <= o.to + step; k++, v += step) p.push([o.at + lift + ((k % 2 ? 1 : -0.4) + (spot(k, n, 200) - 0.5) * 0.8) * amp + (o.still ? 0 : Math.sin(o.t * 5 + k * 2.3 + n) * amp * 0.2), v]);
+  for (const s of o.shades) {
+    if (s.u > o.at + lift) continue;
+    const a = s.v - s.w, b = s.v + s.w, i = p.findIndex(q => q[1] > a), j = p.findIndex(q => q[1] > b);
+    p.splice(i, j - i, [o.at + lift, a], [s.u, s.v - s.w * 0.6], [s.u, s.v + s.w * 0.6], [o.at + lift, b]);
+  }
+  return p;
+};
+/* o: nx, ny 빛이 가는 쪽, at 앞날의 자리, from과 to 옆으로 그릴 범위, wide 금빛 띠의 폭, hot 띠가 타오르는 정도(0~1), shades 그늘 [{u, v, w}], t 시각, still 멈췄는가 */
+function drawLight(g, o) {
+  const back = o.at - 420, hot = o.hot || 0, fill = (p, col, alpha) => { g.globalAlpha = alpha; cut(g, [back, o.from - 9, ...p.flat(), back, o.to + 9], col); };
+  g.save(); g.transform(o.nx, o.ny, -o.ny, o.nx, 0, 0);
+  fill(ledge(o, o.wide, 3 + hot * 2, 13, 1), GOLD, 0.34 + hot * 0.24);
+  /* 앞날에서 뻗는 빛줄기 */
+  const lit = v => !o.shades.some(s => Math.abs(v - s.v) < s.w + 2 && s.u < o.at);
+  for (let k = 0, v = o.from; v <= o.to; k++, v += 12) {
+    const y = v + (spot(k, 3, 201) - 0.5) * 9, l = o.wide * (0.5 + spot(k, 4, 202) * 0.6 + (o.still ? 0 : Math.sin(o.t * (3.4 + hot * 5) + k * 1.9) * (0.16 + hot * 0.14))), w = 2.4 + spot(k, 5, 203) * 3 + hot * 1.4;
+    if (lit(y)) { g.globalAlpha = 0.5 + hot * 0.4; cut(g, [o.at - 3, y - w, o.at + l, y, o.at - 3, y + w], '#ffe9a6'); }
+  }
+  fill(ledge(o, 0.6, 2.8, 8.5, 2), o.still ? FIRE : '#ffffff', 1);
+  fill(ledge(o, -2.4, 2.8, 8.5, 2), '#ffeeb8', 1);
+  fill(ledge(o, -15, 5, 15, 6), '#fff6db', 1);
+  g.restore(); g.globalAlpha = 1;
+}
+/* 네 갈래 반짝임 */
+const drawGlint = (g, x, y, r, col = PAPER) => cut(g, [0, -r, r * 0.2, -r * 0.2, r, 0, r * 0.2, r * 0.2, 0, r, -r * 0.2, r * 0.2, -r, 0, -r * 0.2, -r * 0.2], col, x, y);
+
+/* 아래로 내려가는 문. need 구멍 수, fill 끼운 광물 이름들, open 열린 정도(0~1), t 시각 */
+const PIPS = { 1: [1], 2: [2], 3: [3], 4: [2, 2], 5: [3, 2], 6: [3, 3], 7: [2, 3, 2], 8: [3, 2, 3], 9: [3, 3, 3] };
+const HATCH = [19, 15];   // 문의 가로와 세로
+const pipAt = (need, n) => {
+  const rows = PIPS[clamp9(need)];
+  for (let r = 0, k = n; r < rows.length; k -= rows[r++]) if (k < rows[r]) return [(k - (rows[r] - 1) / 2) * 5.5, (r - (rows.length - 1) / 2) * 4.4];
+  return [0, 0];
+};
+const clamp9 = n => Math.max(1, Math.min(9, n));
+function drawHatch(g, x, y, need, fill, open, t = 0) {
+  const [w, h] = [HATCH[0] / 2, HATCH[1] / 2];
+  g.save(); g.translate(x, y);
+  cut(g, block(-w - 1.2, -h - 1.2, w + 1.2, h + 2, 2.4), '#0b0d10');
+  /* 속은 캄캄하고 사다리가 걸려 있다 */
+  if (open > 0) {
+    cut(g, block(-w, -h, w, h + 0.6, 1.8), '#05070b');
+    const q = 0.5 + Math.sin(t * 7) * 0.5;
+    cut(g, block(-w + 1, -h + 1, w - 1, h - 0.4, 1.6), mix('#0a3550', FIRE, q * 0.55));
+    for (const s of [-1, 1]) cut(g, block(s * 3.6 - 0.8, -h, s * 3.6 + 0.8, h + 0.6), PAPER);
+    for (let i = 0; i < 4; i++) cut(g, block(-3.6, -h + 1.6 + i * 3.7, 3.6, -h + 3 + i * 3.7), PAPER);
+  }
+  /* 두 짝 문이 양옆으로 열린다 */
+  if (open < 1) {
+    g.beginPath(); g.rect(-w, -h, w * 2, h * 2 + 1); g.clip();
+    for (const s of [-1, 1]) {
+      const dx = s * open * (w + 1), a = s < 0 ? -w : 0, b = s < 0 ? 0 : w;
+      cut(g, block(a + dx, -h, b + dx, h + 1), '#22262c'); cut(g, block(a + dx, -h, b + dx, h - 0.6), '#59626c'); cut(g, block(a + dx, -h, b + dx, -h + 1), '#98a4ad');
+    }
+    cut(g, block(-0.4, -h + 1, 0.4, h), '#2b3036');
+  }
+  if (open <= 0) for (let n = 0; n < need; n++) {
+    const [px, py] = pipAt(need, n), id = fill[n];
+    cut(g, block(px - 2.3, py - 2, px + 2.3, py + 1.9, 0.7), id ? '#fff6e0' : '#15181c');
+    if (id) { const c = GEMS[id].cols; cut(g, block(px - 1.8, py - 1.5, px + 1.8, py + 1.4, 0.6), c[1]); cut(g, [px - 1.6, py - 1.4, px + 1, py - 1.4, px - 1.6, py + 0.8], c[0]); }
+  }
+  g.restore();
+}
+/* 밑을 가리키는 화살표 */
+const ARROW = [-3.4, -9, 3.4, -9, 3.4, -2.4, 8, -2.4, 0, 6, -8, -2.4, -3.4, -2.4];
+const drawArrow = (g, x, y, k, col = GOLD) => { cut(g, ARROW, INK, x + 1.1 * k, y + 1.3 * k, k * 1.12); cut(g, ARROW, col, x, y, k); };
+
+/* 화약통. 발끝이 (0,0)이다 */
+function drawKeg(g, t = 0) {
+  cut(g, [-5.6, -0.6, 5.2, -0.6, 10.4, 2.4, -0.4, 2.8], 'rgba(8,12,24,.34)');
+  cut(g, block(-6, -11.4, 6, 0.8, 1.8), '#6d140d'); cut(g, block(-6, -12.4, 6, -0.6, 1.8), '#d23a26'); cut(g, block(1.6, -12.4, 6, -0.6, 1.8), '#a32518');
+  for (const y of [-10.2, -3.4]) cut(g, block(-6.3, y, 6.3, y + 1.7, 0.4), INK);
+  cut(g, block(-5.2, -14, 5.2, -12, 0.8), '#f0705a');
+  cut(g, [0, -8, 2.2, -5.4, 1, -3.8, -1.2, -3.8, -2.2, -5.6, -0.8, -6], GOLD);
+  cut(g, strip([0.6, -13.4, 2, -16.4, 5, -17.4], 1.3), PAPER);
+  const q = 1 + Math.sin(t * 17) * 0.3; drawGlint(g, 5.6, -17.8, 2.6 * q, GOLD); drawGlint(g, 5.6, -17.8, 1.3 * q, PAPER);
+}
+/* 누르는 손. 손가락 끝이 (0,0)이다 */
+const HAND = [-2.5, 0.4, 0, -1.4, 2.5, 0.4, 2.7, 8.6, 5.6, 8, 6.2, 10, 9, 9.4, 9.6, 11.4, 12.2, 11, 12.6, 17.4, 10.4, 23, -1.8, 23, -7.6, 15, -5.8, 12.4, -2.5, 14.6];
+function drawHand(g, x, y, k) {
+  cut(g, HAND, 'rgba(5,8,16,.5)', x + 2 * k, y + 1.8 * k, k); cut(g, HAND, PAPER, x, y, k);
+  cut(g, [6, 11, 12.4, 12, 12.6, 17.4, 10.4, 23, 4, 23, 7.4, 17], '#dcc9a2', x, y, k);
+  cut(g, block(-3, 21.6, 11.6, 26, 0.8), '#c2233f', x, y, k);
+}
+
+/* ---------- 카드 그림 ----------
+   스킬을 쓰면 어떻게 되는지 연장 둘레에 그린다. 발끝이 (0,0)이고 가로 -22~22, 세로 -34~8이 보인다.
+   tilt 몸을 기울인 정도, dx 몸이 비켜선 거리, back 뒤에 놓이는 것, front 앞에 놓이는 것 */
+const DAWN = ['#fff6db', '#ffeeb8', '#ffffff'];
+const gemAt = (g, id, x, y, k = 1) => { g.save(); g.translate(x, y); g.scale(k, k); drawGem(g, id); g.restore(); };
+const gusts = (g, list, col = PAPER) => { for (const [x0, y0, x1, y1, w] of list) cut(g, nick(x0, y0, x1, y1, w), col); };
+/* 왼쪽이나 오른쪽에서 들어온 빛. x는 앞날의 자리, s가 -1이면 왼쪽을 채운다 */
+const lightEdge = (g, x, s, line = DAWN[2]) => { const teeth = o => { const p = []; for (let i = 0; i <= 8; i++) p.push(x + s * o + (i % 2 ? 2.2 : -1.4), -36 + i * 5.8); return [...p, s * 40, 12, s * 40, -40]; }; cut(g, teeth(-5), 'rgba(255,197,38,.45)'); cut(g, teeth(0), line); cut(g, teeth(2.4), DAWN[1]); cut(g, teeth(9), DAWN[0]); };
+const ACTS = {
+  miner: { tilt: 0.42, dx: -7, front(g) { gemAt(g, 'copper', 13, -3, 1.15); gusts(g, [[-4, -31, 12, -21, 3.4], [2, -34, 19, -20, 2.6], [-9, -27, 5, -20, 2.4]]); drawGlint(g, 8, -11, 5.4, GOLD); drawGlint(g, 8, -11, 3, PAPER); } },
+  sword: { tilt: 0, dx: 0, back(g, s) { for (const [a, col] of [[0.2, PAPER], [2.3, s.lit], [4.4, PAPER]]) { const p = [], q = []; for (let j = 0; j <= 7; j++) { const b = a + j * 0.2; p.push(Math.cos(b) * 20, -13 + Math.sin(b) * 17); q.unshift(Math.cos(b) * (20 - j * 0.9), -13 + Math.sin(b) * (17 - j * 0.8)); } cut(g, [...p, ...q], col); } }, front(g) { gemAt(g, 'copper', -16, 3, 0.62); gemAt(g, 'iron', 16, 2, 0.62); gemAt(g, 'copper', 14, -29, 0.56); } },
+  shield: { tilt: -0.14, dx: 0, back(g) { lightEdge(g, -4, -1); cut(g, [-6, -21, 26, -27, 26, 9, -6, 2], '#17233f'); }, front(g) { gusts(g, [[-20, -22, -10, -17, 2.4], [-21, -11, -12, -10, 2.4], [-20, 1, -11, -3, 2.4]], GOLD); } },
+  mage: { tilt: -0.24, dx: -8, back(g) { lightEdge(g, 15, 1); }, front(g) { gusts(g, [[14, -28, -2, -25, 2.8], [18, -21, 1, -19, 3.2], [16, -13, 2, -12, 2.8], [14, -5, 3, -5, 2.2]]); } },
+  clock: { tilt: 0, dx: 5, back(g) { lightEdge(g, -8, -1, FIRE); }, front(g) { for (const x of [-18, -12.6]) { cut(g, block(x - 0.4, -19.4, x + 4.4, -4.6, 0.6), INK); cut(g, block(x, -20, x + 4, -5.4, 0.6), FIRE); } } },
+  healer: { tilt: 0.36, dx: -6, front(g, s) { cut(g, [8, -13.4, 11, -13.6, 14.6, -7, 15.4, 3, 11.4, 3, 11, -6], '#c8813a'); cut(g, [9.6, -13, 11, -13, 13.4, -7, 13.8, 2, 12.6, 2, 12, -6], '#e8b06a'); drawFire(g, 13, 5, 1.05, 0.3); gusts(g, [[-13, -27, -11, -34, 2.2], [-6, -29, -5, -36, 2.2]]); } },
+  bomber: { tilt: 0.16, dx: 0, back(g) { [[21, '#17191c'], [18.4, '#e0481e'], [13.6, GOLD]].forEach(([R, col], n) => { const p = []; for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2 + n * 0.2, l = R * (i % 2 ? 0.7 : 1.06) * WOB[(i * 5 + n) % 12]; p.push(Math.cos(a) * l, -13 + Math.sin(a) * l * 0.92); } cut(g, p, col); }); }, front() {} },
+  archer: { tilt: -0.1, dx: -9, front(g) { for (const [x, y] of [[10, -28], [16, -18], [11, -8]]) { cut(g, nick(x, y, x - 13, y + 1, 3), 'rgba(255,246,224,.75)'); cut(g, blob(x + 0.6, y + 0.8, 4, 7), '#1b2f28'); cut(g, blob(x, y, 4, 7), '#8f9a97'); cut(g, blob(x - 0.8, y - 1, 2.5, 6), PAPER); } } },
+  mole: { tilt: 0.5, dx: -7, back(g) { cut(g, blob(10, 0, 11, 10, 0.2, 0.5), '#e9d9ab'); cut(g, blob(10.6, 0.8, 9, 9, 0.2, 0.46), INK); }, front(g) { gemAt(g, 'diamond', 11, -10, 1.3); gusts(g, [[4, -1, 1, -8, 2], [17, -1, 20, -9, 2]], '#cbb98a'); drawGlint(g, 16.5, -18, 4, PAPER); } },
+  robot: { tilt: 0, dx: -7, back(g) { for (const [y, l] of [[-24, 13], [-17, 17], [-10, 13]]) cut(g, nick(-6, y, -6 - l, y, 2.6), PAPER); cut(g, [8, -27, 24, -30, 24, 8, 8, 5, 11, -3, 7, -8, 12, -17, 8, -21], '#2c4439'); cut(g, [10, -24, 24, -26, 24, -18, 12, -18], '#5d7d6b'); }, front(g) { for (const [x, y, r] of [[11, -26, 2.4], [15, -9, 2], [10, -5, 1.6], [17, -22, 1.8]]) cut(g, blob(x, y, r, 6), '#8aa88c'); drawGlint(g, 9.4, -13.4, 5, GOLD); drawGlint(g, 9.4, -13.4, 2.6, PAPER); } },
+};
