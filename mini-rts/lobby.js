@@ -3,7 +3,7 @@
 (function (root) {
 'use strict';
 const ERA = ['가스등 시대', '1차 대전', '2차 대전', '현대'], KINDS = ['rifle', 'gun', 'horse'], CORPS = { rifle: '보병', gun: '포병', horse: '기병' };
-/* TROOPS[병과][갈래][시대] = [이름, 강점, 약점]. 전투의 갈래 창과 로비의 병과 나무가 함께 쓴다 */
+/* TROOPS[병과][갈래][시대] = [이름, 강점, 약점]. 전투의 갈래 창과 로비의 트리가 함께 쓴다 */
 const TROOPS = {
   rifle: [
     [['전열 보병', '서 있을수록 빨리 쏜다', '대포에 약하다'], ['돌격병', '걸으면서 쏜다', '멀리 못 쏜다'], ['기관단총병', '걸으면서 많이 쏜다', '멀리 못 쏜다'], ['특수부대', '걸으면서 멀리 쏜다', '전차에 약하다']],
@@ -21,6 +21,8 @@ const TROOPS = {
     [null, ['복엽기', '강과 숲을 넘는다', '대공포에 약하다'], ['전투기', '빠르게 강과 숲을 넘는다', '대공포에 약하다'], ['헬기', '한자리에 떠서 쏜다', '대공포에 약하다']]
   ]
 };
+/* 1차 대전부터 병과마다 저절로 하는 일. 싸우는 단추를 늘리는 대신 어디에 세워 둘지가 중요해진다 */
+const DUTY = { rifle: '의무병이 고치고, 서 있으면 참호를 판다', gun: '서 있으면 포좌를 쌓고 더 멀리 쏜다', horse: '서 있으면 망을 보고 더 멀리 본다' };
 /* 학교 값과 한 판에 받는 돈. 져도 조금은 받아서 다음 학교가 늘 가까워진다 */
 const COST = [300, 500], PURSE = 300, WIN = 300, LOSS = 100;
 /* 적은 처음 두 판 동안 첫 갈래만 쓴다. 갈래를 모르고도 배울 수 있는 판이 있어야 한다 */
@@ -38,8 +40,8 @@ const josa = (w, a, b) => w + ((w.charCodeAt(w.length - 1) - 44032) % 28 ? a : b
 /* 그 갈래가 처음 나오는 이름 */
 const firstOf = (kind, line) => TROOPS[kind][line].find(Boolean)[0];
 
-/* ---------- 자리. 왼쪽이 도시, 가운데가 연병장, 오른쪽이 병과 나무다. 아래 단추는 그 사이로 화면을 옮긴다 ---------- */
-const HUB = { x: -2.6, y: 0 }, LOT = { rifle: { x: -2.6, y: -2.6 }, gun: { x: 2.6, y: 0 }, horse: { x: -2.6, y: 2.6 } }, PARADE = { x: 18.5, y: 1.6 }, HQ = { x: 18.5, y: -4.2 }, FOOT = 6, WOOD = { rifle: 36.4, gun: 47, horse: 57.6 };
+/* ---------- 자리. 왼쪽이 도시, 오른쪽이 연병장이다. 아래 단추는 그 사이로 화면을 옮긴다 ---------- */
+const HUB = { x: -2.6, y: 0 }, LOT = { rifle: { x: -2.6, y: -2.6 }, gun: { x: 2.6, y: 0 }, horse: { x: -2.6, y: 2.6 } }, PARADE = { x: 18.5, y: 1.6 }, HQ = { x: 18.5, y: -4.2 };
 /* 큰길 둘. a는 오른쪽 아래로, b는 오른쪽 위로 간다 */
 const along = (s, t, side = 0) => ({ x: HUB.x + t + side * .62, y: HUB.y + (s === 'a' ? t / 2 - side * .31 : -t / 2 + side * .31) });
 const STREETS = [['a', -12, 18], ['b', -12, 18]].map(([s, p, q]) => [along(s, p), along(s, q)].map(v => [v.x, v.y])).concat([[[9.9, 6.25], [18.5, 1.95]]]);
@@ -48,15 +50,15 @@ const LOTS = [...KINDS.map(k => [LOT[k].x, LOT[k].y, 3.12, '#cbb98b']), [2.6, -5
 /* 이길 때마다 이 차례로 하나씩 켠다. 앞의 둘은 네거리에 처음부터 켜져 있다. 등은 터의 모서리를 피해 변 가운데에 세운다 */
 const LAMPS = [['a', .62, 1], ['a', -.62, -1], ['b', 3.1, -1], ['a', 3.1, -1], ['a', -3.1, 1], ['b', -3.1, 1], ['b', 6.2, 1], ['a', 6.2, 1], ['a', -6.2, -1], ['b', -6.2, -1], ['b', 9.3, -1], ['a', 9.3, -1], ['a', -9.3, 1], ['b', -9.3, 1], ['a', 12.4, 1], ['b', 12.4, 1]].map(l => Object.assign(along(...l), { s: l[0], t: l[1] })), LIT = 2;
 const POSTS = [[13.9, -.9], [23.1, -.9]].map(([x, y]) => ({ x, y }));
-const TREES = [[-5.7, -5.9], [-.2, -6.6], [5.5, -6.6], [5.9, 2.2], [-5.4, 6.4], [5.6, 6.9], [10.8, .2], [11.4, -5], [-10.8, -2.9], [-10.4, 2.8], [12.4, 3.6], [11.9, 7], [25.6, -4.6], [27, -1.2], [24.8, 5.4], [12.2, -8.4], [21.8, -8.2], [15, -8.4], [29.6, 3.4], [29.2, -7], [30.4, 7.2], [41.4, 6.6], [52.6, 7], [41.8, -8.6], [52.2, -7.6], [64, 5.8], [64.6, -4]];
+const TREES = [[-5.7, -5.9], [-.2, -6.6], [5.5, -6.6], [5.9, 2.2], [-5.4, 6.4], [5.6, 6.9], [10.8, .2], [11.4, -5], [-10.8, -2.9], [-10.4, 2.8], [12.4, 3.6], [11.9, 7], [25.6, -4.6], [27, -1.2], [24.8, 5.4], [12.2, -8.4], [21.8, -8.2], [15, -8.4], [29.6, 3.4], [29.2, -7], [30.4, 7.2]];
 
 /* ---------- 화면 ---------- */
 const $ = id => document.getElementById(id), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => k * k * (3 - 2 * k);
 const PAPER = '#eadfc6', INK = '#241a12', BRASS = '#d0a748';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let ui = null, view, g, tab = 'march', wood = 'rifle', mark = { line: 0, era: 0 }, on = false, clock = 0, idle = 0, W = 0, H = 0, D = 1, cam = null, sharp = 0, dark, darkAt = '', dust = [], word = null, rise = {}, leaf = {}, walker, pics = {};
+let ui = null, view, g, tab = 'march', corps = 'rifle', mark = { line: 0, era: 0 }, on = false, clock = 0, idle = 0, W = 0, H = 0, D = 1, cam = null, sharp = 0, dark, darkAt = '', dust = [], word = null, rise = {}, news = {}, walker, pics = {};
 /* index.html이 가로 배치로 넘어가는 때(너비가 높이와 같을 때부터)와 맞아야 한다 */
-const wide = () => W >= H, stop = () => tab === 'town' ? { x: 0, y: -.85, w: 11.3, h: 10.6 } : tab === 'march' ? { x: PARADE.x, y: -1.6, w: 11.3, h: 14 } : wide() ? { x: WOOD.gun - .5, y: FOOT - 6.75, w: 33.4, h: 15.2 } : { x: WOOD[wood] - .45, y: FOOT - 6.75, w: 11, h: 15.2 };
+const wide = () => W >= H, stop = () => tab === 'town' ? { x: 0, y: -.85, w: 11.3, h: 10.6 } : { x: PARADE.x, y: -1.6, w: 11.3, h: 14 };
 /* 글과 단추에 가리지 않는 자리 한가운데에 볼 것을 놓는다 */
 function aim() {
   const p = $('purse').offsetHeight, d = $('dock'), box = wide() ? { x: 0, y: 0, w: W - d.offsetWidth, h: H } : { x: 0, y: p, w: W, h: H - p - d.offsetHeight }, s = stop();
@@ -65,7 +67,7 @@ function aim() {
 const move = (to, k) => { for (const n of ['x', 'y', 'c', 'px', 'py']) cam[n] = lerp(cam[n], to[n], k); };
 /* 어둠을 뚫는 빛. 원본의 밤처럼 어둠을 한 겹 덮고 등이 켜진 곳만 걷어 낸다 */
 function night() {
-  const lamps = lit(), dim = cam.x < PARADE.x ? lerp(.5, .34, clamp(cam.x / PARADE.x, 0, 1)) : lerp(.34, .1, clamp((cam.x - PARADE.x) / (WOOD.rifle - PARADE.x), 0, 1)), q = 1 / 3, now = [cam.x.toFixed(2), cam.y.toFixed(2), cam.c.toFixed(1), W, H, lamps.map(l => l.k.toFixed(2))].join();
+  const lamps = lit(), dim = lerp(.5, .34, clamp(cam.x / PARADE.x, 0, 1)), q = 1 / 3, now = [cam.x.toFixed(2), cam.y.toFixed(2), cam.c.toFixed(1), W, H, lamps.map(l => l.k.toFixed(2))].join();
   if (now !== darkAt) {
     darkAt = now; dark.width = Math.ceil(W * q); dark.height = Math.ceil(H * q);
     const n = dark.getContext('2d'); n.fillStyle = `rgba(12,17,38,${dim.toFixed(3)})`; n.fillRect(0, 0, dark.width, dark.height); n.globalCompositeOperation = 'destination-out';
@@ -96,16 +98,12 @@ function walkOn(dt) {
   w.k = -1; w.face = 1; w.job.t += dt; w.up = ease(clamp(w.job.t / .6, 0, 1));
   if (w.job.t > .6 && w.on < 0) { w.on = LIT + own.lamps; own.lamps++; keep(); }
   if (w.on >= 0) w.glow = clamp((w.job.t - .6) / .5, 0, 1);
-  if (w.job.t > 1.2) { Object.assign(w, to, { s: l.s, t: l.t, job: null, on: -1, glow: 1 }); say('가스등을 하나 켰다'); }
+  if (w.job.t > 1.2) { Object.assign(w, to, { s: l.s, t: l.t, job: null, on: -1, glow: 1 }); if (!word) say('가스등을 하나 켰다'); }
 }
 
 /* ---------- 그리기 ---------- */
 const oval = (x, y, rx, ry) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); };
-function text(str, x, y, px, col, align = 'center') {
-  g.save(); g.setTransform(D, 0, 0, D, 0, 0); g.font = '700 ' + px + 'px Hahmlet,"Nanum Myeongjo",serif'; g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  g.strokeStyle = INK; g.lineWidth = px * .26; g.strokeText(str, x, y); g.fillStyle = col; g.fillText(str, x, y); g.restore();
-}
-/* 잠긴 갈래의 병사는 돌로 깎은 듯 한 빛깔로 칠한다. 비치게 두면 뒤의 가지에 묻혀 안 보인다 */
+/* 잠긴 갈래의 병사는 돌로 깎은 듯 한 빛깔로 칠한다 */
 const pic = (name, shut) => pics[name + !!shut] || (pics[name + !!shut] = (() => { const c = document.createElement('canvas'), k = c.getContext('2d'); c.width = c.height = 200; Art.icon(k, name, 200); if (shut) { k.globalCompositeOperation = 'source-atop'; k.fillStyle = 'rgba(126,119,103,.76)'; k.fillRect(0, 0, 200, 200); } return c; })());
 const puff = (x, y, n) => { for (let i = 0; i < n; i++) { const a = i / n * 7; dust.push({ x, y, vx: Math.cos(a) * 1.1, vy: Math.sin(a) * .6, t: 0 }); } };
 /* 도시와 연병장에 서 있는 것들. [앞뒤, 그리기]. all이면 화면 밖에 있는 것까지 모두 */
@@ -147,32 +145,6 @@ function parade(add) {
     if (has('horse')) row(-1.9, q + .1, 3, .92, (a, b) => Art.rider(g, a, b, { team: 0, line, k: null, cut: 0, face: 1 }));
   }
 }
-/* 병과 나무. 열린 갈래에만 잎이 돋는다 */
-function grove() {
-  const px = Math.max(11, cam.c * .4);
-  for (const k of KINDS) {
-    const x = WOOD[k], lvl = own.lvl[k];
-    if (Math.abs((x - cam.x) * cam.c + cam.px - W / 2) > W / 2 + 6 * cam.c) continue;
-    Art.trunk(g, x, FOOT, lvl);
-    const each = f => TROOPS[k].forEach((list, line) => list.forEach((t, era) => { if (t) { const p = Art.perch(line, era); f(t, line, era, x + p.x, FOOT + p.y, line <= lvl, grown(k, line, era)); } }));
-    each((t, line, era, u, v, open, q) => { if (open) Art.leaves(g, u, v, line * 4 + era + k.length, q, true); });
-    each((t, line, era, u, v, open, q) => { if (open) Art.leaves(g, u, v, line * 3 + era + k.length, q, false); });
-    each((t, line, era, u, v, open, q) => {
-      const chosen = k === wood && line === mark.line && era === mark.era, z = open ? 2.05 : 1.75;
-      if (chosen) { oval(u, v + .34, .95, .4); g.strokeStyle = INK; g.lineWidth = .15; g.stroke(); g.strokeStyle = BRASS; g.lineWidth = .08; g.stroke(); }
-      g.globalAlpha = open ? clamp(q * 2 - 1, 0, 1) : 1; g.drawImage(pic(k + line + era, !open), u - z / 2, v + .52 - z, z, z);
-      text(t[0], (u - cam.x) * cam.c + cam.px, (v + .92 - cam.y) * cam.c + cam.py, px, chosen ? '#f3dda2' : open ? PAPER : '#b3a78f'); g.globalAlpha = 1;
-    });
-  }
-}
-/* 새로 열린 가지에는 아래부터 차례로 잎이 돋는다 */
-const grown = (k, line, era) => { const t = leaf[k] && line === own.lvl[k] ? leaf[k].t : null; return t === null ? 1 : ease(clamp(t * 1.6 - era * .45, 0, 1)); };
-/* 시대마다 금을 긋고 이름을 적는다. 나무 뒤에 깔린다 */
-function rungs(box) {
-  if (cam.x < WOOD.rifle - 9) return;
-  const px = Math.max(10.5, cam.c * .34), k = clamp((cam.x - WOOD.rifle + 9) / 7, 0, 1);
-  ERA.forEach((name, era) => { const y = (FOOT + Art.perch(0, era).y + 1.56 - cam.y) * cam.c + cam.py; g.save(); g.setTransform(D, 0, 0, D, 0, 0); g.globalAlpha = k * .34; g.fillStyle = INK; g.fillRect(box.x, Math.round(y), box.w, 1.2); g.restore(); g.globalAlpha = k; name.split(' ').reverse().forEach((s, i) => text(s, box.x + 9, y - px * (.8 + i * 1.15), px, '#d6cbb0', 'left')); g.globalAlpha = 1; });
-}
 /* 땅은 여덟 칸씩 잘라 한 번만 그려 두고 이어 붙인다. px는 한 칸의 화소 수다 */
 const CUT = 8, LAP = .1, floors = new Map();
 let floorPx = 0;
@@ -193,7 +165,7 @@ function floor(X, Y, w, h, px) {
 let ahead = null, aside = null;
 function warm() {
   if (!ahead) {
-    ahead = []; for (const k of KINDS) { TROOPS[k].forEach((list, line) => list.forEach((t, era) => { if (t) ahead.push(() => pic(k + line + era, line > own.lvl[k])); })); ahead.push(() => Art.trunk(g, 0, 0, own.lvl[k])); }
+    ahead = []; for (const k of KINDS) { TROOPS[k].forEach((list, line) => list.forEach((t, era) => { if (t) ahead.push(() => pic(k + line + era, line > own.lvl[k])); })); }
     things((y, f) => ahead.push(f), true); aside = aside || document.createElement('canvas').getContext('2d');
   }
   const f = ahead.pop(); if (!f) return;
@@ -208,13 +180,16 @@ function draw(dt, to) {
   g.globalAlpha = 1; dust = dust.filter(p => p.t < .7);
   g.setTransform(D, 0, 0, D, 0, 0); night(); g.setTransform(k, 0, 0, k, -X * k, -Y * k);
   for (const l of lit()) Art.shine(g, l.x, l.y, l.k);
-  if (cam.x > PARADE.x + 4) { rungs(to.box); grove(); }
 }
 /* 전투 쪽에서 매 화면 부른다. 로비는 움직이는 것이 적어서 1초에 서른 번이면 된다 */
 function frame(dt) {
   idle += dt;
   if (!on || idle < 1 / 33) return;
   dt = Math.min(idle, .1); idle = 0; clock += dt;
+  if (word && word.until < clock) word = null;
+  ui.put($('word'), word ? word.text : ''); ui.css($('word'), [word && word.cls]);
+  /* 트리가 화면을 덮고 있으면 뒤의 도시는 그리지 않는다 */
+  if (tab === 'army') return;
   const w = view.clientWidth, h = view.clientHeight, d = ui.fine();
   if (!w || !h) return;
   const moved = w !== W || h !== H || d !== D;
@@ -227,11 +202,50 @@ function frame(dt) {
   if (cam.x === to.x) warm();
   walkOn(dt);
   for (const k in rise) { rise[k] += dt / .9; if (Math.random() < .5) { const { x, y } = LOT[k]; puff(x + (Math.random() - .5) * 4, y + .6 + Math.random() * .8, 2); } if (rise[k] >= 1) delete rise[k]; }
-  for (const k in leaf) if (tab === 'army' && (wide() || k === wood)) { leaf[k].t += dt; if (leaf[k].t > 1.6) delete leaf[k]; }
   draw(dt, to);
-  if (word && word.until < clock) word = null;
-  ui.put($('word'), word ? word.text : ''); ui.css($('word'), [word && word.cls]);
 }
+/* ---------- 트리. 위가 처음 시대고 아래로 갈수록 나중 시대다. 가운데가 첫 줄기, 오른쪽이 처음부터 갈라진 줄기, 왼쪽이 1차 대전에 첫 줄기에서 갈라지는 줄기다 ---------- */
+const COL = [134, 226, 42], MID = 11, TALL = 22;
+let trees = null;
+/* 앞 칸에서 이 칸으로 내려오는 금. from은 앞 칸의 줄기다 */
+const FROM = (line, era) => era === 0 || (line === 2 && era === 1) ? 0 : line;
+const path = (line, era) => { const a = COL[FROM(line, era)], b = COL[line]; return a === b ? `M${a} -1V${TALL + 1}` : `M${a} -1V${MID}H${b}V${TALL + 1}`; };
+/* 고른 칸까지 거쳐 온 칸인가. 어느 부대에서 시작해야 거기에 닿는지 보인다 */
+const passed = (line, era) => era <= mark.era && (line === mark.line || (mark.line === 2 && line === 0 && era === 0));
+const svg = (tag, set) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in set) e.setAttribute(k, set[k]); return e; };
+function plant() {
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }, board = $('board'), ages = el('div', 'ages');
+  ERA.forEach((name, era) => { const e = el('span', '', name); e.style.gridRow = era * 2 + 3; ages.append(e); }); board.append(ages);
+  trees = Object.fromEntries(KINDS.map(k => {
+    const box = el('div', 'tree'), root = el('button', 'root flat', CORPS[k] + ' 학교'), lvl = el('em'), nodes = [];
+    root.type = 'button'; root.append(lvl); box.append(root); root.addEventListener('click', () => { if (!swept) { go('town'); point(k); } });
+    ERA.forEach((_, era) => {
+      const s = svg('svg', { viewBox: `0 0 268 ${TALL}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' }); s.style.gridRow = era * 2 + 2; box.append(s);
+      for (const line of [2, 0, 1]) {
+        const t = TROOPS[k][line][era]; if (!t) continue;
+        const b = el('button', 'flat'), c = el('canvas'), v = { line, era, b, c, p: svg('path', { d: path(line, era) }), shut: null };
+        b.type = 'button'; b.style.gridRow = era * 2 + 3; b.style.gridColumn = [2, 3, 1][line]; c.width = c.height = 132; b.append(c, el('b', '', t[0])); s.append(v.p); box.append(b); nodes.push(v);
+        b.addEventListener('click', () => { if (swept) return; corps = k; mark = { line, era }; refresh(); });
+      }
+    });
+    board.append(box); return [k, { box, lvl, nodes }];
+  }));
+}
+function prune() {
+  if (!trees) plant();
+  for (const k of KINDS) {
+    const { box, lvl, nodes } = trees[k]; ui.css(box, ['tree', k === corps && 'now']); ui.put(lvl, own.lvl[k] + ' / ' + COST.length);
+    for (const v of nodes) {
+      const shut = v.line > own.lvl[k], here = k === corps, chosen = here && v.line === mark.line && v.era === mark.era, on = here && passed(v.line, v.era);
+      if (shut !== v.shut) { v.shut = shut; const c = v.c.getContext('2d'); c.clearRect(0, 0, 132, 132); c.drawImage(pic(k + v.line + v.era, shut), 0, 0, 132, 132); }
+      ui.css(v.b, ['flat', shut && 'shut', chosen && 'on', news[k] === v.line && 'hint']); v.b.setAttribute('aria-pressed', chosen); v.p.setAttribute('class', on ? 'on' : shut ? 'shut' : '');
+      /* 고른 길이 다른 금 위로 지나간다 */
+      if (on) v.p.parentNode.append(v.p);
+    }
+    delete news[k];
+  }
+}
+
 const say = (text, cls, cut) => { word = { text, cls, until: clock + 2.4 }; if (cut) Sound.cut(cut); };
 
 /* ---------- 글과 단추 ---------- */
@@ -239,7 +253,7 @@ let rows;
 function build(kind) {
   if (price(kind) === undefined) return;
   if (!able(kind)) return say('국고가 £' + (price(kind) - own.money).toLocaleString('en-US') + ' 모자란다', 'warn', 'no');
-  own.money -= price(kind); own.lvl[kind]++; keep(); leaf[kind] = { t: 0 };
+  own.money -= price(kind); own.lvl[kind]++; keep(); news[kind] = own.lvl[kind];
   if (!calm) { rise[kind] = 0; puff(LOT[kind].x, LOT[kind].y + .6, 12); }
   Sound.cut('build'); say(josa(firstOf(kind, own.lvl[kind]), '이', '가') + ' 열렸다', '', 'coin'); refresh();
 }
@@ -251,32 +265,30 @@ function refresh() {
     ui.put(r.cost, done ? '' : '£' + cost); ui.css(r.cost, ['cost', !done && !able(k) && 'poor']); r.el.disabled = done; ui.css(r.el, [!done && !able(k) && 'no']);
   }
   for (const b of $('tabs').children) { const now = b.dataset.tab === tab; ui.css(b, [now && 'on']); b.setAttribute('aria-current', now ? 'page' : 'false'); }
-  for (const b of $('kinds').children) ui.css(b, ['flat', b.dataset.kind === wood && 'on']);
-  $('schools').hidden = tab !== 'town'; $('sally').hidden = tab !== 'march'; $('troops').hidden = tab !== 'army';
-  const t = TROOPS[wood][mark.line][mark.era], open = mark.line <= own.lvl[wood];
-  /* 1차 대전부터 보병 부대에는 의무병이 한 사람 낀다 */
-  const aid = wood === 'rifle' && mark.era >= Sim.R.aid.from ? ', 의무병이 다친 사람을 고친다' : '';
-  ui.put($('who'), t[0]); ui.put($('when'), ERA[mark.era]); ui.put($('good'), t[1] + aid); ui.put($('bad'), t[2]); ui.put($('lock'), open ? '' : CORPS[wood] + ' 학교 ' + mark.line + '단계에서 열린다');
+  for (const b of $('kinds').children) ui.css(b, ['flat', b.dataset.kind === corps && 'on']);
+  $('schools').hidden = tab !== 'town'; $('sally').hidden = tab !== 'march'; $('troops').hidden = $('board').parentNode.hidden = tab !== 'army';
+  if (tab !== 'army') return;
+  prune();
+  const t = TROOPS[corps][mark.line][mark.era], shut = mark.line > own.lvl[corps];
+  ui.put($('who'), t[0]); ui.put($('when'), ERA[mark.era] + (shut ? ', 학교 ' + mark.line + '단계' : '')); ui.put($('good'), t[1]); ui.put($('bad'), t[2]); ui.put($('duty'), mark.era >= Sim.R.dig.from ? DUTY[corps] : '');
 }
 function go(to) { if (to === tab) return; tab = to; refresh(); }
-function climb(kind) { if (kind !== wood) { wood = kind; mark = { line: 0, era: 0 }; } refresh(); }
-/* 옆으로 쓸어 넘기면 도시, 출정, 병과 나무 셋을 차례로 지나간다 */
+function climb(kind) { if (kind !== corps) { corps = kind; mark = { line: 0, era: 0 }; } refresh(); }
+/* 그 학교의 줄을 짚어 준다. 돈은 줄을 눌러야 나간다 */
+function point(k) { const e = rows[k].el; e.classList.remove('hint'); void e.offsetWidth; e.classList.add('hint'); }
+/* 옆으로 쓸어 넘기면 도시, 출정, 병과 셋을 차례로 지나간다. 넓은 화면에는 세 트리가 한꺼번에 보인다. index.html의 너비와 맞아야 한다 */
+const roomy = matchMedia('(min-aspect-ratio:1/1) and (min-width:1100px)');
 function step(d) {
-  const list = wide() ? ['town', 'march', 'army'] : ['town', 'march', ...KINDS], i = clamp(list.indexOf(tab === 'army' && !wide() ? wood : tab) + d, 0, list.length - 1), to = list[i];
+  const one = !roomy.matches, list = one ? ['town', 'march', ...KINDS] : ['town', 'march', 'army'], i = clamp(list.indexOf(tab === 'army' && one ? corps : tab) + d, 0, list.length - 1), to = list[i];
   if (KINDS.includes(to)) { tab = 'army'; climb(to); } else go(to);
 }
 function tap(x, y) {
-  const u = (x - cam.px) / cam.c + cam.x, v = (y - cam.py) / cam.c + cam.y;
-  if (tab === 'army') {
-    let best = 1.25, hit = null;
-    for (const k of KINDS) TROOPS[k].forEach((list, line) => list.forEach((t, era) => { if (!t) return; const p = Art.perch(line, era), d = Math.hypot((u - WOOD[k] - p.x) / 1.4, (v - FOOT - p.y + .1) / 1.4); if (d < best) { best = d; hit = [k, line, era]; } }));
-    if (hit) { wood = hit[0]; mark = { line: hit[1], era: hit[2] }; refresh(); }
-  } else if (tab === 'town') {
-    /* 터를 누르면 그 학교의 줄을 짚어 준다. 돈은 줄을 눌러야 나간다 */
-    const k = KINDS.find(k => Math.abs(u - LOT[k].x) / 3 + Math.abs(v - LOT[k].y + .8) / 2.6 < 1);
-    if (k) { const e = rows[k].el; e.classList.remove('hint'); void e.offsetWidth; e.classList.add('hint'); }
-  }
+  if (tab !== 'town') return;
+  const u = (x - cam.px) / cam.c + cam.x, v = (y - cam.py) / cam.c + cam.y, k = KINDS.find(k => Math.abs(u - LOT[k].x) / 3 + Math.abs(v - LOT[k].y + .8) / 2.6 < 1);
+  if (k) point(k);
 }
+/* 쓸어 넘기다가 칸 위에서 손을 떼도 그 칸을 누른 것으로 치지 않는다 */
+let swept = false;
 function setup(o) {
   ui = o; own = valid(o.town) || kept() || fresh(); view = $('view'); g = view.getContext('2d', { alpha: false }); dark = document.createElement('canvas');
   const last = LAMPS[LIT + own.lamps - 1]; walker = Object.assign(beside(last), { s: last.s, t: last.t, face: 1, k: -1, up: 0, on: -1, glow: 1, job: null });
@@ -289,8 +301,11 @@ function setup(o) {
   for (const b of $('tabs').children) b.addEventListener('click', () => go(b.dataset.tab));
   for (const b of $('kinds').children) b.addEventListener('click', () => climb(b.dataset.kind));
   $('sally').addEventListener('click', () => ui.start());
-  let from = null; view.addEventListener('pointerdown', e => { from = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
-  view.addEventListener('pointerup', e => { if (!from || from.id !== e.pointerId) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; from = null; if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1); else if (Math.hypot(dx, dy) < 12) tap(e.clientX, e.clientY); });
+  let from = null;
+  for (const el of [view, $('board').parentNode]) {
+    el.addEventListener('pointerdown', e => { from = { id: e.pointerId, x: e.clientX, y: e.clientY }; swept = false; });
+    el.addEventListener('pointerup', e => { if (!from || from.id !== e.pointerId) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; from = null; if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.5) { swept = true; step(dx < 0 ? 1 : -1); } else if (Math.hypot(dx, dy) < 12) tap(e.clientX, e.clientY); });
+  }
   addEventListener('keydown', e => { if (!on || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'ArrowRight' || e.code === 'KeyD') step(1); else if (e.code === 'ArrowLeft' || e.code === 'KeyA') step(-1); else if (e.code === 'Enter' && tab === 'march' && document.activeElement === document.body) ui.start(); else return; e.preventDefault(); });
 }
 /* done이면 싸우고 돌아온 길이다. 지을 것이 있으면 도시부터 보여 준다 */

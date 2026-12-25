@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>세로 RTS 프로토타입</title>
-<meta name="claude:search" content="휴대폰 세로 화면과 컴퓨터 가로 화면에서 하는 쉬운 실시간 전략(RTS) 게임의 프로토타입. 비스듬히 내려다본 큰 지도에서 광부로 철, 석탄, 금을 캐고, 건물 넷을 짓고, 가스등 시대에서 1차 대전, 2차 대전, 현대로 넘어가며 보병, 포병, 기병으로 적 기지를 부순다. 이기고 받은 돈으로 로비의 학교를 지어 병과 갈래를 연다.">
+<meta name="claude:search" content="휴대폰 세로 화면과 컴퓨터 가로 화면에서 하는 쉬운 실시간 전략(RTS) 게임의 프로토타입. 비스듬히 내려다본 큰 지도에서 광부로 철, 석탄, 금을 캐고, 건물 넷을 짓고, 가스등 시대에서 1차 대전, 2차 대전, 현대로 넘어가며 보병, 포병, 기병으로 적 기지를 부순다. 가스등을 세워 어두운 곳을 밝히고, 서 있는 부대는 참호를 판다. 이기고 받은 돈으로 로비의 학교를 지어 병과 갈래를 연다.">
 <style>
 @font-face{font-family:Hahmlet;font-weight:700;src:url(font/Hahmlet-Bold.woff2) format("woff2")}
 /* 색의 뜻: 푸른색 우리, 붉은색 적과 모자란 것, 놋쇠색 지금 고른 것. 나머지 글자와 선은 종이색으로만 쓴다.
@@ -55,6 +55,7 @@ header{grid-area:race;display:grid;grid-template:"me foe pause" / 1fr 1fr var(--
 #crewN small{font-size:calc(var(--u)*10);line-height:1.1;color:var(--dim);white-space:nowrap}
 #crew button{height:100%;font-size:calc(var(--u)*24);line-height:1}
 #crew button:disabled{opacity:.3}
+#crew .call{box-shadow:inset 0 0 0 1.5px var(--rule);animation:row 1.1s ease-in-out infinite}
 /* 부대 칸은 병과마다 하나씩, 전장 왼쪽 아래에 늘어선다 */
 #squads{grid-area:field;place-self:end start;position:relative;z-index:1;margin:calc(var(--u)*10);display:flex;gap:calc(var(--u)*6);align-items:flex-end}
 .sq{width:calc(var(--u)*60);height:calc(var(--u)*72);overflow:hidden}
@@ -119,7 +120,7 @@ footer{grid-area:foot;padding:calc(var(--u)*12) calc(var(--u)*14) calc(var(--u)*
 .box button{height:max(40px,calc(var(--u)*46))}
 #more2{display:flex;gap:calc(var(--u)*8)}
 #more2>button{flex:1}
-/* 음악과 효과음 단추. 끈 것은 줄을 긋고 어둡게 둔다 */
+/* 음악, 효과음, 안내 단추. 끈 것은 줄을 긋고 어둡게 둔다 */
 .snd{display:flex}
 .snd button{width:var(--tap);height:var(--tap);display:grid;place-items:center}
 .snd svg{width:calc(var(--u)*25);height:calc(var(--u)*25);fill:none;stroke:currentColor;stroke-width:1.9}
@@ -129,17 +130,17 @@ footer{grid-area:foot;padding:calc(var(--u)*12) calc(var(--u)*14) calc(var(--u)*
 .snd .off .x{display:block;stroke-width:2.2}
 #go{background:var(--text);color:var(--ink)}
 
-/* 로비. 도시와 나무는 화면 가득 이어지고, 누를 것은 전투와 같은 띠와 줄에 둔다 */
+/* 로비. 도시는 화면 가득 이어지고, 누를 것은 전투와 같은 띠와 줄에 둔다 */
 body.lobby>:not(#lobby){visibility:hidden}
-#lobby{position:fixed;inset:0;z-index:4;--bar:calc(max(40px,var(--u)*46) + env(safe-area-inset-top))}
+#lobby{position:fixed;inset:0;z-index:4;--bar:calc(max(40px,var(--u)*46) + env(safe-area-inset-top));display:grid;grid-template:"purse" var(--bar) "tree" minmax(0,1fr) "dock" auto / minmax(0,1fr)}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#purse{position:absolute;inset:0 0 auto;height:var(--bar);padding:env(safe-area-inset-top) calc(var(--u)*16) 0;display:flex;align-items:center;justify-content:space-between;background:var(--ink);border-bottom:1.5px solid var(--rule)}
+#purse{grid-area:purse;position:relative;padding:env(safe-area-inset-top) calc(var(--u)*16) 0;display:flex;align-items:center;justify-content:space-between;background:var(--ink);border-bottom:1.5px solid var(--rule)}
 #purse b{font-size:calc(var(--u)*23);font-variant-numeric:tabular-nums;white-space:nowrap}
 #purse b::before{content:"국고";margin-right:calc(var(--u)*9);font-size:calc(var(--u)*14);color:var(--dim)}
 #score{margin:0 calc(var(--u)*6) 0 auto;font-size:calc(var(--u)*15);color:var(--dim);white-space:nowrap}
 #purse .snd{flex:none}
 #word{top:calc(var(--bar) + var(--u)*12)}
-#dock{position:absolute;inset:auto 0 0;padding-bottom:env(safe-area-inset-bottom);background:var(--ink);border-top:1.5px solid var(--rule)}
+#dock{grid-area:dock;position:relative;padding-bottom:env(safe-area-inset-bottom);background:var(--ink);border-top:1.5px solid var(--rule)}
 #schools{background:var(--panel)}
 #schools .hint{animation:row .5s ease-in-out 3}
 #sally{display:block;width:calc(100% - var(--u)*28);height:calc(var(--u)*62);margin:calc(var(--u)*14);background:var(--text);color:var(--ink);font-size:calc(var(--u)*23)}
@@ -147,13 +148,32 @@ body.lobby>:not(#lobby){visibility:hidden}
 #kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*8);margin-bottom:calc(var(--u)*12)}
 #kinds button{height:var(--tap)}
 #kinds .on{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass)}
-#troops p{margin:0;font-size:calc(var(--u)*15);line-height:1.5;word-break:keep-all}
-#troops p:first-of-type{font-size:calc(var(--u)*19);line-height:1.4}
+#troops p{margin:0;padding-left:calc(var(--u)*16);text-indent:calc(var(--u)*-16);font-size:calc(var(--u)*15);line-height:1.5;word-break:keep-all}
+#troops p:first-of-type{padding:0;text-indent:0;font-size:calc(var(--u)*19);line-height:1.4}
 #troops em{margin-left:calc(var(--u)*8);font-size:calc(var(--u)*13);color:var(--dim)}
-#good::before,#bad::before{content:"+";display:inline-block;width:calc(var(--u)*16);color:#8db2e2}
+/* 병과의 트리. 부대 칸과 같은 네모를 금으로 잇는다. 크기는 모두 --t에 비례하고, 남은 자리에 꼭 맞춘다 */
+#tree{grid-area:tree;position:relative;display:grid;place-items:center;background:var(--ink);container-type:size;touch-action:none}
+#board{--t:min(100cqw / 348,100cqh / 452);--link:22;--cell:74;--art:54;display:flex;gap:calc(var(--t)*8)}
+.ages,.tree{display:grid;grid-template-rows:calc(var(--t)*32) repeat(4,calc(var(--t)*var(--link)) calc(var(--t)*var(--cell)))}
+.ages{width:calc(var(--t)*44);justify-items:end;align-items:center;text-align:right;font-size:calc(var(--t)*13);color:var(--dim);word-spacing:100vw}
+.tree{grid-template-columns:repeat(3,calc(var(--t)*84));column-gap:calc(var(--t)*8)}
+.tree:not(.now){display:none}
+.tree svg{grid-column:1/-1;width:100%;height:100%;overflow:visible;fill:none;stroke:var(--dim);stroke-width:2}
+.tree path{vector-effect:non-scaling-stroke}
+.tree svg .shut{stroke:var(--rule)}
+.tree svg .on{stroke:var(--brass);stroke-width:3}
+.tree button{overflow:hidden;font-size:calc(var(--t)*13)}
+.tree .root{grid-row:1;grid-column:1/-1;justify-self:center;padding:0 calc(var(--t)*14);font-size:calc(var(--t)*15)}
+.tree em{margin-left:calc(var(--t)*7);color:var(--dim);font-size:calc(var(--t)*13)}
+.tree canvas{position:absolute;left:50%;top:calc(var(--t)*-1);width:calc(var(--t)*var(--art));height:calc(var(--t)*var(--art));margin-left:calc(var(--t)*var(--art)/-2)}
+.tree button b{position:absolute;left:0;right:0;bottom:calc(var(--t)*7);text-align:center;line-height:1;white-space:nowrap}
+.tree .shut{border-color:var(--line);color:var(--dim)}
+.tree .on{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass)}
+.tree .hint{animation:call .5s ease-in-out 3}
+#good::before,#bad::before,#duty:not(:empty)::before{content:"+";display:inline-block;width:calc(var(--u)*16);text-indent:0;color:#8db2e2}
 #bad::before{content:"−";color:var(--poor)}
-/* 잠긴 갈래에만 뜨지만 자리는 늘 잡아 두어, 고를 때마다 나무가 오르내리지 않게 한다 */
-#lock{min-height:1.5em;color:var(--dim)}
+/* 1차 대전부터만 뜨지만 자리는 늘 잡아 두어, 고를 때마다 트리가 오르내리지 않게 한다 */
+#duty{min-height:1.5em}
 #tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1.5px solid var(--rule)}
 #tabs button{height:calc(var(--u)*62);display:grid;justify-items:center;align-content:center;font-size:calc(var(--u)*13);line-height:1.1;color:var(--dim)}
 #tabs canvas{width:calc(var(--u)*36);height:calc(var(--u)*36);opacity:.6}
@@ -178,8 +198,8 @@ footer,.side{display:contents}
 /* 옆 줄에서는 부대 칸 바로 밑이 비어 있다 */
 #boon{bottom:auto;top:calc(100% + var(--u)*6)}
 #back{height:auto;padding:0}
-#yard{grid-area:map;border:1.5px solid var(--rule)}
-#yard button{grid-template-columns:calc(var(--u)*46) 1fr auto;gap:calc(var(--u)*5);padding:0 calc(var(--u)*9) 0 calc(var(--u)*5)}
+#yard{grid-area:map;max-height:100%;display:grid;grid-auto-rows:minmax(0,1fr);border:1.5px solid var(--rule)}
+#yard button{height:auto;max-height:calc(var(--u)*58);grid-template-columns:calc(var(--u)*46) 1fr auto;gap:calc(var(--u)*5);padding:0 calc(var(--u)*9) 0 calc(var(--u)*5)}
 #yard button>canvas{width:calc(var(--u)*46);height:calc(var(--u)*46)}
 #yard b{font-size:calc(var(--u)*15)}
 #yard em{margin-left:calc(var(--u)*5)}
@@ -188,18 +208,20 @@ footer,.side{display:contents}
 #yard small{white-space:normal;word-break:keep-all}
 #yard .cost{font-size:calc(var(--u)*15)}
 #yard .cost canvas{width:calc(var(--u)*18);height:calc(var(--u)*18)}
-#purse,#dock{left:auto;width:calc(var(--u)*264 + env(safe-area-inset-right));padding-right:calc(var(--u)*14 + env(safe-area-inset-right));border-left:1.5px solid var(--rule)}
+#lobby{grid-template:"tree purse" var(--bar) "tree dock" minmax(0,1fr) / minmax(0,1fr) calc(var(--u)*264 + env(safe-area-inset-right))}
+#purse,#dock{padding-right:calc(var(--u)*14 + env(safe-area-inset-right));border-left:1.5px solid var(--rule)}
 #word{top:calc(var(--u)*14);right:calc(var(--u)*264 + env(safe-area-inset-right) + 8px)}
-#dock{top:var(--bar);display:flex;flex-direction:column;padding-right:env(safe-area-inset-right);border-top:0}
+#dock{display:flex;flex-direction:column;padding-right:env(safe-area-inset-right);border-top:0}
 /* 좁은 띠에 큰 금액과 전적, 소리 단추 둘이 한 줄로 들어가야 한다 */
 #purse b{font-size:calc(var(--u)*20)}
 #purse b::before{content:none}
 #score{margin-right:calc(var(--u)*2);font-size:calc(var(--u)*13)}
 #purse .snd button{width:max(36px,calc(var(--u)*32))}
 #schools button{height:calc(var(--u)*70)}
-#kinds{display:none}
 #tabs{margin-top:auto}
 }
+/* 넓은 화면에는 세 병과의 트리를 나란히 놓는다 */
+@media(min-aspect-ratio:1/1) and (min-width:1100px){#kinds{display:none}#board{--t:min(100cqw / 944,100cqh / 576);--link:34;--cell:94;--art:72;gap:calc(var(--t)*26)}.ages{margin-right:calc(var(--t)*-18)}.tree:not(.now){display:grid}}
 /* 눕힌 휴대폰이나 작은 창. 전적까지 넣을 자리가 없다 */
 @media(max-width:900px) and (min-aspect-ratio:1/1){.team b{font-size:calc(var(--u)*11.2)}#score{display:none}}
 @media(max-height:620px) and (max-aspect-ratio:1/1){header{padding-block:calc(var(--u)*2)}}
@@ -216,7 +238,7 @@ footer,.side{display:contents}
 
 <div id="field">
   <div id="bg" aria-hidden="true"></div>
-  <canvas id="fg" role="img" aria-label="전장. 끌면 화면이 움직이고 두 손가락을 벌리면 커진다. 광산을 누르면 광부 수를 정하고, 어두운 곳을 누르면 광부가 밝히러 가고, 적을 누르면 부대가 간다."></canvas>
+  <canvas id="fg" role="img" aria-label="전장. 끌면 화면이 움직이고 두 손가락을 벌리면 커진다. 광산을 누르면 광부 수를 정하고, 부대 칸을 누른 뒤 땅을 누르면 그 부대가 간다."></canvas>
   <div id="hint" role="status"></div>
   <div id="era" role="status"></div>
   <div id="crew" class="flat" role="group" aria-label="이곳에서 일하는 광부" hidden><button id="less" type="button" aria-label="한 명 빼기">−</button><span id="crewN"><b></b><small></small></span><button id="more" type="button" aria-label="한 명 보내기">+</button></div>
@@ -263,7 +285,8 @@ footer,.side{display:contents}
 </div></div>
 
 <div id="lobby" hidden>
-  <canvas id="view" role="img" aria-label="도시, 연병장, 병과 나무. 옆으로 쓸면 차례로 넘어간다."></canvas>
+  <canvas id="view" role="img" aria-label="도시와 연병장. 옆으로 쓸면 차례로 넘어간다."></canvas>
+  <div id="tree" role="group" aria-label="병과의 갈래" hidden><div id="board"></div></div>
   <div id="purse"><b id="money"></b><span id="score"></span><div class="snd"></div></div>
   <div id="word" role="status"></div>
   <div id="dock">
@@ -271,7 +294,7 @@ footer,.side{display:contents}
     <button id="sally" type="button">전투 시작</button>
     <div id="troops">
       <div id="kinds"><button class="flat" type="button" data-kind="rifle">보병</button><button class="flat" type="button" data-kind="gun">포병</button><button class="flat" type="button" data-kind="horse">기병</button></div>
-      <p><b id="who"></b><em id="when"></em></p><p id="good"></p><p id="bad"></p><p id="lock"></p>
+      <p><b id="who"></b><em id="when"></em></p><p id="good"></p><p id="bad"></p><p id="duty"></p>
     </div>
     <nav id="tabs"><button type="button" data-tab="town"><canvas data-ic="town"></canvas>도시</button><button type="button" data-tab="march"><canvas data-ic="flag"></canvas>출정</button><button type="button" data-tab="army"><canvas data-ic="rifle00"></canvas>부대</button></nav>
   </div>

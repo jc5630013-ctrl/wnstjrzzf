@@ -60,7 +60,7 @@ function plan(n) {
     const ore = 5 + i + far * half, p = sites[ore], way = SPOTS[v].way.map(d => far ? -d : d), men = POSTS.slice(0, BAND[i]).map(([a, b]) => beyond(p, way, a, b));
     camps.push(Object.assign({ ore, men, fire: beyond(p, way, ...FIRE) }, beyond(p, way, ...TENT)));
   });
-  const made = { sites, camps, bulky: heavy(sites), flows: new Map() };
+  const made = { sites, camps, bulky: heavy(sites), stout: heavy(sites, true), flows: new Map() };
   plans.set(n, made);
   return made;
 }
@@ -141,7 +141,7 @@ const roadD = new Float32Array(N * N).fill(99), roadP = [], thin = new Uint8Arra
 const inOval = (x, y, p, rx, ry) => Math.hypot((x - p.x) / rx, (y - p.y) / ry) < 1;
 const wide = s => s.r[0] > 1;
 /* 나무를 비워 둘 자리. 광물이 나올 수 있는 곳은 이번 판에 없어도 비워 두어, 어둠 속 빈터가 가 볼 만한 곳이 되게 한다 */
-const GLADES = [[GOLD, 7, 5]].concat(IRONS.map(p => [p, 3, 2.3]), YARD.map(p => [p, 2.9, 1.9]));
+const GLADES = [[GOLD, 7, 5]].concat(IRONS.map(p => [p, 3, 2.3]), YARD.map(p => [p, 2.9, 1.9]), Object.values(RALLY[0]).map(p => [p, 2.6, 2]));
 for (const [k, p] of Object.entries(SPOTS)) {
   if (k[0] === 'c') GLADES.push([p, 4.6, 3.4]);
   else GLADES.push([p, 3, 2.3], [beyond(p, p.way, ...TENT), 2.6, 2.4]);
@@ -181,37 +181,44 @@ const open = new Uint8Array(N * N);
 /* 나무 바로 옆이라 몸을 숨길 만한 칸 */
 const leaf = new Uint8Array(N * N);
 for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (open[y * N + x]) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (T[(y + j) * N + x + i] === TREE && x + i >= 0 && x + i < N) leaf[y * N + x] = 1;
+/* 나무, 바위, 집, 물에 바짝 붙은 칸과 선로 위. 전차와 장갑차는 몸이 넓어서 이런 칸을 되도록 피해 다니고 거기에 서지 않는다 */
+const snug = new Uint8Array(N * N);
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (open[y * N + x] && offTrack(x, y) < 1.5) snug[y * N + x] = 1; else if (open[y * N + x]) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (x + i >= 0 && x + i < N && T[(y + j) * N + x + i]) snug[y * N + x] = 1;
 const cell = (x, y) => Math.max(0, Math.min(E, Math.round(y))) * N + Math.max(0, Math.min(E, Math.round(x)));
 const blocked = (x, y) => x < -.5 || y < -.5 || x > E + .5 || y > E + .5 || !open[cell(x, y)];
-/* (x, y)에서 가장 가까운, 걸어서 갈 수 있는 자리 */
-function nearest(x, y) {
+/* (x, y)에서 가장 가까운, 갈 수 있는 자리. fat이면 몸이 넓어도 설 수 있는 자리다 */
+function nearest(x, y, fat = false) {
   x = Math.max(0, Math.min(E, x)); y = Math.max(0, Math.min(E, y));
-  if (open[cell(x, y)]) return { x, y };
+  const ok = c => open[c] && !(fat && snug[c]);
+  if (ok(cell(x, y))) return { x, y };
   let best = null, bd = Infinity;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const d = (i - x) * (i - x) + (j - y) * (j - y);
-    if (open[j * N + i] && d < bd) { bd = d; best = { x: i, y: j }; }
+    if (d < bd && ok(j * N + i)) { bd = d; best = { x: i, y: j }; }
   }
   return best;
 }
 
 /* ---------- 길 찾기 ---------- */
-/* 기지와 건물 터와 광물은 뚫고 지나갈 수 없으니, 그 자리를 피해 돌아가는 길을 잡는다 */
-function heavy(sites) {
+/* 기지와 건물 터와 광물은 뚫고 지나갈 수 없으니, 그 자리를 피해 돌아가는 길을 잡는다. 탈것(fat)은 몸이 넓어서 더 멀찍이 돈다.
+   사람이 스쳐 가는 길을 탈것에게 주면 몸이 걸려 제자리에서 맴돈다 */
+function heavy(sites, fat) {
   const b = new Uint8Array(N * N);
-  for (const p of BASES.concat(...PLOTS, sites)) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    if (inOval(x, y, p, p.r[0] + (p.b ? .3 : wide(p) ? .75 : .25), p.r[1] + (p.b ? .25 : wide(p) ? .5 : .2))) b[y * N + x] = 1;
+  for (const p of BASES.concat(...PLOTS, sites)) {
+    const [mx, my] = p.b ? [.3, .25] : wide(p) ? [.75, .5] : [.25, .2], rx = p.r[0] + (fat ? Math.max(mx, .7) : mx), ry = p.r[1] + (fat ? Math.max(my, .5) : my);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (inOval(x, y, p, rx, ry)) b[y * N + x] = 1;
   }
   return b;
 }
 /* 광물 자리가 판마다 달라서 길도 판마다 따로 잡는다. 규칙을 돌리기 전에 그 판의 것으로 맞춘다 */
-let bulky, flows;
-function use(n) { const p = plan(n); bulky = p.bulky; flows = p.flows; return p; }
-/* 목적지까지 남은 거리를 칸마다 매긴다. 길 위는 가깝게 쳐서 되도록 길로 다닌다 */
+let bulky, stout, flows;
+function use(n) { const p = plan(n); bulky = p.bulky; stout = p.stout; flows = p.flows; return p; }
+/* 목적지까지 남은 거리를 칸마다 매긴다. 길 위는 가깝게 쳐서 되도록 길로 다닌다. 탈것(fat)은 바위나 나무 곁을 멀게 쳐서 돌아간다 */
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
-function flow(goal) {
-  let f = flows.get(goal);
-  if (f) { flows.delete(goal); flows.set(goal, f); return f; }
+function flow(goal, fat) {
+  const key = goal * 2 + (fat ? 1 : 0), solid = fat ? stout : bulky;
+  let f = flows.get(key);
+  if (f) { flows.delete(key); flows.set(key, f); return f; }
   f = new Int32Array(N * N).fill(1e9); f[goal] = 0;
   const queue = [[goal]];
   for (let d = 0; d < queue.length; d++) for (const c of queue[d] || []) {
@@ -221,29 +228,51 @@ function flow(goal) {
       const i = x + dx, j = y + dy, n = j * N + i;
       if (i < 0 || j < 0 || i > E || j > E || !open[n]) return;
       if (k > 3 && (!open[y * N + i] || !open[j * N + x])) return;
-      const nd = d + (roadD[n] < .8 ? (k > 3 ? 14 : 10) : (k > 3 ? 25 : 18)) + bulky[n] * 80;
+      const nd = d + (roadD[n] < .8 ? (k > 3 ? 14 : 10) : (k > 3 ? 25 : 18)) + solid[n] * 80 + (fat && snug[n] ? 34 : 0);
       if (nd < f[n]) { f[n] = nd; (queue[nd] = queue[nd] || []).push(n); }
     });
   }
-  flows.set(goal, f);
+  flows.set(key, f);
   if (flows.size > 40) flows.delete(flows.keys().next().value);
   return f;
 }
 use(0);
-/* 몸 너비를 생각해 곧장 걸어갈 수 있는가. 기지나 광물에 볼일이 있을 때만 그 자리를 밟는다 */
-function clear(ax, ay, bx, by) {
-  const near = bulky[cell(ax, ay)] || bulky[cell(bx, by)];
-  const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1, n = Math.ceil(L / .3), px = -dy / L * .28, py = dx / L * .28;
+/* 몸의 반 너비 w를 생각해 곧장 걸어갈 수 있는가. 기지나 광물에 볼일이 있을 때만 그 자리를 밟는다 */
+const SLIM = .28, BODY = .8;
+function clear(ax, ay, bx, by, w = SLIM) {
+  const solid = w < BODY ? bulky : stout, near = solid[cell(ax, ay)] || solid[cell(bx, by)];
+  const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1, n = Math.ceil(L / .3), px = -dy / L * w, py = dx / L * w;
   for (let i = 0; i <= n; i++) {
     const x = ax + dx * i / n, y = ay + dy * i / n;
-    if (blocked(x + px, y + py) || blocked(x - px, y - py) || (!near && bulky[cell(x, y)])) return false;
+    /* 몸이 넓으면 양옆만 보아서는 그 사이에 든 나무 한 그루를 놓친다 */
+    if (blocked(x, y) || blocked(x + px, y + py) || blocked(x - px, y - py) || (!near && solid[cell(x, y)])) return false;
   }
   return true;
 }
+/* 부대 안의 한 사람이 a에서 b로 곧장 갈 수 있는가. 떠나는 자리와 닿는 자리 바로 곁은 몸 너비를 따지지 않아서, 나무 옆에 섰던 사람도 걸어 나온다 */
+function free(ax, ay, bx, by, w = SLIM) {
+  const near = bulky[cell(ax, ay)] || bulky[cell(bx, by)];
+  const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1, n = Math.ceil(L / .3), px = -dy / L * w, py = dx / L * w;
+  for (let i = 1; i <= n; i++) {
+    const k = i / n, x = ax + dx * k, y = ay + dy * k;
+    if (blocked(x, y) || (!near && bulky[cell(x, y)])) return false;
+    if (Math.min(k, 1 - k) * L > w && (blocked(x + px, y + py) || blocked(x - px, y - py))) return false;
+  }
+  return true;
+}
+/* 선로 위를 찍었으면 역 맞은편으로 비켜 선 자리. 선로에 서 있으면 열차에 치인다 */
+function trackside(x, y) {
+  for (const [p, q] of TRACKS) {
+    const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy), k = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / L / L)), a = p[0] + dx * k, b = p[1] + dy * k;
+    if (Math.hypot(x - a, y - b) < 1.8) return { x: a - dy / L * 1.8, y: b + dx / L * 1.8 };
+  }
+  return { x, y };
+}
 /* (x, y)에서 목적지로 가려면 다음에 어디를 보고 걸어야 하는가 */
-function guide(x, y, tx, ty) {
-  if (Math.hypot(tx - x, ty - y) < 6 && clear(x, y, tx, ty)) return { x: tx, y: ty };
-  const goal = cell(tx, ty), f = flow(goal);
+function guide(x, y, tx, ty, fat = false) {
+  const w = fat ? BODY : SLIM;
+  if (Math.hypot(tx - x, ty - y) < 6 && clear(x, y, tx, ty, w)) return { x: tx, y: ty };
+  const goal = cell(tx, ty), f = flow(goal, fat);
   let c = cell(x, y), way = null;
   for (let k = 0; k < 6 && c !== goal; k++) {
     let next = -1, low = f[c];
@@ -256,16 +285,23 @@ function guide(x, y, tx, ty) {
     }
     if (next < 0) break;
     c = next;
-    const on = roadD[c] < .8 && !bulky[c] ? roadP[c] : [c % N, (c - c % N) / N];
-    if (way && !clear(x, y, on[0], on[1])) break;
+    const on = roadD[c] < .8 && !(fat ? stout : bulky)[c] ? roadP[c] : [c % N, (c - c % N) / N];
+    if (way && !clear(x, y, on[0], on[1], w)) break;
     /* 길 위에서는 굽은 데를 가로질러 풀밭으로 나가지 않는다 */
     if (way && roadD[cell(x, y)] < 1 && roadD[c] < .8 && roadD[cell((x + on[0]) / 2, (y + on[1]) / 2)] > .8) break;
-    way = { x: on[0], y: on[1] };
+    /* 이미 밟고 선 점이면 그다음 점을 본다. 여기서 목적지를 돌려주면 강이든 집이든 가로질러 곧장 걸어간다 */
+    if (Math.hypot(on[0] - x, on[1] - y) > .05) way = { x: on[0], y: on[1] };
   }
-  return way && Math.hypot(way.x - x, way.y - y) > .05 ? way : { x: tx, y: ty };
+  return way || { x: tx, y: ty };
+}
+/* 목적지까지 걸어갈 길을 미리 따라가 본다. 꺾이는 점을 목적지부터 거꾸로 적는다 */
+function trace(x, y, tx, ty, fat = false) {
+  const path = [{ x, y }];
+  for (let i = 0; i < 90 && !(x === tx && y === ty); i++) { const p = guide(x, y, tx, ty, fat); path.unshift(p); x = p.x; y = p.y; }
+  return path;
 }
 
-const api = { SEC, N, E, FLAT, GRASS, TREE, ROCK, WATER, HOUSE, GOLD, BASES, PLOTS, RALLY, SPOTS, LAYOUTS, TRACKS, berth, plan, use, HOUSES, FIELDS, ROADS, TRAILS, RIVERS, BRIDGES, FORDS, HALF, T, open, leaf, roadD, hash, noise, cell, nearest, clear, guide };
+const api = { SEC, N, E, FLAT, GRASS, TREE, ROCK, WATER, HOUSE, GOLD, BASES, PLOTS, RALLY, SPOTS, LAYOUTS, TRACKS, berth, plan, use, HOUSES, FIELDS, ROADS, TRAILS, RIVERS, BRIDGES, FORDS, HALF, T, open, leaf, snug, roadD, hash, noise, cell, nearest, clear, free, SLIM, BODY, flow, guide, trace, offTrack, trackside };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.World = api;
 })(typeof self !== 'undefined' ? self : this);
