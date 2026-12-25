@@ -58,10 +58,10 @@ b,h1,h3{font-weight:800}
 /* 아래 받침: 시작할 굴 고르기, 들어가기, 메뉴 줄 */
 #dock{flex:none;padding-bottom:var(--sb)}
 #go{padding:12px var(--side) 12px;display:grid;gap:12px}
-#gates{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#gates{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .gate{position:relative;height:74px;background:var(--ink);clip-path:var(--cut);overflow:hidden}
 .gate>img{position:absolute;inset:3px 3px auto;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:cover}
-.gate b{position:absolute;right:9px;bottom:6px;font-size:30px;line-height:1;text-shadow:1px 1px var(--ink),2px 3px var(--ink),0 2px var(--ink)}
+.gate b{position:absolute;right:7px;bottom:6px;font-size:30px;line-height:1;text-shadow:1px 1px var(--ink),2px 3px var(--ink),0 2px var(--ink)}
 .gate .shut{position:absolute;inset:0;display:grid;place-items:center;opacity:.75}
 .gate .best{position:absolute;left:3px;top:3px}
 .gate.now{background:var(--gold)}
@@ -75,23 +75,34 @@ b,h1,h3{font-weight:800}
 #bar button:active{background:var(--mark)}
 
 #box{flex:1;display:flex;flex-direction:column;gap:9px;padding:10px var(--side) 10px;overflow-y:auto;overscroll-behavior:contain}
-#deck{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#deck{--n:3;flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+/* 엽전으로 늘리는 다음 자리 */
+#deck .seat{--c:var(--face);--l:var(--mark);--d:#0008;color:var(--paper);align-content:center;gap:9px;padding-bottom:4px}
+#deck .seat small{display:flex;align-items:center;gap:2px;font-size:min(17px,calc(62px/var(--n)));font-weight:800;line-height:1}
+#deck .seat::after{display:none}
+#deck .seat>img{position:static;width:30px;height:30px;transform:none}
+#deck .seat.poor small{opacity:.75}
 .slot{position:relative;height:104px;display:grid;justify-items:center;align-content:end}
 .slot>img,.tool:not(.shut) img{position:absolute;left:50%;width:auto;max-width:none;transform:translateX(-50%)}
-.slot>img{bottom:15px;height:calc(100% - 21px)}.tool:not(.shut) img{bottom:9px;height:min(calc(100% - 16px),76px)}
+.slot>img{bottom:15px;height:min(calc(100% - 21px),calc(292px/var(--n)))}.tool:not(.shut) img{bottom:9px;height:min(calc(100% - 16px),76px)}
 .slot::after,.tool.in::after{content:'';position:absolute;left:0;right:0;bottom:0;height:11px;background:var(--rc)}
 .tool.in::after{height:8px}
 .dig{--rc:var(--dig)}.reap{--rc:var(--reap)}.guard{--rc:var(--guard)}.help{--rc:var(--help)}
 .slot.stone,.tool.stone{--c:var(--floor);--l:var(--lamp);--d:var(--shade)}
 .lv{position:absolute;left:8px;top:8px;font-size:18px;font-weight:800;line-height:1;text-shadow:-2px 0 var(--c),2px 0 var(--c),0 -2px var(--c),0 2px var(--c),1.5px 1.5px var(--c),-1.5px 1.5px var(--c),1.5px -1.5px var(--c),-1.5px -1.5px var(--c)}
-.put{position:absolute;right:0;top:0;width:36px;height:36px;display:grid;place-items:center;background:var(--rc);--q:6px;clip-path:var(--cut)}
+.put>img{width:72%;height:auto}
+.put{position:absolute;right:0;top:0;width:calc(108px/var(--n));height:calc(108px/var(--n));display:grid;place-items:center;background:var(--rc);--q:6px;clip-path:var(--cut)}
 .swap .slot{animation:shiver .32s steps(2) infinite}
 @keyframes shiver{0%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg)}}
 /* 고른 연장. 위에서는 스킬을 쓰는 모습이 돌아가고 아래에 막대 셋과 값이 있다 */
-#info{flex:none;height:262px;padding:9px 9px 16px;display:flex;flex-direction:column;gap:8px}
+#info{position:relative;flex:none;height:262px;padding:9px 9px 16px;display:flex;flex-direction:column;gap:8px}
 #demo{flex:1;width:100%;min-height:0;--q:5px;clip-path:var(--cut)}
 #about{flex:none;display:grid;grid-template-columns:1fr 1.05fr;gap:7px 10px;align-items:center;padding:0 5px}
-#about h3{font-size:26px;line-height:28px;white-space:nowrap}
+#name{position:absolute;left:9px;top:9px;padding:6px 14px 5px 12px;background:var(--paper);color:var(--ink);font-size:21px;line-height:1;clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%)}
+.looks{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;height:36px}
+.looks i{display:grid;place-items:center;border-bottom:3px solid transparent;overflow:hidden}
+.looks .now{border-color:var(--gold)}
+.looks img{height:32px;width:auto}
 .pow{grid-row:1/3;grid-column:2;display:grid;gap:7px}
 .pow span{display:flex;align-items:center;gap:7px}
 .pow i{display:block;flex:1;height:16px;background:linear-gradient(90deg,var(--ink) calc(var(--n)*100%),var(--gold) 0 calc(var(--m)*100%),#d9ceb0 0)}
@@ -128,8 +139,8 @@ b,h1,h3{font-weight:800}
 @keyframes tap{0%,100%{transform:translate(7px,10px)}45%,60%{transform:none}}
 
 /* 스킬 카드 셋. 밝으면 쓸 수 있고, 어두우면 자는 중이다. 빛이 아래에서부터 차오른다 */
-#hand{position:absolute;left:0;right:0;bottom:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;padding:9px var(--side) calc(var(--sb) + 12px);border-top:3px solid var(--mark)}
-.card{position:relative;height:116px;background:var(--rock);clip-path:var(--cut);overflow:hidden;touch-action:none}
+#hand{--card:116px;--tall:1;position:absolute;left:0;right:0;bottom:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;padding:9px var(--side) calc(var(--sb) + 12px);border-top:3px solid var(--mark)}
+.card{position:relative;height:calc(var(--card)*var(--tall));background:var(--rock);clip-path:var(--cut);overflow:hidden;touch-action:none}
 .card .full{position:absolute;inset:0;background:var(--mark);transform-origin:50% 100%}
 .card.ready .full{background:linear-gradient(var(--l) 4px,var(--c) 4px)}
 .card.ready .full::after{content:'';position:absolute;inset:7px 6px 12px;background:var(--floor);--q:5px;clip-path:var(--cut)}
@@ -143,6 +154,9 @@ b,h1,h3{font-weight:800}
 .card.dead .full{display:none}
 .card.dead img{opacity:.55}
 .card:active{transform:translateY(4px)}
+
+/* 데려가는 연장이 늘면 카드가 작아지고, 그만큼 굴이 넓게 보인다 */
+#hand[data-n='4']{--tall:.86;gap:7px}#hand[data-n='5']{--tall:.74;gap:6px}
 
 /* ---------- 하는 법, 멈춤, 결과 창(크기 고정) ---------- */
 #panel{position:absolute;inset:0;display:grid;place-items:center;background:rgba(7,11,22,.76);z-index:3}
@@ -163,11 +177,11 @@ b,h1,h3{font-weight:800}
 #sheet .pair{grid-template-columns:92px 1fr}
 #sheet .btn{min-height:74px}
 
-@media(max-height:700px){#box{gap:7px;padding-top:7px}.slot{height:88px}#info{height:236px}#all{--low:64px}#home{padding-top:12px}#go{gap:10px;padding:10px var(--side)}#enter{min-height:60px}#bar button{height:60px}.gate{height:66px}.card{height:104px}}
-@media(max-height:600px){#home h1{font-size:min(60px,16vw)}.card{height:92px}#info{height:214px}.slot{height:76px}#all{--low:60px}.gate{height:58px}#enter{min-height:54px}#bar button{height:54px}#top{height:calc(var(--st) + 46px)}}
-@media(min-height:780px){.card{height:134px}.slot{height:118px}#all{--low:84px}#info{height:284px}#home{padding-top:26px}#enter{min-height:76px}#bar button{height:70px}.gate{height:82px}}
-@media(min-height:860px){.card{height:150px}}
-@media(max-width:350px){#level{font-size:36px}#night{margin-left:9px}#coin{font-size:20px;min-width:62px}#cock{width:38px;height:38px}#info h3{font-size:22px}#about .btn{font-size:18px;gap:4px}#enter{font-size:28px}.gate b{font-size:26px}}
+@media(max-height:700px){#box{gap:7px;padding-top:7px}.slot{height:88px}#info{height:236px}#all{--low:64px}#home{padding-top:12px}#go{gap:10px;padding:10px var(--side)}#enter{min-height:60px}#bar button{height:60px}.gate{height:66px}#hand{--card:104px}}
+@media(max-height:600px){#home h1{font-size:min(60px,16vw)}#hand{--card:92px}#info{height:214px}.slot{height:76px}#all{--low:60px}.gate{height:58px}#enter{min-height:54px}#bar button{height:54px}#top{height:calc(var(--st) + 46px)}}
+@media(min-height:780px){#hand{--card:134px}.slot{height:118px}#all{--low:84px}#info{height:284px}#home{padding-top:26px}#enter{min-height:76px}#bar button{height:70px}.gate{height:82px}}
+@media(min-height:860px){#hand{--card:150px}}
+@media(max-width:350px){#level{font-size:36px}#night{margin-left:9px}#coin{font-size:20px;min-width:62px}#cock{width:38px;height:38px}#name{font-size:18px}.looks img{height:28px}#about .btn{font-size:18px;gap:4px}#enter{font-size:28px}.gate b{font-size:26px}}
 @media(orientation:landscape) and (max-height:480px) and (pointer:coarse){#app{max-width:none}#turn{display:grid}}
 @media(prefers-reduced-motion:reduce){.swap .slot,.card.ready,#finger{animation:none}}
 </style>
@@ -183,7 +197,7 @@ b,h1,h3{font-weight:800}
     </section>
     <section id="box" hidden>
       <div id="deck"></div>
-      <div id="info" class="stone white"><canvas id="demo" role="img"></canvas><div id="about" aria-live="polite"></div></div>
+      <div id="info" class="stone white"><canvas id="demo" role="img"></canvas><h3 id="name"></h3><div id="about" aria-live="polite"></div></div>
       <div id="all"></div>
     </section>
     <footer id="dock" class="rail">
