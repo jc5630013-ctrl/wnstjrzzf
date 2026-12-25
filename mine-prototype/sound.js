@@ -82,12 +82,22 @@ const SOUND = (() => {
     dive: () => { tone(420, 0.2, { to: 120, type: 'triangle', vol: 0.07 }); hiss(0.12, 500, { vol: 0.08 }); },
     roar: () => { tone(150, 0.7, { to: 58, type: 'sawtooth', vol: 0.12 }); tone(226, 0.6, { to: 84, type: 'square', vol: 0.05 }); hiss(0.6, 420, { vol: 0.34 }); },
     cheer: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.12, { type: 'triangle', vol: 0.08, at: 0.05 + i * 0.05 })); },
+    snip: () => { hiss(0.04, 5200, { vol: 0.22 }); tone(1900, 0.05, { to: 1100, vol: 0.05 }); hiss(0.07, 3600, { vol: 0.24, at: 0.07 }); tone(1300, 0.12, { to: 320, vol: 0.06, at: 0.07 }); },
+    hide: () => { hiss(0.5, 1000, { vol: 0.14 }); [988, 784, 587, 440].forEach((f, i) => tone(f, 0.16, { type: 'sine', vol: 0.07, at: i * 0.07 })); },
+    duck: () => hiss(0.09, 2800, { vol: 0.09 }),
+    jackpot: () => { hiss(0.2, 300, { vol: 0.36 }); tone(120, 0.2, { to: 50, type: 'triangle', vol: 0.18 }); [988, 1319, 1568, 1976, 2637].forEach((f, i) => tone(f, 0.12, { type: 'triangle', vol: 0.07, at: 0.06 + i * 0.05 })); },
+    roll: () => { hiss(0.6, 170, { vol: 0.42 }); tone(74, 0.6, { to: 58, type: 'sawtooth', vol: 0.05 }); },
+    flat: () => { hiss(0.08, 460, { vol: 0.3 }); tone(190, 0.1, { to: 60, type: 'triangle', vol: 0.16 }); },
+    jing: () => { hiss(0.08, 2400, { vol: 0.2 }); tone(131, 1.9, { to: 127, type: 'triangle', vol: 0.24 }); tone(262, 1.4, { to: 255, type: 'triangle', vol: 0.1 }); tone(415, 0.9, { to: 408, type: 'sine', vol: 0.07 }); },
+    sweep: () => { hiss(0.22, 2000, { vol: 0.24 }); hiss(0.32, 1300, { vol: 0.26, at: 0.12 }); },
+    knock: () => { for (const at of [0, 0.13]) { hiss(0.04, 700, { vol: 0.12, at }); tone(250, 0.05, { to: 170, type: 'triangle', vol: 0.08, at }); } },
+    free: () => { hiss(0.3, 500, { vol: 0.34 }); [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.24, { type: 'triangle', vol: 0.1, at: 0.08 + i * 0.07 })); },
     rumble: () => { hiss(0.5, 130, { vol: 0.5 }); hiss(0.5, 90, { vol: 0.4, at: 0.35 }); tone(52, 0.9, { to: 38, type: 'triangle', vol: 0.22 }); tone(104, 0.8, { to: 70, type: 'sawtooth', vol: 0.03 }); },
   };
   /* 진동을 아는 전화기에서는 손에도 전해진다(1000분의 1초). 소리를 끄면 진동도 끈다 */
-  const BUZZ = { morph: [20, 60, 20, 40, 20, 20, 160], squash: 16, gulp: 22, roar: 120, fall: 90, boom: 45, gong: 30, rumble: [40, 30, 40], crow: [40, 60, 40, 60, 160], beep: 18, win: [30, 40, 30, 40, 90] };
+  const BUZZ = { morph: [20, 60, 20, 40, 20, 20, 160], squash: 16, gulp: 22, roar: 120, fall: 90, boom: 45, gong: 30, jing: 60, free: [30, 40, 30, 40, 80], jackpot: 40, flat: 18, snip: 24, rumble: [40, 30, 40], crow: [40, 60, 40, 60, 160], beep: 18, win: [30, 40, 30, 40, 90] };
   /* 큰 소리가 날 때는 음악이 비켜 준다. [남길 크기, 비켜 있을 시간(초)] */
-  const HUSH = { roar: [0.4, 0.7], crow: [0.4, 1], morph: [0.2, 1.7], win: [0.3, 0.8], over: [0.3, 0.8], boom: [0.55, 0.25], rumble: [0.65, 0.4], seat: [0.5, 0.4] };
+  const HUSH = { roar: [0.4, 0.7], crow: [0.4, 1], morph: [0.2, 1.7], win: [0.3, 0.8], over: [0.3, 0.8], boom: [0.55, 0.25], rumble: [0.65, 0.4], jing: [0.5, 0.7], free: [0.35, 0.8], seat: [0.5, 0.4] };
   /* 여럿이 한꺼번에 캐므로 같은 소리는 잠깐 쉬었다가 다시 낸다 */
   const heard = {};
   const play = (k, ...a) => {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>60초 광산</title>
-<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러. 곡괭이, 낫, 솥뚜껑, 주전자, 새총, 폭탄 같은 연장 열 개 가운데 셋에서 다섯을 골라 덱을 짜고, 닭이 울기 전 60초 안에 광물과 몬스터 목표를 채운다. 스킬은 직접 누른다. 몬스터는 구멍에서 떼로 튀어나오고, 밤벌레는 시계를 뜯어 먹어 시간을 줄인다. 다섯 층마다 굴이 넓어지고, 강화하면 연장의 겉모습이 바뀐다. One-eyed Korean folk-goblin tools mine ore and fight packs of black bugs in a top-down 60-second auto battler with a hand-picked deck, tap-to-use skills and clock-eating grubs.">
+<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러. 곡괭이, 낫, 솥뚜껑, 엿가위, 도깨비방망이 같은 연장 열여섯 가운데 셋에서 다섯을 골라 덱을 짜고, 닭이 울기 전 60초 안에 광물과 몬스터 목표를 채운다. 스킬은 직접 누른다. 바위에 갇힌 연장을 캐내면 동료가 된다. 몬스터는 구멍에서 떼로 튀어나오고, 밤벌레는 시계를 뜯어 먹어 시간을 줄인다. 다섯 층마다 굴이 넓어지고, 강화하면 연장의 겉모습이 바뀐다. One-eyed Korean folk-goblin tools mine ore and fight packs of black bugs in a top-down 60-second auto battler with a hand-picked deck, tap-to-use skills and clock-eating grubs.">
 <style>
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Text.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Heavy.woff2) format('woff2');font-weight:800;font-display:swap}
@@ -67,6 +67,7 @@ b,h1,h2,h3{font-weight:800}
 .step:disabled{opacity:.35}
 #floor{display:flex;align-items:center;justify-content:center;gap:6px;font-size:34px;line-height:38px;font-weight:800;white-space:nowrap}
 .boss{--q:5px;clip-path:var(--cut);background:#c4301f;padding:1px 4px}
+.held img{height:38px;width:auto;margin:-2px 0 0 2px}
 #goal{height:40px;width:max-content;min-width:170px;margin:4px auto 0;font-size:24px}
 #goal .goal{padding:0 13px}
 #enter{min-height:68px;font-size:32px}
@@ -75,8 +76,13 @@ b,h1,h2,h3{font-weight:800}
 #bar button+button{border-left:3px solid var(--mark)}
 #bar .now{background:linear-gradient(var(--gold) 4px,var(--mark) 4px);color:var(--gold)}
 #bar button:active{background:var(--mark)}
+/* 새로 캐낸 연장이 있다 */
+#bar .fresh{position:relative;color:var(--gold)}
+#bar .fresh::after,.tool.fresh::before{content:'';position:absolute;z-index:1;width:16px;height:16px;background:var(--gold);clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)}
+#bar .fresh::after{left:calc(50% + 14px);top:5px;width:20px;height:20px}
+.tool.fresh::before{right:2px;top:5px;background:var(--red)}
 
-#box{flex:1;display:flex;flex-direction:column;gap:9px;padding:10px var(--side) 10px;overflow-y:auto;overscroll-behavior:contain}
+#box{flex:1;display:flex;flex-direction:column;gap:9px;padding:10px var(--side) 10px;overflow:hidden auto;overscroll-behavior:contain}
 #deck{--n:3;flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 /* 엽전으로 늘리는 다음 자리 */
 #deck .seat{--c:var(--face);--l:var(--mark);--d:#0008;color:var(--paper);align-content:center;gap:9px;padding-bottom:4px}
@@ -86,10 +92,10 @@ b,h1,h2,h3{font-weight:800}
 #deck .seat.poor small{opacity:.75}
 .slot{position:relative;height:104px;display:grid;justify-items:center;align-content:end}
 .slot>img,.tool:not(.shut) img{position:absolute;left:50%;width:auto;max-width:none;transform:translateX(-50%)}
-.slot>img{bottom:15px;height:min(calc(100% - 21px),calc(292px/var(--n)))}.tool:not(.shut) img{bottom:9px;height:min(calc(100% - 16px),76px)}
+.slot>img{bottom:15px;height:min(calc(100% - 21px),calc(292px/var(--n)))}.tool:not(.shut) img{bottom:9px;height:min(calc(100% - 16px),76px)}#all .tool:not(.shut) img{left:56%}
 .slot::after,.tool.in::after{content:'';position:absolute;left:0;right:0;bottom:0;height:11px;background:var(--rc)}
 .tool.in::after{height:8px}
-.tool .lv{bottom:12px}
+.tool .lv{left:4px;bottom:10px;font-size:16px}
 .dig{--rc:var(--dig)}.fight{--rc:var(--fight)}.guard{--rc:var(--guard)}.help{--rc:var(--help)}
 .slot.stone,.tool.stone{--c:var(--floor);--l:var(--lamp);--d:var(--shade)}
 .lv{position:absolute;left:6px;bottom:16px;font-size:18px;font-weight:800;line-height:1;text-shadow:-2px 0 var(--c),2px 0 var(--c),0 -2px var(--c),0 2px var(--c),1.5px 1.5px var(--c),-1.5px 1.5px var(--c),1.5px -1.5px var(--c),-1.5px -1.5px var(--c)}
@@ -120,10 +126,13 @@ b,h1,h2,h3{font-weight:800}
 .pow i{display:block;flex:1;height:16px;background:linear-gradient(90deg,var(--ink) calc(var(--n)*100%),var(--gold) 0 calc(var(--m)*100%),#d9ceb0 0)}
 #about .btn{min-height:50px;height:50px;font-size:21px;grid-column:1}
 .lift{display:inline-flex;align-items:center;gap:3px;margin-right:4px}
-#all{--low:72px;flex:1 1 0;min-height:calc(var(--low)*2 + 7px);display:grid;grid-template-columns:repeat(5,1fr);gap:7px;grid-auto-rows:minmax(var(--low),112px);align-content:start}
-.tool{position:relative;height:100%;display:grid;justify-items:center;align-content:end;padding-bottom:9px}
+/* 역할끼리 모아 여섯 칸 세 줄. 어두운 칸은 아직 바위에 갇힌 연장이고, 몇 층인지 적혀 있다 */
+#all{--low:52px;flex:1 1 0;min-height:calc(var(--low)*3 + 12px);display:grid;grid-template-columns:repeat(6,1fr);gap:6px;grid-auto-rows:minmax(var(--low),1fr);max-height:300px}
+.tool{position:relative;overflow:hidden;height:100%;display:grid;justify-items:center;align-content:end;padding-bottom:9px}
 .tool.shut{--c:var(--mark);--l:var(--edge);--d:var(--face);color:var(--paper);align-content:center;padding-bottom:4px}
-.tool.shut small{display:flex;justify-content:center;align-items:center;gap:3px;font-size:16px;font-weight:800;line-height:1;margin-top:-3px}
+.tool.shut img{height:min(34px,calc(100cqh - 26px));width:auto}
+.tool.shut small{font-size:15px;font-weight:800;line-height:1;opacity:.75}
+.tool.shut.near small{color:var(--gold);opacity:1}
 .tool.sel{--c:#fffdf4;--l:var(--gold);--d:var(--gold)}
 .tool.shut.sel{--c:var(--face)}
 
@@ -198,6 +207,9 @@ b,h1,h2,h3{font-weight:800}
 .deep>img{width:100%;height:auto;--q:8px;clip-path:var(--cut)}
 .deep h2{position:absolute;left:50%;bottom:0;transform:translateX(-50%);white-space:nowrap;background:var(--ink);color:var(--paper);--q:7px;clip-path:var(--cut);padding:9px 18px 7px;font-size:27px;line-height:1}
 .deep .won{background:var(--gold);color:var(--ink)}
+/* 이번 판에 캐낸 연장의 이름 */
+.mate{left:-3px;top:10px;bottom:auto}
+.stuck span{display:flex;align-items:center;gap:6px;background:var(--ink);color:var(--paper)}
 .left{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;height:44px;font-size:25px;font-weight:800;line-height:1}
 /* 못 채운 만큼 붉게 남는 막대 */
 .miss{flex:none;display:grid;gap:5px;margin:2px 4px 0}
@@ -214,10 +226,10 @@ b,h1,h2,h3{font-weight:800}
 #sheet .four{grid-template-columns:58px 54px 54px 1fr;gap:8px}
 #sheet .btn{min-height:74px;font-size:30px}
 
-@media(max-height:700px){#box{gap:7px;padding-top:7px}.slot{height:88px}#info{height:284px}#all{--low:64px}#home{padding-top:12px}#go{gap:10px;padding:10px var(--side)}#enter{min-height:60px}#bar button{height:60px}#hand{--card:112px}}
+@media(max-height:700px){#box{gap:7px;padding-top:7px}.slot{height:88px}#info{height:276px}#all{--low:49px}#home{padding-top:12px}#go{gap:10px;padding:10px var(--side)}#enter{min-height:60px}#bar button{height:60px}#hand{--card:112px}}
 @media(max-height:650px){#info{height:273px}}
-@media(max-height:600px){#home h1{font-size:min(60px,16vw)}#home p{margin-top:8px}#floor{font-size:28px;line-height:30px}#goal{height:36px;font-size:21px}#hand{--card:98px}#box{gap:5px;padding-top:6px}#info{height:252px}.slot{height:70px}#all{--low:55px}#enter{min-height:54px}#bar button{height:54px}#top{height:calc(var(--st) + 46px)}}
-@media(min-height:780px){#hand{--card:140px}.slot{height:118px}#all{--low:84px}#info{height:334px}#home{padding-top:26px}#enter{min-height:76px}#bar button{height:70px}}
+@media(max-height:600px){#home h1{font-size:min(60px,16vw)}#home p{margin-top:8px}#floor{font-size:28px;line-height:30px}#goal{height:36px;font-size:21px}#hand{--card:98px}#box{gap:5px;padding-top:6px}#info{height:252px}.slot{height:70px}#all{--low:46px}#enter{min-height:54px}#bar button{height:54px}#top{height:calc(var(--st) + 46px)}}
+@media(min-height:780px){#hand{--card:140px}.slot{height:118px}#info{height:334px}#home{padding-top:26px}#enter{min-height:76px}#bar button{height:70px}}
 @media(min-height:860px){#hand{--card:158px}}
 @media(max-width:374px){#cock{width:38px;height:38px}#sec{font-size:46px}#hud .aim{font-size:27px}#hud .goal{padding:0 8px 0 6px}}
 @media(max-width:350px){#sheet ul{gap:4px 12px}#sheet li{gap:6px;font-size:23px}.picks{gap:4px}#cock{width:36px;height:36px}#sec{font-size:42px}#hud .aim{height:40px;font-size:25px}#hud .goal{min-width:60px;padding:0 6px}#hud .goal img{width:25px;height:25px}.tag>*{font-size:18px}.tag i{font-size:15px}.looks img{height:28px}#about .btn{font-size:18px;gap:4px}#enter{font-size:28px}#floor{font-size:26px}#sign{grid-template-columns:48px 1fr 48px;gap:6px}.deep h2{font-size:23px}}
