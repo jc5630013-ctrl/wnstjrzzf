@@ -78,7 +78,10 @@ function weeds(c, list) {
 const ruts = (p, q, d = 11) => { if (inking) return; g.lineCap = 'round'; for (const t of [.24, .76]) { const [x, y] = mix(p, q, t); line([[x - 1, y + .5], [x - d * .6, y + d * .3], [x - d, y + d * .5 + 1]], 'rgba(92,70,40,.3)', 1.7); } };
 function roof(cx, cy, a, b, h, rh, col, wall, glass) {
   const c = corners(cx, cy, a, b), L = up(c.L, h), B = up(c.B, h), R = up(c.R, h), P = up(c.T, h), top = (p, q) => up(mix(p, q, .5), rh), r1 = top(L, B), r2 = top(P, R);
+  /* 처마가 벽에 드리운 그늘 */
+  fillIn([mix(B, R, .03), mix(B, R, .97), up(mix(B, R, .97), -2.4), up(mix(B, R, .03), -2.4)], 'rgba(34,22,14,.34)');
   poly([P, R, r2], shade(wall, 1)); poly([L, P, r2, r1], shade(col, 1.2)); poly([B, R, r2, r1], shade(col, .9)); poly([L, B, r1], shade(wall, .82));
+  fillIn([mix(L, B, .02), r1, mix(B, L, .02), up(mix(B, L, .02), -2), up(r1, -2.4), up(mix(L, B, .02), -2)], 'rgba(34,22,14,.24)');
   if (!glass) return;
   poly([mix(B, r1, .12), mix(R, r2, .12), mix(R, r2, .8), mix(B, r1, .8)], '#a9c3c8');
   for (let i = 1; i < 6; i++) { const t = i / 6, p = mix(B, R, t), q = mix(r1, r2, t); line([mix(p, q, .12), mix(p, q, .8)], 'rgba(40,50,55,.55)', .6); }
@@ -112,8 +115,8 @@ function barrel(x, y) {
   skin(); g.strokeStyle = INK; g.lineWidth = .8; g.stroke(); oval(x, y - 7, 2.8, 1.3, '#c39a62'); g.stroke();
 }
 const crate = (x, y) => box(x, y, 6, 6, 5, '#b8945f');
-/* 볕은 오른쪽에서 든다. 건물도 나무도 탈것도 오른쪽이 밝고 그림자는 왼쪽으로 깔린다 */
-const SHADE = 'rgba(40,32,18,.22)';
+/* 볕은 오른쪽에서 비스듬히 든다. 건물도 나무도 탈것도 오른쪽이 밝고, 그림자는 높이의 LEAN배만큼 왼쪽 땅에 눕는다 */
+const SHADE = 'rgba(40,30,20,.34)', LEAN = .62, lean = h => Math.min(30, 2 + h * LEAN);
 function hull(pts) {
   const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = list => { const h = []; for (const q of list) { while (h.length > 1 && (h[h.length - 1][0] - h[h.length - 2][0]) * (q[1] - h[h.length - 2][1]) <= (h[h.length - 1][1] - h[h.length - 2][1]) * (q[0] - h[h.length - 2][0])) h.pop(); h.push(q); } h.pop(); return h; };
   return half(p).concat(half(p.reverse()));
@@ -126,15 +129,20 @@ function cast(list, col = SHADE) {
 }
 /* 네모난 집의 그림자. 벽이 높을수록 길다. k는 다 올라가지 않은 벽의 높이. more는 곁에 놓인 작은 것들의 그림자다 */
 function shadow(list, k = 1, more = []) {
-  cast(list.map(([x, y, a, b, h]) => [Object.values(corners(x, y, a, b)), Math.min(13, 2 + h * .42 * k)]).concat(more));
+  cast(list.map(([x, y, a, b, h]) => [Object.values(corners(x, y, a, b)), lean(h * k)]).concat(more));
   if (inking) return;
   /* 벽이 땅에 닿는 선을 한 번 더 눌러 준다 */
   g.lineJoin = 'round'; for (const [x, y, a, b] of list) { const c = corners(x, y, a, b); line([c.L, c.B, c.R], 'rgba(40,28,14,.26)', 3.4); }
 }
 /* 작은 물건이 앉은 자리. 반지름 r의 납작한 원에서 왼쪽으로 d만큼 그림자가 진다 */
-const seat = (x, y, r, d = r * .8) => [Array.from({ length: 10 }, (_, i) => [x + Math.cos(i / 10 * TAU) * r, y + Math.sin(i / 10 * TAU) * r * .5]), d];
+const seat = (x, y, r, d = r * 1.3) => [Array.from({ length: 10 }, (_, i) => [x + Math.cos(i / 10 * TAU) * r, y + Math.sin(i / 10 * TAU) * r * .5]), d];
 /* 벽과 나란히 길게 놓인 것의 그림자 */
-const strewn = (x, y, n, d, w = 2.6) => [[[x, y - w / 2], [x + n, y + n / 2 * d - w / 2], [x + n, y + n / 2 * d + w / 2], [x, y + w / 2]], 3.4];
+const strewn = (x, y, n, d, w = 2.6) => [[[x, y - w / 2], [x + n, y + n / 2 * d - w / 2], [x + n, y + n / 2 * d + w / 2], [x, y + w / 2]], 5.4];
+/* 가는 기둥의 그림자. 밑동에서 왼쪽으로 가늘게 눕고 끝에 머리가 달린다. h는 높이, w는 굵기, r은 머리의 반지름 */
+function pole(x, y, h, w = 1.6, r = 0) {
+  if (inking) return;
+  const d = h * LEAN; g.beginPath(); g.ellipse(x - w * .6, y, w * 1.9, w * .9, 0, 0, TAU); g.rect(x - d, y - w * .36, d, w * .72); if (r) { g.moveTo(x - d + r, y); g.ellipse(x - d, y, r, r * .62, 0, 0, TAU); } g.fillStyle = SHADE; g.fill();
+}
 /* 바위. 광물 덩어리도 같은 모양에 색만 바꿔 쓴다. 밑은 땅에 묻힌 만큼 둥글게 나온다 */
 function rockB(x, y, w, h, col, sd) {
   const r = i => rnd(sd * 7.3 + i * 1.7), d = Math.min(w * .1, h * .16), P = [[w / 2, 0], [w * .4, -h * (.45 + r(1) * .2)], [w * .16, -h * (.85 + r(2) * .15)], [-w * .12, -h * (.7 + r(3) * .25)], [-w * .36, -h * (.42 + r(4) * .2)], [-w / 2, 0], [-w * .26, d * .9], [w * .2, d]], M = [-w * (.02 + r(5) * .08), -h * .28], F = [-w * .05, d * .96];
@@ -240,7 +248,6 @@ const FRAMES = { mine: 12, idle: 1 };
 /* o: team, pose(walk | mine | iron | coal | gold | idle), k 동작 번호, face(1 | -1), lvl 곡괭이 단계 */
 function unit(ctx, x, y, o) {
   const n = FRAMES[o.pose] || 8, k = Math.max(0, Math.min(n - 1, Math.floor(o.k) % n)), b = [-10, -23, 25, 26];
-  live(ctx, x, y, () => oval(-1, .3, 5.4, 2.1, SHADE));
   ctx.save(); ctx.translate(x, y); if (o.face < 0) ctx.scale(-1, 1);
   put(ctx, 0, 0, stamp('m' + o.team + o.pose + k + (o.lvl || 0), o.was), b, () => miner(o.team, o.pose, k, o.lvl), .5);
   ctx.restore();
@@ -256,9 +263,10 @@ const KIT = [
 /* 총 자리. [개머리판 x, y, 총구 방향]. 기관총은 어깨에 메고 다니다가 두 다리를 펴서 세운다 */
 const HOLD = { rest: [7, -1.4, -1.5], aim: [.6, -10.4, -.03], load: [3.4, -5.4, -.95] }, HEAVY = { rest: [-7, -10.2, -.05], aim: [1.4, -7.8, -.02], load: [.4, -7, .1] };
 const bar = (x0, x1, y, w, col) => line([[x0, y], [x1, y]], col, w);
-/* 시대와 갈래마다 총의 윤곽이 다르다. up은 세워 든 정도로, 기관총 다리를 펴는 데 쓴다 */
-function musket(x, y, turn, era, one, up) {
+/* 시대와 갈래마다 총의 윤곽이 다르다. up은 세워 든 정도로, 기관총 다리를 펴는 데 쓴다. arm은 그 나라에만 있는 무기를 그리는 법이다 */
+function musket(x, y, turn, era, one, up, arm) {
   g.save(); g.translate(x, y); g.rotate(turn); g.lineCap = 'butt';
+  if (arm) { arm(era); g.restore(); return; }
   const scope = (a, b) => { bar(a, b, -3.1, 1.7, '#22262b'); bar(a + 1.6, a + 2.4, -1.9, 1.4, '#22262b'); }, stock = (len, col = '#6b4527') => { bar(0, len, .4, 2.3, col); bar(0, 4.4, .9, 3.5, col); };
   if (one === 2) {
     const far = [0, 17.6, 18.4, 18][era], col = ['', '#4d5259', '#3a3f46', '#2b3036'][era], y0 = -y - .4;
@@ -284,31 +292,108 @@ function musket(x, y, turn, era, one, up) {
 const peak = () => { g.beginPath(); g.moveTo(2.2, -19.3); g.lineTo(4.3, -19.4); g.quadraticCurveTo(5.9, -19, 6.2, -17.9); g.quadraticCurveTo(4.6, -18.7, 2.2, -18.75); g.closePath(); g.fillStyle = '#2f241b'; g.fill(); };
 /* 숨는 사람이 모자와 어깨에 꽂은 풀 */
 const twigs = list => list.forEach(([x, y, t], i) => line([[x, y], [x + Math.cos(t) * 3.4, y + Math.sin(t) * 3.4]], ['#6f8450', '#566b3f', '#8a9a5c'][i % 3], 1.5));
-/* 모자. 총을 멘 사람이든 차에 탄 사람이든 같은 것을 쓴다. 쇠로 만든 것에는 편의 빛깔이 돈다 */
+const GILT = '#dcb65c', curve = (col, w, ...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 4) g.quadraticCurveTo(...p.slice(i, i + 4)); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
+const dome = (w, h, col, y = -19.4) => { g.beginPath(); g.ellipse(0, y, w, h, 0, Math.PI, 0); g.fillStyle = col; g.fill(); }, net = s => { for (const p of [[[-4.8, -20.4], [-1.6, -23.8]], [[-4.4, -18.6], [2.4, -23.6]], [[-1.2, -19.2], [4.2, -22]], [[-2.6, -23.6], [2.6, -19.6]]]) line(p, shade(s, .72), .6); };
+/* 군모. 모양은 나라를, 옷과 띠의 빛깔은 편을 말한다. c는 편의 빛깔, s는 편의 빛깔이 도는 쇠다 */
+const HATS = {
+  /* 영국. 근위병의 곰털 모자, 차양 헬멧, 접시 모양 철모, 베레 */
+  bearskin(c) {
+    g.beginPath(); g.moveTo(-4.7, -17.6); g.bezierCurveTo(-6.8, -23, -5.8, -30.2, .2, -30.4); g.bezierCurveTo(6.2, -30.2, 6.6, -23, 4.7, -18.8); g.closePath(); g.fillStyle = '#251e1a'; g.fill();
+    for (const [x, y] of [[-3.4, -26.4], [-.6, -28.6], [2.6, -27.4], [-1.8, -23.6], [1.2, -24.6], [4, -23.6], [-3.6, -20.8], [2.2, -21]]) line([[x, y], [x + .5, y + 1.9]], '#4b3f36', .8);
+    rect(-6.3, -26.4, 2, 5.6, c.plume); curve(GILT, 1, 4.1, -17.6, 3.8, -14.4, .8, -13.6);
+  },
+  pith(c) { fillIn([[-7.8, -16.6], [-4.9, -20.2], [4.3, -20.6], [7.5, -18.2], [3, -18.8], [-2.6, -18]], '#8b8259'); fillIn([[-4.8, -19.8], [-4.4, -23.2], [-2, -25.7], [1.2, -26.1], [3.8, -24], [4.6, -20.2]], '#aba173'); line([[-4.7, -20.9], [4.5, -21.3]], c.band, 1.4); dot(-.3, -26.1, 1, '#8b8259'); },
+  brodie(c, s) { dome(4.5, 4.2, s, -19.8); oval(.2, -19.6, 7.4, 1.7, shade(s, .78)); },
+  tommy(c, s) { dome(4.8, 4.4, s, -19.6); oval(.2, -19.4, 7.4, 1.8, shade(s, .78)); net(s); rect(-4.6, -21, 9.2, 1.1, '#6f6446'); },
+  beret(c) { rect(-4.4, -20.3, 8.7, 1.5, '#23211e'); fillIn([[-4.3, -19.9], [-7.4, -20], [-8, -22.2], [-4.2, -24.6], [1.2, -25], [4.7, -23.2], [4.5, -20.1]], shade(c.coat, .76)); dot(2.9, -21.8, 1.2, GILT); rect(-4, -18.8, 2.1, 3, '#23211e'); line([[-2.6, -15.6], [2.4, -14.7]], '#23211e', .8); },
+  /* 프랑스. 케피, 산악 부대의 큰 베레, 볏이 달린 철모, 올려 둔 얼굴 가리개 */
+  kepi(c) { fillIn([[-4.4, -18.8], [-4.3, -24], [2.4, -25.8], [4.4, -19.3]], c.band); fillIn([[-4.4, -18.6], [-4.4, -21.4], [3.9, -22.2], [4.4, -19.2]], '#26304a'); line([[-4.3, -24], [2.4, -25.8]], shade(c.band, .7), 1.1); line([[-1.4, -24.6], [-1.2, -21.8]], GILT, .8); dot(2.4, -20.7, 1, GILT); peak(); },
+  tarte(c) { rect(-4.3, -20.4, 8.6, 1.7, c.band); g.save(); g.translate(-1.6, -21.9); g.rotate(-.14); oval(0, 0, 7.6, 3, '#2b3447'); oval(-1.4, -.9, 5, 1.5, '#3b465d'); g.restore(); dot(3, -21.4, 1.1, GILT); },
+  adrian(c, s) { fillIn([[-7, -16.7], [-4.8, -19.7], [4.6, -20], [7.1, -17.9], [3, -18.5], [-2, -17.9]], shade(s, .74)); fillIn([[-4.8, -19.2], [-4.7, -21.6], [-3.3, -23.6], [-1, -24.5], [1.2, -24.4], [3.4, -23.2], [4.6, -21.2], [4.7, -19.4]], s); g.beginPath(); g.ellipse(0, -20.4, 4.5, 4.8, 0, Math.PI * 1.1, Math.PI * 1.86); g.strokeStyle = shade(s, 1.22); g.lineWidth = 1.5; g.stroke(); dot(3, -21.2, 1.1, GILT); },
+  visor(c, s) { shell(s); rect(-5, -21.4, 8, 1.2, '#26231f'); fillIn([[.6, -25.4], [5.6, -24.2], [7.2, -21.4], [5, -20.6], [1.2, -22.6]], '#1c1a18'); fillIn([[1.7, -24.5], [5.1, -23.6], [6.1, -21.7], [2.2, -23.1]], '#93b3b8'); },
+  /* 독일. 뿔 달린 투구, 사냥 부대의 원통 모자, 목덜미까지 덮는 철모 */
+  spike(c) { fillIn([[-6, -16.2], [-5, -20.2], [-4.3, -22.9], [-2, -24.9], [.8, -25.1], [3.4, -23.6], [4.5, -21], [4.6, -19.1], [-1.4, -18.5], [-3.2, -16.6]], '#231e1d'); peak(); line([[2.4, -19.1], [6.2, -18]], GILT, .7); rect(-1.6, -26, 3.2, 1.3, GILT); fillIn([[-1, -26], [0, -31], [1, -26]], '#ecd083'); fillIn([[.9, -20.4], [1.2, -23.6], [3, -23], [4, -20.9], [2.4, -19.8]], GILT); },
+  shako(c) { fillIn([[-4.4, -18.8], [-3.7, -25.6], [3.2, -26], [4.4, -19.3]], '#2b332b'); oval(-.2, -25.7, 3.5, .9, '#465246'); peak(); line([[-4.3, -20], [4.3, -20.5]], c.band, 1.4); oval(2.2, -24, 1.2, 1.6, '#e9e1cb'); line([[-3.2, -25.4], [-6.6, -21.4]], '#4e5a3f', 2); },
+  stahl(c, s) { fillIn([[-6.4, -15.2], [-5.2, -19.2], [-5, -21.6], [-3.2, -24.4], [0, -25.4], [3.2, -24.5], [5, -21.8], [5.2, -19.6], [7.1, -18], [3, -18.6], [-1.2, -17.5], [-2.6, -15]], s); line([[-5.3, -19.2], [-2.4, -19.8], [5.1, -20]], shade(s, .7), .8); dot(.4, -22.4, 1, shade(s, .6)); },
+  strap(c, s) { HATS.stahl(c, s); line([[-5, -21.4], [0, -22.4], [4.9, -21.6]], '#6f6446', 1.1); line([[0, -25.2], [.4, -19.8]], '#6f6446', .9); },
+  mottle(c, s) { shell(s); fillIn([[-4.9, -17.4], [-6, -15.8], [-2.6, -15.6], [-1.4, -17.2], [-1.2, -19.4], [-4.9, -19.6]], s); for (const [x, y, r, k] of [[-3, -21.6, 1.4, .68], [.4, -23, 1.3, 1.28], [2.8, -21, 1.2, .68], [-1.2, -19.9, 1, 1.28], [-3.8, -18, 1, .68]]) oval(x, y, r, r * .8, shade(s, k)); line([[-5, -19.4], [4.9, -20]], shade(s, .6), .7); },
+  /* 미국. 챙 넓은 모자, 깃을 꽂은 모자, 부대 표시를 그린 철모, 둥근 철모, 야간 안경 */
+  campaign(c) { oval(.4, -19.8, 8.6, 2.2, '#7d6238'); oval(.4, -20.4, 8.6, 1.9, '#a88a58'); fillIn([[-4.1, -20.2], [-3.8, -24.4], [-2.2, -26], [-.1, -24.8], [1.9, -26], [3.7, -24.4], [4.3, -20.2]], '#b69867'); rect(-4.2, -21.9, 8.5, 1.4, c.band); },
+  slouch(c) { oval(.3, -19.8, 7.2, 2, '#39412f'); fillIn([[-3.9, -20], [-3.3, -24.4], [3.5, -24.4], [4.1, -20]], '#48523c'); rect(-3.9, -21.2, 8, 1.3, c.band); line([[-2.6, -21.8], [-6.6, -27.6]], '#8c9a62', 1.8); },
+  doughboy(c, s) { dome(4.7, 5, s, -19.8); oval(.2, -19.6, 7, 1.6, shade(s, .78)); if (s !== LINEN) star(1.7, -22.2, 1.9, '#efe6d0'); },
+  pot(c, s) { fillIn([[-5.3, -16.8], [-5.4, -20.6], [-3.4, -23.8], [0, -24.8], [3.4, -23.8], [5.2, -20.6], [6.2, -18.6], [3, -19]], s); net(s); },
+  goggles(c, s) { shell(s); rect(-5, -21.6, 7, 1.2, '#26231f'); rect(1.4, -23, 5, 3.3, '#1c1a18'); rect(2.4, -22.2, 3.6, 1.6, '#93b3b8'); rect(3.4, -26, 3.6, 2, '#1c1a18'); rect(3.4, -25, 1.4, 2.6, '#1c1a18'); },
+  /* 레지스탕스의 작은 베레와 공수 부대의 베레 */
+  basque() { g.save(); g.translate(-1.2, -21.3); g.rotate(-.2); oval(0, 0, 6, 2.8, '#262a31'); oval(-1.2, -.9, 3.8, 1.2, '#3b414b'); g.restore(); rect(-4.3, -20.3, 8.6, 1.3, '#17191d'); line([[-1.6, -23.8], [-1.3, -25.2]], '#262a31', 1.1); },
+  para(c) { fillIn([[-4.5, -19.4], [-5.6, -22.6], [-3, -25.2], [2.4, -25.8], [5.2, -23.4], [4.7, -19.8]], c.band); rect(-4.5, -20.4, 9.1, 1.5, '#23211e'); dot(2.2, -22.8, 1.3, GILT); },
+  /* 나라를 가리지 않는 것. 저격수는 풀을 두르고, 도적은 헌 모자를 쓰고, 비행사는 가죽 모자를 쓴다 */
+  hood() { fillIn([[-5.6, -12.6], [-5.8, -19.4], [-3.4, -23.2], [.4, -23.8], [3.4, -22.2], [4.2, -19.6], [1.6, -20.2], [-.6, -18.6], [-1.4, -14.2]], '#7f7d56'); twigs([[-3, -22, -2.2], [.2, -23, -1.6], [-5, -18.6, -2.9]]); },
+  boonie() { oval(.3, -19.7, 7.4, 2, '#6f7350'); fillIn([[-4, -19.8], [-3.4, -23.8], [3.4, -23.8], [4, -19.8]], '#7f8460'); rect(-4, -21, 8, 1.2, '#4f5338'); twigs([[-5, -20, -2.9], [-2, -23.4, -2], [2, -23.6, -1.2], [5, -20, -.3]]); },
+  rag() { oval(.3, -19.8, 7.6, 2.2, '#4a3a26'); rect(-3.6, -24.4, 7.6, 4.8, '#5a4830'); rect(-3.6, -21.4, 7.6, 1.3, '#2f2418'); },
+  leather() { fillIn([[-4.8, -14.8], [-5, -19.4], [-3, -22.2], [.4, -22.8], [3.4, -21.4], [4.4, -19.4], [1, -19.4], [-1.2, -17.8], [-1.6, -14.6]], '#5b4028'); rect(-4.8, -21, 7, 1.1, '#2a1f16'); rect(1.2, -21.9, 4.2, 2.8, '#2a1f16'); rect(2, -21.2, 2.8, 1.5, '#a9c3c8'); }
+};
+const shell = s => fillIn([[-4.9, -17.4], [-5, -21], [-3.2, -23.7], [0, -24.5], [3.2, -23.7], [4.9, -21], [4.9, -19.2], [1, -19.2], [-1.4, -17.2]], s), star = (x, y, r, col) => fillIn(Array.from({ length: 10 }, (_, i) => [x + Math.sin(i * Math.PI / 5) * r * (i % 2 ? .45 : 1), y - Math.cos(i * Math.PI / 5) * r * (i % 2 ? .45 : 1)]), col);
+/* 나라마다 시대 순서로 [전열과 의무병이 쓰는 것, 숨는 사람이 쓰는 것], 그리고 시대마다 두르는 각반이나 목이 긴 군화의 빛깔 */
+const WEAR = {
+  uk: { hat: [['bearskin', 'pith'], ['brodie'], ['tommy'], ['beret', 'boonie']], wrap: [0, '#9a8b67', '#8f8258', 0] },
+  fr: { hat: [['kepi', 'tarte'], ['adrian'], ['adrian'], ['visor', 'boonie']], wrap: ['#e0d6bd', '#7d8791', '#8f8258', 0] },
+  de: { hat: [['spike', 'shako'], ['stahl'], ['strap'], ['mottle', 'boonie']], wrap: ['#1d1712', '#1d1712', '#1d1712', 0] },
+  us: { hat: [['campaign', 'slouch'], ['doughboy'], ['pot'], ['goggles', 'boonie']], wrap: ['#a58f62', '#9a8b67', '#b3a57c', 0] }
+};
+/* 두 편이 어느 나라인가. 전장이 열릴 때와 로비에서 나라를 고를 때 정해진다. 간직해 둔 그림의 이름에도 나라가 들어간다 */
+let lands = ['uk', 'uk'];
+const wear = team => WEAR[lands[team]] || WEAR.uk, who = team => team + (lands[team] || '');
+/* 총을 멘 사람이든 차에 탄 사람이든 같은 것을 쓴다. white는 의무병의 흰 철모다 */
 function hat(team, era, one, white) {
-  const c = KIT[team], steel = white || (TEAM[team] || TEAM[0]).steel;
+  const c = KIT[team], [a, b] = wear(team).hat[era], s = white || (TEAM[team] || TEAM[0]).steel;
   g.lineCap = 'butt';
-  if (c.scarf) { oval(.3, -19.8, 7.6, 2.2, '#4a3a26'); rect(-3.6, -24.4, 7.6, 4.8, '#5a4830'); rect(-3.6, -21.4, 7.6, 1.3, '#2f2418'); }
-  else if (era === 0 && one) { oval(.3, -19.8, 7.2, 2, '#39412f'); fillIn([[-3.9, -20], [-3.3, -24.4], [3.5, -24.4], [4.1, -20]], '#48523c'); rect(-3.9, -21.2, 8, 1.3, c.band); line([[-2.6, -21.8], [-6.6, -27.6]], '#8c9a62', 1.8); }
-  else if (era === 0) { rect(-.5, -28, 2.1, 3.4, c.plume); fillIn([[-4.2, -19.2], [-4.7, -25.2], [4.6, -25.2], [4.3, -19.2]], '#231d19'); rect(-4.3, -20.7, 8.6, 1.5, c.band); rect(-.8, -24.3, 2.8, 2.8, '#dcb65c'); peak(); }
-  else if (era === 1 && one === 1) { fillIn([[-5.6, -12.6], [-5.8, -19.4], [-3.4, -23.2], [.4, -23.8], [3.4, -22.2], [4.2, -19.6], [1.6, -20.2], [-.6, -18.6], [-1.4, -14.2]], '#7f7d56'); twigs([[-3, -22, -2.2], [.2, -23, -1.6], [-5, -18.6, -2.9]]); }
-  else if (era === 1) { g.beginPath(); g.ellipse(0, -19.8, 4.5, 4.2, 0, Math.PI, 0); g.fillStyle = steel; g.fill(); oval(.2, -19.6, 7.4, 1.7, shade(steel, .78)); }
-  else if (era === 2) {
-    fillIn([[-5.3, -16.8], [-5.4, -20.6], [-3.4, -23.8], [0, -24.8], [3.4, -23.8], [5.2, -20.6], [6.2, -18.6], [3, -19]], steel);
-    for (const p of [[[-5, -20.4], [-1.6, -24]], [[-4.6, -17.6], [2.4, -23.8]], [[-1.4, -18.8], [4.4, -22]], [[-2.6, -23.8], [2.6, -19.4]]]) line(p, shade(steel, .72), .6);
-    if (one === 1) twigs([[-4, -21, -2.7], [-2, -23.6, -2], [1, -24.4, -1.5], [3.4, -22.8, -.9], [4.8, -20, -.4]]);
-  } else if (one === 1) { oval(.3, -19.7, 7.4, 2, '#6f7350'); fillIn([[-4, -19.8], [-3.4, -23.8], [3.4, -23.8], [4, -19.8]], '#7f8460'); rect(-4, -21, 8, 1.2, '#4f5338'); twigs([[-5, -20, -2.9], [-2, -23.4, -2], [2, -23.6, -1.2], [5, -20, -.3]]); }
-  else {
-    fillIn([[-4.9, -17.4], [-5, -21], [-3.2, -23.7], [0, -24.5], [3.2, -23.7], [4.9, -21], [4.9, -19.2], [1, -19.2], [-1.4, -17.2]], steel);
-    rect(-5, -21.6, 7, 1.2, '#26231f'); rect(1.4, -23, 5, 3.3, '#1c1a18'); rect(2.4, -22.2, 3.6, 1.6, '#93b3b8');
-  }
+  if (c.scarf) return HATS.rag();
+  if (one === 1 && era === 1) return HATS.hood();
+  const own = proper(team, one); HATS[own && own.hat && own.hat[era] || one === 1 && b || (white && a === 'beret' ? 'goggles' : a)](c, s);
+  if (one === 1 && era === 2) twigs([[-4, -21, -2.7], [-2, -23.6, -2], [1, -24.4, -1.5], [3.4, -22.8, -.9], [4.8, -20, -.4]]);
 }
+/* 가스등 시대의 군장. 영국은 흰 띠를 엇갈려 매고, 프랑스는 모포를 말아 얹고, 독일은 털가죽 배낭을, 미국은 탄띠를 멘다 */
+const GEAR = {
+  uk() { line([[-4, -13.4], [3.6, -5.6]], '#e9e1cb', 1.5); line([[3.6, -13.4], [-4, -5.6]], '#e9e1cb', 1.5); rect(-4.3, -6.3, 8.6, 1.4, '#2a211a'); },
+  fr() { rect(-7.6, -13, 3.4, 6.4, '#3d2d1f'); oval(-5.9, -14.2, 2.5, 1.7, '#9aa3a8'); line([[-4, -13], [3.4, -6]], '#e9e1cb', 1.3); rect(-4.3, -6.3, 8.6, 1.5, '#2a211a'); rect(-3.6, -7.6, 2.8, 2.6, '#1f1813'); },
+  de() { rect(-7.8, -13.8, 3.6, 7.2, '#8a5f3c'); rect(-7.8, -14.8, 3.6, 1.8, '#5d646b'); line([[-3.4, -13.8], [-3.4, -6]], '#1f1813', 1.3); line([[3, -13.8], [3, -6]], '#1f1813', 1.3); rect(-4.3, -6.5, 8.6, 1.7, '#1f1813'); rect(-.9, -6.7, 1.9, 2, GILT); },
+  us() { line([[-4, -13], [3.6, -6]], '#c9b382', 1.8); rect(-4.3, -6.7, 8.6, 2.1, '#8a6a3c'); for (let i = 0; i < 5; i++) rect(-3.8 + i * 1.7, -6.6, .8, 1.5, GILT); rect(-7, -8.8, 3, 4, '#c9b382'); }
+};
+/* 그 나라에만 있는 보병 갈래(3)의 차림과 무기. 2차 대전과 현대 것만 있다 */
+const PROPER = {
+  /* 사복에 폭약 가방을 멘 레지스탕스, 낙하산을 멘 공수 부대 */
+  fr: {
+    hat: [0, 0, 'basque', 'para'], pants: [0, 0, '#5d4c38', 0], wrap: [0, 0, 0, 0],
+    pack(c, era) {
+      if (era === 2) { line([[3.4, -13.8], [-4.2, -7.6]], '#4a3826', 1.5); for (let i = 0; i < 3; i++) rect(-8.7 + i * 1.7, -12.8, 1.3, 4, '#b5452f'); rect(-9.2, -10.2, 5.6, 5.8, '#7c6040'); rect(-9.2, -10.2, 5.6, 1.6, '#5d4630'); rect(-4.3, -6.4, 8.6, 1.5, '#3a2c1e'); fillIn([[-4.3, -14.7], [4.3, -14.7], [2.8, -12], [.4, -9.6], [-.8, -12]], c.band); return; }
+      rect(-9.4, -14.8, 5.2, 8.8, '#757a58'); rect(-9.4, -11, 5.2, 1, '#545940'); line([[-3.4, -13.9], [-2.6, -6]], '#d6cba6', 1.4); line([[3.2, -13.9], [2.6, -6]], '#d6cba6', 1.4); rect(-2.9, -10.4, 7, 4.4, '#8b9069'); rect(-2.9, -8.7, 7, .9, '#5c6148'); rect(-4.3, -6.2, 8.6, 1.4, '#23211e');
+    },
+    arm(era) {
+      if (era === 2) { bar(5, 15.6, 0, 1.7, '#3a3f46'); rect(7.6, -5.2, 1.9, 5, '#2c3036'); line([[0, -.8], [0, 3]], '#3a3f46', 1.3); line([[0, 2.2], [5.4, .3]], '#3a3f46', 1.2); rect(5.4, .6, 1.5, 2.8, '#3a3f46'); return; }
+      bar(10, 16.4, -.2, 1.6, '#1a1d21'); rect(0, -1.7, 11.4, 3.6, '#2e3339'); rect(2.4, 1.4, 2.2, 4, '#1a1d21'); rect(7, 1.6, 1.4, 2.6, '#1a1d21'); line([[2.2, -1.6], [3.2, -4.2], [9.4, -4.2], [10.6, -1.4]], '#1a1d21', 1.3);
+    }
+  },
+  /* 어깨에 얹고 쏘는 통. 등에는 다음에 쏠 것을 메고 다닌다 */
+  de: {
+    hold: { rest: [-10.6, -7.4, -.2], aim: [-9.4, -10.6, -.02], load: [-7, -7, .3] },
+    pack(c, era) {
+      const late = era > 2; for (const [x, h] of late ? [[-9, 10.6]] : [[-9.6, 9.8], [-7, 8.8]]) { const w = late ? 3.4 : 2.1; rect(x, -5.4 - h, w, h, late ? '#5b6a4a' : '#6a6f57'); if (late) { rect(x - .4, -5.8 - h, w + .8, 1.8, '#3b4632'); rect(x - .4, -7, w + .8, 1.8, '#3b4632'); } else fillIn([[x, -5.4 - h], [x + w / 2, -8.6 - h], [x + w, -5.4 - h]], '#a08f5c'); }
+      if (late) { rect(-4.7, -13.9, 9.4, 7.6, shade(c.coat, .7)); for (const x of [-3.9, -1.2, 1.5]) rect(x, -9.6, 2.3, 3, shade(c.coat, .5)); rect(-4.3, -6.4, 8.6, 1.4, '#23211e'); return; }
+      line([[-3.4, -13.8], [2.6, -6]], '#4a3826', 1.4); line([[3.4, -13.8], [-2.6, -6]], '#4a3826', 1.4); rect(-4.3, -6.7, 8.6, 1.7, '#2a211a'); rect(-3.6, -8, 2.4, 2.6, '#8d8160');
+    },
+    arm(era) {
+      if (era === 2) { rect(10.4, 1, 1.4, 3.2, '#2c3036'); bar(1, 22, 0, 3.2, '#687056'); bar(0, 1.8, 0, 4.4, '#4b523f'); bar(21, 23, 0, 4, '#4b523f'); fillIn([[13.8, -5.2], [15.6, -4.9], [15.6, 4.2], [13.8, 3.9]], '#7a8267'); rect(14.1, -3.9, 1.2, 1.5, '#23271f'); return; }
+      rect(11.4, 1.8, 1.7, 3.2, '#1a1d21'); bar(0, 22, 0, 4.4, '#5b6a4a'); bar(-.6, 1.6, 0, 5.6, '#3b4632'); bar(20.6, 22.8, 0, 5.6, '#3b4632'); bar(5, 6.2, 0, 4.4, '#c9a24a'); rect(13.6, -5.8, 5, 4, '#23272b'); rect(17.3, -5.2, 1.4, 2.5, '#8fb3bd');
+    }
+  }
+}, proper = (team, one) => one === 3 && !(KIT[team] || {}).scarf ? PROPER[lands[team]] : undefined;
 /* 군장. 옷 색은 편을 가리키므로 그대로 둔다 */
 function pack(team, era, one) {
-  const c = KIT[team]; g.lineCap = 'butt';
+  const c = KIT[team], own = proper(team, one); g.lineCap = 'butt';
+  if (own) return own.pack(c, era);
   if (c.scarf) { rect(-4.3, -6.5, 8.6, 1.7, '#33271b'); fillIn([[-3.8, -14.4], [4, -14.4], [.6, -10]], c.scarf); return; }
   if (era === 0 && one) { line([[-4, -13.4], [3.8, -5.2]], '#3a2c1e', 1.7); rect(-4.3, -6.3, 8.6, 1.5, '#2a211a'); line([[-3.6, -7], [-1, -4.6]], '#c9a869', 1.9); }
-  else if (era === 0) { line([[-4, -13.4], [3.6, -5.6]], '#e9e1cb', 1.5); line([[3.6, -13.4], [-4, -5.6]], '#e9e1cb', 1.5); rect(-4.3, -6.3, 8.6, 1.4, '#2a211a'); }
+  else if (era === 0) GEAR[lands[team] || 'uk']();
   else if (era === 1 && one === 1) { fillIn([[-5.2, -14.6], [3.8, -14.4], [1.4, -9.4], [-1.6, -5.4], [-6.4, -4.6]], '#7f7d56'); line([[-4.6, -12], [-2.4, -6.4]], '#666441', 1); }
   else if (era === 1) {
     if (one) { rect(-7.6, -9.4, 3.6, 5, '#5c6148'); rect(-7.6, -8.2, 3.6, .9, '#3d412f'); } else { rect(-7.4, -13.4, 3.2, 6.6, '#8d7a55'); rect(-7.4, -14.6, 3.2, 1.7, '#b5a479'); }
@@ -335,12 +420,12 @@ function spade(k) {
 }
 /* pose: walk, charge(걸으며 겨눈다), raise(든 총을 겨눈다), ram(재다가 겨눈다), dig(참호를 판다), crew(빈손으로 걷는다), fall */
 function trooper(team, pose, k, era = 0, one = 0) {
-  const c = KIT[team], step = pose === 'walk' || pose === 'charge' || pose === 'crew', H = one === 2 ? HEAVY : HOLD;
+  const c = KIT[team], step = pose === 'walk' || pose === 'charge' || pose === 'crew', own = proper(team, one), H = own && own.hold || (one === 2 ? HEAVY : HOLD);
   g.save(); g.scale(.64, .64);
-  body(one === 1 && !era ? shade(c.coat, .82) : c.coat, one === 1 && !era ? '#544c3c' : c.pants, step ? Math.sin(k / 8 * TAU) : 0, era === 1 && '#9a8b67');
+  body(one === 1 && !era ? shade(c.coat, .82) : c.coat, own && own.pants && own.pants[era] || (one === 1 && !era ? '#544c3c' : c.pants), step ? Math.sin(k / 8 * TAU) : 0, !c.scarf && (own && own.wrap || wear(team).wrap)[era]);
   pack(team, era, one); hat(team, era, one);
   if (pose === 'dig') spade(k);
-  else if (pose !== 'fall' && pose !== 'crew') { const from = pose === 'ram' ? H.load : H.rest, q = pose === 'charge' ? 1 : pose === 'walk' ? 0 : k / 4; musket(...from.map((v, i) => v + (H.aim[i] - v) * q), era, one, pose === 'ram' ? 1 : pose === 'raise' ? q : 0); }
+  else if (pose !== 'fall' && pose !== 'crew') { const from = pose === 'ram' ? H.load : H.rest, q = pose === 'charge' ? 1 : pose === 'walk' ? 0 : k / 4; musket(...from.map((v, i) => v + (H.aim[i] - v) * q), era, one, pose === 'ram' ? 1 : pose === 'raise' ? q : 0, own && own.arm); }
   g.restore();
 }
 /* 의무병. 총 대신 구급 가방을 메고 흰 철모를 쓴다. 붉은 십자는 적십자만 쓰는 표장이라 풀빛으로 그린다.
@@ -350,16 +435,15 @@ function medic(team, pose, k, era) {
   const c = KIT[team], low = pose === 'aid', bag = (x, y) => { rect(x, y, 6, 5.4, LINEN); rect(x, y, 6, 1.5, '#c9c0a8'); cross(x + 3, y + 3.3, 1.05); g.strokeStyle = LINE; g.lineWidth = .7; g.strokeRect(x, y, 6, 5.4); };
   g.save(); g.scale(.64, .64); g.lineCap = 'butt';
   if (low) bag(-13.4, -5.2);
-  body(c.coat, c.pants, pose === 'walk' ? Math.sin(k / 8 * TAU) : 0, era === 1 && '#9a8b67', low && .1 + .07 * Math.sin(k / 4 * TAU));
+  body(c.coat, c.pants, pose === 'walk' ? Math.sin(k / 8 * TAU) : 0, wear(team).wrap[era], low && .1 + .07 * Math.sin(k / 4 * TAU));
   if (!low) { line([[3.8, -13.8], [-5.4, -8.4]], LINEN, 1.5); bag(-8.6, -10.4); }
   rect(-4.3, -6.7, 8.6, 1.6, '#5d4630'); hat(team, era, 0, LINEN); cross(era === 2 ? .2 : .1, era === 1 ? -22 : -21.9, 1);
   g.restore();
 }
 /* o: team, era, line, pose, k, face, aid(의무병) */
 function soldier(ctx, x, y, o) {
-  live(ctx, x, y, () => oval(-1, .3, 5.4, 2.1, SHADE));
   ctx.save(); ctx.translate(x, y); if (o.face < 0) ctx.scale(-1, 1);
-  put(ctx, 0, 0, stamp(['s', o.team, o.era, o.aid ? 'a' : o.line || 0, o.pose, o.k].join(), o.was), [-10, -24, 30, 27], () => o.aid ? medic(o.team, o.pose, o.k, o.era) : trooper(o.team, o.pose, o.k, o.era, o.line), .5);
+  put(ctx, 0, 0, stamp(['s', who(o.team), o.era, o.aid ? 'a' : o.line || 0, o.pose, o.k].join(), o.was), [-10, -24, 30, 27], () => o.aid ? medic(o.team, o.pose, o.k, o.era) : trooper(o.team, o.pose, o.k, o.era, o.line), .5);
   ctx.restore();
 }
 
@@ -417,29 +501,36 @@ function horse(col, leg, k) {
 }
 /* 칼. 0 세워 든다, 1 앞으로 뻗는다, 2 내려친다 */
 const SWORD = [-1, -.16, .62];
-/* heavy는 가슴받이와 볏 달린 투구를, 아니면 줄 장식 옷과 털모자를 쓴다 */
+/* 말 탄 사람의 투구와 모자. [중기병, 경기병]. 미국 기병은 갑옷 없이 노란 목수건을 두른다 */
+const helm = (c, col = '#a9b3b8') => { dome(4.7, 4.7, col, -19.6); rect(-5, -20, 10.4, 1.5, '#c9a24a'); };
+const RIDE = {
+  uk: [c => { helm(c); rect(-.8, -27.6, 1.6, 3.6, GILT); g.lineCap = 'round'; curve(c.plume, 2.8, 0, -27.4, -5.4, -27.4, -6.4, -18.4); fillIn([[1.4, -20.4], [2.6, -23.6], [4, -20.4]], GILT); },
+    c => { g.fillStyle = '#2d221a'; g.beginPath(); g.moveTo(-4.6, -19); g.quadraticCurveTo(-5, -27.4, 0, -27.4); g.quadraticCurveTo(5, -27.4, 4.6, -19); g.fill(); line([[1, -27], [1.6, -31.4]], c.plume, 1.9); fillIn([[-4.2, -25.4], [-7.4, -21], [-4.6, -20.4]], c.band); }],
+  fr: [c => { helm(c); g.lineCap = 'round'; curve('#2a1d16', 2.6, 3.4, -24.4, -1, -29.6, -5.4, -24.6, -8.6, -20.6, -7.8, -14.6); line([[3.4, -25], [4.2, -28.4]], c.band, 1.8); },
+    c => { fillIn([[-4.4, -18.8], [-3.6, -26.6], [2.8, -27.2], [4.4, -19.3]], '#8396a6'); line([[-3.6, -26.4], [2.8, -27]], '#26304a', 1.6); line([[-4.3, -20], [4.3, -20.5]], c.band, 1.4); peak(); dot(2.6, -28.4, 1.6, c.band); dot(1.8, -23.4, 1.2, GILT); }],
+  de: [c => { fillIn([[-6.8, -13.8], [-5.4, -19.4], [-1.6, -18.8], [-2.6, -14.6]], '#87929a'); for (const k of [0, 1]) line([[-6 - k * .4, -17.4 + k * 1.8], [-2 - k * .4, -16.8 + k * 1.8]], '#5c666d', .7); helm(c); rect(-1.4, -25, 2.8, 1.2, GILT); fillIn([[-.9, -25], [0, -30], [.9, -25]], '#ecd083'); fillIn([[1.2, -20.4], [1.8, -23], [3.8, -20.4]], GILT); },
+    c => { fillIn([[-4.4, -18.8], [-4.2, -23], [-2, -24.8], [2, -24.8], [4.2, -23], [4.4, -19.2]], '#231e1d'); fillIn([[-5.4, -27], [.4, -29.2], [5.6, -27.2], [.6, -25], [2, -24.4], [-2, -24.4]], c.band); line([[-5.4, -27], [.4, -25.2], [5.6, -27.2]], GILT, .8); peak(); dot(2, -21.6, 1.3, GILT); line([[3.6, -27.4], [5.4, -31.4]], c.plume, 1.9); }],
+  us: [c => { HATS.campaign(c); line([[-4.2, -20.8], [4.2, -20.8]], GILT, 1); }, c => HATS.slouch(c)]
+};
+/* heavy는 가슴받이를 차고, 아니면 줄 장식 옷을 입는다 */
 function cavalier(team, heavy, k, cut) {
   const c = KIT[team], [col, leg] = COATS[heavy ? 1 : 2];
   g.save(); g.scale(1.1, 1.1); horse(col, leg, k === null ? null : k / 8 * TAU);
   fillIn([[-4.6, -12.6], [3.4, -12.6], [4, -6.8], [-5.2, -7.4]], shade(c.coat, .84)); line([[-5, -7.9], [3.9, -7.3]], '#dcb65c', .8); g.restore();
   g.save(); g.translate(-.6, -9.4 - (k === null ? 0 : Math.abs(Math.sin(k / 8 * TAU)) * .8)); g.scale(.64, .64);
   rect(-4.3, -14, 8.6, 9.2, c.coat); rect(1.7, -14, 2.6, 9.2, shade(c.coat, .8)); dot(0, -17.4, 4, '#f1c9a5'); g.lineCap = 'butt'; line([[.4, -5.4], [2.6, .6]], heavy ? '#d8cfb8' : c.pants, 3.4); rect(1.2, .2, 4.2, 2, '#1d1712');
-  if (heavy) {
-    rect(-4.3, -13.6, 8.6, 7.4, '#b3bdc2'); rect(1.7, -13.6, 2.6, 7.4, '#8b969c'); rect(-4.3, -6.4, 8.6, 1.5, '#c9a24a');
-    g.fillStyle = '#a9b3b8'; g.beginPath(); g.arc(0, -19.6, 4.7, Math.PI, 0); g.fill(); rect(-5, -20, 10.4, 1.5, '#c9a24a');
-    g.beginPath(); g.moveTo(3.4, -24.4); g.quadraticCurveTo(-1, -29.6, -5.4, -24.6); g.quadraticCurveTo(-8.6, -20.6, -7.8, -14.6); g.strokeStyle = '#2a1d16'; g.lineWidth = 2.6; g.lineCap = 'round'; g.stroke();
-  } else {
-    for (const y of [-12.4, -9.8, -7.2]) rect(-3.2, y, 6.4, 1.2, '#dcb65c');
-    g.fillStyle = '#2d221a'; g.beginPath(); g.moveTo(-4.6, -19); g.quadraticCurveTo(-5, -27.4, 0, -27.4); g.quadraticCurveTo(5, -27.4, 4.6, -19); g.fill(); line([[1, -27], [1.6, -31.4]], c.plume, 1.9); fillIn([[-4.2, -25.4], [-7.4, -21], [-4.6, -20.4]], c.band);
-  }
+  const land = RIDE[lands[team]] ? lands[team] : 'uk';
+  if (land === 'us') { line([[-4, -13], [3.6, -6]], '#c9b382', 1.6); rect(-4.3, -6.6, 8.6, 1.8, '#8a6a3c'); fillIn([[-3.8, -14.6], [4.2, -14.6], [1.4, -10.4]], heavy ? '#d8b04a' : c.band); }
+  else if (heavy) { rect(-4.3, -13.6, 8.6, 7.4, '#b3bdc2'); rect(1.7, -13.6, 2.6, 7.4, '#8b969c'); rect(-4.3, -6.4, 8.6, 1.5, '#c9a24a'); }
+  else for (const y of [-12.4, -9.8, -7.2]) rect(-3.2, y, 6.4, 1.2, GILT);
+  RIDE[land][heavy ? 0 : 1](c);
   g.save(); g.translate(6, -8.6); g.rotate(SWORD[0] + (cut < 3 ? (SWORD[1] - SWORD[0]) * cut / 2 : SWORD[1] - SWORD[0] + (SWORD[2] - SWORD[1]) * (cut - 2) / 2)); g.lineCap = 'round'; line([[0, 0], [15.4, 0]], '#dfe5e8', 1.7); line([[-1.4, 0], [1.6, 0]], '#4a331f', 2); line([[1.8, -2], [1.8, 2]], '#c9a24a', 1.6); g.restore();
   g.restore();
 }
 /* o: team, line, k 달리는 동작(서 있으면 null), cut 칼 동작 0~4, face */
 function rider(ctx, x, y, o) {
-  live(ctx, x, y, () => oval(-2, .4, 11.4, 3.2, SHADE));
   ctx.save(); ctx.translate(x, y); if (o.face < 0) ctx.scale(-1, 1);
-  put(ctx, 0, 0, stamp(['r', o.team, o.line, o.k, o.cut].join(), o.was), [-16, -34, 42, 37], () => cavalier(o.team, !o.line, o.k, o.cut), .5);
+  put(ctx, 0, 0, stamp(['r', who(o.team), o.line, o.k, o.cut].join(), o.was), [-16, -34, 42, 37], () => cavalier(o.team, !o.line, o.k, o.cut), .5);
   ctx.restore();
 }
 
@@ -494,7 +585,7 @@ function barrel1(a, f0, f1, z0, z1, w, col, s = 0, bore = w > 1.6) {
 /* 옆 사람 몫의 자리로 옮겨서 그린다 */
 function shift(p, f) { g.save(); g.translate(p[0], p[1]); f(); g.restore(); }
 /* 차에 탄 사람. 윗몸만 보인다 */
-function bust(team, era, p, face) { g.save(); g.translate(p[0], p[1]); g.scale(.54 * face, .54); g.translate(0, 5.4); rect(-4.3, -14, 8.6, 9.2, KIT[team].coat); rect(1.7, -14, 2.6, 9.2, shade(KIT[team].coat, .8)); dot(0, -17.4, 4, '#f1c9a5'); hat(team, era, 0); g.restore(); }
+function bust(team, era, p, face, air) { g.save(); g.translate(p[0], p[1]); g.scale(.54 * face, .54); g.translate(0, 5.4); rect(-4.3, -14, 8.6, 9.2, air ? '#5b4028' : KIT[team].coat); rect(1.7, -14, 2.6, 9.2, shade(air ? '#5b4028' : KIT[team].coat, .8)); dot(0, -17.4, 4, '#f1c9a5'); if (air) HATS.leather(); else hat(team, era, 0); g.restore(); }
 
 /* 끄는 대포. r 바퀴, tube 포신 [뒤, 앞, 뒤 높이, 앞 높이, 굵기, 색], trail 다리, shield 방패 */
 const CANNON = [
@@ -557,6 +648,36 @@ function tank(c, late, a, aim, k, kick) {
   const h = lay(aim, -2.6, -2.2, z + (late ? 5 : 5.4)); oval(h[0], h[1], 2.3, 1.4, shade(c, .8)); g.strokeStyle = INK; g.lineWidth = .7; g.stroke();
   const m = late ? lay(aim, -6.4, 3, z + 5) : lay(aim, -3.6, 1.6, z + 5); line([m, [m[0], m[1] - (late ? 11 : 9)]], '#2a2622', .7);
   if (!up) gun();
+}
+/* 영국의 보병 전차. 긴 궤도가 옆 장갑판 밑으로 돌고, 각진 포탑이 앞쪽에 앉는다 */
+function churchill(c, a, aim, k, kick) {
+  const near = Math.cos(a) >= 0 ? 1 : -1, b = -kick * 1.6, up = Math.sin(aim) < 0, side = [[11.4, 0], [17, 4.6], [16.6, 7.8], [13.4, 9], [-14.6, 9], [-17, 6.4], [-16, 2.8], [-12.4, 0]];
+  const track = s => () => {
+    prism(a, side, s < 0 ? -9.8 : 5.2, s < 0 ? -5.2 : 9.8, '#40392f'); if (s !== near || Math.abs(Math.cos(a)) < .1) return;
+    const w = s * 9.8, P = p => lay(a, p[0], w, p[1]); poly([[14, 3.6], [15.4, 5.4], [13.2, 8.2], [-14.2, 8.2], [-15.4, 6], [-14, 3.6]].map(P), shade(c, tone(a + s * Math.PI / 2)));
+    /* 장갑판 이음매와 그 밑으로 보이는 작은 바퀴들 */
+    for (const f of [-7.6, .6, 8.2]) line([P([f, 3.9]), P([f, 7.9])], 'rgba(30,22,14,.5)', .7); const door = [[-5.4, 4.7], [-5.4, 7.3], [-2, 7.3], [-2, 4.7]].map(P); trace(door); g.closePath(); g.strokeStyle = 'rgba(30,22,14,.6)'; g.lineWidth = .7; g.stroke();
+    for (let i = 0; i < 8; i++) { const p = P([-11.4 + i * 3.3, 2]); oval(p[0], p[1], 1.2 * Math.max(.4, Math.abs(Math.cos(a))), 1.2, '#8a8271'); } for (let i = 0; i < 9; i++) { const f = -12 + i * 2.8 + k * .7; if (f < 11.4) line([P([f, 0]), P([f, .9])], '#1a1511', 1); }
+  };
+  const hull = () => { slab(a, -14.6, 11.4, -5.4, 5.4, 3, 9.4, c); if (Math.sin(a) > .1) { prism(a, [[14.4, 3.4], [14, 7], [11.2, 9], [11.2, 3.4]], -5.4, 5.4, c); const p = lay(a, 14.2, 2.4, 6); oval(p[0], p[1], 1.3, 1.1, '#231d18'); line([lay(a, 13.2, -3.4, 7.9), lay(a, 13.2, -.8, 7.9)], '#231d18', 1.1); } };
+  track(-near)(); hull(); track(near)();
+  shift(lay(a, 2.4, 0, 0), () => {
+    const gun = () => { barrel1(aim, 4 + b, 19 + b, 12.6, 13, 2.5, shade(c, .8)); barrel1(aim, 16.4 + b, 19.4 + b, 13, 13.1, 3.4, shade(c, .8)); };
+    if (up) gun(); slab(aim, -7, 6, -5.8, 5.8, 9.2, 15.6, c, .08); const h = lay(aim, -2.6, -1.8, 15.6); oval(h[0], h[1], 2.3, 1.4, shade(c, .82)); g.strokeStyle = INK; g.lineWidth = .7; g.stroke(); const m = lay(aim, -5.6, 3.2, 15.6); line([m, [m[0], m[1] - 9]], '#2a2622', .7); if (!up) { gun(); const p = lay(aim, 6, 3.4, 12.6); dot(p[0], p[1], .9, '#231d18'); }
+  });
+}
+/* 현대의 돌격 전차. 옆구리와 포탑에 장갑 벽돌을 붙이고, 앞에 단 삽날로 길을 튼다 */
+function breaker(c, a, aim, k, kick) {
+  const near = Math.cos(a) >= 0 ? 1 : -1, b = -kick * 1.8, up = Math.sin(aim) < 0, dark = shade(c, .84), seams = (list, col = 'rgba(30,22,14,.55)') => { for (const [p, q] of list) line([p, q], col, .7); };
+  const blade = () => { for (const s of [-6, 6]) line([lay(a, 13, s, 3.6), lay(a, 18, s, 2.8)], '#4b463c', 2); slab(a, 17.6, 19.2, -10.2, 10.2, .2, 6.6, '#8b8168'); if (Math.sin(a) > .1) for (const z of [2.4, 4.6]) seams([[lay(a, 19.2, -10, z), lay(a, 19.2, 10, z)]], 'rgba(30,22,14,.35)'); };
+  if (Math.sin(a) <= 0) blade();
+  const z = treads(c, a, k, 1), w = near * 10.8; slab(a, -14.4, 13.4, near < 0 ? -10.8 : 9.6, near < 0 ? -9.6 : 10.8, 2.2, 7, dark);
+  seams([-10.4, -6.4, -2.4, 1.6, 5.6, 9.6].map(f => [lay(a, f, w, 2.4), lay(a, f, w, 6.8)]).concat([[lay(a, -14.2, w, 4.6), lay(a, 13.2, w, 4.6)]]));
+  if (Math.sin(a) > 0) blade();
+  const gun = () => { barrel1(aim, 6 + b, 22 + b, z + 3.4, z + 4, 3.4, shade(c, .8)); barrel1(aim, 19 + b, 22.4 + b, z + 3.9, z + 4, 4.6, shade(c, .74)); };
+  if (up) gun(); prism(aim, [[10.4, z + .4], [11.6, z + 2.6], [6, z + 6.4], [-9.6, z + 6.4], [-10.8, z + 5], [-10.4, z]], -7.6, 7.6, c, .16);
+  const n = Math.cos(aim) >= 0 ? 1 : -1, face = (f, q) => lay(aim, f, n * 7.6 * (1 - .16 * q / 6.4), z + q); seams([-6.6, -2.8, 1, 4.8].map(f => [face(f, .4), face(f, 5.8)]).concat([[face(-10.2, 3.1), face(9.4, 3.1)]]));
+  const h = lay(aim, -3, -2.4, z + 6.4); oval(h[0], h[1], 2.3, 1.4, shade(c, .8)); g.strokeStyle = INK; g.lineWidth = .7; g.stroke(); slab(aim, -1.6, 1.4, 1.6, 4.4, z + 6.4, z + 9.4, shade(c, .9)); const m = lay(aim, -8, 3.6, z + 6.4); line([m, [m[0], m[1] - 11]], '#2a2622', .7); if (!up) gun();
 }
 /* 자주포. 뒤가 트인 상자에 굵은 포를 실었다 */
 function howitzer(c, a, k, kick) {
@@ -627,13 +748,13 @@ function buggy(team, era, a, aim, k, kick) {
 /* 날개 끝에 찍는 편의 표시 */
 const mark1 = (a, f, s, z, team) => { const p = lay(a, f, s, z); oval(p[0], p[1], 2.5, 1.6, '#efe6d0'); oval(p[0], p[1], 1.4, .9, TEAM[team].flag); };
 /* 돌아가는 날개깃. 방향에 따라 납작해진다 */
-const prop = (a, f, z, r) => { if (inking) return; const p = []; for (let i = 0; i < 18; i++) { const t = i / 18 * TAU; p.push(lay(a, f, Math.cos(t) * r, z + Math.sin(t) * r)); } trace(p); g.closePath(); g.fillStyle = 'rgba(226,222,206,.26)'; g.fill(); g.strokeStyle = 'rgba(40,27,18,.6)'; g.lineWidth = .8; g.stroke(); };
+const prop = (a, f, z, r, s = 0) => { if (inking) return; const p = []; for (let i = 0; i < 18; i++) { const t = i / 18 * TAU; p.push(lay(a, f, s + Math.cos(t) * r, z + Math.sin(t) * r)); } trace(p); g.closePath(); g.fillStyle = 'rgba(226,222,206,.26)'; g.fill(); g.strokeStyle = 'rgba(40,27,18,.6)'; g.lineWidth = .8; g.stroke(); };
 /* 1차 대전의 복엽기. 높이는 몸통 가운데가 0이다 */
 function biplane(team, a) {
   const c = TEAM[team].steel, cloth = '#cdbd92', wing = (f, z) => poly([[f + 3, -14.6], [f + 3, 14.6], [f - 2.8, 14.6], [f - 2.8, -14.6]].map(p => lay(a, ...p, z)), shade(cloth, z > 3 ? 1.08 : .92)), struts = s => { for (const f of [1.4, 5]) line([lay(a, f - 1.2, s, -1.6), lay(a, f, s, 7)], '#5a3f28', 1); }, near = Math.cos(a) >= 0 ? 1 : -1;
   wing(1.4, -1.8); for (const s of [-2.8, 2.8]) wheel(a, 5, s, 2, 0, '#8d8778'); struts(-near * 10); struts(-near * 3);
   poly([[-10.4, -5], [-10.4, 5], [-13.6, 4], [-13.6, -4]].map(p => lay(a, ...p, 1.8)), shade(cloth, 1.04)); prism(a, [[10.4, -1.8], [10.4, 3], [3, 3.8], [-13, 2.4], [-13, .8], [2, -2.4]], -2, 2, c); poly([[-9.4, 2.4], [-12.8, 7.2], [-14.6, 6.4], [-13.4, 2]].map(p => lay(a, p[0], 0, p[1])), TEAM[team].flag);
-  bust(team, 1, lay(a, -3, 0, 2.4), Math.cos(a) < 0 ? -1 : 1); struts(near * 3); wing(3.2, 7); mark1(a, 3.2, -11, 7, team); mark1(a, 3.2, 11, 7, team); struts(near * 10);
+  bust(team, 1, lay(a, -3, 0, 2.4), Math.cos(a) < 0 ? -1 : 1, true); struts(near * 3); wing(3.2, 7); mark1(a, 3.2, -11, 7, team); mark1(a, 3.2, 11, 7, team); struts(near * 10);
 }
 /* 2차 대전의 전투기 */
 function fighter(team, a) {
@@ -641,6 +762,21 @@ function fighter(team, a) {
   wing(-near)(); wing(near)();
   poly([[-10.4, -5.4], [-9.4, 0], [-10.4, 5.4], [-13, 5.4], [-14, 0], [-13, -5.4]].map(p => lay(a, ...p, 2.6)), shade(c, 1.1));
   prism(a, [[13, 0], [13, 2.8], [6, 4.6], [-14, 3.6], [-14, 2], [4, -1.8]], -2.2, 2.2, c, .1); prism(a, [[4.4, 4], [2.6, 7], [-3.4, 6.6], [-6.4, 4]], -1.6, 1.6, '#9dbcc2', .3); poly([[-10, 3.4], [-13, 9], [-15.4, 8.6], [-14.4, 3]].map(p => lay(a, p[0], 0, p[1])), TEAM[team].flag);
+}
+/* 미국의 폭격기. 날개 양쪽에 발동기가 하나씩, 꼬리날개가 둘이다 */
+function bomber(team, a) {
+  const c = TEAM[team].steel, near = Math.cos(a) >= 0 ? 1 : -1, wing = s => { poly([[6.4, 1.8], [3.4, 18.6], [.6, 19.8], [-3.8, 1.8]].map(p => lay(a, p[0], p[1] * s, .6 + p[1] * .06)), shade(c, 1.12)); mark1(a, 1.6, s * 14.8, 1.5, team); };
+  const pod = s => prism(a, [[10, -.8], [10, 1.6], [6.4, 2.6], [-3.6, 1.8], [-4.4, 1], [6, -1.4]], s * 7.8 - 1.6, s * 7.8 + 1.6, shade(c, .84), .1), fin = s => poly([[-11.6, 2.6], [-11.4, 6.8], [-13, 8.6], [-15.6, 8], [-16, 2.4]].map(p => lay(a, p[0], s * 6.8, p[1])), TEAM[team].flag);
+  wing(-near); pod(-near); wing(near); fin(-near); poly([[-11.8, -6.8], [-11.8, 6.8], [-15.6, 6.8], [-15.6, -6.8]].map(p => lay(a, ...p, 3.4)), shade(c, 1.08));
+  const body = () => { prism(a, [[11.4, -1], [11.4, 3.2], [8, 4.4], [-15.4, 3.9], [-16, 2.5], [3, -1.8]], -2.4, 2.4, c, .1); drum(a, -5.4, 0, 3.8, 5.4, 1.8, '#9dbcc2', .8); prism(a, [[8.4, 4.1], [6.6, 6.5], [2, 6.5], [.4, 4.1]], -1.7, 1.7, '#9dbcc2', .24); }, nose = () => prism(a, [[15.8, 0], [15.4, 1.9], [11.4, 3], [11.4, -1]], -2, 2, '#9dbcc2', .14);
+  if (Math.sin(a) > 0) { body(); nose(); } else { nose(); body(); } pod(near); fin(near);
+}
+/* 뒤로 젖힌 날개 밑에 엔진 넷을 매단 현대의 폭격기 */
+function jet(team, a) {
+  const c = TEAM[team].steel, wing = s => { for (const d of [8, 14.4]) { const f = 8 - (d - 1.8) * .7; prism(a, [[f + 2.6, -1.8], [f + 2.6, .6], [f - 4, 1], [f - 4, -.8]], s * d - 1.35, s * d + 1.35, shade(c, .76)); } poly([[8, 1.8], [-6, 21.4], [-9.4, 21.4], [-3.4, 1.8]].map(p => lay(a, p[0], p[1] * s, .8 + p[1] * .05)), shade(c, 1.12)); mark1(a, -2.6, s * 12, 1.6, team); };
+  const near = Math.cos(a) >= 0 ? 1 : -1; wing(-near); wing(near);
+  for (const s of [-near, near]) poly([[-11.6, 1.6], [-16, 8.2], [-18.2, 8.2], [-17, 1.6]].map(p => lay(a, p[0], p[1] * s, 2.8)), shade(c, 1.08));
+  prism(a, [[18.6, -.2], [17.6, 2], [13, 4.4], [-17, 3.8], [-17.8, 2], [4, -2.4]], -2.5, 2.5, c, .12); if (Math.sin(a) > -.5) poly([lay(a, 16.4, -1.7, 3), lay(a, 16.4, 1.7, 3), lay(a, 13.6, 1.9, 4.5), lay(a, 13.6, -1.9, 4.5)], '#8fb0b8'); poly([[-10.8, 3.8], [-15.6, 12], [-18.8, 12], [-17.6, 3.4]].map(p => lay(a, p[0], 0, p[1])), TEAM[team].flag);
 }
 /* 현대의 공격 헬기 */
 function chopper(team, a) {
@@ -654,7 +790,9 @@ const rotor = (a, k) => { const m = lay(a, -.6, 0, 12.4); if (!inking) { g.begin
 const SPAN2 = {
   biplane: [[[4.6, -14.6], [4.6, 14.6], [-1.4, 14.6], [-1.4, -14.6]], [[10.4, -2], [10.4, 2], [-13, 1.4], [-13, -1.4]], [[-10.4, -5], [-10.4, 5], [-13.6, 4], [-13.6, -4]]],
   fighter: [[[6.4, 1.6], [2.4, 15.4], [-.4, 16], [-2.8, 1.6], [-2.8, -1.6], [-.4, -16], [2.4, -15.4], [6.4, -1.6]], [[13, -1.8], [13, 1.8], [-14, 1.4], [-14, -1.4]], [[-9.4, 0], [-10.4, 5.4], [-13, 5.4], [-14, 0], [-13, -5.4], [-10.4, -5.4]]],
-  chopper: [[[12.4, -1], [9, -3.1], [-7, -3.1], [-7, 3.1], [9, 3.1], [12.4, 1]], [[-5, -1.2], [-5, 1.2], [-21, 1.2], [-21, -1.2]], [[4, -9], [4, 9], [-3, 9], [-3, -9]]]
+  chopper: [[[12.4, -1], [9, -3.1], [-7, -3.1], [-7, 3.1], [9, 3.1], [12.4, 1]], [[-5, -1.2], [-5, 1.2], [-21, 1.2], [-21, -1.2]], [[4, -9], [4, 9], [-3, 9], [-3, -9]]],
+  bomber: [[[6.4, 0], [3.4, 18.6], [.6, 19.8], [-3.8, 0], [.6, -19.8], [3.4, -18.6]], [[16, -2], [16, 2], [-16, 2], [-16, -2]], [[-11.8, -6.8], [-11.8, 6.8], [-15.6, 6.8], [-15.6, -6.8]], ...[-7.8, 7.8].map(s => [[10, s - 1.6], [10, s + 1.6], [-4.4, s + 1.6], [-4.4, s - 1.6]])],
+  jet: [...[1, -1].map(s => [[8, 0], [-6, s * 21.4], [-9.4, s * 21.4], [-3.4, 0]]), [[18.6, -1.6], [18.6, 1.6], [-17.8, 2], [-17.8, -2]], ...[1, -1].map(s => [[-11.6, 0], [-16, s * 8.2], [-18.2, s * 8.2], [-17, 0]])]
 };
 /* 도적의 장갑열차. 앞 칸은 기관차, 나머지 둘은 포탑을 얹은 화차다 */
 const RUST = '#80705a';
@@ -673,17 +811,20 @@ function wagon(a, i, aim, kick) {
 }
 
 /* 병과와 갈래와 시대마다 무엇을 타는가. free는 포탑이 몸과 따로 도는 것, crew는 두 사람이 붙어서 미는 것, fly는 뜬 높이다.
-   spin은 비쳐 보이는 날개깃이고 front면 이쪽을 볼 때 몸보다 나중에 그린다. tip은 포구가 있는 [앞, 높이], size는 땅에 닿은 자리의 [앞뒤, 옆] 반폭이다 */
+   spin은 비쳐 보이는 날개깃이고 front면 이쪽을 볼 때 몸보다 나중에 그린다. tip은 포구가 있는 [앞, 높이], size는 땅에 닿은 자리의 [앞뒤, 옆] 반폭이다. bomb이면 쏘지 않고 떨어뜨린다.
+   넷째 줄은 한 나라에만 있는 것이다. 포병은 영국, 기병은 미국 것이다 */
 const RIGS = {
   gun: [
     [{ crew: 1, tip: [13, 9.6], size: [10, 6], f: (o, a, b, k) => cannon(o.team, 0, a, k, o.kick) }, { free: 1, tip: [13, 7.4], size: [14, 9], f: (o, a, b, k) => rhomboid(TEAM[o.team].steel, a, b, k, o.kick) }, { free: 1, tip: [19, 12.4], size: [14, 9], f: (o, a, b, k) => tank(TEAM[o.team].steel, 0, a, b, k, o.kick) }, { free: 1, tip: [26, 11], size: [16.4, 10], f: (o, a, b, k) => tank(TEAM[o.team].steel, 1, a, b, k, o.kick) }],
     [{ crew: 1, tip: [11, 14], size: [11, 6], f: (o, a, b, k) => cannon(o.team, 1, a, k, o.kick) }, { crew: 1, tip: [11, 16], size: [10, 6], f: (o, a, b, k) => cannon(o.team, 2, a, k, o.kick) }, { tip: [21, 21], size: [14, 9], f: (o, a, b, k) => howitzer(TEAM[o.team].steel, a, k, o.kick) }, { free: 1, tip: [6, 18], size: [15, 6.6], f: (o, a, b, k) => rockets(TEAM[o.team].steel, a, b, k, o.kick) }],
-    [null, { crew: 1, tip: [10, 25], size: [7, 7], f: (o, a, b, k) => flak(o.team, a, k, o.kick) }, { free: 1, tip: [13, 22], size: [14, 9], f: (o, a, b, k) => quad(TEAM[o.team].steel, a, b, k, o.kick) }, { free: 1, tip: [17, 17], size: [16.4, 10], f: (o, a, b, k) => radar(TEAM[o.team].steel, a, b, k, o.kick) }]
+    [null, { crew: 1, tip: [10, 25], size: [7, 7], f: (o, a, b, k) => flak(o.team, a, k, o.kick) }, { free: 1, tip: [13, 22], size: [14, 9], f: (o, a, b, k) => quad(TEAM[o.team].steel, a, b, k, o.kick) }, { free: 1, tip: [17, 17], size: [16.4, 10], f: (o, a, b, k) => radar(TEAM[o.team].steel, a, b, k, o.kick) }],
+    [null, null, { free: 1, tip: [22, 13], size: [16.4, 9.8], f: (o, a, b, k) => churchill(TEAM[o.team].steel, a, b, k, o.kick) }, { free: 1, tip: [22, 11.4], size: [18.4, 10.6], f: (o, a, b, k) => breaker(TEAM[o.team].steel, a, b, k, o.kick) }]
   ],
   horse: [
     [null, ...[1, 2, 3].map(era => ({ free: 1, tip: [[], [10, 13], [14, 12], [13, 16]][era], size: [[], [13, 5.4], [14, 6], [16, 6.4]][era], f: (o, a, b, k) => carrier(TEAM[o.team].steel, era, a, b, k, o.kick) }))],
     [null, ...[1, 2, 3].map(era => ({ free: 1, tip: [[], [8.6, 11.6], [9, 12.6], [11, 18]][era], size: [[], [10, 5.4], [12.4, 5.6], [14.4, 6.6]][era], f: (o, a, b, k) => buggy(o.team, era, a, b, k, o.kick) }))],
-    [null, { fly: 44, tip: [11.5, 2], shape: SPAN2.biplane, f: (o, a) => biplane(o.team, a), front: 1, spin: a => prop(a, 11, .8, 5.4) }, { fly: 48, tip: [13.8, 0], shape: SPAN2.fighter, f: (o, a) => fighter(o.team, a), front: 1, spin: a => prop(a, 13.6, 1.4, 5) }, { fly: 44, tip: [10.4, 0], shape: SPAN2.chopper, f: (o, a) => chopper(o.team, a), spin: rotor }]
+    [null, { fly: 44, tip: [11.5, 2], shape: SPAN2.biplane, f: (o, a) => biplane(o.team, a), front: 1, spin: a => prop(a, 11, .8, 5.4) }, { fly: 48, tip: [13.8, 0], shape: SPAN2.fighter, f: (o, a) => fighter(o.team, a), front: 1, spin: a => prop(a, 13.6, 1.4, 5) }, { fly: 44, tip: [10.4, 0], shape: SPAN2.chopper, f: (o, a) => chopper(o.team, a), spin: rotor }],
+    [null, null, { fly: 52, bomb: 1, tip: [0, -5], shape: SPAN2.bomber, f: (o, a) => bomber(o.team, a), front: 1, spin: a => { for (const s of [-7.8, 7.8]) prop(a, 10.4, .5, 4.6, s); } }, { fly: 54, bomb: 1, tip: [0, -5], shape: SPAN2.jet, f: (o, a) => jet(o.team, a), front: 1 }]
   ],
   loco: [[{ free: 1, tip: [17, 25], size: [19, 8], f: (o, a, b) => wagon(a, o.car || 0, b, o.kick) }]]
 };
@@ -694,21 +835,40 @@ function fresh(key) { const i = lately.indexOf(key); if (i >= 0) lately.splice(i
 const DIRS = 16, dirOf = a => ((Math.round(a / TAU * DIRS) % DIRS) + DIRS) % DIRS;
 /* 비행기는 눈에 가까운 만큼 조금 크게 그린다 */
 const NEAR = 1.14;
+/* 탈것의 그림자. 바퀴와 궤도가 닿은 자리에서 왼쪽으로 눕고, 위로 갈수록 좁은 몸을 따라 끝이 좁아진다 */
+function print(q, a, o) {
+  const pts = [[1, -.8], [1, .8], [.86, 1], [-.86, 1], [-1, .8], [-1, -.8], [-.86, -1], [.86, -1]].map(([f, s]) => lay(a, f * q.size[0], s * q.size[1])), [d, k] = o.kind === 'loco' ? [15, .86] : q.crew ? [6, .5] : [10, .68];
+  return hull(pts.concat(pts.map(p => [p[0] * k - d, p[1] * k])));
+}
 /* 땅에 지는 그림자. 비행기의 것은 몸에서 멀찍이 떨어져야 떠 있는 줄 안다 */
 function under(q, a, o) {
-  if (!q.fly) return cast([[[[1, -1], [1, 1], [-1, 1], [-1, -1]].map(([f, s]) => lay(a, f * q.size[0], s * q.size[1])), o.kind === 'loco' ? 9 : 5]]);
-  const far = o.burnt ? 3 : 7, z = o.burnt ? 1 : NEAR;
+  if (!q.fly) return fillIn(print(q, a, o), SHADE);
+  const far = o.burnt ? 3 : 11, z = o.burnt ? 1 : NEAR;
   if (!q.front && !o.burnt) oval(-far, 0, 19 * z, 10.6 * z, 'rgba(40,32,18,.08)');
   cast(q.shape.map(pts => [pts.map(([f, s]) => { const p = lay(a, f * z, s * z); return [p[0] - far, p[1]]; }), 0]));
+}
+/* 사람과 탈것의 그림자. 붙어 선 사람마다 따로 깔면 겹친 자리가 얼룩져서, 몸을 그리기 전에 땅에 한 번에 깐다. list의 하나는 { x, y, kind, line, era, dir }이고 kind가 없으면 사람이다 */
+function shades(ctx, list) {
+  if (list.length) live(ctx, 0, 0, () => {
+    g.beginPath(); const ring = (x, y, a, b) => { g.moveTo(x + a, y); g.ellipse(x, y, a, b, 0, 0, TAU); }, shape = (x, y, pts) => { pts.forEach((p, i) => i ? g.lineTo(x + p[0], y + p[1]) : g.moveTo(x + p[0], y + p[1])); g.closePath(); };
+    const man = (x, y) => { ring(x - .8, y + .3, 4.6, 1.9); shape(x, y, [[1, -1.2], [1, 1.7], [-8.4, 1.6], [-8.4, -1]]); ring(x - 10.4, y + .3, 2.5, 1.7); };
+    for (const o of list) {
+      const x = o.x * U, y = o.y * U, q = rigOf(o);
+      if (q && !q.fly) { const a = dirOf(o.dir || 0) / DIRS * TAU; shape(x, y, print(q, a, o)); if (q.crew && !o.alone) for (const s of [-1, 1]) { const p = lay(a, -9.4, s * 5.6); man(x + p[0], y + p[1]); } }
+      else if (o.kind === 'horse') { ring(x - 4.6, y + .5, 13.6, 3.3); ring(x - 16.4, y + .3, 4.6, 2.1); }
+      else if (!q) man(x, y);
+    }
+    g.fillStyle = SHADE; g.fill();
+  });
 }
 /* o: team, kind, line, era, dir 몸이 향한 각도, aim 포가 향한 각도, k 구른 정도, kick 반동 0~2, walk 걷는 중, burnt 타 버렸다, car 열차의 몇째 칸.
    alone이면 끄는 사람 없이 세워 둔 것이다. 비행기만 lift 오르내림, bank 기운 쪽(-1, 0, 1)이 있고, only가 'land'면 그림자만, 'sky'면 몸만 그린다 */
 function rig(ctx, x, y, o) {
   const q = rigOf(o), d = dirOf(o.dir), m = q.free ? dirOf(o.aim) : 0, k = q.fly ? 0 : Math.floor(o.k) % 4, a = d / DIRS * TAU, b = m / DIRS * TAU, air = q.fly && !o.burnt, high = air ? (q.fly + (o.lift || 0)) / U : 0, tilt = air ? (o.bank || 0) * .24 : 0, box = o.kind === 'loco' ? [-34, -46, 68, 70] : [-32, -38, 64, 60];
   const pose = f => { if (air) g.scale(NEAR, NEAR); roll = tilt; f(); roll = 0; };
-  if (o.only !== 'sky') live(ctx, x, y, () => under(q, a, o));
+  if (o.only === 'land' || o.burnt) live(ctx, x, y, () => under(q, a, o));
   if (o.only === 'land') return;
-  const draw = () => put(ctx, x, y - high, fresh(stamp(['g', o.team, o.kind, o.line, o.era, d, m, k, o.kick, o.burnt, o.car, tilt].join(), o.was)), box, () => {
+  const draw = () => put(ctx, x, y - high, fresh(stamp(['g', who(o.team), o.kind, o.line, o.era, d, m, k, o.kick, o.burnt, o.car, tilt].join(), o.was)), box, () => {
     pose(() => q.f(o, a, b, k)); if (!o.burnt) return;
     g.globalCompositeOperation = 'source-atop'; rect(-60, -60, 120, 120, 'rgba(34,28,24,.7)'); g.globalCompositeOperation = 'source-over';
   }, .4);
@@ -735,15 +895,15 @@ function wreck(ctx, x, y, o, q, t) {
 function fallen(ctx, x, y, o, q) {
   live(ctx, x, y, () => oval(-1, .2, 5.4 + q * 3, 2.1, SHADE));
   ctx.save(); ctx.translate(x, y - .08 * q); if (o.face < 0) ctx.scale(-1, 1); ctx.rotate(-1.5 * q);
-  if (o.kind === 'horse') put(ctx, 0, 0, ['r', o.team, o.line, null, 0].join(), [-16, -34, 42, 37], () => cavalier(o.team, !o.line, null, 0), .5);
-  else if (o.man) put(ctx, 0, 0, ['s', o.team, o.era || 0, o.aid ? 'a' : o.line || 0, 'fall', 0].join(), [-10, -24, 30, 27], () => o.aid ? medic(o.team, 'fall', 0, o.era) : trooper(o.team, 'fall', 0, o.era || 0, o.line), .5);
+  if (o.kind === 'horse') put(ctx, 0, 0, ['r', who(o.team), o.line, null, 0].join(), [-16, -34, 42, 37], () => cavalier(o.team, !o.line, null, 0), .5);
+  else if (o.man) put(ctx, 0, 0, ['s', who(o.team), o.era || 0, o.aid ? 'a' : o.line || 0, 'fall', 0].join(), [-10, -24, 30, 27], () => o.aid ? medic(o.team, 'fall', 0, o.era) : trooper(o.team, 'fall', 0, o.era || 0, o.line), .5);
   else put(ctx, 0, 0, o.wick ? 'wfall' : 'm' + o.team + 'fall', [-10, -23, 25, 26], () => o.wick ? lampman(-1) : miner(o.team, 'fall', 0), .5);
   ctx.restore();
 }
 /* 도적의 천막과 모닥불 */
 function tent(ctx, x, y) {
-  put(ctx, x, y, 'tent', [-30, -32, 60, 46], () => {
-    dust([[-2, 2, 15], [10, 0, 14]], 'rgba(120,96,56,.24)'); cast([[[[-14, 1], [3, 5], [21, -3], [4, -7]], 7]]); frame([[[[-3, -16], [-3.6, -20.6]], '#7d5a3a', 1.5], [[[12, -22], [12, -26.4]], '#7d5a3a', 1.5]]);
+  put(ctx, x, y, 'tent', [-32, -32, 62, 46], () => {
+    dust([[-2, 2, 15], [10, 0, 14]], 'rgba(120,96,56,.24)'); cast([[[[-14, 1], [3, 5], [21, -3], [4, -7]], 11]]); frame([[[[-3, -16], [-3.6, -20.6]], '#7d5a3a', 1.5], [[[12, -22], [12, -26.4]], '#7d5a3a', 1.5]]);
     poly([[-3, -17], [12, -23], [21, -3], [3, 5]], '#c6b287'); poly([[-14, 1], [-3, -17], [3, 5]], '#a08e67'); hatch([[-14, 1], [-3, -17], [3, 5]]);
     poly([[-7.6, 2.4], [-3.2, -10], [-1.4, 4]], '#33271c');
     line([[4.6, -14], [13, -17.2]], 'rgba(70,55,30,.4)', .8); line([[8, -6], [16.6, -9.3]], 'rgba(70,55,30,.4)', .8);
@@ -785,9 +945,9 @@ function flash(ctx, x, y, face, z = 1) {
   live(ctx, x, y, () => { g.scale(z, z); const p = []; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, q = i % 2 ? 1.35 : 3.2; p.push([Math.cos(a) * q * (Math.cos(a) * face > 0 ? 1.5 : .8), Math.sin(a) * q * .8]); } trace(p); g.closePath(); g.fillStyle = '#f3c25a'; g.fill(); dot(face, 0, 1.3, '#fff6d8'); });
 }
 /* 떨어진 포탄. 흙이 튀고 그을린 자국이 잠깐 남는다 */
-function burst(ctx, x, y, seed, q) {
+function burst(ctx, x, y, seed, q, z = 1) {
   live(ctx, x, y, () => {
-    oval(0, 0, 10, 5.4, `rgba(52,40,26,${(.42 * (1 - q)).toFixed(2)})`);
+    g.scale(z, z); oval(0, 0, 10, 5.4, `rgba(52,40,26,${(.42 * (1 - q)).toFixed(2)})`);
     if (q < .55) for (let i = 0; i < 9; i++) { const k = q / .55, a = rnd(seed + i) * TAU, v = 9 + rnd(seed + i * 3) * 9, h = (26 + rnd(seed + i * 7) * 16) * k * (1 - k); dot(Math.cos(a) * v * k, Math.sin(a) * v * k * .5 - h, 2.2 - k * 1.2, i % 2 ? '#7a6243' : '#5c4931'); }
     const r = 4 + q * 8, dust = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + seed; dust.push([Math.cos(a) * r, Math.sin(a) * r * .42 - 5 - q * 12, r * (.62 + rnd(seed + i) * .34)]); } cloud(dust, 2, .8 * (1 - q), .5);
     if (q < .1) for (const [r, col] of [[1, '#e08a3a'], [.68, '#f3c25a'], [.34, '#fff6d8']]) { const p = []; for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, k = (i % 2 ? 4.4 : 8.5 + rnd(seed + i) * 5) * r; p.push([Math.cos(a) * k, Math.sin(a) * k * .78 - 3]); } trace(p); g.closePath(); g.fillStyle = col; g.fill(); }
@@ -891,7 +1051,7 @@ const pane = (at, t, y, w, h, on) => { poly([at(t, y), at(t + w, y), at(t + w, y
 const BASEWALL = [['#b98a5c', '#a45d49', '#a9a28f', '#b6c0c5'], ['#83766c', '#7a524b', '#8f867b', '#aaa19d']], VENTS = [[[-18, -68], [19, -61]], [[-18, -73], [19, -64]], [[21, -66]], [[17, -63], [24, -57]]];
 function works(team, c, on, era) {
   const wall = BASEWALL[team][era], h = [23, 28, 27, 24][era];
-  shadow([[0, 0, 33, 22, h]], 1, [seat(35, 6, 2.6, 5)].concat([[seat(-32, 9, 2.4, 5), seat(-10, 15, 6), seat(-3, 18, 6), seat(26, 8, 3.4)], [seat(-31, 8, 2, 6), strewn(-21, 12.4, 19, 1), seat(26, 8, 3.4)], [strewn(-23, 12, 24, 1), seat(22, 15.4, 6)], []][era]));
+  shadow([[0, 0, 33, 22, h]], 1, [seat(35, 6, 2.6, 9)].concat([[seat(-32, 9, 2.4, 5), seat(-10, 15, 6), seat(-3, 18, 6), seat(26, 8, 3.4)], [seat(-31, 8, 2, 6), strewn(-21, 12.4, 19, 1), seat(26, 8, 3.4)], [strewn(-23, 12, 24, 1), seat(22, 15.4, 6)], []][era]));
   if (era < 2) { chimney(-18, -10, era ? 60 : 55); chimney(19, -9, era ? 52 : 49); }
   else if (era === 2) { const t = box(-17, -8, 10, 10, 46, shade(wall, .95)); wins(t, 46, 1, 4, 7, [], on ? .7 : .1); mast(-17, -54, 17); stack(21, -8, 57, 5, '#b3aa97', [[.9, .95, '#8d8474'], [.72, .74, '#8d8474']]); }
   else { stack(17, -10, 52, 2.6, '#b9bec0', [[.86, .93, '#b5543e']]); stack(24, -7, 49, 2.6, '#b9bec0', [[.86, .93, '#b5543e']]); const t = box(-15, -6, 12, 12, 47, '#8ba6b0'); ribbon(t, 47, 26, 4, on); poly([up(t.L, 47), up(t.B, 47), up(t.R, 47), up(t.T, 47)], shade(wall, 1.1)); mast(-19, -53, 12, 2); dish(-12, -52, 5); }
@@ -928,7 +1088,7 @@ const BURNS = [[-14, -24, 1.1], [8, -20, 1.3], [-3, -33, 1.5]];
 /* o: nation, era, time, turn 톱니 각도, heat 0(멈춤)~1(가동), hurt 0(멀쩡함)~1(무너짐) */
 function base(ctx, x, y, team, o) {
   const c = TEAM[team], on = o.heat > .5, era = o.era || 0;
-  put(ctx, x, y, stamp(['base', team, era, on].join(), o.was), [-44, -80, 92, 106], () => works(team, c, on, era));
+  put(ctx, x, y, stamp(['base', team, era, on].join(), o.was), [-48, -80, 96, 106], () => works(team, c, on, era));
   live(ctx, x, y, () => {
     gear(o.turn, era);
     if (o.heat > 0) VENTS[era].forEach(([a, b], i) => puffs(a, b, i * 3 + 3, o.time, 4, era < 3 ? 1 : 0, o.heat));
@@ -1032,7 +1192,7 @@ const PEAK = [27, 29, 17, 17], FUME = [[-13, -54], [-13, -59], [-12, -57], [3, -
 const SCORCH = { home: [[-12, -20, 1], [2, -14, .9]], hall: [[-9, -21, 1.1], [10, -20, .9]], mill: [[-13, -21, 1.1], [3, -15, .9]], shop: [[-9, -23, 1.1], [11, -15, .9]] };
 /* o: era, lvl 지은 단계, up 짓는 정도(-1이면 안 짓는다), on 0~1 일하는 정도, hurt 0(멀쩡함)~1(무너짐), time */
 function yard(ctx, x, y, team, kind, o) {
-  const c = TEAM[team], on = o.on > .5, era = o.era || 0, b = [-44, -66, 86, 94], pile = () => { crate(-19, 9); g.lineCap = 'butt'; for (let i = 0; i < 3; i++) poly([[-12 + i, 13 - i * 1.6], [0 + i, 19 - i * 1.6], [3 + i, 17.5 - i * 1.6], [-9 + i, 11.5 - i * 1.6]], '#b58f5c'); };
+  const c = TEAM[team], on = o.on > .5, era = o.era || 0, b = [-47, -66, 89, 94], pile = () => { crate(-19, 9); g.lineCap = 'butt'; for (let i = 0; i < 3; i++) poly([[-12 + i, 13 - i * 1.6], [0 + i, 19 - i * 1.6], [3 + i, 17.5 - i * 1.6], [-9 + i, 11.5 - i * 1.6]], '#b58f5c'); };
   if (o.lvl) put(ctx, x, y, stamp([kind, team, era, o.lvl, on].join(), o.was), b, () => DONE[kind](c, on, era, o.lvl));
   else if (o.up < 0) put(ctx, x, y, 'stakes', b, stakes);
   if (o.up >= 0) { const q = Math.floor(o.up * 12) / 12; put(ctx, x, y, ['rise', kind, era, o.lvl, q].join(), b, () => { if (!o.lvl) shadow(FRAME[kind](o.lvl, era), q); rising(FRAME[kind](o.lvl, era), q); if (kind !== 'home') pile(); }); }
@@ -1091,10 +1251,10 @@ function dust(list, col) {
 const COALS = [[-19, 11, 13, 11], [-8, 16, 15, 12], [6, 15, 14, 11], [17, 12, 15, 13], [27, 7, 11, 9], [-1, 20, 9, 6], [12, 19, 9, 7]];
 function mine(ctx, x, y, left, o) {
   const n = Math.ceil(left * COALS.length);
-  put(ctx, x, y, 'mine' + n, [-44, -56, 88, 84], () => {
+  put(ctx, x, y, 'mine' + n, [-50, -56, 94, 84], () => {
     /* 더미 밑에 깔린 석탄 가루 */
     if (n) dust(COALS.slice(0, n).map(([a, b, w]) => [a, b + 1.6, w * .78]), 'rgba(44,38,36,.34)');
-    cast([[[[-30, 2], [-8, 11], [7, 11], [3, -4]], 10], [[[0, 8], [25, 2]], 9]].concat([[-31, 6, 6], [30, 9, 6]].map(([a, b, r]) => seat(a, b, r, 3))));
+    cast([[[[-30, 2], [-8, 11], [7, 11], [3, -4]], 15], [[[0, 8], [25, 2]], 13]].concat([[-31, 6, 6], [30, 9, 6]].map(([a, b, r]) => seat(a, b, r, 5))));
     poly([[-30, 2], [-12, -22], [3, -10], [7, 11], [-8, 11]], '#6d6459'); poly([[-12, -22], [3, -10], [7, 11]], '#847a6c');
     poly([[-18, 6.9], [-11.4, -6], [-5.4, 11]], '#161110');
     /* 권양탑. 두 다리를 가로대와 버팀대로 묶었다 */
@@ -1113,9 +1273,9 @@ function mine(ctx, x, y, left, o) {
 const NUGGETS = [[-22, 11, 13, 15], [-9, 15, 15, 17], [5, 14, 14, 14], [17, 12, 16, 18], [28, 7, 12, 12], [-32, 6, 11, 11], [-2, 20, 9, 8], [12, 19, 9, 8], [-16, 18, 8, 7], [23, 17, 8, 7]];
 function hill(ctx, x, y, left) {
   const n = Math.ceil(left * NUGGETS.length);
-  put(ctx, x, y, 'hill' + n, [-56, -54, 104, 84], () => {
+  put(ctx, x, y, 'hill' + n, [-66, -54, 114, 84], () => {
     dust(NUGGETS.slice(0, n).map(([a, b, w]) => [a, b + 1.2, w * .72]).concat([[8, 3, 24], [-17, 6, 18], [30, 8, 12], [-33, 8, 9.6]]), 'rgba(92,72,42,.26)');
-    cast([[[[-41, 8], [-33, 2], [29, 2], [40, 8], [30, 11], [-33, 11]], 13]]);
+    cast([[[[-41, 8], [-33, 2], [29, 2], [40, 8], [30, 11], [-33, 11]], 20]]);
     [[8, 2, 42, 52, 8], [-17, 5, 32, 34, 3], [30, 8, 20, 22, 5], [-33, 8, 16, 13, 6]].forEach(([a, b, w, h, k]) => rockB(a, b, w, h, '#978d7b', k));
     NUGGETS.slice(0, n).sort((p, q) => p[1] - q[1]).forEach(([a, b, w, h], i) => quartz(a, b, w * 1.05, h * .9, i * 3 + 1));
   });
@@ -1124,9 +1284,9 @@ function hill(ctx, x, y, left) {
 const ROCKS = { iron: [[0, -1, 19, 13], [-9, 3, 12, 9], [8, 4, 12, 8], [0, 7, 9, 6]], gold: [[1, 0, 15, 17], [-8, 3, 10, 9], [8, 5, 9, 8]] };
 function ore(ctx, x, y, left, kind) {
   const n = left > 0 ? Math.max(1, Math.ceil(left * ROCKS[kind].length)) : 0;
-  put(ctx, x, y, kind + n, [-21, -24, 40, 37], () => {
+  put(ctx, x, y, kind + n, [-24, -24, 43, 37], () => {
     const list = ROCKS[kind].slice(0, n); dust(list.map(([a, b, w]) => [a, b + .8, w * .74]).concat([[-10, 4.4, 5], [10, 6.4, 5], [3, 8.4, 4.4]]), 'rgba(92,72,42,.26)');
-    cast(list.map(([a, b, w]) => seat(a, b, w * .46, 3.4)));
+    cast(list.map(([a, b, w]) => seat(a, b, w * .46, 5.6)));
     [[-10, 4, 7, 4], [10, 6, 7, 4], [3, 8, 6, 3]].forEach(([a, b, w, h], i) => rockB(a, b, w, h, '#a39780', i));
     list.sort((p, q) => p[1] - q[1]).forEach(([a, b, w, h], i) => (kind === 'iron' ? ironRock : quartz)(a, b, w, h, i * 5 + 2));
   });
@@ -1176,7 +1336,6 @@ function bole(w, h) {
 const tufts = (x, y, flip = 1) => { if (inking) return; for (const [d, h, a] of [[-1.7, 2.1, -.8], [1.8, 2.4, .9], [0, 3.2, .2]]) { trace([[x + d * flip - .8, y], [x + d * flip + a * flip, y - h], [x + d * flip + .8, y]]); g.closePath(); g.fillStyle = '#76864d'; g.fill(); g.strokeStyle = 'rgba(40,35,18,.6)'; g.lineWidth = .5; g.lineJoin = 'round'; g.stroke(); } };
 function treeRaw(r, v) {
   const kind = v < .24 ? 'fir' : v < .36 ? 'poplar' : 'oak', h = r * (kind === 'oak' ? 1.5 : 1.9);
-  oval(-r * .34, .6, r * (kind === 'poplar' ? .8 : 1.02), r * .36, SHADE);
   if (kind === 'fir') { bole(1.5, 4); for (let i = 0; i < 3; i++) { const w = r * (1 - i * .22), b = -3 - i * r * .55, top = [0, b - r * 1.05]; poly([[-w, b], top, [w, b], [0, b + r * .14]], '#566b4b'); fillIn([[r * .1, b + r * .1], [r * .04, b - r * .9], [w - .8, b - .3]], '#6a805b'); } return; }
   bole(1.7, h * .5); frame([[[[0, -h * .45], [0, -h * .8]], '#5d4028', 2], [[[0, -h * .4], [-r * .45, -h * .85]], '#5d4028', 1.7], [[[0, -h * .5], [r * .45, -h * .9]], '#5d4028', 1.7]]); g.lineCap = 'butt';
   const cy = -h, rx = kind === 'poplar' ? r * .55 : r, ry = kind === 'poplar' ? r * 1.35 : r * .82, n = 9;
@@ -1187,10 +1346,22 @@ function treeRaw(r, v) {
       if (i) g.quadraticCurveTo(Math.cos(m) * rx * 1.22, cy + Math.sin(m) * ry * 1.22, x, y); else g.moveTo(x, y);
     }
   };
-  crown(); g.fillStyle = '#6b8150'; g.fill(); g.save(); g.clip(); oval(rx * .35, cy - ry * .4, rx * .8, ry * .65, '#849a62'); g.restore();
+  crown(); g.fillStyle = '#6b8150'; g.fill(); g.save(); g.clip(); oval(-rx * .5, cy + ry * .62, rx * 1.15, ry * .62, '#586d42'); oval(rx * .35, cy - ry * .4, rx * .8, ry * .65, '#849a62'); g.restore();
   crown(); g.strokeStyle = 'rgba(40,35,18,.75)'; g.lineWidth = .8; g.stroke();
   g.beginPath(); for (let i = 0; i < 3; i++) { const x = (rnd(i + v * 13) - .62) * rx, y = cy + rnd(i + v * 29) * ry * .55; g.moveTo(x - 2, y); g.quadraticCurveTo(x, y + 2, x + 2.5, y - .5); }
   g.strokeStyle = 'rgba(40,35,18,.35)'; g.stroke();
+}
+/* 나무와 바위의 그림자. 숲에서는 여럿이 겹치므로 땅을 그릴 때 한 번에 깐다. list의 하나는 [x, y, a, b, 바위인가] */
+function woods(list) {
+  g.beginPath(); const ring = (x, y, a, b) => { g.moveTo(x + a, y); g.ellipse(x, y, a, b, 0, 0, TAU); };
+  for (const [tx, ty, a, b, stone] of list) {
+    const x = tx * U, y = ty * U;
+    if (stone) { const s = 12 + Math.floor(b * 3) * 4; ring(x - s * .34, y + 3.2, s * .78, s * .22); continue; }
+    const v = Math.floor(a * 14) / 14, r = 8 + Math.floor(b * 4) * 1.2, kind = v < .24 ? 'fir' : v < .36 ? 'poplar' : 'oak', d = r * (kind === 'oak' ? 1.5 : 1.9) * LEAN;
+    if (kind === 'fir') { ring(x - 2, y + .4, r, r * .4); g.moveTo(x, y + .4 - r * .4); g.lineTo(x, y + .4 + r * .4); g.lineTo(x - r * 1.5 - 2, y + .6); g.closePath(); continue; }
+    ring(x - 1, y + .4, 3.6, 1.7); g.moveTo(x, y - .8); g.lineTo(x, y + 1.8); g.lineTo(x - d, y + 1.8); g.lineTo(x - d, y - .8); g.closePath(); ring(x - d, y + .6, r * (kind === 'oak' ? 1.14 : 1.02), r * (kind === 'oak' ? .42 : .3));
+  }
+  g.fillStyle = SHADE; g.fill();
 }
 function tree(ctx, x, y, a, b) {
   const v = Math.floor(a * 14) / 14, r = 8 + Math.floor(b * 4) * 1.2;
@@ -1198,7 +1369,7 @@ function tree(ctx, x, y, a, b) {
 }
 function rock(ctx, x, y, a, b) {
   const v = Math.floor(a * 6), s = 12 + Math.floor(b * 3) * 4;
-  put(ctx, x, y, 'rock' + v + '|' + s, [-s * .86 - 1, -s, s * 1.5 + 2, s * 1.4 + 3], () => { oval(-s * .14, 3, s * .62, s * .2, SHADE); rockB(0, 3, s, s * .72, '#a39780', v + 1); tufts(-s * .34, 4.6, -1); if (v % 2) tufts(s * .3, 4.8); });
+  put(ctx, x, y, 'rock' + v + '|' + s, [-s * .86 - 1, -s, s * 1.5 + 2, s * 1.4 + 3], () => { rockB(0, 3, s, s * .72, '#a39780', v + 1); tufts(-s * .34, 4.6, -1); if (v % 2) tufts(s * .3, 4.8); });
 }
 
 /* ---------- 땅 ---------- */
@@ -1386,6 +1557,9 @@ function ground(ctx, sx, sy, pad, spots, rails) {
       if (n < .34) { g.fillStyle = 'rgba(66,66,34,.42)'; for (let i = 0; i < 3; i++) g.fillRect(px + i * 3.2 - 3, py - (i === 1 ? 1.2 : 0), 1, 3); }
       else if (n < .38) { oval(px, py, 2, 1.3, '#b9ae96'); g.strokeStyle = 'rgba(65,56,40,.5)'; g.lineWidth = .6; g.stroke(); }
     }
+    /* 오른쪽 옆 장에 선 나무의 그림자도 이 장까지 넘어온다 */
+    const list = []; for (let y = Math.max(0, sy * SEC - 1); y <= Math.min(E, sy * SEC + SEC + 1); y++) for (let x = Math.max(0, sx * SEC - 1); x <= Math.min(E, sx * SEC + SEC + 3); x++) { const k = T[y * N + x]; if (k === TREE || k === World.ROCK) list.push([...World.rooted(x, y), k !== TREE]); }
+    woods(list);
   });
 }
 
@@ -1474,7 +1648,7 @@ function sight(ctx, x, y, kind) { put(ctx, x, y, 'sight' + kind, [-54, -112, 108
 const disc = (x, y, r, a) => Array.from({ length: 20 }, (_, i) => { const t = i / 20 * TAU, u = Math.cos(t) * r; return [x - Math.sin(a) * u, y + Math.cos(a) * u * .5 - Math.sin(t) * r]; });
 const camera = (x, y, d) => { g.save(); g.translate(x, y); g.scale(d, 1); g.rotate(.36); poly([[-3.6, -1.8], [4, -1.8], [4, 1.9], [-3.6, 1.9]], '#e6e8e3'); rect(-3.6, .5, 7.6, 1.2, '#b7bebd'); poly([[-4.2, -2.9], [5.4, -2.9], [5.4, -1.7], [-4.2, -1.7]], '#cdd3d1'); rect(3.7, -1.2, 1.7, 2.5, '#171c20'); g.restore(); };
 const LAMPS = [
-  { box: [-8, -38, 16, 42], turns: 1, draw(on, a, c) { oval(-1.6, .4, 4.8, 1.8, SHADE); gaslight(0, 0, 29, on ? '#fff2b8' : '#5f6a6c'); rect(-1.3, -14, 2.6, 2.6, c.flag); } },
+  { box: [-25, -38, 33, 42], turns: 1, draw(on, a, c) { pole(0, .4, 30, 1.7, 3); gaslight(0, 0, 29, on ? '#fff2b8' : '#5f6a6c'); rect(-1.3, -14, 2.6, 2.6, c.flag); } },
   /* 바퀴 달린 받침에 올린 탐조등 */
   { box: [-17, -27, 32, 37], turns: 24, draw(on, a, c) {
     const f = [Math.cos(a), Math.sin(a) * .5], y = -14.6, r = 6.6, face = disc(f[0] * 4.4, y + f[1] * 4.4, r, a), back = disc(-f[0] * 4.4, y - f[1] * 4.4, r * .8, a), s = [-Math.sin(a) * (r + 1), Math.cos(a) * .5 * (r + 1)];
@@ -1485,7 +1659,7 @@ const LAMPS = [
     arm(-far);
   } },
   /* 이동식 운용실 위에서 도는 접시 */
-  { box: [-20, -37, 36, 48], turns: 24, draw(on, a, c) {
+  { box: [-23, -37, 39, 48], turns: 24, draw(on, a, c) {
     const f = [Math.cos(a), Math.sin(a) * .5], y = -24, r = 9.4, face = disc(f[0] * 2, y + f[1] * 2, r, a), back = disc(-f[0] * 1.8, y - f[1] * 1.8, r * .42, a);
     shadow([[0, 2, 15, 13, 9]]); const k = box(0, 2, 15, 13, 9, c.steel); wins(k, 9, [0, 2], 1, 3, [], 1); frame([[[[0, -7], [0, y + 3]], '#3f443d', 2.4]]);
     const horn = () => { const p = [f[0] * 9, y + f[1] * 9]; frame([[[[0, y], p], '#3f443d', 1]]); dot(p[0], p[1], 1.5, LINE); };
@@ -1537,9 +1711,9 @@ const fitter = (era, k) => {
 };
 /* 점등원. 원본에서 해가 지면 등을 켜고 다니던 사람이다. o: k 걸음, face, up 장대를 든 정도 0~1, era */
 function lighter(ctx, x, y, o) {
-  if (o.era) { live(ctx, x, y, () => oval(-1, .3, 5.4, 2.1, SHADE)); ctx.save(); ctx.translate(x, y); if (o.face < 0) ctx.scale(-1, 1); put(ctx, 0, 0, ['fitter', o.era, Math.floor(o.k)].join(), [-10, -23, 25, 26], () => fitter(o.era, o.k), .5); ctx.restore(); return; }
+  if (o.era) { ctx.save(); ctx.translate(x, y); if (o.face < 0) ctx.scale(-1, 1); put(ctx, 0, 0, ['fitter', o.era, Math.floor(o.k)].join(), [-10, -23, 25, 26], () => fitter(o.era, o.k), .5); ctx.restore(); return; }
   live(ctx, x, y, () => {
-    oval(-1, .3, 5.4, 2.1, SHADE); if (o.face < 0) g.scale(-1, 1);
+    if (o.face < 0) g.scale(-1, 1);
     const a = -.62 - o.up * .84, r = [3.4 + o.up * 1.4, -8.6]; frame([[[[r[0] - Math.cos(a) * 8 * (1 - o.up), r[1] - Math.sin(a) * 8 * (1 - o.up)], [r[0] + Math.cos(a) * 21, r[1] + Math.sin(a) * 21]], '#8b6640', 1.2]], LIVE);
     if (o.up > .5) { dot(r[0] + Math.cos(a) * 21.8, r[1] + Math.sin(a) * 21.8, 2, LINE); dot(r[0] + Math.cos(a) * 21.8, r[1] + Math.sin(a) * 21.8, 1.2, '#ffd36b'); }
   });
@@ -1550,7 +1724,7 @@ function lighter(ctx, x, y, o) {
 /* 땅에 내려앉은 복엽기 */
 function parked(ctx, x, y, a) { live(ctx, x, y, () => under(RIGS.horse[2][1], a, { burnt: 1 })); put(ctx, x, y, 'parked' + a, [-32, -34, 64, 54], () => { g.translate(0, -4.4); prop(a, 11, .8, 5.4); biplane(0, a); }, .4); }
 /* 로비의 땅. streets는 [[x, y], [x, y]] 길, lots는 [x, y, 반폭, 빛깔, 돌을 깔았는가] 터 */
-function town(ctx, x0, y0, w, h, streets, lots) {
+function town(ctx, x0, y0, w, h, streets, lots, trees) {
   live(ctx, 0, 0, () => {
     const X = x0 * U, Y = y0 * U, W = w * U, H = h * U, tw = 36, th = 18; rect(X, Y, W, H, '#b9c092');
     for (let r = Math.floor(Y / th) * 2 - 1; r * th / 2 < Y + H + th; r++) for (let q = Math.floor(X / tw) - 1; q * tw < X + W + tw; q++) { const cx = q * tw + (r & 1 ? tw / 2 : 0), cy = r * th / 2, n = hash(q, r, 31); fillIn([[cx, cy - th / 2], [cx + tw / 2, cy], [cx, cy + th / 2], [cx - tw / 2, cy]], n < .5 ? `rgba(40,35,10,${(.1 * (.5 - n)).toFixed(3)})` : `rgba(255,250,230,${(.26 * (n - .5)).toFixed(3)})`); }
@@ -1559,6 +1733,7 @@ function town(ctx, x0, y0, w, h, streets, lots) {
     /* 길에 깐 돌. 길을 따라 한 줄씩 어긋나게 놓는다 */
     g.save(); g.scale(1, .5); g.lineCap = 'butt'; for (const [p, q] of list) { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), u = [(q[0] - p[0]) / L, (q[1] - p[1]) / L]; for (let i = -3; i < 4; i++) { const o = [-u[1] * i * 3, u[0] * i * 3]; g.setLineDash([4.6, 1.2]); g.lineDashOffset = i % 2 * 2.9; line([[p[0] + o[0], p[1] + o[1]], [q[0] + o[0], q[1] + o[1]]], i % 2 ? 'rgba(92,82,64,.3)' : 'rgba(228,216,186,.26)', 2.2); } } g.setLineDash([]); g.restore();
     for (const [x, y, a, col, tiled] of lots) lot(x * U, y * U, a * U, col, tiled);
+    woods(trees);
   });
 }
 /* ---------- 버튼과 표시에 쓰는 그림 ---------- */
@@ -1586,13 +1761,15 @@ const ICONS = {
 /* 건물 그림의 이름은 건물과 시대를 이은 것이다 */
 for (const era of [0, 1, 2, 3]) for (const [kind, z, x, y] of [['home', .27, .47, .66], ['hall', .28, .47, .7], ['mill', .25, .47, .78], ['shop', .25, .47, .78]]) ICONS[kind + era] = [() => DONE[kind](TEAM[0], kind === 'mill' ? 1 : 0, era, 3), z, x, y];
 /* 병과 그림의 이름은 병과, 갈래, 시대를 이은 것이다 */
-for (const line of [0, 1, 2]) for (const era of [0, 1, 2, 3]) {
-  if (era || line < 2) ICONS['rifle' + line + era] = [() => trooper(0, 'walk', 0, era, line), .74, line === 2 ? .47 : .42, .98];
+for (const line of [0, 1, 2, 3]) for (const era of [0, 1, 2, 3]) {
+  if (era >= [0, 0, 1, 2][line]) ICONS['rifle' + line + era] = [() => trooper(0, 'walk', 0, era, line), .74, line === 2 ? .47 : .42, .98];
   for (const kind of ['gun', 'horse']) { const q = RIGS[kind][line][era]; if (q) ICONS[kind + line + era] = [() => { q.f({ team: 0, kick: 0 }, .42, .42, 0); if (q.spin) q.spin(.42, .35); }, q.fly ? .46 : kind === 'horse' ? .5 : q.crew ? .54 : .41, line === 1 && era === 1 && kind === 'gun' ? .5 : .46, q.fly ? era > 2 ? .6 : .54 : line === 2 ? .74 : .68]; }
   if (!era && line < 2) ICONS['horse' + line + era] = [() => cavalier(0, !line, null, 0), .49, .44, .93];
 }
 /* 그림이 칸 밖으로 잘리면 테두리가 끊긴 것처럼 보인다. 반만 한 크기로 먼저 그려 보고, 넘치면 줄이거나 옮긴다 */
-const FIT = {}, EDGE = .05;
+let FIT = {}; const EDGE = .05;
+/* 두 편의 나라를 정한다. 그림마다 모자가 달라 크기도 다시 잰다. 버튼에 넣은 그림은 부른 쪽에서 다시 그린다 */
+function dress(list) { lands = list.slice(); FIT = {}; }
 function fit(name) {
   if (FIT[name]) return FIT[name];
   const [f, z, x, y] = ICONS[name], n = 128, half = n / 2, c = canvas(n, n), k = c.getContext('2d', { willReadFrequently: true });
@@ -1613,5 +1790,5 @@ function icon(ctx, name, px) {
   ctx.drawImage(c, 0, 0); sharp = old;
 }
 
-root.Art = { STUFF, BARE, setScale, tick, unit, soldier, trench, parapet, rider, rig, fallen, wreck, muzzle, traits, height, bearing, tent, campfire, smoke, flash, burst, flag, base, yard, rubble, mine, hill, ore, house, school, paddock, sight, lamp, shine, felled, lighter, parked, town, mark, tree, rock, rail, railY, ground, icon };
+root.Art = { STUFF, dress, shades, BARE, setScale, tick, unit, soldier, trench, parapet, rider, rig, fallen, wreck, muzzle, traits, height, bearing, tent, campfire, smoke, flash, burst, flag, base, yard, rubble, mine, hill, ore, house, school, paddock, sight, lamp, shine, felled, lighter, parked, town, mark, tree, rock, rail, railY, ground, icon };
 })(typeof self !== 'undefined' ? self : this);

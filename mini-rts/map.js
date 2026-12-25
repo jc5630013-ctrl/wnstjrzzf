@@ -327,6 +327,8 @@ function guide(x, y, tx, ty, fat = false) {
   }
   return way || { x: tx, y: ty };
 }
+/* 나무나 바위가 선 자리와 생김새. 칸 한가운데에서 조금씩 비켜 서 있다. 그림자는 땅에, 몸은 그 위에 따로 그려서 둘이 같은 값을 써야 한다 */
+const rooted = (x, y) => [x + (hash(x, y, 51) - .5) * .8, y + (hash(x, y, 52) - .5) * .8 + .2, hash(x, y, 53), hash(x, y, 54)];
 /* 목적지까지 걸어갈 길을 미리 따라가 본다. 꺾이는 점을 목적지부터 거꾸로 적는다 */
 function trace(x, y, tx, ty, fat = false) {
   const path = [{ x, y }];
@@ -334,7 +336,7 @@ function trace(x, y, tx, ty, fat = false) {
   return path;
 }
 
-const api = { SEC, N, E, FLAT, GRASS, TREE, ROCK, WATER, HOUSE, GOLD, BASES, LOT, PLOTS, RALLY, RAILS, railD, SPOTS, LAYOUTS, TRACKS, berth, plan, use, HOUSES, FIELDS, ROADS, TRAILS, RIVERS, BRIDGES, FORDS, HALF, T, open, leaf, snug, roadD, hash, noise, cell, nearest, clear, free, SLIM, BODY, flow, guide, trace, offTrack, trackside };
+const api = { SEC, N, E, FLAT, GRASS, TREE, ROCK, WATER, HOUSE, GOLD, BASES, LOT, PLOTS, RALLY, RAILS, railD, SPOTS, LAYOUTS, TRACKS, berth, plan, use, HOUSES, FIELDS, rooted, ROADS, TRAILS, RIVERS, BRIDGES, FORDS, HALF, T, open, leaf, snug, roadD, hash, noise, cell, nearest, clear, free, SLIM, BODY, flow, guide, trace, offTrack, trackside };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.World = api;
 })(typeof self !== 'undefined' ? self : this);

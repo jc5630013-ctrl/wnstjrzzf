@@ -196,17 +196,20 @@ body.lobby>:not(#lobby){visibility:hidden}
 #troops em{margin-left:calc(var(--u)*8);font-size:calc(var(--u)*13);color:var(--soft)}
 /* 병과의 트리. 부대 칸과 같은 네모를 금으로 잇는다. 크기는 모두 --t에 비례하고, 남은 자리에 꼭 맞춘다 */
 #tree{grid-area:tree;position:relative;display:grid;place-items:center;background:var(--grain) var(--sheet);container-type:size;touch-action:none}
-#board{--t:min(100cqw / 348,100cqh / 452);--link:22;--cell:74;--art:54;display:flex;gap:calc(var(--t)*8)}
+#board{--t:min(100cqw / 362,100cqh / 452);--link:22;--cell:74;--art:54;display:flex;gap:calc(var(--t)*8)}
 .ages,.tree{display:grid;grid-template-rows:calc(var(--t)*32) repeat(4,calc(var(--t)*var(--link)) calc(var(--t)*var(--cell)))}
 .ages{width:calc(var(--t)*44);justify-items:end;align-items:center;text-align:right;font-size:calc(var(--t)*13);color:var(--soft);word-spacing:100vw}
 .tree{grid-template-columns:repeat(3,calc(var(--t)*84));column-gap:calc(var(--t)*8)}
+/* 나라 갈래가 있는 병과는 줄기가 넷이라 칸이 조금 좁다 */
+.tree.four{grid-template-columns:repeat(4,calc(var(--t)*70));column-gap:calc(var(--t)*5)}
+.tree.four button:not(.root){font-size:calc(var(--t)*12);letter-spacing:-.02em}
 .tree:not(.now){display:none}
 .tree svg{grid-column:1/-1;width:100%;height:100%;overflow:visible;fill:none;stroke:var(--brown);stroke-width:2.5}
 .tree path{vector-effect:non-scaling-stroke}
 .tree svg .shut{stroke:var(--line)}
 .tree svg .on{stroke:var(--brass);stroke-width:4.5}
 .tree button{overflow:hidden;font-size:calc(var(--t)*13);background:var(--cream);box-shadow:0 0 0 1.5px var(--ink)}
-.tree .root{grid-row:1;grid-column:1/-1;justify-self:center;padding:0 calc(var(--t)*14);font-size:calc(var(--t)*15)}
+.tree .root{grid-row:1;overflow:visible;white-space:nowrap;justify-self:center;padding:0 calc(var(--t)*14);font-size:calc(var(--t)*15)}
 .tree em{margin-left:calc(var(--t)*7);color:var(--soft);font-size:calc(var(--t)*13)}
 .tree canvas{position:absolute;left:calc(var(--t)*3);top:calc(var(--t)*3);width:calc(100% - var(--t)*6);height:calc(var(--t)*(var(--art) - 4));object-fit:contain;background:var(--tan)}
 .tree button b{position:absolute;left:0;right:0;bottom:calc(var(--t)*6);text-align:center;line-height:1;white-space:nowrap}
@@ -215,7 +218,7 @@ body.lobby>:not(#lobby){visibility:hidden}
 .tree .shut canvas{background:none}
 .tree .on{outline:0;box-shadow:0 0 0 calc(var(--t)*3) var(--brass),0 0 0 calc(var(--t)*3 + 1.5px) var(--ink)}
 .tree .hint{animation:row .5s ease-in-out 3}
-:is(#good,#edge)::before,:is(#bad,#flaw)::before,#duty:not(:empty)::before{content:"+";display:inline-block;width:calc(var(--u)*16);text-indent:0;color:var(--me)}
+:is(#good,#edge,#own)::before,:is(#bad,#flaw)::before,#duty:not(:empty)::before{content:"+";display:inline-block;width:calc(var(--u)*16);text-indent:0;color:var(--me)}
 :is(#bad,#flaw)::before{content:"−"!important;color:var(--poor)!important}
 /* 1차 대전부터만 뜨지만 자리는 늘 잡아 두어, 고를 때마다 트리가 오르내리지 않게 한다 */
 #duty{min-height:1.5em}
@@ -285,7 +288,7 @@ footer{display:grid;grid-template:"map stock" auto "acts acts" auto / calc(var(-
 #tabs{margin-top:auto}
 }
 /* 넓은 화면에는 세 병과의 트리를 나란히 놓는다 */
-@media(min-aspect-ratio:1/1) and (min-width:1100px){#kinds{display:none}#board{--t:min(100cqw / 944,100cqh / 576);--link:34;--cell:94;--art:72;gap:calc(var(--t)*26)}.ages{margin-right:calc(var(--t)*-18)}.tree:not(.now){display:grid}}
+@media(min-aspect-ratio:1/1) and (min-width:1100px){#kinds{display:none}#board{--t:min(100cqw / 1036,100cqh / 576);--link:34;--cell:94;--art:72;gap:calc(var(--t)*26)}.tree.four{grid-template-columns:repeat(4,calc(var(--t)*84));column-gap:calc(var(--t)*8)}.tree.four button:not(.root){font-size:calc(var(--t)*13);letter-spacing:0}.ages{margin-right:calc(var(--t)*-18)}.tree:not(.now){display:grid}}
 /* 눕힌 휴대폰이나 작은 창. 전적까지 넣을 자리가 없다 */
 @media(max-width:900px) and (min-aspect-ratio:1/1){.team b{font-size:calc(var(--u)*11.2)}#score{visibility:hidden}}
 @media(hover:hover) and (pointer:fine){kbd{display:block}.push:not(.no,:disabled):hover{background:var(--cream)}.head button:hover{color:var(--ink)}.main:hover{background:#78483a}#hint.far{cursor:pointer}#home{padding-top:calc(var(--u)*6)}#home kbd{top:calc(var(--u)*3)}}
@@ -359,7 +362,7 @@ footer{display:grid;grid-template:"map stock" auto "acts acts" auto / calc(var(-
   <div id="word" role="status"></div>
   <div id="dock">
     <div id="schools"></div>
-    <div id="nations"><div id="flags" role="group" aria-label="나라"></div><p id="lay"></p><p id="edge"></p><p id="flaw"></p></div>
+    <div id="nations"><div id="flags" role="group" aria-label="나라"></div><p id="lay"></p><p id="edge"></p><p id="own"></p><p id="flaw"></p></div>
     <button id="sally" class="main" type="button">전투 시작</button>
     <div id="troops">
       <div id="kinds"><button type="button" data-kind="rifle">보병</button><button type="button" data-kind="gun">포병</button><button type="button" data-kind="horse">기병</button></div>

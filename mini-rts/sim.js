@@ -175,7 +175,7 @@ function newGame(map = 0, open = [], nations = []) {
   const S = { v: R.version, map, loco: { side: World.LAYOUTS[map][3] === 'fw' ? 1 : 0, due: R.loco.first * R.tps }, tick: 0, over: -1, nextId: 1, aiAt: R.ai.gap * R.tps, teams: [], lots: [], ores: [], units: [], lamps: [], squads: [], men: [], shells: [] };
   for (const [team, { x, y }] of BASES.entries()) {
     const nation = nations[team] || 'uk', site = Object.fromEntries(BUILDS.map(b => [b, bare(team, nation, b)])), zeros = () => sites.map(() => 0);
-    const t = { nation, base: { x, y }, camp: Object.fromEntries(CAMPS.map(k => [k, Object.assign({}, RALLY[team][k])])), have: Object.assign({}, R.start), got: { iron: 0, coal: 0, gold: 0 }, lost: 0, lvl: 0, era: 0, study: -1, site, lit: false, queue: 0, prog: 0, trained: 0, hp: R.baseHp, hit: 0, drill: each(() => -1), rest: each(() => 0), line: each(() => 0), open: each(k => ((open[team] || {})[k] || [0]).concat(R.nations[nation].own.kind === k ? OWN : [])), boon: 0, marched: 0, alarm: zeros(), manned: zeros(), seen: new Array(N * N).fill(0) };
+    const t = { nation, base: { x, y }, camp: Object.fromEntries(CAMPS.map(k => [k, Object.assign({}, RALLY[team][k])])), have: Object.assign({}, R.start), got: { iron: 0, coal: 0, gold: 0 }, lost: 0, lvl: 0, era: 0, study: -1, site, lit: false, queue: 0, prog: 0, trained: 0, hp: R.baseHp, hit: 0, drill: each(() => -1), rest: each(() => 0), line: each(() => 0), open: each(k => ((open[team] || {})[k] || [0, OWN]).filter(l => l !== OWN || R.nations[nation].own.kind === k)), boon: 0, marched: 0, alarm: zeros(), manned: zeros(), seen: new Array(N * N).fill(0) };
     see(t, t.base, R.sight.base);
     S.teams.push(t);
   }

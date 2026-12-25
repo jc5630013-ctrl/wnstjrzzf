@@ -25,6 +25,8 @@ const ARMS = {
   rifle00: ['musket'], rifle01: ['smg', .9], rifle02: ['smg'], rifle03: ['auto'], rifle10: ['musket', 1.12], rifle11: ['crack'], rifle12: ['crack', .94], rifle13: ['crack', .86, 1.1], rifle21: ['mg'], rifle22: ['mg', .94], rifle23: ['mg', 1.08],
   gun00: ['cannon'], gun01: ['tank', 1.08, .85], gun02: ['tank'], gun03: ['tank', .92, 1.1], gun10: ['siege'], gun11: ['siege', 1.1], gun12: ['siege', 1.03], gun13: ['rocket'], gun21: ['flak', 1.08], gun22: ['flak'], gun23: ['flak', 1.16],
   horse01: ['mg', 1.12, .9], horse02: ['mg', 1.06], horse03: ['flak', 1.24, .9], horse11: ['mg', 1.2, .85], horse12: ['mg', 1.14, .9], horse13: ['mg', 1.02], horse21: ['mg', 1.16, .8], horse22: ['mg', 1.02], horse23: ['flak', 1.3, .9],
+  /* 나라마다 하나뿐인 갈래. 보병은 이름 끝에 나라가 붙는다. 폭격기는 폭탄이 떨어지는 바람 소리만 낸다 */
+  rifle32fr: ['smg', 1.14, .95], rifle33fr: ['auto', 1.1], rifle32de: ['rocket', 1.18, .9], rifle33de: ['rocket', .94, 1.15], gun32: ['tank', .93], gun33: ['tank', .84, 1.15], horse32: ['rocket', .72, .4], horse33: ['rocket', .78, .4],
   bandit00: ['musket', .94], loco00: ['mg', .84]
 };
 const on = { music: true, fx: true };
