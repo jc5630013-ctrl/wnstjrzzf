@@ -1547,6 +1547,7 @@ function hud() {
     put('s' + u.id, (u.down ? 'dead' : u.cool > 0 ? 'wait' : 'ready') + (low ? ' low' : ''), v => { el.className = `card ${u.h.role} ${v}`; });
     put('h' + u.id, Math.round(u.hp / u.max * 40) / 40, v => { el.querySelector('.hp i').style.transform = `scaleX(${v})`; });
     put('v' + u.id, Math.round((1 - u.cool / u.h.cool) * 50) / 50, v => { el.querySelector('.full').style.transform = `scaleY(${v})`; });
+    put('c' + u.id, u.down || u.cool <= 0 ? '' : Math.ceil(u.cool), v => { el.querySelector('.cool').textContent = v; });
   }
 }
 /* 얼마나 급한가(0에서 1). 나와 있는 몬스터, 시계를 먹는 벌레, 남은 시간을 함께 본다. 음악의 빠르기가 된다 */
@@ -1609,7 +1610,7 @@ function start() {
   $('lobby').hidden = true; $('play').hidden = false; closeSheet();
   $('hand').innerHTML = save.deck.map(id => {
     const h = heroOf(id);
-    return `<button class="card ${h.role}" id="hand-${id}" data-id="${id}" aria-label="${labelOf(h, save.lv[id])}"><i class="full"></i>${cardPic(id, 'off')}${cardPic(id, 'on')}${cardPic(id, 'dead')}<span class="hp"><i></i></span></button>`;
+    return `<button class="card ${h.role}" id="hand-${id}" data-id="${id}" aria-label="${labelOf(h, save.lv[id])}"><i class="full"></i>${cardPic(id, 'off')}${cardPic(id, 'on')}${cardPic(id, 'dead')}<b class="cool"></b><span class="hp"><i></i></span></button>`;
   }).join('');
   $('hand').dataset.n = save.deck.length;
   for (const k in shown) delete shown[k];

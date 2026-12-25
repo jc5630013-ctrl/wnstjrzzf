@@ -8,9 +8,9 @@ const CFG = {
   warn: 10,          // 이 시간부터 닭이 깨고, 새벽빛이 새어 들고, 음악이 몰아친다(초)
 
   /* ---- 이기려면 채워야 하는 수. 대괄호 안은 굴마다 정한 수다(이끼굴, 얼음굴, 불굴, 숯굴, 자수정굴 차례) ---- */
-  ore: f => [12, 13, 18, 20, 22][cave(f)] + Math.ceil(deep(f) * 0.5),   // 캐야 하는 광물 수
+  ore: f => [12, 13, 16, 18, 20][cave(f)] + Math.ceil(deep(f) * 0.5),   // 캐야 하는 광물 수
   extraOre: 2,                                                         // 목표보다 더 묻혀 있는 광물 수
-  mon: f => [12, 15, 19, 22, 24][cave(f)] + Math.floor(deep(f) * 0.5) - (f % 5 ? 0 : 3),   // 잡아야 하는 몬스터 수. 왕지네가 나오는 층은 셋을 덜 잡아도 된다
+  mon: f => [16, 23, 28, 32, 35][cave(f)] + Math.floor(deep(f) * 0.8) - (f % 5 ? 0 : 5),   // 잡아야 하는 몬스터 수. 왕지네가 나오는 층은 다섯을 덜 잡아도 된다
 
   /* ---- 몬스터 떼. 닭이 울 때까지 끝없이 온다 ---- */
   pack: f => Math.min(3 + Math.floor((f - 1) / 5), 6),   // 한꺼번에 튀어나오는 수
@@ -19,13 +19,13 @@ const CFG = {
   hush: 3.4,                                       // 다 잡으면 이만큼만 쉬고 다음 떼가 나온다(초)
   crowd: f => Math.min(4 + Math.floor((f - 1) / 5), 8),  // 한꺼번에 나와 있을 수 있는 수. 늘리면 보기 힘들어진다
   peek: 1.3,                                       // 구멍에 눈이 뜨고 나서 튀어나오기까지(초)
-  monHp: f => 1 + (f - 1) * 0.09,                  // 층마다 몬스터 체력 배수
+  monHp: f => 1.15 + (f - 1) * 0.108,              // 층마다 몬스터 체력 배수
   monAtk: f => 1 + (f - 1) * 0.08,                 // 층마다 몬스터 공격 배수
   boss: 5,                                         // 몇 층마다 왕지네가 나오는가
 
   /* ---- 광산 ---- */
   rock: 6,                                         // 바위의 단단함
-  rockHp: f => 1.1 + (f - 1) * 0.035,              // 층마다 바위와 광물 단단함 배수
+  rockHp: f => 1.1 + (f - 1) * 0.03,               // 층마다 바위와 광물 단단함 배수
   size: { tool: 0.8, bug: 0.82 },                  // 화면에 보이는 연장과 몬스터의 크기 배수
   focus: 0.3,                                      // 스킬을 쓸 때 시간이 느려지는 길이(초)
   wait: 5,                                         // 처음 하는 사람에게 누를 곳을 가리키며 멈춰 있는 길이(초)
@@ -215,22 +215,22 @@ const ROLES = {
 const HEROES = [
   { id: 'miner',  name: '곡괭이',   role: 'dig',   hp: 70,  atk: 4,  gap: 0.8,  range: 15, mine: 7,   speed: 36,
     cool: 14, val: [5, 0.4],  text: v => `${v}초 동안 세 배로 빨리 캔다`, self: '가까운 광물을 알아서 캔다' },
-  { id: 'sword',  name: '낫',       role: 'fight', hp: 115, atk: 11, gap: 0.65, range: 16, mine: 2.2, speed: 38,
+  { id: 'sword',  name: '낫',       role: 'fight', hp: 115, atk: 11, gap: 0.65, range: 16, mine: 2.9, speed: 38,
     cool: 9,  val: [42, 8],   text: () => '뛰어들어 둘레의 몬스터를 벤다', self: '몬스터를 쫓아가서 싸운다' },
-  { id: 'shield', name: '솥뚜껑',   role: 'guard', hp: 210, atk: 6,  gap: 0.9,  range: 15, mine: 2.2, speed: 32,
+  { id: 'shield', name: '솥뚜껑',   role: 'guard', hp: 210, atk: 6,  gap: 0.9,  range: 15, mine: 2.9, speed: 32,
     cool: 15, val: [5, 0.35], text: v => `${v}초 동안 몬스터를 다 끌어모은다`, self: '앞에서 몬스터를 막아 준다' },
-  { id: 'healer', name: '주전자',   role: 'help',  hp: 75,  atk: 4,  gap: 1,    range: 34, mine: 2.5, speed: 34, heal: 7,
+  { id: 'healer', name: '주전자',   role: 'help',  hp: 75,  atk: 4,  gap: 1,    range: 34, mine: 3.4, speed: 34, heal: 7,
     cool: 17, val: [35, 4],   text: v => `모두 ${Math.round(v)}% 회복, 쓰러진 하나를 깨운다`, self: '다친 연장의 체력을 채워 준다' },
   { id: 'bomber', name: '폭탄',     role: 'dig',   hp: 65,  atk: 5,  gap: 0.9,  range: 15, mine: 4.5, speed: 34,
-    cool: 15, val: [58, 10],  text: () => '광물이 몰린 아홉 칸을 터뜨린다', self: '가까운 광물을 알아서 캔다' },
-  { id: 'archer', name: '새총',     role: 'fight', hp: 65,  atk: 9,  gap: 0.75, range: 62, mine: 1.8, speed: 34,
+    cool: 15, val: [58, 6],  text: () => '광물이 몰린 아홉 칸을 터뜨린다', self: '가까운 광물을 알아서 캔다' },
+  { id: 'archer', name: '새총',     role: 'fight', hp: 65,  atk: 9,  gap: 0.75, range: 62, mine: 2.8, speed: 34,
     cool: 13, val: [33, 7],   text: () => '모든 몬스터에게 돌을 퍼붓는다', self: '멀리서 몬스터를 쏜다' },
   { id: 'mole',   name: '삽',       role: 'dig',   hp: 60,  atk: 4,  gap: 0.7,  range: 15, mine: 5.6, speed: 44, price: 150,
-    cool: 11, val: [1, 0.25], text: v => `가장 비싼 광물 ${Math.floor(v)}개를 바로 캐 온다`, self: '빨라서 먼 광물도 금방 캔다' },
-  { id: 'mage',   name: '부채',     role: 'fight', hp: 60,  atk: 17, gap: 1.35, range: 54, mine: 1.7, speed: 30, price: 200,
-    cool: 16, val: [3, 0.25], text: v => `모든 몬스터를 ${v}초 동안 얼린다`, self: '멀리서 바람으로 때린다' },
-  { id: 'clock',  name: '모래시계', role: 'help',  hp: 70,  atk: 6,  gap: 0.9,  range: 40, mine: 3.6, speed: 34, price: 260,
-    cool: 24, val: [7, 0.5],  text: v => `남은 시간을 ${v}초 늘린다`, self: '멀리서 싸우고 광물도 캔다' },
-  { id: 'robot',  name: '드릴',     role: 'dig',   hp: 110, atk: 6,  gap: 1,    range: 16, mine: 10.5, speed: 20, price: 350,
-    cool: 17, val: [74, 13],  text: () => '광물이 많은 한 줄을 끝까지 뚫는다', self: '가장 잘 캐지만 걸음이 느리다' },
+    cool: 12, val: [1, 0.2], text: v => `가장 비싼 광물 ${Math.floor(v)}개를 바로 캐 온다`, self: '빨라서 먼 광물도 금방 캔다' },
+  { id: 'mage',   name: '부채',     role: 'fight', hp: 60,  atk: 21, gap: 1.35, range: 54, mine: 2.8, speed: 30, price: 200,
+    cool: 14, val: [3.5, 0.3], text: v => `모든 몬스터를 ${v}초 동안 얼린다`, self: '멀리서 바람으로 때린다' },
+  { id: 'clock',  name: '모래시계', role: 'help',  hp: 70,  atk: 6,  gap: 0.9,  range: 40, mine: 3.4, speed: 34, price: 260,
+    cool: 30, val: [4, 0.25],  text: v => `남은 시간을 ${v}초 늘린다`, self: '멀리서 싸우고 광물도 캔다' },
+  { id: 'robot',  name: '드릴',     role: 'dig',   hp: 110, atk: 6,  gap: 1,    range: 16, mine: 9.4, speed: 20, price: 350,
+    cool: 17, val: [62, 8],  text: () => '광물이 많은 한 줄을 끝까지 뚫는다', self: '가장 잘 캐지만 걸음이 느리다' },
 ];

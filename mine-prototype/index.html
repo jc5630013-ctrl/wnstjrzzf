@@ -172,6 +172,9 @@ b,h1,h2,h3{font-weight:800}
 .card.wait .off{opacity:.6}
 .card.ready{animation:ready .34s steps(4)}
 @keyframes ready{40%{transform:translateY(-9px) scale(1.04)}}
+/* 다시 쓸 수 있을 때까지 남은 초 */
+.card .cool{position:absolute;inset:18px 0 8px;display:grid;place-items:center;font-size:44px;line-height:1;text-shadow:1px 1px var(--face),2px 3px var(--face)}
+#hand[data-n="5"] .cool{font-size:34px}
 .card.dead{background:var(--ink)}
 .card.dead .full,.card.dead .hp{display:none}
 .card.dead img{opacity:.6}
