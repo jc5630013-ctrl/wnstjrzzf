@@ -254,9 +254,10 @@ function scene(t) {
   g.setTransform(hall.k, 0, 0, hall.k, hall.x * hall.k, hall.y * hall.k);
   const nx = 0.8, ny = 0.6, lane = (x, y) => y * nx - x * ny, l = -hall.x, r = hall.w - hall.x, u = -hall.y, d = hall.h - hall.y, near = Math.sin(t * 0.7) * 0.5 + 0.5, light = 22 + near * 14;
   drawLight(g, { nx, ny, at: light, from: Math.min(lane(l, u), lane(r, u), lane(l, d)) - 12, to: Math.max(lane(l, u), lane(r, u), lane(l, d), lane(r, d)) + 12, wide: 20, shades: [], t, still: false });
-  const n = save.deck.length, k = 0.98;
+  /* 넷이 넘으면 앞줄과 뒷줄로 나눠 선다 */
+  const n = save.deck.length, many = n > 3, k = many ? 0.9 : 0.98;
   save.deck.map((id, i) => {
-    const x = 60 + (i - (n - 1) / 2) * Math.min(25, 78 / n) + near * 3, y = 38 + (i % 2 ? 6 : 0), dread = clamp(1.4 - (x * nx + y * ny - light) / 26, 0, 1) * near, q = Math.sin(t * 0.8 + i * 2.1) > 0.25 && !calm ? Math.abs(Math.sin(t * 5.2 + i)) : 0;
+    const x = (many ? 58 : 60) + (i - (n - 1) / 2) * (many ? 78 / n : 25) + near * 3, y = many ? (i % 2 ? 32 : 46) : 38 + (i % 2 ? 6 : 0), dread = clamp(1.4 - (x * nx + y * ny - light) / 26, 0, 1) * near, q = Math.sin(t * 0.8 + i * 2.1) > 0.25 && !calm ? Math.abs(Math.sin(t * 5.2 + i)) : 0;
     return { id, face: -1, up: q * 2, x: x + (calm ? 0 : Math.sin(t * 60 + i) * dread * 0.5), y, sy: q ? 0.95 + q * 0.09 : 1 + Math.sin(t * 2.4 + i) * 0.012, s: { ...inks(colorOf(id), look), form: formOf(save.lv[id]), t: t + i, wind: 0.2, flip: true, look: [0.9, -0.3], wide: 1 + dread * 0.2, slant: dread * -0.3, lid: Math.sin(t * 1.2 + i * 2) > 0.985 ? 1 : 0 } };
   }).sort((a, b) => a.y - b.y).forEach((a, i, all) => {
     if (!i) for (const b of all) { g.save(); g.translate(b.x + b.up * SUN[0], b.y + b.up * SUN[1]); g.scale(k, k * b.sy); castTool(g, b.id, b.s, DIM); g.restore(); cut(g, TREAD, DIM, b.x, b.y, k); }
@@ -269,7 +270,7 @@ function scene(t) {
    지금 다룰 밤(run)과 그려 넣을 창(win)을 바꿔 끼며 쓴다 */
 const mapsOf = f => ([...MAPS].reverse().find(m => f >= m.from) || MAPS[0]).maps;
 let run = null, win = null, W = 8, H = 10, N = W * H;   // W와 H는 지금 굴의 칸 수. 둘레 벽까지 센다
-const main = { cv: $('map'), g: $('map').getContext('2d'), d: 1, k: 3, x: 0, y: 0, w: 0, h: 0, roof: 0 };
+const main = { cv: $('map'), g: $('map').getContext('2d', { alpha: false }), d: 1, k: 3, x: 0, y: 0, w: 0, h: 0, roof: 0 };
 const enter = (r, v) => { run = r; win = v; if (r) { W = r.W; H = r.H; N = W * H; } };
 const inside = (r, v, f) => { const a = run, b = win; enter(r, v); try { f(); } finally { enter(a, b); } };
 
@@ -619,7 +620,7 @@ function swarm() {
   const roomy = i => run.around.filter(d => run.kind[i + d] === FLOOR).length, spots = [];
   const take = (list, king) => { const i = list.find(i => spots.every(s => far(run.mid[i], run.mid[s.i]) > (s.king || king ? 33 : 16.5))); if (i !== undefined) spots.push({ i, king }); };
   const by = f => { const w = new Map(free.map(i => [i, f(i)])); return [...free].sort((a, b) => w.get(b) - w.get(a)); };
-  if (o.king) take(by(i => roomy(i) + Math.min(run.dim[i], 60) * 0.05 + rnd(0, 1.5) - (far(run.mid[i], h) < 26 ? 4 : 0)), true);
+  if (o.king) take(by(i => roomy(i) + Math.min(run.dim[i], 100) * 0.08 + rnd(0, 1.5) - (far(run.mid[i], h) < 26 ? 4 : 0)), true);
   const rest = o.cells ? free : by(i => rnd(0, 40) - Math.min(far(run.mid[i], me), far(run.mid[i], h)) * 0.5);
   for (let n = o.king ? 1 : 0; n < o.n; n++) take(rest, false);
   for (const s of spots) {
