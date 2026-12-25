@@ -447,12 +447,14 @@ function scout(u) {
 const route = i => { const p = []; while (i >= 0 && prev[i] >= 0) { p.push(i); i = prev[i]; } return p.reverse(); };
 /* 칸 i를 캐려고 설 자리. 여덟 방향 이웃 가운데 가장 빨리 설 수 있는 곳. 동료가 맡아 둔 자리는 비켜 간다 */
 let spotCost = 0;
+/* 벌레 바로 곁이나 덩치 큰 왕의 등 뒤는 몸이 가려지므로 다른 할 일이 있으면 피한다 */
+const crowd = p => run.bugs.some(b => up(b) && b.king && Math.abs(p.x - b.x) < 21 && p.y < b.y && p.y > b.y - 44) ? 3 : run.bugs.some(b => up(b) && far(p, b) < (b.king ? 24 : 15)) ? 1 : 0;
 function spotFor(i, u) {
   let best = -1; spotCost = 1e8;
   for (const d of run.around) {
     const j = i + d;
     if (cost[j] >= 1e8 || (run.kind[j] !== FLOOR && !run.sides.includes(d))) continue;
-    const s = cost[j] + (run.dim[j] < 2 ? 1.5 : 0) + (d === W ? 0.35 : 0) + (j === run.hatch ? 0.2 : 0) + (run.heroes.some(v => v !== u && here(v) && v.ore >= 0 && v.spot === j) ? 0.9 : 0);   // 바로 밑에서 캐면 몸이 광물을 가리므로 조금 꺼린다
+    const s = cost[j] + (run.dim[j] < 2 ? 1.5 : 0) + (d === W ? 0.35 : 0) + (j === run.hatch ? 0.2 : 0) + crowd(run.mid[j]) + (run.heroes.some(v => v !== u && here(v) && v.ore >= 0 && v.spot === j) ? 0.9 : 0);   // 바로 밑에서 캐면 몸이 광물을 가리므로 조금 꺼린다
     if (s < spotCost) { spotCost = s; best = j; }
   }
   return best;
@@ -501,8 +503,9 @@ function apart(dt) {
     walk(b, -Math.cos(way) * push, -Math.sin(way) * push);
   }
   for (const b of run.bugs) if (up(b)) for (const u of all) {
-    const d = far(u, b) || 1, room = b.king ? 19 : 10;
-    if (d < room) { const v = (room - d) * Math.min(1, dt * 9); walk(u, (u.x - b.x) / d * v, (u.y - b.y) / d * v); }
+    /* 벌레도 키가 커서, 앞에 선 벌레가 연장의 눈을 가리지 않게 위쪽으로는 더 멀리 비킨다 */
+    const x = u.x - b.x, y = u.y - b.y, d = Math.hypot(x, y * (y < 0 ? 0.6 : 0.9)) || 1, room = b.king ? 21 : 12;
+    if (d < room) { const v = (room - d) * Math.min(1, dt * 9), side = y < 0 && Math.abs(x) < 6 ? (x || u.face) : x, l = Math.hypot(side, y) || 1; walk(u, side / l * v * (side === x ? 1 : 1.6), y / l * v); }
   }
 }
 
