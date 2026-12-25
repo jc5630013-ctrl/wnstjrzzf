@@ -438,7 +438,7 @@ function repaint(i) {
 const cost = new Float32Array(200), prev = new Int16Array(200), seen = new Uint8Array(200), busy = new Float32Array(200);
 const here = u => !u.down && u.away <= 0 && !u.trip;   // 바닥에 서 있는 연장인가
 function scout(u) {
-  const pace = T / u.speed, dig = u.mine * (u.rush > 0 ? 3 : 1), s = cellOf(u);
+  const pace = T / (u.speed * hurry(u)), dig = u.mine * (u.rush > 0 ? 3 : 1), s = cellOf(u);
   cost.fill(1e9); prev.fill(-1); seen.fill(0); busy.fill(0);
   /* 다른 연장이 서 있는 칸은 돌아간다. 몸이 겹치면 누가 누군지 안 보인다 */
   if (!u.k) for (const v of run.heroes) if (v !== u && here(v)) busy[cellOf(v)] += v.moving ? 0.35 : 1.1;
@@ -475,6 +475,7 @@ function walk(u, dx, dy) {
 }
 /* 정해 둔 길을 따라간다. 앞이 막혀 있으면 부순다 */
 const CHIP = 0.36;
+const hurry = u => u.rush > 0 ? 1.6 : 1;   // 곡괭이는 빨리 캐는 동안 걸음도 빠르다
 function follow(u, dt) {
   const i = u.path[0];
   if (i === undefined) return;
@@ -483,7 +484,7 @@ function follow(u, dt) {
     if (d < 2.5) { u.path.shift(); return; }
     /* 같은 쪽으로 가는 동료가 바로 앞에 있으면 천천히 뒤따른다 */
     const near = !u.k && run.heroes.some(w => w !== u && here(w) && w.moving && far(u, w) < 19 && (w.x - u.x) * dx + (w.y - u.y) * dy > 0 && w.go[0] * dx + w.go[1] * dy > 0);
-    const v = Math.min(d, u.speed * dt * (near ? 0.4 : 1));
+    const v = Math.min(d, u.speed * hurry(u) * dt * (near ? 0.4 : 1));
     u.moving = true; u.go = [dx, dy];
     if (Math.abs(dx) > 2) u.face = Math.sign(dx);
     walk(u, dx / d * v, dy / d * v);
@@ -1072,16 +1073,19 @@ Object.assign(SKILLS, {
     play('hide');
   },
   club(u, v, lit) {
-    const most = Math.floor(v + 0.001), near = i => [-W, -1, 1, W, -W - 1, 1 - W, W - 1, W + 1].map(d => i + d).filter(j => run.kind[j] === ROCK).slice(0, most);
-    let best = -1, top = 0;
-    for (const i of cells(i => run.kind[i] === FLOOR && !run.pits.includes(i))) { const s = near(i).length - far(midOf(i), u) * 0.008; if (s > top) { top = s; best = i; } }
-    if (best < 0) return 'gold';
-    const list = near(best), p = midOf(best);
-    for (const i of list) lit.push({ area: [i % W, i / W | 0, i % W, i / W | 0] });
+    /* 바위가 가장 가까이 모인 바닥에 내려서서, 가까운 바위부터 정한 수만큼 바꾼다 */
+    const most = Math.floor(v + 0.001), rocks = cells(i => run.kind[i] === ROCK);
+    if (!rocks.length) return 'gold';
+    let p, list, low = 1e9;
+    for (const q of cells(i => run.kind[i] === FLOOR && !run.pits.includes(i)).map(midOf)) {
+      const a = rocks.map(i => ({ i, d: far(midOf(i), q) })).sort((a, b) => a.d - b.d).slice(0, most), s = a.reduce((n, o) => n + o.d, 0) + far(q, u) * 0.3;
+      if (s < low) { low = s; p = q; list = a; }
+    }
+    for (const { i } of list) lit.push({ area: [i % W, i / W | 0, i % W, i / W | 0] });
     u.ore = -1;
     leap(u, p, () => {
-      u.act = 'dig'; u.aim = u.face < 0 ? Math.PI : 0; u.work = 0.4; u.swing = CHIP; run.shake = 0.3; play('jackpot'); ring(p.x, p.y, 36, GOLD, 0.4);
-      list.forEach((i, n) => later(0.03 + n * 0.07, () => gild(i)));
+      u.act = 'dig'; u.aim = u.face < 0 ? Math.PI : 0; u.work = 0.4; u.swing = CHIP; run.shake = 0.3; play('jackpot'); ring(p.x, p.y, Math.max(36, list.at(-1).d + 12), GOLD, 0.4);
+      list.forEach(({ i, d }, n) => later(0.03 + n * 0.05 + d * 0.002, () => gild(i)));
     }, CFG.focus * SLOW, 0.22);
     play('slash');
   },
@@ -1837,7 +1841,7 @@ function point() {
   if (run.hint && !paused && !still()) {
     const box = $('app').getBoundingClientRect(), grub = !run.hint.id && !run.hint.cage && run.mon.filter(biting).sort((a, b) => a.x + a.y - b.x - b.y)[0];
     if (run.hint.id) { const r = $('hand-' + run.hint.id).getBoundingClientRect(); x = r.left - box.left + r.width * 0.5; y = r.top - box.top + r.height * 0.45; on = 'card'; }
-    else if (run.hint.cage && run.cage) { const p = midOf(run.cage.i); x = (p.x + main.x) * main.k; y = (p.y + main.y) * main.k; on = 'cage'; }
+    else if (run.hint.cage && run.cage) { const p = midOf(run.cage.i); x = (p.x + main.x) * main.k; y = (p.y + 7 + main.y) * main.k; on = 'cage'; }
     else if (grub) { x = (grub.x + main.x) * main.k; y = (grub.y - 8 + main.y) * main.k; on = 'grub'; }
   }
   const s = on && `${on},${Math.round(x)},${Math.round(y)}`;
@@ -1972,7 +1976,7 @@ const SHOWS = {
   snips: skillShow('snips', ['#.......#', '.1.......', '#........'], {}, [['beetle', 6, 1], ['spider', 7, 0], ['spider', 8, 2]], { hush: true, long: 2.2 }),
   hat: { deck: ['hat', 'miner', 'sword'], map: ['##.......', '.1..3....', '##.2.....'], ores: {}, mon: [['spider', 5, 0], ['spider', 6, 2], ['spider', 7, 1]], *acts() { yield 1; use('hat'); yield 4.4; } },
   club: skillShow('club', ['#..###..#', '.1..#....', '#..###..#'], {}, [], { hush: true, long: 3.4 }),
-  mill: skillShow('mill', ['#.......#', '.1.......', '#.......#'], {}, [['spider', 3, 0], ['spider', 5, 2], ['bat', 6, 0], ['spider', 7, 1]], { hush: true, long: 3 }),
+  mill: skillShow('mill', ['#.......#', '.1.......', '#.......#'], {}, [['spider', 3, 2], ['spider', 5, 1], ['bat', 6, 2], ['spider', 7, 1]], { hush: true, long: 3 }),
   gong: { deck: ['gong', 'sword', 'mole'], map: ['##.....##', '.1..2..3.', '##.....##'], ores: {}, mon: [], *acts() { for (const u of run.heroes.slice(1)) u.cool = u.full; yield* idle(1); use('gong'); for (const u of run.heroes.slice(1)) u.show = true; yield* idle(2.4); } },
   broom: skillShow('broom', ['#........', '.1.......', '#........'], {}, [['spider', 3, 0], ['spider', 3, 2], ['spider', 4, 1], ['bat', 2, 0]], { hush: true, long: 2.8 }),
   how: [
@@ -1996,7 +2000,7 @@ const SHOWS = {
     { deck: ['miner', 'sword', 'shield'], held: 'snips', clocked: true, time: 48, map: ['######', '######', '#....#', '..1...', '.2..3.', '......', '#....#'], ores: {}, mon: [],
       *acts() {
         const p = midOf(run.cage.i); yield* idle(1);
-        run.finger = { x: p.x + 2, y: p.y + 2, press: false }; yield* idle(0.5); run.finger.press = true; yield* idle(0.1); poke(); yield 0.35; run.finger = null;
+        run.finger = { x: p.x + 2, y: p.y + 7, press: false }; yield* idle(0.5); run.finger.press = true; yield* idle(0.1); poke(); yield 0.35; run.finger = null;
         yield () => run.freed; yield 2.2;
       } },
     /* 시간이 다 되면 닭이 울고, 도깨비는 그냥 연장이 된다 */
