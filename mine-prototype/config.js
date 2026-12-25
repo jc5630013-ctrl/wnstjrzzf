@@ -1,46 +1,47 @@
 /* 60초 광산의 숫자와 이름 모음. 여기를 바꾸고 새로 고침하면 게임이 바뀐다.
-   f는 지하 몇 층인지, t는 밤이 시작된 지 몇 초인지를 뜻한다. 길이는 한 칸이 16이다. */
+   f는 지하 몇 층인지를 뜻한다. 길이는 한 칸이 16이다. */
+const cave = f => Math.min(Math.floor((f - 1) / 5), 4);   // 몇 번째 굴인가(0부터 4). 다섯 층마다 다음 굴로 넘어간다
+const deep = f => f - 1 - cave(f) * 5;                    // 그 굴에 들어와서 몇 층을 더 내려왔는가(0부터)
 const CFG = {
-  /* ---- 긴박감: 새벽빛 ---- */
-  night: 60,         // 닭이 울 때까지 걸리는 시간(초). 이때부터 빛이 훨씬 빨라진다
-  sweep: t => t < 60 ? 9.2 - t * 0.045 : Math.max(3, 6.5 * 0.98 ** (t - 60)),   // 빛이 굴 하나를 다 덮는 데 걸리는 시간(초). 줄이면 더 쫓긴다
-  ways: f => f < 2 ? [90] : f < 4 ? [90, 60, 120] : [90, 60, 120, 32, 148],       // 빛이 가는 쪽(도). 90이면 위에서 아래로
-  lead: 0.3,         // 일찍 떠나면 남은 시간의 이만큼을 다음 층에서 앞서 시작한다
-  edge: 32,          // 빛 끝 금빛 띠의 폭. 이 안에서 캔 광물은 두 배로 튀어나온다
-  soft: 1.8,         // 볕을 쬔 광물은 물러진다. 금빛 띠 안에서는 이만큼 잘 부서진다
-  most: 5,           // 금빛 띠 안에서 잇달아 캐면 값이 2배, 3배로 불어난다. 가장 많이 불어나는 배수
-  link: 3,           // 앞의 것을 캐고 이 시간(초) 안에 또 캐야 이어진다
-  close: 1.3,        // 문이 덮이기까지 이 시간(초) 안에 빠져나가면 아슬아슬하게 산 것으로 친다
-  thrill: f => 4 + f * 2,   // 아슬아슬하게 빠져나갔을 때 받는 값(냥)
+  /* ---- 시간 ---- */
+  time: 60,          // 닭이 울 때까지 걸리는 시간(초). 줄이면 더 쫓긴다
+  warn: 10,          // 이 시간부터 닭이 깨고, 새벽빛이 새어 들고, 음악이 몰아친다(초)
 
-  /* ---- 내려가는 문 ---- */
-  locks: f => Math.min(5 + Math.floor(f * 0.5), 9),   // 문을 열려면 필요한 광물 수
-  hard: f => 1 + (f - 1) * 0.085,                     // 깊어질수록 광물과 바위가 단단해지는 배수
-  rock: 7,           // 바위의 단단함
-  rich: 5,           // 몇 층마다 비싼 광물만 묻힌 층이 나오는가
+  /* ---- 이기려면 채워야 하는 수. 대괄호 안은 굴마다 정한 수다(이끼굴, 얼음굴, 불굴, 숯굴, 자수정굴 차례) ---- */
+  ore: f => [12, 13, 18, 20, 22][cave(f)] + Math.ceil(deep(f) * 0.5),   // 캐야 하는 광물 수
+  extraOre: 2,                                                         // 목표보다 더 묻혀 있는 광물 수
+  mon: f => [12, 15, 19, 22, 24][cave(f)] + Math.floor(deep(f) * 0.5) - (f % 5 ? 0 : 3),   // 잡아야 하는 몬스터 수. 왕지네가 나오는 층은 셋을 덜 잡아도 된다
 
-  /* ---- 손으로 하는 일 ---- */
-  marks: 4,          // 한꺼번에 찍어 둘 수 있는 광물 수
-  dash: 1.6,         // 찍은 광물로 달려갈 때와 달아날 때는 이만큼 빨리 걷는다
-  called: 1.6,       // 찍은 광물은 이만큼 빨리 캔다
-  pounce: 0.9,       // 밤벌레를 덮칠 때의 힘(1초에 캐는 힘의 몇 배)
-  tap: 0.8,          // 캐는 중인 광물을 한 번 두드릴 때마다 더 들어가는 힘(한 번 캐는 힘의 몇 배)
-  focus: 0.26,       // 스킬을 쓸 때 시간이 느려지는 길이(초)
-  shade: 19,         // 솥뚜껑이 만드는 그늘의 반쪽 폭
-  slide: 0.5,        // 다음 층으로 넘어가는 시간(초)
-  hurry: 0.9,        // 아무도 시키지 않으면 문이 덮이기 몇 초 앞서 떠나는가. 줄이면 더 위험하게 버틴다
+  /* ---- 몬스터 떼. 닭이 울 때까지 끝없이 온다 ---- */
+  pack: f => Math.min(3 + Math.floor((f - 1) / 5), 6),   // 한꺼번에 튀어나오는 수
+  first: 4,                                        // 첫 떼가 나오는 때(초)
+  wave: f => Math.max(8, 11 - f * 0.15),           // 다음 떼가 나올 때까지(초). 줄이면 더 몰아친다
+  hush: 3.4,                                       // 다 잡으면 이만큼만 쉬고 다음 떼가 나온다(초)
+  crowd: f => Math.min(4 + Math.floor((f - 1) / 5), 8),  // 한꺼번에 나와 있을 수 있는 수. 늘리면 보기 힘들어진다
+  peek: 1.3,                                       // 구멍에 눈이 뜨고 나서 튀어나오기까지(초)
+  monHp: f => 1 + (f - 1) * 0.09,                  // 층마다 몬스터 체력 배수
+  monAtk: f => 1 + (f - 1) * 0.08,                 // 층마다 몬스터 공격 배수
+  boss: 5,                                         // 몇 층마다 왕지네가 나오는가
 
-  size: 0.8,         // 화면에 보이는 연장의 크기 배수
-  deck: { size: 3, start: ['miner', 'sword', 'shield'], price: [600, 2400] },   // 데려가는 연장 수, 처음 연장통, 넷째와 다섯째 자리의 값(냥)
+  /* ---- 광산 ---- */
+  rock: 6,                                         // 바위의 단단함
+  rockHp: f => 1.1 + (f - 1) * 0.035,              // 층마다 바위와 광물 단단함 배수
+  size: { tool: 0.8, bug: 0.82 },                  // 화면에 보이는 연장과 몬스터의 크기 배수
+  focus: 0.3,                                      // 스킬을 쓸 때 시간이 느려지는 길이(초)
+  wait: 5,                                         // 처음 하는 사람에게 누를 곳을 가리키며 멈춰 있는 길이(초)
+
+  /* ---- 연장통 ---- */
+  deck: { size: 3, start: ['miner', 'sword', 'shield'], price: [600, 1500] },   // 데려가는 연장 수, 처음 연장통, 넷째와 다섯째 자리의 값(냥)
   maxLv: 10,
-  forms: [3, 6, 10], // 이 단계가 되면 겉모습이 바뀐다. 띠, 쇠날, 금빛 날과 상모 차례다
-  grow: 0.15,        // 1단계 오를 때마다 캐는 힘과 빛 버티기가 15%씩 는다
-  upCost: lv => lv * 40 + lv * lv * 12,   // lv단계에서 다음 단계로 올리는 값(냥). 52, 128, 228, 352, 500처럼 오른다
-  firstClear: f => 10 + f * 5,     // 처음 가 본 층마다 더 받는 값(냥)
+  forms: [3, 6, 10],               // 이 단계가 되면 겉모습이 바뀐다. 띠, 쇠날, 금빛 날과 상모 차례다
+  grow: 0.13,                      // 1단계 오를 때마다 체력, 공격, 캐기가 13%씩 는다
+  upCost: lv => 40 + lv * 20 + lv * lv * 10,   // lv단계에서 다음 단계로 올리는 값(냥). 70, 120, 190, 280, 390처럼 오른다
+  firstClear: f => 20 + f * 10,    // 처음 깬 층에서 더 받는 값(냥)
+  fit: lv => Math.max(1, Math.round(lv * 2.6 - 3.5)),   // 연장이 평균 lv단계일 때 알맞은 층. 다른 규칙으로 하던 저장을 옮겨 올 때 여기서 시작한다
 };
 
 /* 굴의 색. rock 바위 윗면, edge 빛 받는 모서리, face 바위 앞면, floor 바닥, shade 바닥에 진 그림자, glow 빛의 색.
-   from은 그 굴이 시작되는 층이다. 한 번 가 본 굴은 그 층부터 시작할 수 있다 */
+   바위는 어둡게, 바닥은 밝게 두어야 연장과 몬스터가 바로 보인다. from은 그 굴이 시작되는 층이다 */
 const CAVES = [
   { name: '이끼굴', from: 1,  rock: '#3b5a4c', edge: '#8aa88c', face: '#1b2f28', floor: '#d8c792', shade: '#a4956a', glow: '#fff0c4' },
   { name: '얼음굴', from: 6,  rock: '#45607a', edge: '#a3c0cf', face: '#1d2b3b', floor: '#d9dfd2', shade: '#9aa8a3', glow: '#f6fcf4' },
@@ -49,46 +50,47 @@ const CAVES = [
   { name: '자수정굴', from: 21, rock: '#61435a', edge: '#bf93ad', face: '#2d1c2a', floor: '#dcc6bd', shade: '#a58a86', glow: '#fff0e4' },
 ];
 
-/* 굴 지도. 다섯 층마다 굴이 넓어진다. from은 그 크기가 나오기 시작하는 층이다.
-   네 개씩 나란히 그려 두었고, 층마다 하나를 골라 좌우나 위아래로 뒤집어 쓴다. 한 묶음 안에서 줄과 칸 수만 같으면 마음대로 그려도 된다.
-   . 빈 바닥   # 바위   1부터 5까지 연장이 내려서는 자리   a부터 z까지는 광물 줄기(같은 글자끼리 같은 광물)
-   아래로 가는 문은 빛에서 가장 먼 바닥에 저절로 놓인다 */
+/* 광산 지도. 다섯 층마다 굴이 넓어진다. from은 그 크기가 나오기 시작하는 층이다.
+   나란히 그려 둔 것 가운데 판마다 하나를 골라 좌우나 위아래로 뒤집어 쓴다. 한 묶음 안에서 줄과 칸 수만 같으면 마음대로 그려도 된다.
+   . 빈 바닥   # 바위   1부터 5까지 연장이 서는 자리(막기, 싸우기, 캐기, 돕기 차례)   P 몬스터가 나오는 구멍
+   a부터 z까지는 광물 줄기. 같은 글자끼리 같은 광물이 되고, 목표 수만큼만 채운 뒤 나머지는 바위가 된다.
+   P를 하나도 그리지 않으면 연장들에게서 먼 구석에 저절로 뚫린다 */
 const sheet4 = text => text.trim().split(/\n\s*\n/).flatMap(part => { const rows = part.trim().split('\n').map(r => r.trim().split(/\s+/)); return rows[0].map((_, n) => rows.map(r => r[n])); });
 const MAPS = [
   { from: 1, maps: sheet4(`
-..aa.   ##a.#   #.aa.   .a#..
-..aaa   ..aaa   ##a.#   aa..b
-b2.5.   b5.3#   b1.3c   #2.5b
-b.1##   b.1.c   b.2.c   c.1.b
-b3.4c   b2.4c   b5#4c   c4.3.
-#d..c   .#..c   ..d..   c.#dd
-.dd##   dd...   .dd..   #.#.d
+P..#aa   aa#bbb   P.aa.P
+...#a#   a..1.#   ..#a..
+b.1.4.   P...3.   .4.1..
+b..3.c   ...2.P   b.3..c
+b.2..c   #4..5c   b5.2.c
+dd#.5.   ed..cc   bdd#ec
+dd#..P   eed##c   #d##ee
 
-.aaaa   .##aa   aa...   aa..#
-.....   bb4.a   .a.bb   .aa.#
-#4.2b   b3.5.   .1.4b   b5.2.
-c#1.b   #.2#.   5.2##   b.1.c
-c3.5b   .1.#c   c3..d   b3.4c
-c..#.   .d..c   c.#.d   ##.d.
-.dd##   dd..c   c##.d   #..dd`) },
+aaa#.P   #aabb#   aab#cc
+#b#...   ##ab##   a#bb#c
+bb.1..   P....P   .5.1..
+.4..3c   ..1.3.   ..3...
+..2.cc   .4.2..   d4..2e
+..5#dd   cc.5dd   d....e
+P..#d#   c#ee#d   P.ff.P`) },
   { from: 6, maps: sheet4(`
-aa.#bb   .aa#b.   aaa..b   a..b..
-a..5#b   #a.4bb   #a..bb   aa.bb#
-.2...#   .3...b   ..1.5.   #4.3b.
-#..1..   c...2#   .#...#   ......
-c4...d   cc1...   c.3.2.   c1.2#.
-cc.3#d   .c#.5d   cc#..d   cc...d
-#c..dd   ....dd   #c.4dd   #c#5dd
-.#....   #.#..d   ...#..   ....d.
+.b...e#   a.ee.dd   b..d..c   #e..b##
+.bb.ee#   a..e.#.   b..dd.c   #e..b##
+...4#..   ...4...   b#.4..c   ce.#...
+..2.3..   ..2.3..   ..2.3..   c.2.3.a
+d..1..a   bb.1..#   ...1..f   cc.1..a
+d.5..#a   ###.5cc   .a#.5.f   ..4.5aa
+d.ccff#   ff...c#   aa##ee#   ddff.#.
+..cc#f#   #f...c#   a##ee##   #dd....
 
-#aabb#   aa#.bb   a.#b.c   aab.cc
-.a.5b.   .a.3#b   aa.b#c   .a.3#c
-.3....   #.....   .4.3b.   .5....
-c#.1#d   5.1.4c   ..#...   ##.1##
-c4...d   d#..cc   d.1.2.   .4.#..
-cc.2dd   dd.2#c   dd.#ee   dd.2ee
-#....#   #d....   #d.5e.   #d.#.e
-.ee.f.   ..#ee.   .#....   .#....`) },
+eeccc..   b#eee..   ...#...   ..a..cc
+e.....b   bb#.#..   .ff..bb   .aa..c.
+...4.bb   .b.4..#   ...4...   ...4.c.
+..2.3.#   ..2.3..   .e3.2d.   ..3.2..
+.a.1...   ...1...   ee.1.dd   .#.1.d#
+aa5.#..   .f5...c   ..5.##d   b#..5d#
+#dd..f.   aff..cc   ...c###   bb.e.d#
+#dd#ff.   a##dd##   aa#ccc#   ##ee.d#`) },
   { from: 11, maps: sheet4(`
 aa.....   #.aa...   .....aa   aa..##.
 a.##b.#   b#aa...   .bb.#..   a.b..cc
@@ -163,72 +165,72 @@ h#....jj.   .j.##.h.i   ..j.h...i   #.h#..i.j
 ...kkk..j   j...k##.#   ..j...#kk   kk..#.#.#`) },
 ];
 
-/* 광물. hp 단단함, gold 값(냥), gems 문을 여는 데 쓰이는 개수, from 나오기 시작하는 층,
-   many 처음 나오는 비율, more 한 층마다 바뀌는 비율. 비싼 것일수록 빛 가까이에 묻힌다 */
+/* 광물. hp 단단함, gold 값(냥), from 나오기 시작하는 층,
+   many 처음 나오는 비율, more 한 층마다 바뀌는 비율 */
 const ORES = [
-  { id: 'copper',  name: '구리',       gold: 2,  hp: 30, gems: 1, from: 1, many: 60, more: -5 },
-  { id: 'iron',    name: '철',         gold: 4,  hp: 40, gems: 1, from: 1, many: 30, more: 1 },
-  { id: 'gold',    name: '금',         gold: 7,  hp: 52, gems: 1, from: 1, many: 6,  more: 4 },
-  { id: 'diamond', name: '다이아몬드', gold: 12, hp: 70, gems: 1, from: 3, many: 3,  more: 2.5 },
+  { id: 'copper',  name: '구리',       gold: 6,  hp: 28, from: 1, many: 60, more: -5 },
+  { id: 'iron',    name: '철',         gold: 12, hp: 40, from: 1, many: 30, more: 1 },
+  { id: 'gold',    name: '금',         gold: 24, hp: 52, from: 1, many: 6,  more: 4 },
+  { id: 'diamond', name: '다이아몬드', gold: 50, hp: 72, from: 3, many: 3,  more: 2.5 },
 ];
-/* 가끔 섞여 있는 것. rate 한 층에 나올 확률, deep 빛 쪽(0)에서 문 쪽(1) 사이 어디에 묻히는가 */
-const GIFTS = {
-  nugget: { id: 'nugget', name: '노다지', gold: 20, hp: 105, gems: 3, from: 2, rate: 0.35, deep: [0, 0.5] },
-  moon:   { id: 'moon',   name: '달돌',   gold: 4,  hp: 34, gems: 1, from: 3, rate: 0.3,  deep: [0.2, 0.8], push: 2 },   // 캐면 빛이 push칸 물러난다
-  keg:    { id: 'keg',    name: '화약통', gold: 0,  hp: 1,  gems: 0, from: 2, rate: 0.45, blast: 60 },                   // 건드리면 둘레 여덟 칸이 터진다
-};
 
-/* 밤벌레. 밤을 갉아 먹고 사는 벌레다. 한 층에 한 번, 땅이 울리고 나서 떼로 한꺼번에 튀어나온다.
-   한 입 먹을 때마다 빛이 앞당겨지고 밤이 짧아진다. 잡으면 먹은 것을 도로 토해 낸다 */
-const GRUBS = {
-  from: 2,           // 나오기 시작하는 층
-  many: f => f < 4 ? 3 : f < 7 ? 4 : f < 11 ? 5 : f < 16 ? 6 : f < 21 ? 7 : 8,   // 한꺼번에 나오는 수
-  when: [0.12, 0.4], // 빛이 굴을 얼마나 덮었을 때 나오는가(0~1)
-  warn: 0.8,         // 땅이 울리기 시작해서 튀어나오기까지(초)
-  first: 0.9,        // 나와서 처음 한 입 먹기까지(초)
-  again: 1.1,        // 다음 한 입까지(초)
-  sense: 26,         // 한 입 먹은 벌레가 이 거리 안에 있으면 연장이 알아서 덮친다
+/* 몬스터. 한 떼는 모두 같은 구멍에서 한꺼번에 튀어나온다.
+   atk 한 번에 주는 피해, gap 때리는 간격(초), speed 걷는 속도(한 칸이 16), dig 바위를 부수는 힘(0이면 날아다닌다),
+   size 몸 크기, gold 잡으면 받는 값(냥), lone이면 한 떼에 하나만 섞인다 */
+const MONS = [
+  { id: 'spider', name: '거미',     hp: 40,  atk: 5,  gap: 1,   speed: 26, dig: 2, size: 6, gold: 5,  from: 1, many: 60, more: -3 },
+  { id: 'bat',    name: '박쥐',     hp: 27,  atk: 4,  gap: 0.9, speed: 34, dig: 0, size: 5, gold: 6,  from: 2, many: 30, more: 2 },
+  { id: 'beetle', name: '사슴벌레', hp: 130, atk: 13, gap: 1.5, speed: 15, dig: 8, size: 9, gold: 15, from: 3, many: 10, more: 3, lone: true },
+];
+const BOSS = { id: 'centipede', name: '왕지네', hp: 230, atk: 12, gap: 1.7, speed: 14, dig: 14, size: 12, gold: 60 };
+
+/* 밤벌레. 시간을 뜯어 먹는 몬스터다. 땅이 울리고 나서 떼로 솟아 시계를 한 입씩 뜯어 먹고, 배가 부르면 달아난다.
+   누르면 가까운 연장이 덮친다. 달아나기 전에 잡으면 먹은 시간을 도로 토해 낸다. 잡은 수는 몬스터 목표에도 들어간다 */
+const GRUB = {
+  id: 'grub', name: '밤벌레', size: 7, dig: 0, hp: 24, gold: 8,
+  from: 2,                                         // 나오기 시작하는 층(왕지네가 나오는 층에는 나오지 않는다)
+  many: f => Math.min(2 + Math.floor(f / 5), 6),   // 한꺼번에 솟는 수
+  when: f => f < 7 ? [[16, 30]] : [[14, 24], [36, 46]],   // 몇 초에서 몇 초 사이에 솟는가. 하나 더 적으면 한 번 더 솟는다
+  warn: 0.9,         // 땅이 울리기 시작해서 솟기까지(초)
+  first: 1.1,        // 솟아서 처음 한 입 먹기까지(초)
+  again: 1.3,        // 다음 한 입까지(초)
+  bite: 1,           // 한 입에 없어지는 시간(초)
   bites: 3,          // 몇 입 먹으면 배가 불러 달아나는가
-  eat: 0.35,         // 한 입에 빛이 앞당겨지는 만큼(초)
-  night: 0.5,        // 한 입에 밤이 짧아지는 만큼(초)
-  back: 0.15,        // 한 마리 잡을 때마다 먹은 것에 더해 빛이 물러나는 만큼(초)
-  all: 0.6,          // 한 떼를 모두 잡으면 빛이 이만큼 더 물러난다(칸)
-  hp: 7, gold: 3,
-  /* 다섯 층마다 나오는 왕밤벌레. 밤송이를 쓰고 있고, 잡을 때까지 먹는다 */
-  king: { every: 5, hp: 85, first: 1.4, again: 1.5, eat: 0.6, night: 1.5, push: 3, gold: 30 },
+  sense: 26,         // 한 입 먹은 밤벌레가 이 거리 안에 있으면 연장이 알아서 덮친다
+  pounce: 2.2,       // 덮칠 때의 힘(공격과 캐기를 더한 것의 몇 배)
 };
 
-/* 역할마다 색이 다르다. color는 몸, 카드, 스킬 효과에 똑같이 쓴다 */
+/* 역할마다 알아서 하는 일이 다르다. color는 몸, 카드, 스킬 효과에 똑같이 쓴다 */
 const ROLES = {
-  dig:   { name: '캐기', color: '#e06c1e' },   // 한 곳을 빠르게
-  reap:  { name: '쓸기', color: '#c2233f' },   // 여러 개를 한꺼번에
-  guard: { name: '막기', color: '#2f66c4' },   // 빛을 막는다
-  help:  { name: '돕기', color: '#3a9430' },   // 다른 연장을 돕는다
+  dig:   { name: '캐기',   color: '#e06c1e' },   // 광물부터 캔다
+  fight: { name: '싸우기', color: '#c2233f' },   // 몬스터부터 잡는다
+  guard: { name: '막기',   color: '#2f66c4' },   // 몬스터를 앞에서 막는다
+  help:  { name: '돕기',   color: '#3a9430' },   // 다른 연장을 돕는다
 };
 
-/* mine 1초에 캐는 힘, speed 걷는 속도(한 칸이 16), stand 빛 속에서 버티는 시간(초)
+/* hp 체력, atk 공격, gap 때리는 간격(초), range 닿는 거리, mine 1초에 캐는 힘, speed 걷는 속도, heal 한 번에 채워 주는 체력
    cool 스킬을 다시 쓰기까지 걸리는 시간(초), val 스킬 세기 [1단계 값, 한 단계마다 더하는 값]
    price 처음 데려올 때 값(없으면 처음부터 함께한다)
-   text는 스킬 설명, who는 어떤 연장인지다. 연장통과 멈춤 창에 한 줄씩 나오므로 스무 자 안쪽으로 짧게 쓴다 */
+   text는 눌러서 쓰는 스킬, self는 알아서 하는 일이다. 연장통과 멈춤 창에 한 줄씩 나오므로 스무 자 안쪽으로 짧게 쓴다 */
 const HEROES = [
-  { id: 'miner',  name: '곡괭이',   role: 'dig',   mine: 14, speed: 44, stand: 0.9,
-    cool: 9,  val: [2.6, 0.15], text: v => `신이 나서 ${v}초 동안 네 배로 캔다`, who: '성격이 급해서 늘 먼저 뛰어간다' },
-  { id: 'sword',  name: '낫',       role: 'reap',  mine: 9,  speed: 48, stand: 0.9,
-    cool: 8,  val: [24, 5],     text: () => '뛰어들어 둘레 여덟 칸을 벤다', who: '흥이 많아 빙글빙글 춤을 춘다' },
-  { id: 'shield', name: '솥뚜껑',   role: 'guard', mine: 9,  speed: 42, stand: 2.4,
-    cool: 12, val: [4.5, 0.3],   text: v => `${v}초 동안 빛을 막아선다`, who: '듬직하다. 빛을 가장 오래 버틴다' },
-  { id: 'healer', name: '주전자',   role: 'help',  mine: 9,  speed: 42, stand: 1.2,
-    cool: 15, val: [3, 0.25],   text: v => `잡힌 연장을 깨우고 ${v}초간 모두 빨라진다`, who: '정이 많아 친구를 두고 못 간다' },
-  { id: 'bomber', name: '폭탄',     role: 'dig',   mine: 11, speed: 42, stand: 0.8,
-    cool: 10, val: [32, 6],     text: () => '광물이 몰린 아홉 칸을 터뜨린다', who: '참을성이 없다. 건드리면 터진다' },
-  { id: 'archer', name: '새총',     role: 'reap',  mine: 9,  speed: 42, stand: 0.8,
-    cool: 8,  val: [24, 4.5],   text: () => '멀리서 광물 셋을 한꺼번에 맞힌다', who: '겁쟁이라서 멀찍이 서서 쏜다' },
-  { id: 'mole',   name: '삽',       role: 'dig',   mine: 12, speed: 56, stand: 1,   price: 150,
-    cool: 8,  val: [1, 0.25],   text: v => `땅속으로 들어가 광물 ${Math.floor(v)}개를 캐 온다`, who: '발이 가장 빠르다. 땅속이 제집이다' },
-  { id: 'mage',   name: '부채',     role: 'guard', mine: 9,  speed: 42, stand: 0.8, price: 200,
-    cool: 12, val: [1.8, 0.12], text: v => `부채질로 빛을 ${v}칸 밀어낸다`, who: '더운 것이 질색이라 빛을 내쫓는다' },
-  { id: 'clock',  name: '모래시계', role: 'help',  mine: 9,  speed: 40, stand: 1.2, price: 260,
-    cool: 13, val: [3.4, 0.22], text: v => `${v}초 동안 빛을 멈춘다`, who: '느긋하다. 서두르는 법이 없다' },
-  { id: 'robot',  name: '드릴',     role: 'dig',   mine: 19, speed: 28, stand: 1.6, price: 350,
-    cool: 11, val: [36, 6.5],   text: () => '한 줄을 끝까지 뚫고 나간다', who: '힘은 가장 세고 걸음은 가장 느리다' },
+  { id: 'miner',  name: '곡괭이',   role: 'dig',   hp: 70,  atk: 4,  gap: 0.8,  range: 15, mine: 7,   speed: 36,
+    cool: 14, val: [5, 0.4],  text: v => `${v}초 동안 세 배로 빨리 캔다`, self: '가까운 광물을 알아서 캔다' },
+  { id: 'sword',  name: '낫',       role: 'fight', hp: 115, atk: 11, gap: 0.65, range: 16, mine: 2.2, speed: 38,
+    cool: 9,  val: [42, 8],   text: () => '뛰어들어 둘레의 몬스터를 벤다', self: '몬스터를 쫓아가서 싸운다' },
+  { id: 'shield', name: '솥뚜껑',   role: 'guard', hp: 210, atk: 6,  gap: 0.9,  range: 15, mine: 2.2, speed: 32,
+    cool: 15, val: [5, 0.35], text: v => `${v}초 동안 몬스터를 다 끌어모은다`, self: '앞에서 몬스터를 막아 준다' },
+  { id: 'healer', name: '주전자',   role: 'help',  hp: 75,  atk: 4,  gap: 1,    range: 34, mine: 2.5, speed: 34, heal: 7,
+    cool: 17, val: [35, 4],   text: v => `모두 ${Math.round(v)}% 회복, 쓰러진 하나를 깨운다`, self: '다친 연장의 체력을 채워 준다' },
+  { id: 'bomber', name: '폭탄',     role: 'dig',   hp: 65,  atk: 5,  gap: 0.9,  range: 15, mine: 4.5, speed: 34,
+    cool: 15, val: [58, 10],  text: () => '광물이 몰린 아홉 칸을 터뜨린다', self: '가까운 광물을 알아서 캔다' },
+  { id: 'archer', name: '새총',     role: 'fight', hp: 65,  atk: 9,  gap: 0.75, range: 62, mine: 1.8, speed: 34,
+    cool: 13, val: [33, 7],   text: () => '모든 몬스터에게 돌을 퍼붓는다', self: '멀리서 몬스터를 쏜다' },
+  { id: 'mole',   name: '삽',       role: 'dig',   hp: 60,  atk: 4,  gap: 0.7,  range: 15, mine: 5.6, speed: 44, price: 150,
+    cool: 11, val: [1, 0.25], text: v => `가장 비싼 광물 ${Math.floor(v)}개를 바로 캐 온다`, self: '빨라서 먼 광물도 금방 캔다' },
+  { id: 'mage',   name: '부채',     role: 'fight', hp: 60,  atk: 17, gap: 1.35, range: 54, mine: 1.7, speed: 30, price: 200,
+    cool: 16, val: [3, 0.25], text: v => `모든 몬스터를 ${v}초 동안 얼린다`, self: '멀리서 바람으로 때린다' },
+  { id: 'clock',  name: '모래시계', role: 'help',  hp: 70,  atk: 6,  gap: 0.9,  range: 40, mine: 3.6, speed: 34, price: 260,
+    cool: 24, val: [7, 0.5],  text: v => `남은 시간을 ${v}초 늘린다`, self: '멀리서 싸우고 광물도 캔다' },
+  { id: 'robot',  name: '드릴',     role: 'dig',   hp: 110, atk: 6,  gap: 1,    range: 16, mine: 10.5, speed: 20, price: 350,
+    cool: 17, val: [74, 13],  text: () => '광물이 많은 한 줄을 끝까지 뚫는다', self: '가장 잘 캐지만 걸음이 느리다' },
 ];

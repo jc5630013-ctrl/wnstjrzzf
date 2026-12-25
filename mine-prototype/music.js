@@ -1,6 +1,6 @@
 /* 60초 광산의 배경음악. 소리 파일은 하나도 없다. 게임을 켤 때 악기 소리를 한 번 빚어 두고, 아래 악보대로 그때그때 친다.
    첫 화면은 느긋한 굿거리다. 광산은 자진모리로 시작해 밤이 깊을수록 빨라지고, 닭이 울면 한 음 올려 휘모리로 몰아친다.
-   빛이 가까울수록 악기가 하나씩 끼어들고, 굴마다 조와 악기가 바뀐다. 악보를 고치면 노래가 바뀐다 */
+   몬스터가 몰리고 시간이 없을수록 악기가 하나씩 끼어들고, 굴마다 조와 악기가 바뀐다. 악보를 고치면 노래가 바뀐다 */
 'use strict';
 const MUSIC = (() => {
   /* ================= 악보 =================
@@ -69,7 +69,7 @@ const MUSIC = (() => {
     ],
   };
 
-  /* 광산. night는 밤이 지난 정도, heat는 빛이 가까운 정도다(둘 다 0에서 1). from은 그 악기가 끼어드는 heat다 */
+  /* 광산. night는 시간이 지난 정도, heat는 급한 정도다(둘 다 0에서 1). from은 그 악기가 끼어드는 heat다 */
   const MINE = {
     bar: 12, pace: (night, heat) => 5.7 * (1 + night * 0.32) * (1 + heat * 0.2),
     parts: [
@@ -361,7 +361,7 @@ const MUSIC = (() => {
     song = name; pos = 0; warm = 0;
     if (name === 'yard') { chirp = now + 1.2; drip = now + 3; }
   };
-  /* 화면이 바뀔 때마다 부른다. o.song 부를 노래, heat 빛이 가까운 정도, night 밤이 지난 정도, cave 몇 번째 굴, king 왕이 나와 있는가, soft 멈춰 있는가 */
+  /* 화면이 바뀔 때마다 부른다. o.song 부를 노래, heat 급한 정도, night 시간이 지난 정도, cave 몇 번째 굴, king 왕이 나와 있는가, soft 멈춰 있는가 */
   const tick = (...a) => { if (ac && !mute) try { march(...a); } catch { ac = null; } };   // 음악이 잘못되어도 게임은 멈추지 않는다
   const march = (o, now = ac.currentTime) => {
     const dt = Math.min(0.2, Math.max(0, now - was));
