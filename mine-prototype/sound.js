@@ -1,14 +1,20 @@
-/* 60초 광산의 소리. 소리 파일은 하나도 없고 그때그때 만들어 낸다.
-   play(이름)은 효과음, beat(지난 시간, 다급함)은 장단이다. 빛이 가까울수록 장단이 빨라져서 눈을 떼지 않아도 남은 시간이 들린다. */
+/* 60초 광산의 효과음. 소리 파일은 하나도 없고 그때그때 만들어 낸다. play(이름)으로 낸다. 배경음악은 music.js에 있다 */
 'use strict';
 const SOUND = (() => {
-  let ac = null, out = null, noiseBuf = null, mute = false;
+  let ac = null, out = null, noiseBuf = null, mute = false, key = 1;
   const rnd = (a, b) => a + Math.random() * (b - a);
   /* 브라우저는 손가락이 닿은 다음에야 소리를 허락한다 */
   const wake = () => {
     try {
-      if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 1.7; out.connect(ac.destination); }
-      if (ac.state === 'suspended') ac.resume();
+      if (!ac) {
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        /* 음악과 효과음이 한꺼번에 몰려도 찢어지지 않게 마지막에서 눌러 준다 */
+        const lid = ac.createDynamicsCompressor(); lid.threshold.value = -9; lid.knee.value = 6; lid.ratio.value = 12; lid.attack.value = 0.002; lid.release.value = 0.12;
+        const trim = ac.createGain(); trim.gain.value = 0.76; lid.connect(trim); trim.connect(ac.destination);   /* 누르는 장치가 저절로 키운 만큼 도로 줄인다 */
+        out = ac.createGain(); out.gain.value = 2.3; out.connect(lid);
+        MUSIC.open(ac, lid);
+      }
+      if (ac.state !== 'running' && !document.hidden) ac.resume();
       if (!noiseBuf) {
         noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
         const d = noiseBuf.getChannelData(0);
@@ -27,8 +33,8 @@ const SOUND = (() => {
     if (!ac || mute) return;
     const [g, t] = env(vol, dur, at), o = ac.createOscillator();
     o.type = type;
-    o.frequency.setValueAtTime(f, t);
-    o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
+    o.frequency.setValueAtTime(f * key, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, to * key), t + dur);
     o.connect(g); o.start(t); o.stop(t + dur);
   };
   const hiss = (dur, freq, { vol = 0.12, at = 0 } = {}) => {
@@ -85,6 +91,8 @@ const SOUND = (() => {
   };
   /* 진동을 아는 전화기에서는 손에도 전해진다(1000분의 1초). 소리를 끄면 진동도 끈다 */
   const BUZZ = { morph: [20, 60, 20, 40, 20, 20, 160], squash: 16, gulp: 22, quake: [60, 30, 60, 30, 120], roar: 120, twice: 14, slam: 18, close: [24, 30, 60], burn: 24, fall: 90, boom: 45, gong: 30, rumble: [40, 30, 40, 30, 40], crow: [40, 60, 40, 60, 160] };
+  /* 큰 소리가 날 때는 음악이 비켜 준다. [남길 크기, 비켜 있을 시간(초)] */
+  const HUSH = { slam: [0.35, 0.22], quake: [0.45, 1.2], roar: [0.4, 0.7], crow: [0.4, 1], morph: [0.2, 1.7], win: [0.3, 0.8], over: [0.3, 0.8], boom: [0.55, 0.25], rumble: [0.6, 0.6], close: [0.6, 0.3], seat: [0.5, 0.4] };
   /* 여럿이 한꺼번에 캐므로 같은 소리는 잠깐 쉬었다가 다시 낸다 */
   const heard = {};
   const play = (k, ...a) => {
@@ -93,27 +101,11 @@ const SOUND = (() => {
     heard[k] = t;
     SOUNDS[k](...a);
     if (BUZZ[k]) navigator.vibrate?.(BUZZ[k]);
+    if (HUSH[k]) MUSIC.dip(...HUSH[k]);
   };
 
-  /* ---------- 장단 ----------
-     D 쿵(왼손, 낮은 소리), K 덕(오른손, 높은 소리), B 덩(양손), . 쉼. 여유로우면 자진모리, 빛이 코앞이면 휘모리로 몰아친다 */
-  const LOOPS = ['B..D..D.KD..', 'B.KKDKD.'];
-  const HITS = {
-    D: v => { tone(118, 0.2, { to: 62, type: 'sine', vol: 0.2 * v }); tone(236, 0.12, { to: 150, type: 'triangle', vol: 0.1 * v }); hiss(0.03, 420, { vol: 0.1 * v }); },   // 작은 스피커에서도 들리게 높은 소리를 섞는다
-    K: v => { hiss(0.045, 2900, { vol: 0.1 * v }); tone(410, 0.05, { to: 300, type: 'triangle', vol: 0.06 * v }); },
-    B: v => { HITS.D(v * 1.1); HITS.K(v); },
-  };
-  let phase = 0, turn = 0;
-  /* heat는 0(여유)에서 1(코앞)까지 */
-  const beat = (dt, heat) => {
-    if (!ac || mute) return;
-    if ((phase += dt * (5.6 + heat * heat * 7.4)) < 1) return;
-    phase %= 1;
-    const loop = LOOPS[heat > 0.62 ? 1 : 0], c = loop[turn % loop.length];
-    turn = (turn + 1) % 24;
-    HITS[c]?.(0.42 + heat * 0.5);
-    /* 다급해지면 꽹과리가 끼어든다 */
-    if (heat > 0.5 && turn % 2) { tone(1180, 0.07, { type: 'square', vol: 0.012 * heat }); tone(1770, 0.09, { type: 'triangle', vol: 0.03 * heat }); }
-  };
-  return { wake, play, beat, get mute() { return mute; }, set mute(v) { mute = v; }, get on() { return !!ac && !mute; } };
+  /* 화면이 가려지면 소리도 멎는다 */
+  document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+  for (const e of ['pointerup', 'touchend', 'keydown']) document.addEventListener(e, wake, { passive: true });
+  return { wake, play, get key() { return key; }, set key(v) { key = v; }, get mute() { return mute; }, set mute(v) { mute = v; }, get on() { return !!ac && !mute; } };
 })();

@@ -51,6 +51,7 @@ b,h1,h3{font-weight:800}
 #scene{position:absolute;left:0;top:0}
 #lobby>:not(#scene){position:relative}
 #top{flex:none;display:flex;align-items:center;justify-content:space-between;height:calc(var(--st) + 50px);padding:var(--st) calc(var(--side) - 6px) 0 var(--side)}
+#top .ears{display:flex}
 #purse{display:flex;align-items:center;gap:7px;font-size:24px;font-weight:800;line-height:1}
 #home{flex:1;display:flex;flex-direction:column;align-items:center;padding:16px var(--side) 0;text-align:center}
 #home h1{font-size:min(76px,19.4vw);line-height:1;letter-spacing:-.02em;text-shadow:-1.5px -1.5px var(--face),1.5px -1.5px var(--face),-1.5px 1.5px var(--face),0.5px 0.8px var(--face),1px 1.6px var(--face),1.5px 2.4px var(--face),2px 3.2px var(--face),2.5px 4px var(--face),3px 4.8px var(--face),3.5px 5.6px var(--face),4px 6.4px var(--face),4.5px 7.2px var(--face),5px 8px var(--face)}
@@ -87,23 +88,33 @@ b,h1,h3{font-weight:800}
 .slot>img{bottom:15px;height:min(calc(100% - 21px),calc(292px/var(--n)))}.tool:not(.shut) img{bottom:9px;height:min(calc(100% - 16px),76px)}
 .slot::after,.tool.in::after{content:'';position:absolute;left:0;right:0;bottom:0;height:11px;background:var(--rc)}
 .tool.in::after{height:8px}
+.tool .lv{bottom:12px}
 .dig{--rc:var(--dig)}.reap{--rc:var(--reap)}.guard{--rc:var(--guard)}.help{--rc:var(--help)}
 .slot.stone,.tool.stone{--c:var(--floor);--l:var(--lamp);--d:var(--shade)}
-.lv{position:absolute;left:8px;top:8px;font-size:18px;font-weight:800;line-height:1;text-shadow:-2px 0 var(--c),2px 0 var(--c),0 -2px var(--c),0 2px var(--c),1.5px 1.5px var(--c),-1.5px 1.5px var(--c),1.5px -1.5px var(--c),-1.5px -1.5px var(--c)}
+.lv{position:absolute;left:6px;bottom:16px;font-size:18px;font-weight:800;line-height:1;text-shadow:-2px 0 var(--c),2px 0 var(--c),0 -2px var(--c),0 2px var(--c),1.5px 1.5px var(--c),-1.5px 1.5px var(--c),1.5px -1.5px var(--c),-1.5px -1.5px var(--c)}
 .put>img{width:72%;height:auto}
 .put{position:absolute;right:0;top:0;width:calc(108px/var(--n));height:calc(108px/var(--n));display:grid;place-items:center;background:var(--rc);--q:6px;clip-path:var(--cut)}
 .swap .slot{animation:shiver .32s steps(2) infinite}
 @keyframes shiver{0%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg)}}
 /* 고른 연장. 위에서는 스킬을 쓰는 모습이 돌아가고 아래에 막대 셋과 값이 있다 */
-#info{position:relative;flex:none;height:262px;padding:9px 9px 16px;display:flex;flex-direction:column;gap:8px}
+#info{position:relative;flex:none;height:308px;padding:9px 9px 16px;display:flex;flex-direction:column;gap:8px}
 #demo{flex:1;width:100%;min-height:0;--q:5px;clip-path:var(--cut)}
+#info .show{width:100%}
 #about{flex:none;display:grid;grid-template-columns:1fr 1.05fr;gap:7px 10px;align-items:center;padding:0 5px}
-#name{position:absolute;left:9px;top:9px;padding:6px 14px 5px 12px;background:var(--paper);color:var(--ink);font-size:21px;line-height:1;clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%)}
+/* 이름표. 이름 뒤에 역할이 그 색으로 붙는다 */
+.tag{position:absolute;left:-1px;bottom:-1px;display:flex;line-height:1;color:var(--ink)}
+.tag>*{display:block;padding:7px 15px 5px 6px;background:var(--paper);font-size:21px;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 100%,0 100%)}
+.tag i{margin-left:-9px;padding:9px 18px 7px 18px;background:var(--rc);background:color-mix(in srgb,var(--rc) 84%,var(--ink));color:#fff;font-size:17px;font-style:normal;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 100%,9px 100%)}
+/* 두 줄 설명. 첫 줄은 스킬, 둘째 줄은 어떤 연장인지 */
+.tell{display:grid;gap:3px;color:var(--ink);line-height:1.25;white-space:nowrap;overflow:hidden}
+.tell b{font-size:min(18px,4.9vw)}
+.tell span{font-size:min(16px,4.4vw);color:#665a3e}
+#about .tell{grid-column:1/-1}
 .looks{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;height:36px}
 .looks i{display:grid;place-items:center;border-bottom:3px solid transparent;overflow:hidden}
 .looks .now{border-color:var(--gold)}
 .looks img{height:32px;width:auto}
-.pow{grid-row:1/3;grid-column:2;display:grid;gap:7px}
+.pow{grid-row:2/4;grid-column:2;display:grid;gap:7px}
 .pow span{display:flex;align-items:center;gap:7px}
 .pow i{display:block;flex:1;height:16px;background:linear-gradient(90deg,var(--ink) calc(var(--n)*100%),var(--gold) 0 calc(var(--m)*100%),#d9ceb0 0)}
 #about .btn{min-height:50px;height:50px;font-size:21px;grid-column:1}
@@ -162,6 +173,12 @@ b,h1,h3{font-weight:800}
 #panel{position:absolute;inset:0;display:grid;place-items:center;background:rgba(7,11,22,.76);z-index:3}
 #sheet{--h:10px;--q:10px;width:min(344px,calc(100% - 24px));height:532px;max-height:calc(100% - 20px);overflow-y:auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:12px}
 .movie{flex:1;width:100%;min-height:0;--q:8px;clip-path:var(--cut)}
+.show{position:relative;flex:1;min-height:0;display:flex}
+.ask{--rc:var(--face)}
+.picks{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:7px;height:66px}
+.picks .ask{--c:var(--mark);--l:var(--edge);--d:var(--face);align-content:center;padding-bottom:3px}
+.tool.ask img{position:static;height:34px;transform:none}
+.tool.ask.sel{--l:var(--gold);--d:var(--gold)}
 .deep{position:relative;--q:8px;clip-path:var(--cut);flex:none}
 .deep>img{width:100%;height:auto}
 .deep .best{position:absolute;left:10px;top:10px;font-size:22px;padding:5px 10px 4px 7px;gap:5px}
@@ -175,13 +192,15 @@ b,h1,h3{font-weight:800}
 .sum{display:flex;align-items:center;justify-content:center;gap:9px;font-size:38px;font-weight:800;line-height:1}
 #sheet .act{flex:none;display:grid;gap:9px}
 #sheet .pair{grid-template-columns:92px 1fr}
+#sheet .four{grid-template-columns:58px 54px 54px 1fr;gap:8px}
 #sheet .btn{min-height:74px}
 
-@media(max-height:700px){#box{gap:7px;padding-top:7px}.slot{height:88px}#info{height:236px}#all{--low:64px}#home{padding-top:12px}#go{gap:10px;padding:10px var(--side)}#enter{min-height:60px}#bar button{height:60px}.gate{height:66px}#hand{--card:104px}}
-@media(max-height:600px){#home h1{font-size:min(60px,16vw)}#hand{--card:92px}#info{height:214px}.slot{height:76px}#all{--low:60px}.gate{height:58px}#enter{min-height:54px}#bar button{height:54px}#top{height:calc(var(--st) + 46px)}}
-@media(min-height:780px){#hand{--card:134px}.slot{height:118px}#all{--low:84px}#info{height:284px}#home{padding-top:26px}#enter{min-height:76px}#bar button{height:70px}.gate{height:82px}}
+@media(max-height:700px){#box{gap:7px;padding-top:7px}.slot{height:88px}#info{height:284px}#all{--low:64px}#home{padding-top:12px}#go{gap:10px;padding:10px var(--side)}#enter{min-height:60px}#bar button{height:60px}.gate{height:66px}#hand{--card:104px}}
+@media(max-height:650px){#info{height:273px}}
+@media(max-height:600px){#home h1{font-size:min(60px,16vw)}#hand{--card:92px}#box{gap:5px;padding-top:6px}#info{height:252px}.slot{height:70px}#all{--low:55px}.gate{height:58px}#enter{min-height:54px}#bar button{height:54px}#top{height:calc(var(--st) + 46px)}}
+@media(min-height:780px){#hand{--card:134px}.slot{height:118px}#all{--low:84px}#info{height:334px}#home{padding-top:26px}#enter{min-height:76px}#bar button{height:70px}.gate{height:82px}}
 @media(min-height:860px){#hand{--card:150px}}
-@media(max-width:350px){#level{font-size:36px}#night{margin-left:9px}#coin{font-size:20px;min-width:62px}#cock{width:38px;height:38px}#name{font-size:18px}.looks img{height:28px}#about .btn{font-size:18px;gap:4px}#enter{font-size:28px}.gate b{font-size:26px}}
+@media(max-width:350px){.picks{gap:4px}#level{font-size:36px}#night{margin-left:9px}#coin{font-size:20px;min-width:62px}#cock{width:38px;height:38px}.tag>*{font-size:18px}.tag i{font-size:15px}.looks img{height:28px}#about .btn{font-size:18px;gap:4px}#enter{font-size:28px}.gate b{font-size:26px}}
 @media(orientation:landscape) and (max-height:480px) and (pointer:coarse){#app{max-width:none}#turn{display:grid}}
 @media(prefers-reduced-motion:reduce){.swap .slot,.card.ready,#finger{animation:none}}
 </style>
@@ -190,14 +209,14 @@ b,h1,h3{font-weight:800}
 <div id="app">
   <main id="lobby">
     <canvas id="scene" aria-hidden="true"></canvas>
-    <header id="top" class="rail"><span id="purse"><img data-pic="coin" width="28" height="28" alt="엽전"><span id="gold">0</span></span><button id="mute" class="icon" aria-label="소리 켜고 끄기"></button></header>
+    <header id="top" class="rail"><span id="purse"><img data-pic="coin" width="28" height="28" alt="엽전"><span id="gold">0</span></span><span class="ears"><button id="tune" class="icon" aria-label="배경음악 켜고 끄기"></button><button id="mute" class="icon" aria-label="효과음 켜고 끄기"></button></span></header>
     <section id="home">
       <h1>60초 광산</h1>
       <div id="room"></div>
     </section>
     <section id="box" hidden>
       <div id="deck"></div>
-      <div id="info" class="stone white"><canvas id="demo" role="img"></canvas><h3 id="name"></h3><div id="about" aria-live="polite"></div></div>
+      <div id="info" class="stone white"><div class="show"><canvas id="demo" role="img"></canvas><h3 id="name" class="tag"></h3></div><div id="about" aria-live="polite"></div></div>
       <div id="all"></div>
     </section>
     <footer id="dock" class="rail">
@@ -231,6 +250,7 @@ b,h1,h3{font-weight:800}
 <script src="config.js"></script>
 <script src="art.js"></script>
 <script src="sound.js"></script>
+<script src="music.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

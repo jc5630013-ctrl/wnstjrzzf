@@ -208,26 +208,27 @@ const ROLES = {
 
 /* mine 1초에 캐는 힘, speed 걷는 속도(한 칸이 16), stand 빛 속에서 버티는 시간(초)
    cool 스킬을 다시 쓰기까지 걸리는 시간(초), val 스킬 세기 [1단계 값, 한 단계마다 더하는 값]
-   price 처음 데려올 때 값(없으면 처음부터 함께한다). text는 화면을 읽어 주는 기능에만 쓰인다 */
+   price 처음 데려올 때 값(없으면 처음부터 함께한다)
+   text는 스킬 설명, who는 어떤 연장인지다. 연장통과 멈춤 창에 한 줄씩 나오므로 스무 자 안쪽으로 짧게 쓴다 */
 const HEROES = [
   { id: 'miner',  name: '곡괭이',   role: 'dig',   mine: 14, speed: 44, stand: 0.9,
-    cool: 9,  val: [2.6, 0.15], text: v => `${v}초 동안 네 배 빠르게 캔다` },
+    cool: 9,  val: [2.6, 0.15], text: v => `신이 나서 ${v}초 동안 네 배로 캔다`, who: '성격이 급해서 늘 먼저 뛰어간다' },
   { id: 'sword',  name: '낫',       role: 'reap',  mine: 9,  speed: 48, stand: 0.9,
-    cool: 8,  val: [24, 5],     text: v => `뛰어들어 둘레 여덟 칸을 벤다. 힘 ${Math.round(v)}` },
+    cool: 8,  val: [24, 5],     text: () => '뛰어들어 둘레 여덟 칸을 벤다', who: '흥이 많아 빙글빙글 춤을 춘다' },
   { id: 'shield', name: '솥뚜껑',   role: 'guard', mine: 9,  speed: 42, stand: 2.4,
-    cool: 12, val: [4.5, 0.3],   text: v => `${v}초 동안 빛을 막아 뒤에 그늘을 만든다` },
+    cool: 12, val: [4.5, 0.3],   text: v => `${v}초 동안 빛을 막아선다`, who: '듬직하다. 빛을 가장 오래 버틴다' },
   { id: 'healer', name: '주전자',   role: 'help',  mine: 9,  speed: 42, stand: 1.2,
-    cool: 15, val: [3, 0.25],   text: v => `잡힌 연장 하나를 깨우고, 모두 ${v}초 동안 빨라진다` },
+    cool: 15, val: [3, 0.25],   text: v => `잡힌 연장을 깨우고 ${v}초간 모두 빨라진다`, who: '정이 많아 친구를 두고 못 간다' },
   { id: 'bomber', name: '폭탄',     role: 'dig',   mine: 11, speed: 42, stand: 0.8,
-    cool: 10, val: [32, 6],     text: v => `광물이 모인 곳으로 날아가 아홉 칸을 터뜨린다. 힘 ${Math.round(v)}` },
+    cool: 10, val: [32, 6],     text: () => '광물이 몰린 아홉 칸을 터뜨린다', who: '참을성이 없다. 건드리면 터진다' },
   { id: 'archer', name: '새총',     role: 'reap',  mine: 9,  speed: 42, stand: 0.8,
-    cool: 8,  val: [24, 4.5],   text: v => `멀리서 빛 끝의 광물 셋을 맞힌다. 힘 ${Math.round(v)}` },
+    cool: 8,  val: [24, 4.5],   text: () => '멀리서 광물 셋을 한꺼번에 맞힌다', who: '겁쟁이라서 멀찍이 서서 쏜다' },
   { id: 'mole',   name: '삽',       role: 'dig',   mine: 12, speed: 56, stand: 1,   price: 150,
-    cool: 8,  val: [1, 0.25],   text: v => `땅속으로 다녀와 빛 끝의 광물 ${Math.floor(v)}개를 바로 캔다` },
+    cool: 8,  val: [1, 0.25],   text: v => `땅속으로 들어가 광물 ${Math.floor(v)}개를 캐 온다`, who: '발이 가장 빠르다. 땅속이 제집이다' },
   { id: 'mage',   name: '부채',     role: 'guard', mine: 9,  speed: 42, stand: 0.8, price: 200,
-    cool: 12, val: [1.8, 0.12], text: v => `빛을 ${v}칸 밀어낸다` },
+    cool: 12, val: [1.8, 0.12], text: v => `부채질로 빛을 ${v}칸 밀어낸다`, who: '더운 것이 질색이라 빛을 내쫓는다' },
   { id: 'clock',  name: '모래시계', role: 'help',  mine: 9,  speed: 40, stand: 1.2, price: 260,
-    cool: 13, val: [3.4, 0.22], text: v => `빛을 ${v}초 동안 멈춘다` },
+    cool: 13, val: [3.4, 0.22], text: v => `${v}초 동안 빛을 멈춘다`, who: '느긋하다. 서두르는 법이 없다' },
   { id: 'robot',  name: '드릴',     role: 'dig',   mine: 19, speed: 28, stand: 1.6, price: 350,
-    cool: 11, val: [36, 6.5],   text: v => `광물이 많은 줄을 끝까지 뚫는다. 힘 ${Math.round(v)}` },
+    cool: 11, val: [36, 6.5],   text: () => '한 줄을 끝까지 뚫고 나간다', who: '힘은 가장 세고 걸음은 가장 느리다' },
 ];

@@ -1,4 +1,4 @@
-/* 60초 광산 본체. 숫자와 지도는 config.js, 그림은 art.js, 소리는 sound.js에 있다.
+/* 60초 광산 본체. 숫자와 지도는 config.js, 그림은 art.js, 효과음은 sound.js, 배경음악은 music.js에 있다.
    차례: 도구, 저장, 굴 색과 작은 그림, 첫 화면과 연장통, 밤과 층, 새벽빛, 길 찾기, 캐기, 밤벌레, 연장, 스킬, 한 밤 진행,
          화면 맞추기, 그리기, 위쪽 판과 카드, 손, 시작과 끝, 움직이는 그림 */
 'use strict';
@@ -39,7 +39,7 @@ const MOST = CFG.deck.size + CFG.deck.price.length;   // 데려갈 수 있는 �
 const gates = top => CAVES.map(c => c.from).filter(f => f === 1 || f <= top);
 const fresh = () => ({
   v: 2, gold: 0, lv: Object.fromEntries(HEROES.filter(h => !h.price).map(h => [h.id, 1])),
-  deck: [...CFG.deck.start], slots: CFG.deck.size, top: 0, floor: 1, mute: false, runs: 0, pending: 0, know: 0, met: 0,
+  deck: [...CFG.deck.start], slots: CFG.deck.size, top: 0, floor: 1, mute: false, hush: false, runs: 0, pending: 0, know: 0, met: 0,
 });
 const tidy = s => {
   const f = fresh();
@@ -49,6 +49,7 @@ const tidy = s => {
   /* 예전에 다섯을 데려가던 연장통이면 역할이 겹치지 않게 고르고, 비어 있으면 가진 연장으로 채운다 */
   const pick = have.length > o.slots ? Object.keys(ROLES).map(r => have.find(id => heroOf(id).role === r)).filter(Boolean) : [];
   o.deck = [...new Set([...pick, ...have, ...CFG.deck.start, ...HEROES.map(h => h.id)])].filter(id => o.lv[id]).slice(0, o.slots);
+  if (s.hush === undefined) o.hush = o.mute;   // 음악이 없던 때 소리를 꺼 둔 사람에게는 음악도 끈 채로 시작한다
   o.floor = gates(o.top).filter(g => g <= o.floor).at(-1) || 1;
   /* 판 도중에 창을 닫았으면 그때까지 번 엽전을 돌려준다 */
   o.gold += o.pending; o.pending = 0;
@@ -75,7 +76,7 @@ const pic = (key, w, h, draw) => {
 };
 /* 연장 그림. how: on 깨어 있다, off 자고 있다, shut 아직 데려오지 않았다, down 빛에 잡혀 그냥 연장이 되었다 */
 const toolPic = (id, w = 150, h = 100, how = 'on', cls = '', form = formOf(save.lv[id] || 1), wide = 999) => pic('tool' + id + how + form + wide, w, h, g => {
-  const big = h > 50, [l, up, r] = roomOf(id, form), k = big ? Math.min(h / Math.max(32.4, 8 - up), wide / (r - l + 2)) : Math.min(h / Math.max(27, 1.5 - up), w / (r - l + 1)), col = colorOf(id);
+  const big = h > 50, [l, , r] = roomOf(id, form), up = headOf(id, form), k = big ? Math.min(h / Math.max(32.4, 8 - up), wide / (r - l + 2)) : Math.min(h / Math.max(27, 1.5 - up), w / (r - l + 1)), col = colorOf(id);
   g.translate(w / 2 - (l + r) / 2 * k, h - (big ? 6.4 : 0.8) * k); g.scale(k, k);
   if (how === 'shut') { shapes(g, bodyOf(id, { form })[0]); g.fillStyle = look.face; g.fill(); return; }
   if (big) castTool(g, id, { form }, DIM);
@@ -101,6 +102,13 @@ const small = (name, w, col = INK) => pic('small' + name + col, w, w, g => {
 const srcOf = html => html.match(/src="([^"]+)/)[1];
 const cockPic = wakeful => srcOf(pic('cock' + wakeful, 48, 48, g => { g.translate(24, 45); g.scale(1.68, 1.68); drawCock(g, wakeful, PAPER, mix(PAPER, look.face, 0.35)); }));
 
+/* 음악과 효과음 단추. 첫 화면 위쪽과 멈춤 창에 있다 */
+const earPic = { tune: w => small(save.hush ? 'hush' : 'tune', w, PAPER), mute: w => small(save.mute ? 'still' : 'loud', w, PAPER) };
+const ears = () => { for (const k in earPic) for (const el of document.querySelectorAll(`#${k}, [data-do=${k}]`)) { el.innerHTML = earPic[k](el.id ? 26 : 32); el.setAttribute('aria-pressed', !(k === 'tune' ? save.hush : save.mute)); } };
+function ear(k) {
+  if (k === 'tune') MUSIC.mute = save.hush = !save.hush; else SOUND.mute = save.mute = !save.mute;
+  keep(); ears(); wake(); play('card');
+}
 /* 층에 맞는 굴 색을 화면 전체에 입힌다 */
 const root = document.documentElement.style;
 function dress(f) {
@@ -111,7 +119,7 @@ function dress(f) {
     root.setProperty('--' + k, c); root.setProperty(`--${k}-l`, mix(c, look.glow, 0.42)); root.setProperty(`--${k}-d`, mix(c, look.face, 0.5));
   }
   for (const el of document.querySelectorAll('[data-pic]')) el.src = srcOf(small(el.dataset.pic, +el.getAttribute('width'), el.dataset.col || PAPER));
-  $('mute').innerHTML = small(save.mute ? 'still' : 'loud', 26, PAPER);
+  ears();
 }
 
 /* ================= 첫 화면과 연장통 ================= */
@@ -121,7 +129,8 @@ const STATS = [['pick', 'mine', '캐는 힘'], ['foot', 'speed', '걷는 속도'
 const BEST = Object.fromEntries(STATS.map(([, k]) => [k, Math.max(...HEROES.map(h => h[k]))]));
 /* 아래 메뉴 줄. 이름, 그림, 글자 */
 const TABS = [['box', 'box', '연장통'], ['home', 'mine', '광산'], ['help', 'help', '하는 법']];
-const labelOf = (h, lv) => `${h.name}, ${ROLES[h.role].name}, ${lv ? `${lv}단계` : `${h.price}냥`}, ${h.text(skillVal(h, Math.max(1, lv || 1)))}`;
+const textOf = (h, lv) => h.text(Math.round(skillVal(h, lv || 1) * 10) / 10);   // 스킬 설명. 숫자는 소수 첫째 자리까지만 보인다
+const labelOf = (h, lv) => `${h.name}, ${ROLES[h.role].name}, ${lv ? `${lv}단계` : `${h.price}냥`}, ${textOf(h, lv)}`;
 /* 시작하는 굴의 작은 그림. 아직 못 가 본 굴은 캄캄하다 */
 const gatePic = (c, n, open) => pic('gate' + n + open, 90, 66, g => {
   const th = open ? c : c.night, box = [2, 1, 60, 44], id = ORES[n % ORES.length].id;
@@ -158,21 +167,31 @@ function lobby() {
   }).join('');
   info();
 }
-/* 고른 연장. 설명 글 대신 스킬을 쓰는 모습을 작은 광산에서 보여 준다 */
+/* 이름표와 두 줄 설명. 연장통과 멈춤 창이 함께 쓴다 */
+const tagOf = h => `<span>${h.name}</span><i>${ROLES[h.role].name}</i>`;
+const tellOf = h => `<b>${textOf(h, save.lv[h.id])}</b><span>${h.who}</span>`;
+/* 고른 연장. 스킬을 쓰는 모습을 작은 광산에서 보여 주고, 어떤 연장인지 두 줄로 적는다 */
 function info() {
   const h = heroOf(sel), lv = save.lv[h.id] || 0, price = lv ? CFG.upCost(lv) : h.price, full = lv >= CFG.maxLv, now = grow(Math.max(1, lv)), then = full || !lv ? now : grow(lv + 1), top = grow(CFG.maxLv);
   $('info').className = 'stone white ' + h.role;
-  $('demo').setAttribute('aria-label', h.text(skillVal(h, Math.max(1, lv))));
+  $('demo').setAttribute('aria-label', textOf(h, lv));
   const bars = STATS.map(([icon, k, name]) => {
     const n = v => (h[k] / BEST[k] * (k === 'speed' ? 1 : v / top) * 0.96 + 0.04).toFixed(3);
     return `<span role="img" aria-label="${name}">${small(icon, 22)}<i style="--n:${n(now)};--m:${n(then)}"></i></span>`;
   }).join('');
   /* 네 가지 겉모습. 아직 못 된 모습은 그림자로만 보인다 */
   const form = formOf(Math.max(1, lv)), looks = [0, 1, 2, 3].map(f => `<i class="${f === form ? 'now' : ''}">${toolPic(h.id, 40, 34, f > form || !lv ? 'shut' : 'on', '', f)}</i>`).join('');
-  $('name').textContent = h.name;
-  $('about').innerHTML = `<div class="looks" role="img" aria-label="겉모습 넷 가운데 ${form + 1}번째${form < 3 ? `, 다음은 ${CFG.forms[form]}단계` : ''}">${looks}</div><div class="pow">${bars}</div>${full ? `<span class="btn stone max" aria-label="다 자랐다">${small('check', 30)}</span>`
+  $('name').innerHTML = tagOf(h);
+  $('about').innerHTML = `<p class="tell">${tellOf(h)}</p><div class="looks" role="img" aria-label="겉모습 넷 가운데 ${form + 1}번째${form < 3 ? `, 다음은 ${CFG.forms[form]}단계` : ''}">${looks}</div><div class="pow">${bars}</div>${full ? `<span class="btn stone max" aria-label="다 자랐다">${small('check', 30)}</span>`
     : `<button class="stone btn" data-do="buy" ${save.gold < price ? 'disabled' : ''} aria-label="${lv ? '강화하기' : '데려오기'}, ${price}냥">${lv ? `<span class="lift">${lv}${small('go', 14)}${lv + 1}</span>` : small('lock', 24)}${small('coin', 24)}${price}</button>`}`;
 }
+/* 첫 화면에 서 있는 연장을 누르면 연장통에서 그 연장을 보여 준다 */
+$('room').addEventListener('click', e => {
+  const b = sceneCv.getBoundingClientRect(), x = (e.clientX - b.left) * dpr / hall.k - hall.x, y = (e.clientY - b.top) * dpr / hall.k - hall.y, off = a => Math.hypot(a.x - x, (a.y - 13 - y) * 0.8);
+  const a = [...hall.who].sort((a, b) => off(a) - off(b))[0];
+  if (off(a) > 16) return;
+  wake(); play('tick'); sel = a.id; tab = 'box'; lobby(); fit();
+});
 const choose = id => { sel = id; lobby(); if (tab === 'box') stand(); };
 $('deck').addEventListener('click', e => {
   if (e.target.closest('[data-do=seat]')) return seat();
@@ -256,10 +275,11 @@ function scene(t) {
   drawLight(g, { nx, ny, at: light, from: Math.min(lane(l, u), lane(r, u), lane(l, d)) - 12, to: Math.max(lane(l, u), lane(r, u), lane(l, d), lane(r, d)) + 12, wide: 20, shades: [], t, still: false });
   /* 넷이 넘으면 앞줄과 뒷줄로 나눠 선다 */
   const n = save.deck.length, many = n > 3, k = many ? 0.9 : 0.98;
-  save.deck.map((id, i) => {
+  hall.who = save.deck.map((id, i) => {
     const x = (many ? 58 : 60) + (i - (n - 1) / 2) * (many ? 78 / n : 25) + near * 3, y = many ? (i % 2 ? 32 : 46) : 38 + (i % 2 ? 6 : 0), dread = clamp(1.4 - (x * nx + y * ny - light) / 26, 0, 1) * near, q = Math.sin(t * 0.8 + i * 2.1) > 0.25 && !calm ? Math.abs(Math.sin(t * 5.2 + i)) : 0;
     return { id, face: -1, up: q * 2, x: x + (calm ? 0 : Math.sin(t * 60 + i) * dread * 0.5), y, sy: q ? 0.95 + q * 0.09 : 1 + Math.sin(t * 2.4 + i) * 0.012, s: { ...inks(colorOf(id), look), form: formOf(save.lv[id]), t: t + i, wind: 0.2, flip: true, look: [0.9, -0.3], wide: 1 + dread * 0.2, slant: dread * -0.3, lid: Math.sin(t * 1.2 + i * 2) > 0.985 ? 1 : 0 } };
-  }).sort((a, b) => a.y - b.y).forEach((a, i, all) => {
+  }).sort((a, b) => a.y - b.y);
+  hall.who.forEach((a, i, all) => {
     if (!i) for (const b of all) { g.save(); g.translate(b.x + b.up * SUN[0], b.y + b.up * SUN[1]); g.scale(k, k * b.sy); castTool(g, b.id, b.s, DIM); g.restore(); cut(g, TREAD, DIM, b.x, b.y, k); }
     g.save(); g.translate(a.x, a.y - a.up); g.scale(a.face * k * (2 - a.sy), k * a.sy); drawTool(g, a.id, a.s); g.restore();
   });
@@ -349,7 +369,7 @@ function dig(f, show = null) {
     const p = mid[stand.filter(i => i !== undefined)[n % stand.length]];
     Object.assign(u, { x: p.x, y: p.y, in: false, sink: 0, trip: false, plant: 0, spin: 0, burn: 0, path: [], ore: -1, spot: -1, leaving: false, near: false, think: rnd(0, 0.12), work: 0, act: '', up: 0, gait: 0, face: p.x > W * T / 2 ? -1 : 1 });
   });
-  for (const u of run.heroes) { const c = ROLES[u.h.role].color; u.skin = inks(c, th); u.hot = inks(c, th, PAPER, 0.55); u.cold = inks(c, th, th.face, 0.4); u.top = roomOf(u.id, u.form)[1]; }
+  for (const u of run.heroes) { const c = ROLES[u.h.role].color; u.skin = inks(c, th); u.hot = inks(c, th, PAPER, 0.55); u.cold = inks(c, th, th.face, 0.4); u.top = headOf(u.id, u.form); }
   for (let i = 0; i < N; i++) run.dim[i] = dark(mid[i]);
   drawMap();
 }
@@ -1521,15 +1541,23 @@ function sheet(html, first, label) {
   $('panel').hidden = false;
   $('sheet').querySelector(first).focus({ preventScroll: true });
   const cv = $('sheet').querySelector('canvas');
-  if (cv) stages = [stage(cv, 'how')];
+  if (cv) stages = [stage(cv, cv.dataset.show || 'how')];
 }
 function closeSheet() { $('panel').hidden = true; $('sheet').innerHTML = ''; stages = []; if (mode === 'lobby' && tab === 'box') stand(); }
 /* 하는 법. 글은 없고, 작은 광산에서 한 판이 되풀이된다 */
 const MOVIE = '<canvas class="movie" role="img" aria-label="광물을 누르면 연장들이 달려가 캔다. 빛 끝 금빛 띠 안에서 캐면 두 배다. 문의 구멍이 다 차면 문을 눌러 내려간다. 밤벌레가 떼로 나와 밤을 뜯어 먹으면 눌러서 잡는다. 빛에 잡히면 그냥 연장이 된다."></canvas>';
-const guide = () => sheet(`${MOVIE}<div class="act"><button class="stone btn" data-do="resume" aria-label="닫기">${small('check', 40)}</button></div>`, '[data-do=resume]', '하는 법');
+const guide = () => sheet(`${MOVIE}<p class="tell">${TELL}</p><div class="act"><button class="stone btn" data-do="resume" aria-label="닫기">${small('check', 40)}</button></div>`, '[data-do=resume]', '하는 법');
+/* 멈춤 창. 데려온 연장을 눌러 보면 무슨 일을 하는지 나온다. 첫 칸은 하는 법이다 */
+let peek = '';
+const TELL = '<b>빛 바로 앞에서 캐면 더 많이 나온다</b><span>다 덮이기 전에 문으로 뛰어내려라</span>';
 function pause() {
   paused = true;
-  sheet(`${MOVIE}<div class="act pair"><button class="stone dark side" data-do="quit" aria-label="번 것만 챙겨서 나가기">${small('out', 40, PAPER)}</button><button class="stone btn" data-do="resume" aria-label="계속하기">${small('go', 44)}</button></div>`, '[data-do=resume]', '잠시 멈춤');
+  if (peek !== 'how' && !save.deck.includes(peek)) peek = save.runs ? save.deck[0] : 'how';
+  const h = peek !== 'how' && heroOf(peek), side = (k, name, pic) => `<button class="stone dark side" data-do="${k}" aria-label="${name}">${pic}</button>`;
+  const tiles = ['how', ...save.deck].map(k => { const t = heroOf(k), cls = k === peek ? 'sel' : ''; return `<button class="tool stone ${t ? t.role : 'ask'} ${cls}" data-peek="${k}" aria-label="${t ? t.name : '하는 법'}" aria-pressed="${k === peek}">${t ? toolPic(k, 150, 100, 'on', '', undefined, form2wide(save.lv[k])) : small('help', 34, PAPER)}</button>`; }).join('');
+  sheet(`<div class="show ${h ? h.role : 'ask'}">${h ? `<canvas class="movie" data-show="${peek}" role="img" aria-label="${h.name}의 스킬"></canvas>` : MOVIE}<h3 class="tag">${h ? tagOf(h) : '<span>하는 법</span>'}</h3></div><p class="tell">${h ? tellOf(h) : TELL}</p><div class="picks">${tiles}</div>
+    <div class="act four">${side('quit', '번 것만 챙겨서 나가기', small('out', 32, PAPER))}${side('tune', '배경음악 켜고 끄기', '')}${side('mute', '효과음 켜고 끄기', '')}<button class="stone btn" data-do="resume" aria-label="계속하기">${small('go', 44)}</button></div>`, '[data-do=resume]', '잠시 멈춤');
+  ears();
 }
 function resume() { paused = false; closeSheet(); }
 /* 밤이 끝난 그림. 바위에 내려간 깊이가 새겨져 있다. 기록이면 깃발이 꽂히고 모두 웃으며 펄쩍 뛰고, 아니면 볕 든 굴에 그냥 연장으로 누워 있다 */
@@ -1564,7 +1592,8 @@ function road(was, top) {
   return `<div class="road" role="img" aria-label="${to ? '다음 굴' : `${end}층`}까지 ${end - top}층">${steps}${to ? `<span class="gate">${gatePic(to, n + 1, false)}<span class="shut">${small('lock', 20, PAPER)}</span></span>` : small('flag', 30, RED)}</div>`;
 }
 function finish() {
-  if (run.toy) { run.done = true; return; }
+  run.done = true;
+  if (run.toy) return;
   paused = true;
   const f = run.floor, was = save.top, record = f > was;
   let prize = 0; for (let k = was + 1; k <= f; k++) prize += CFG.firstClear(k);
@@ -1583,15 +1612,18 @@ function home(to = 'home') {
   closeSheet(); lobby(); fit();
 }
 $('sheet').addEventListener('click', e => {
+  const look = e.target.closest('[data-peek]')?.dataset.peek;
+  if (look) { peek = look; play('tick'); pause(); $('sheet').querySelector(`[data-peek=${look}]`).focus({ preventScroll: true }); }
   const what = e.target.closest('[data-do]')?.dataset.do;
   if (what === 'resume') resume();
   if (what === 'quit') { closeSheet(); run.crow = 0; finish(); }
+  if (what in earPic) ear(what);
   if (what === 'again') start();
   if (what === 'box') home('box');
 });
 $('enter').addEventListener('click', start);
 $('stop').addEventListener('click', () => { if (run && !run.end && !paused) pause(); });
-$('mute').addEventListener('click', () => { save.mute = SOUND.mute = !save.mute; keep(); $('mute').innerHTML = small(save.mute ? 'still' : 'loud', 26, PAPER); wake(); play('card'); });
+for (const k in earPic) $(k).addEventListener('click', () => ear(k));
 
 /* ================= 움직이는 그림 =================
    하는 법과 연장 소개는 글 대신 진짜 게임을 작게 돌려서 보여 준다. acts는 차례대로 할 일이고, yield 뒤에는 기다릴 시간이나 때를 적는다 */
@@ -1676,20 +1708,25 @@ function roll(s, dt) {
   });
 }
 
+/* 지금 부를 노래. 밤이 끝나는 순간에는 조용하다가, 결과 창이 뜨면 첫 화면 노래로 돌아온다 */
+const song = () => mode === 'lobby' || run?.done ? { song: 'yard' } : !run || run.end ? {}
+  : { song: run.late ? 'rush' : 'mine', heat: paused ? 0 : heat(), night: clamp(run.time / CFG.night, 0, 1), cave: CAVES.indexOf(run.th), king: run.bugs.some(b => b.king && up(b)), soft: paused };
 let last = 0;
 function loop(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0);
   last = t;
   if (mode === 'play' && run) {
-    if (!paused) { step(dt); if (!run.end && !paused) SOUND.beat(dt, heat()); hud(); }
+    if (!paused) { step(dt); hud(); }
     drawRun(); point();
   } else if (mode === 'lobby') scene(t / 1000);
   for (const s of stages) roll(s, dt);
+  if (MUSIC.left) MUSIC.prep();   // 악기 소리를 한 번에 하나씩 빚어 둔다
+  const o = song(); SOUND.key = o.song === 'rush' ? 2 ** (2 / 12) : 1; MUSIC.tick(o);
   requestAnimationFrame(loop);
 }
 const boot = data => {
   if (data?.save) save = tidy(data.save);
-  SOUND.mute = save.mute; sel = save.deck[0];
+  SOUND.mute = save.mute; MUSIC.mute = save.hush; sel = save.deck[0];
   root.setProperty('--ink', INK); root.setProperty('--paper', PAPER); root.setProperty('--red', RED); root.setProperty('--gold', GOLD);
   $('finger').src = srcOf(pic('hand', 60, 84, g => { g.scale(2.9, 2.9); drawHand(g, 8.2, 2, 0.98); }));
   lobby(); fit();
@@ -1702,5 +1739,5 @@ hot?.snapshot?.(() => ({ save }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 
 /* 시험용: 콘솔에서 MINE.run.light 따위를 들여다본다 */
-window.MINE = { get run() { return run; }, get save() { return save; }, get W() { return W; }, get H() { return H; }, T, main, step, use, mark, call, leave, tap, eta, heat, start, home, lobby, newRun, drawRun, hud, golden, minable, roll, stage, get stages() { return stages; } };
+window.MINE = { get run() { return run; }, get save() { return save; }, get W() { return W; }, get H() { return H; }, T, main, step, use, mark, call, leave, tap, eta, heat, start, home, lobby, newRun, drawRun, hud, golden, minable, roll, stage, song, get stages() { return stages; } };
 }
