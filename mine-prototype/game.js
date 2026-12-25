@@ -1424,7 +1424,7 @@ function drawRun() {
       const u = c.u, low = u.hp < u.max * 0.35, y = c.p.y - c.p.up + u.top * CFG.size.tool - 6;
       if (u.down || u.trip) continue;
       if (low) rack(bars, u.x, y, 15, u.hp / u.max, !calm && u.t % 0.5 < 0.2 ? RED : PAPER);
-      if (u.glow > 0 && !run.toy) drawFire(g, u.x, Math.max(win.roof + 11, y - (low ? 2 : -2)), 0.9 * Math.min(1, u.glow * 3), calm ? 0 : u.t);
+      if (u.glow > 0 && u.cool <= 0 && !run.toy) drawFire(g, u.x, Math.max(win.roof + 11, y - (low ? 2 : -2)), 0.9 * Math.min(1, u.glow * 3), calm ? 0 : u.t);
     } else if (c.m.rise <= 0 && (c.m.k === BOSS || c.m.hp < c.m.max)) rack(bars, c.m.x, c.m.k === GRUB ? c.m.y - 27 : c.p.y - c.p.up - c.m.k.size - (c.m.k === BOSS ? 12 : 9), c.m.k === BOSS ? 34 : 15, c.m.hp / c.m.max, RED);
   }
   for (const b of bars) bar(g, b);
