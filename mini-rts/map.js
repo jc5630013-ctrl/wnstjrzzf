@@ -13,9 +13,13 @@ const both = list => list.concat(list.map(turn));
 
 const GOLD = { x: 40, y: 40 };
 const BASES = both([{ x: 40, y: 67, r: [1.95, 1.1] }]);
-/* 건물 터. 고를 것은 자리가 아니라 순서뿐이라서 건물마다 자리가 정해져 있다. 넷 다 휴대폰 첫 화면에 들어온다 */
-const YARD = [{ b: 'home', x: 42.9, y: 70.3 }, { b: 'hall', x: 42.7, y: 62.5 }, { b: 'mill', x: 38.3, y: 59 }, { b: 'shop', x: 42.7, y: 58.9 }].map(p => Object.assign(p, { r: [1.6, .85] }));
+/* 건물 하나가 차지하는 넓이 */
+const LOT = [1.6, .85];
+/* 영국의 건물 터. 고를 것은 자리가 아니라 순서뿐이라서 건물마다 자리가 정해져 있다. 넷 다 휴대폰 첫 화면에 들어온다 */
+const YARD = [{ b: 'home', x: 42.9, y: 70.3 }, { b: 'hall', x: 42.7, y: 62.5 }, { b: 'mill', x: 38.3, y: 59 }, { b: 'shop', x: 42.7, y: 58.9 }].map(p => Object.assign(p, { r: LOT }));
 const PLOTS = [YARD, YARD.map(turn)];
+/* 다른 나라가 지을 만하게 나무를 걷어 둔 빈터. 큰길 곁과 한가운데 금광 곁이다 */
+const CLEARS = [[31.2, 59.2], [38.6, 55.8], [30.6, 54], [39.4, 47.4], [53.4, 46.8], [58.6, 50.6], [19.4, 57.8], [20.4, 63.6], [33.6, 41.4], [47, 42]];
 /* 부대가 모이는 자리. 기지에서 큰길로 나가는 어귀다 */
 const RALLY = [{ rifle: { x: 36.6, y: 62.5 }, gun: { x: 38.9, y: 61.1 }, horse: { x: 33.4, y: 61 } }];
 RALLY.push(Object.fromEntries(Object.entries(RALLY[0]).map(([k, p]) => [k, turn(p)])));
@@ -60,9 +64,19 @@ function plan(n) {
     const ore = 5 + i + far * half, p = sites[ore], way = SPOTS[v].way.map(d => far ? -d : d), men = POSTS.slice(0, BAND[i]).map(([a, b]) => beyond(p, way, a, b));
     camps.push(Object.assign({ ore, men, fire: beyond(p, way, ...FIRE) }, beyond(p, way, ...TENT)));
   });
-  const made = { sites, camps, bulky: heavy(sites), stout: heavy(sites, true), flows: new Map() };
+  const made = { sites, camps, vacant: vacant(sites) };
   plans.set(n, made);
   return made;
+}
+/* 건물이 설 만한 칸의 번호. 사람도 탈것도 둘레로 돌아갈 만큼 비어 있고, 길을 막지 않고, 선로와 기지와 광물과 밭에서 떨어진 곳이다 */
+function vacant(sites) {
+  const out = [], off = (x, y, p, mx, my) => !inOval(x, y, p, p.r[0] + mx, p.r[1] + my);
+  for (let y = 1; y < E; y++) for (let x = 2; x < E - 1; x++) {
+    let ok = offTrack(x, y) > 2.6 && BASES.every(b => off(x, y, b, 2.6, 1.8)) && sites.every(s => off(x, y, s, 2.4, 1.7)) && !FIELDS.some(f => inOval(x, y, f, 4.4, 2.6));
+    for (let j = -1; j < 2 && ok; j++) for (let i = -2; i < 3; i++) { const c = (y + j) * N + x + i; if (!open[c] || (Math.hypot(i / 2.3, j / 1.5) < 1 && roadD[c] < .8)) ok = false; }
+    if (ok) out.push(y * N + x);
+  }
+  return out;
 }
 const HOUSES = both([
   { x: 16.5, y: 59.95, k: 'row' }, { x: 12.9, y: 58.15, k: 'cot' }, { x: 9.5, y: 56.45, k: 'cot' }, { x: 11.1, y: 61.05, k: 'cot' }, { x: 6.7, y: 58.85, k: 'row' },
@@ -138,10 +152,17 @@ const roadD = new Float32Array(N * N).fill(99), roadP = [], thin = new Uint8Arra
     if (d < roadD[c]) { roadD[c] = d; roadP[c] = [x, y]; thin[c] = n < ROADS.length ? 0 : 1; }
   }
 });
+/* 독일은 제 쪽 큰길에 철길을 깐다. 편마다 그 철길까지의 거리 */
+const RAILS = [ROADS.slice(0, 3), ROADS.slice(3)];
+const railD = RAILS.map(list => {
+  const d = new Float32Array(N * N).fill(99);
+  for (const r of list) for (const [x, y] of r) for (let j = Math.max(0, Math.ceil(y - 5)); j <= Math.min(E, y + 5); j++) for (let i = Math.max(0, Math.ceil(x - 5)); i <= Math.min(E, x + 5); i++) d[j * N + i] = Math.min(d[j * N + i], Math.hypot(i - x, j - y));
+  return d;
+});
 const inOval = (x, y, p, rx, ry) => Math.hypot((x - p.x) / rx, (y - p.y) / ry) < 1;
 const wide = s => s.r[0] > 1;
 /* 나무를 비워 둘 자리. 광물이 나올 수 있는 곳은 이번 판에 없어도 비워 두어, 어둠 속 빈터가 가 볼 만한 곳이 되게 한다 */
-const GLADES = [[GOLD, 7, 5]].concat(IRONS.map(p => [p, 3, 2.3]), YARD.map(p => [p, 2.9, 1.9]), Object.values(RALLY[0]).map(p => [p, 2.6, 2]));
+const GLADES = [[GOLD, 7, 5]].concat(IRONS.map(p => [p, 3, 2.3]), YARD.map(p => [p, 2.9, 1.9]), CLEARS.map(([x, y]) => [{ x, y }, 3.6, 2.5]), Object.values(RALLY[0]).map(p => [p, 2.6, 2]));
 for (const [k, p] of Object.entries(SPOTS)) {
   if (k[0] === 'c') GLADES.push([p, 4.6, 3.4]);
   else GLADES.push([p, 3, 2.3], [beyond(p, p.way, ...TENT), 2.6, 2.4]);
@@ -200,19 +221,31 @@ function nearest(x, y, fat = false) {
 }
 
 /* ---------- 길 찾기 ---------- */
-/* 기지와 건물 터와 광물은 뚫고 지나갈 수 없으니, 그 자리를 피해 돌아가는 길을 잡는다. 탈것(fat)은 몸이 넓어서 더 멀찍이 돈다.
+/* 기지와 건물과 광물은 뚫고 지나갈 수 없으니, 그 자리를 피해 돌아가는 길을 잡는다. 탈것(fat)은 몸이 넓어서 더 멀찍이 돈다.
    사람이 스쳐 가는 길을 탈것에게 주면 몸이 걸려 제자리에서 맴돈다 */
-function heavy(sites, fat) {
+function heavy(sites, lots, fat) {
   const b = new Uint8Array(N * N);
-  for (const p of BASES.concat(...PLOTS, sites)) {
+  for (const p of BASES.concat(lots, sites)) {
     const [mx, my] = p.b ? [.3, .25] : wide(p) ? [.75, .5] : [.25, .2], rx = p.r[0] + (fat ? Math.max(mx, .7) : mx), ry = p.r[1] + (fat ? Math.max(my, .5) : my);
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (inOval(x, y, p, rx, ry)) b[y * N + x] = 1;
+    for (let y = Math.max(0, Math.floor(p.y - ry)); y <= Math.min(E, p.y + ry); y++) for (let x = Math.max(0, Math.floor(p.x - rx)); x <= Math.min(E, p.x + rx); x++) if (inOval(x, y, p, rx, ry)) b[y * N + x] = 1;
   }
   return b;
 }
-/* 광물 자리가 판마다 달라서 길도 판마다 따로 잡는다. 규칙을 돌리기 전에 그 판의 것으로 맞춘다 */
-let bulky, stout, flows;
-function use(n) { const p = plan(n); bulky = p.bulky; stout = p.stout; flows = p.flows; return p; }
+/* 광물 자리는 판마다 다르고 건물은 두는 사람마다 다른 데 서서, 길도 그때그때 따로 잡는다. 규칙을 돌리기 전에 그 판의 것으로 맞춘다.
+   lots는 양쪽 건물이다. 두 판을 번갈아 돌려도 길을 처음부터 다시 잡지 않게 몇 벌은 남겨 둔다 */
+const EVERY = PLOTS.flat(), worlds = new Map();
+let bulky, stout, flows, set = [-1, null];
+function use(n, lots = EVERY) {
+  const p = plan(n);
+  if (set[0] === n && set[1] === lots) return p;
+  const key = n + lots.map(l => ` ${l.x},${l.y}`).join('');
+  let w = worlds.get(key);
+  if (w) worlds.delete(key); else w = { bulky: heavy(p.sites, lots), stout: heavy(p.sites, lots, true), flows: new Map() };
+  worlds.set(key, w);
+  if (worlds.size > 6) worlds.delete(worlds.keys().next().value);
+  ({ bulky, stout, flows } = w); set = [n, lots];
+  return p;
+}
 /* 목적지까지 남은 거리를 칸마다 매긴다. 길 위는 가깝게 쳐서 되도록 길로 다닌다. 탈것(fat)은 바위나 나무 곁을 멀게 쳐서 돌아간다 */
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
 function flow(goal, fat) {
@@ -301,7 +334,7 @@ function trace(x, y, tx, ty, fat = false) {
   return path;
 }
 
-const api = { SEC, N, E, FLAT, GRASS, TREE, ROCK, WATER, HOUSE, GOLD, BASES, PLOTS, RALLY, SPOTS, LAYOUTS, TRACKS, berth, plan, use, HOUSES, FIELDS, ROADS, TRAILS, RIVERS, BRIDGES, FORDS, HALF, T, open, leaf, snug, roadD, hash, noise, cell, nearest, clear, free, SLIM, BODY, flow, guide, trace, offTrack, trackside };
+const api = { SEC, N, E, FLAT, GRASS, TREE, ROCK, WATER, HOUSE, GOLD, BASES, LOT, PLOTS, RALLY, RAILS, railD, SPOTS, LAYOUTS, TRACKS, berth, plan, use, HOUSES, FIELDS, ROADS, TRAILS, RIVERS, BRIDGES, FORDS, HALF, T, open, leaf, snug, roadD, hash, noise, cell, nearest, clear, free, SLIM, BODY, flow, guide, trace, offTrack, trackside };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.World = api;
 })(typeof self !== 'undefined' ? self : this);
