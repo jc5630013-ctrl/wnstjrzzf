@@ -250,7 +250,6 @@ function plant() {
     });
     board.append(box); return [k, { box, lvl, nodes }];
   }));
-  ui.css(board, [mine('rifle') || mine('gun') || mine('horse') ? 'more' : '']);
 }
 function prune() {
   if (!trees) plant();

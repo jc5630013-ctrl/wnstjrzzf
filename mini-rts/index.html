@@ -237,12 +237,12 @@ header{gap:calc(var(--u)*11);padding:calc(var(--u)*10) calc(var(--u)*13) calc(va
 .team{grid-template-columns:calc(var(--u)*24) 1fr;gap:calc(var(--u)*6)}
 .team b{font-size:calc(var(--u)*12)}
 #pause{width:calc(var(--u)*30);height:calc(var(--u)*30)}
-footer{display:grid;grid-template:"map stock" auto "acts acts" auto / calc(var(--u)*160) minmax(0,1fr);gap:calc(var(--u)*12) calc(var(--u)*10);padding:calc(var(--u)*6) calc(var(--u)*13) calc(var(--u)*13)}
+footer{display:grid;grid-template:"map stock" auto "acts acts" auto / calc(var(--u)*150) minmax(0,1fr);gap:calc(var(--u)*12) calc(var(--u)*10);padding:calc(var(--u)*6) calc(var(--u)*13) calc(var(--u)*13)}
 .side{display:contents}
 #map{grid-area:map;width:100%;height:auto;aspect-ratio:1}
 .stock{grid-area:stock;grid-template-columns:minmax(0,1fr);align-content:start;gap:calc(var(--u)*7)}
-.stock p{font-size:calc(var(--u)*16.5)}
-.stock canvas{width:calc(var(--u)*24);height:calc(var(--u)*24)}
+.stock p{font-size:calc(var(--u)*15.5)}
+.stock canvas{width:calc(var(--u)*22);height:calc(var(--u)*22)}
 #acts{grid-area:acts}
 #acts button{height:calc(var(--u)*58)}
 #acts button>canvas{margin-top:calc(var(--u)*5);width:calc(var(--u)*46);height:calc(var(--u)*46)}
@@ -269,6 +269,7 @@ footer{display:grid;grid-template:"map stock" auto "acts acts" auto / calc(var(-
 #yard .row em{margin-left:calc(var(--u)*5);font-size:calc(var(--u)*11.5)}
 #yard .row small{font-size:calc(var(--u)*11.5);line-height:1.2}
 #yard .row .push{--lip:calc(var(--u)*3);min-width:calc(var(--u)*54);min-height:calc(var(--u)*27);padding:calc(var(--u)*2) calc(var(--u)*6);font-size:calc(var(--u)*13.5)}
+#yard .row .cost{font-size:calc(var(--u)*16)}
 #yard .row .cost canvas{width:calc(var(--u)*15);height:calc(var(--u)*15)}
 #yard .row .cost em{margin:0;font-size:inherit}
 #lobby{grid-template:"tree purse" var(--bar) "tree dock" minmax(0,1fr) / minmax(0,1fr) calc(var(--u)*272 + env(safe-area-inset-right))}
@@ -291,7 +292,7 @@ footer{display:grid;grid-template:"map stock" auto "acts acts" auto / calc(var(-
 @media(min-aspect-ratio:1/1) and (min-width:1100px){#kinds{display:none}#board{--t:min(100cqw / 1036,100cqh / 576);--link:34;--cell:94;--art:72;gap:calc(var(--t)*26)}.tree.four{grid-template-columns:repeat(4,calc(var(--t)*84));column-gap:calc(var(--t)*8)}.tree.four button:not(.root){font-size:calc(var(--t)*13);letter-spacing:0}.ages{margin-right:calc(var(--t)*-18)}.tree:not(.now){display:grid}}
 /* 눕힌 휴대폰이나 작은 창. 전적까지 넣을 자리가 없다 */
 @media(max-width:900px) and (min-aspect-ratio:1/1){.team b{font-size:calc(var(--u)*11.2)}#score{visibility:hidden}}
-@media(hover:hover) and (pointer:fine){kbd{display:block}.push:not(.no,:disabled):hover{background:var(--cream)}.head button:hover{color:var(--ink)}.main:hover{background:#78483a}#hint.far{cursor:pointer}#home{padding-top:calc(var(--u)*6)}#home kbd{top:calc(var(--u)*3)}}
+@media(hover:hover) and (pointer:fine){kbd{display:block}#yard .row{padding-left:calc(var(--u)*19)}#yard .row kbd{left:calc(var(--u)*7);top:50%;translate:0 -50%}#acts button>canvas{margin-left:calc(var(--u)*6)}.push:not(.no,:disabled):hover{background:var(--cream)}.head button:hover{color:var(--ink)}.main:hover{background:#78483a}#hint.far{cursor:pointer}#home{padding-top:calc(var(--u)*6)}#home kbd{top:calc(var(--u)*3)}}
 @media(prefers-reduced-motion:reduce){.call::after,.row.call{animation:none}.row.call{box-shadow:inset 0 0 0 2px var(--ink)}*{transition:none!important}}
 </style>
 </head>
@@ -306,10 +307,10 @@ footer{display:grid;grid-template:"map stock" auto "acts acts" auto / calc(var(-
   <div id="bg" aria-hidden="true"></div>
   <canvas id="fg" role="img" aria-label="전장. 끌면 화면이 움직이고 두 손가락을 벌리면 커진다. 광산을 누르면 광부 수를 정하고, 부대 칸을 누른 뒤 땅을 누르면 그 부대가 간다."></canvas>
   <div id="hint" role="status" hidden><span></span><i>보기 ›</i></div>
-  <div id="era" role="status"><span></span><small></small></div>
   <div id="crew" role="group" aria-label="이곳에서 일하는 광부" hidden><button id="less" class="push" type="button" aria-label="한 명 빼기">−</button><span id="crewN"><b></b><small></small></span><button id="more" class="push" type="button" aria-label="한 명 보내기">+</button></div>
   <button id="rail" class="push" type="button" aria-label="장갑열차가 와 있는 역으로" hidden><canvas data-ic="loco"></canvas></button>
   <button id="home" class="push" type="button" hidden><kbd>Space</kbd>기지</button>
+  <div id="era" role="status"><span></span><small></small></div>
 </div>
 
 <div id="squads">
