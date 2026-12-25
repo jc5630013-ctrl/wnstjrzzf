@@ -794,14 +794,39 @@ function burst(ctx, x, y, seed, q) {
   });
 }
 
+/* ---------- 국기. 어느 나라인지만 알린다. 어느 편인지는 지붕과 군복의 빛깔이 말한다 ---------- */
+const DYE = { red: '#b03c2e', white: '#efe6d0', blue: '#2f4a80', black: '#26211d', gold: '#d8a63c' };
+/* 가로나 세로로 같은 폭의 띠를 두른다 */
+const stripes = (w, h, list, across) => list.forEach((c, i) => { const n = list.length; if (across) rect(0, h * i / n, w, h / n + .06, DYE[c]); else rect(w * i / n, 0, w / n + .06, h, DYE[c]); });
+const BANNER = {
+  uk(w, h) {
+    rect(0, 0, w, h, DYE.blue); g.lineCap = 'butt';
+    for (const [c, k] of [['white', .24], ['red', .09]]) for (const d of [[[0, 0], [w, h]], [[w, 0], [0, h]]]) line(d, DYE[c], h * k);
+    for (const [c, k] of [['white', .36], ['red', .21]]) { rect((w - h * k) / 2, 0, h * k, h, DYE[c]); rect(0, h * (1 - k) / 2, w, h * k, DYE[c]); }
+  },
+  fr(w, h) { stripes(w, h, ['blue', 'white', 'red']); },
+  de(w, h) { stripes(w, h, ['black', 'red', 'gold'], true); },
+  us(w, h) {
+    stripes(w, h, ['red', 'white', 'red', 'white', 'red', 'white', 'red'], true); rect(0, 0, w * .46, h * 4 / 7, DYE.blue);
+    for (let i = 0; i < 9; i++) dot(w * (.08 + i % 3 * .15), h * (.12 + Math.floor(i / 3) * .165), h * .04, DYE.white);
+  }
+};
+/* 글자 곁에 넣는 납작한 국기 */
+function flag(ctx, nation, w, h) { paint(ctx, () => { g.clearRect(0, 0, w, h); g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); BANNER[nation](w, h); g.restore(); g.strokeStyle = LINE; g.lineWidth = h * .09; g.strokeRect(0, 0, w, h); }); }
+/* 깃대의 국기. 한 장 떠 둔 그림을 세로로 얇게 잘라 조금씩 어긋나게 찍으면 바람에 날린다 */
+const cloths = new Map();
+function cloth(nation) {
+  const w = Math.max(24, Math.ceil(17.4 * sharp / U)), key = nation + w;
+  if (!cloths.has(key)) { if (cloths.size > 7) cloths.clear(); const c = canvas(w, Math.ceil(w * 2 / 3)), x = c.getContext('2d'); x.scale(w / 18, c.height / 12); paint(x, () => { g.beginPath(); g.rect(0, 0, 18, 12); g.clip(); BANNER[nation](18, 12); }); cloths.set(key, c); }
+  return cloths.get(key);
+}
 /* ---------- 건물 ---------- */
-function flagPole(x, y, h, col, t) {
+function flagPole(x, y, h, nation, t) {
   frame([[[[x, y], [x, y - h]], '#6b4a2e', 1.5]], LIVE); dot(x, y - h - .8, 2.1, LINE); dot(x, y - h - .8, 1.2, '#d6ad58');
-  const at = i => Math.sin(t * 3.2 - i * 1.1) * .22 * i;
-  g.beginPath(); g.moveTo(x + .7, y - h + 1); for (let i = 1; i <= 5; i++) g.lineTo(x + .7 + i * 3.2, y - h + 1 + at(i));
-  for (let i = 5; i >= 0; i--) g.lineTo(x + .7 + i * 3.2, y - h + 11 + at(i)); g.closePath();
-  g.fillStyle = col; g.fill(); g.strokeStyle = LINE; g.lineWidth = 1.2; g.lineJoin = 'round'; g.stroke();
-  poly([[x + 5, y - h + 6 + at(2)], [x + 8.5, y - h + 2.8 + at(3)], [x + 12, y - h + 6 + at(4)], [x + 8.5, y - h + 9.2 + at(3)]], '#efe6d0');
+  const n = 9, w = 17.4, tall = 11.6, X = x + .7, Y = y - h + 1, c = cloth(nation), at = k => Math.sin(t * 3.2 - k * 6) * 1.2 * k, edge = [];
+  for (let i = 0; i < n; i++) g.drawImage(c, c.width * i / n, 0, c.width / n, c.height, X + w * i / n, Y + at((i + .5) / n), w / n + .15, tall);
+  for (let i = 0; i <= n; i++) edge.push([X + w * i / n, Y + at(i / n)]);
+  trace(edge.concat(edge.map(([a, b]) => [a, b + tall]).reverse())); g.closePath(); g.strokeStyle = LINE; g.lineWidth = 1.2; g.lineJoin = 'round'; g.stroke();
 }
 /* 굴뚝 연기. 아가리에서 끊기지 않고 이어져 올라가며 부풀었다가 잦아든다. n이 작으면 가는 연기다 */
 function puffs(x, y, seed, t, n, dark, a = 1) {
@@ -900,7 +925,7 @@ function flame(x, y, s, t) {
 }
 /* 맞을수록 불이 하나씩 붙는 자리 */
 const BURNS = [[-14, -24, 1.1], [8, -20, 1.3], [-3, -33, 1.5]];
-/* o: era, time, turn 톱니 각도, heat 0(멈춤)~1(가동), hurt 0(멀쩡함)~1(무너짐) */
+/* o: nation, era, time, turn 톱니 각도, heat 0(멈춤)~1(가동), hurt 0(멀쩡함)~1(무너짐) */
 function base(ctx, x, y, team, o) {
   const c = TEAM[team], on = o.heat > .5, era = o.era || 0;
   put(ctx, x, y, stamp(['base', team, era, on].join(), o.was), [-44, -80, 92, 106], () => works(team, c, on, era));
@@ -908,7 +933,7 @@ function base(ctx, x, y, team, o) {
     gear(o.turn, era);
     if (o.heat > 0) VENTS[era].forEach(([a, b], i) => puffs(a, b, i * 3 + 3, o.time, 4, era < 3 ? 1 : 0, o.heat));
     BURNS.slice(0, Math.ceil(Math.max(0, o.hurt - .2) * 3.6)).forEach(([a, b, s], i) => { puffs(a, b - 8, i + 11, o.time, 3, 1); flame(a, b, s, o.time + i); });
-    flagPole(35, 4.4, 40.4, c.flag, o.time);
+    flagPole(35, 4.4, 40.4, o.nation, o.time);
   });
 }
 /* ---------- 건물 넷 ---------- */
@@ -1003,7 +1028,9 @@ function rising(list, q) {
 }
 /* 모병소 깃대가 서는 높이와, 총포 공방의 굴뚝 끝 */
 const PEAK = [27, 29, 17, 17], FUME = [[-13, -54], [-13, -59], [-12, -57], [3, -21]];
-/* o: era, lvl 지은 단계, up 짓는 정도(-1이면 안 짓는다), on 0~1 일하는 정도, time */
+/* 맞은 건물에 불이 붙는 자리. 반쯤 부서지면 하나, 거의 무너지면 둘이다 */
+const SCORCH = { home: [[-12, -20, 1], [2, -14, .9]], hall: [[-9, -21, 1.1], [10, -20, .9]], mill: [[-13, -21, 1.1], [3, -15, .9]], shop: [[-9, -23, 1.1], [11, -15, .9]] };
+/* o: era, lvl 지은 단계, up 짓는 정도(-1이면 안 짓는다), on 0~1 일하는 정도, hurt 0(멀쩡함)~1(무너짐), time */
 function yard(ctx, x, y, team, kind, o) {
   const c = TEAM[team], on = o.on > .5, era = o.era || 0, b = [-44, -66, 86, 94], pile = () => { crate(-19, 9); g.lineCap = 'butt'; for (let i = 0; i < 3; i++) poly([[-12 + i, 13 - i * 1.6], [0 + i, 19 - i * 1.6], [3 + i, 17.5 - i * 1.6], [-9 + i, 11.5 - i * 1.6]], '#b58f5c'); };
   if (o.lvl) put(ctx, x, y, stamp([kind, team, era, o.lvl, on].join(), o.was), b, () => DONE[kind](c, on, era, o.lvl));
@@ -1014,7 +1041,19 @@ function yard(ctx, x, y, team, kind, o) {
     else if (kind === 'hall') { const z = -1 - PEAK[era]; frame([[[[0, z], [0, z - 18]], '#6b4a2e', 1.5]], LIVE); g.beginPath(); const at = i => Math.sin(o.time * 3.2 - i) * .3 * i; g.moveTo(.8, z - 17); for (let i = 1; i < 5; i++) g.lineTo(.8 + i * 3, z - 17 + at(i)); for (let i = 4; i >= 0; i--) g.lineTo(.8 + i * 3, z - 9.6 + at(i)); g.closePath(); g.fillStyle = c.flag; g.fill(); g.strokeStyle = LINE; g.lineWidth = 1.2; g.lineJoin = 'round'; g.stroke(); }
     else if (kind === 'mill') { if (o.on > 0) { const old = g.globalAlpha; g.globalAlpha = old * o.on; flame(13.8, -30.6, 1, o.time); g.globalAlpha = old; puffs(13.8, -40.6, 3, o.time, 5, era < 3 ? 1 : 0, o.on); } }
     else if (o.on > 0) puffs(...FUME[era], 4, o.time, 4, era < 3 ? 1 : 0, o.on);
+    SCORCH[kind].slice(0, o.hurt > .75 ? 2 : o.hurt > .45 ? 1 : 0).forEach(([a, b, s], i) => { puffs(a, b - 8, i + 21, o.time, 3, 1); flame(a, b, s, o.time + i * 2); });
   });
+}
+/* 무너진 건물. 부서진 벽과 들보가 잠깐 남았다가 흙에 묻힌다. q가 1이면 다 사라진다 */
+function rubble(ctx, x, y, seed, q) {
+  const v = seed % 3; ctx.save(); ctx.globalAlpha *= 1 - Math.max(0, q - .6) / .4;
+  put(ctx, x, y, 'rubble' + v, [-38, -20, 72, 44], () => {
+    const r = i => rnd(v * 31 + i * 1.7), list = [], bits = ['#a5604a', '#b08a62', '#8d5444', '#948b78'];
+    for (let i = 0; i < 20; i++) { const a = i * 2.4 + r(i), d = Math.sqrt((i + .5) / 20); list.push([Math.cos(a) * 25 * d, Math.sin(a) * 11.5 * d + 2, (4.4 + r(i + 40) * 4) * (1.5 - d * .7), i]); }
+    dust([[0, 3, 28], [-16, 4, 12], [16, 3, 12]], 'rgba(58,44,30,.42)'); cast(list.map(([a, b, w]) => seat(a, b, w * .7, w * .5)));
+    for (const [a, b, w, i] of list.sort((p, q) => p[1] - q[1])) if (i % 6 === 3) frame([[[[a - w * 1.2, b], [a + w * 1.3, b - w * 1.1]], '#6b4a2e', 2.2]]); else rockB(a, b, w * 1.6, w * 1.15, bits[i % 4], i + v);
+  });
+  ctx.restore();
 }
 /* ---------- 광물. 셋은 색만이 아니라 생김새부터 다르다 ---------- */
 /* 석탄과 사금. 둥글게 깨진 조각 */
@@ -1186,7 +1225,7 @@ function makeTint() {
   tint = canvas(S, S); tint.getContext('2d').putImageData(im, 0, 0);
 }
 /* 기지와 광물 둘레의 밟혀 드러난 흙. 안개 너머로 자리를 들키지 않게 찾은 곳에만 깐다 */
-const BARE = p => p.b ? [2, 1] : p.k ? p.big ? [7.6, 4.3] : p.k === 'coal' ? [4.4, 2.5] : [2.4, 1.5] : [6.4, 3.5];
+const BARE = p => p.b ? [2.7, 1.5] : p.k ? p.big ? [7.6, 4.3] : p.k === 'coal' ? [4.4, 2.5] : [2.4, 1.5] : [6.4, 3.5];
 function bare(p) {
   const [rx, ry] = BARE(p);
   g.save(); g.translate(p.x * U, p.y * U); g.scale(rx * U, ry * U);
@@ -1296,6 +1335,17 @@ function track([p, q]) {
   for (const s of [-4.6, 4.6]) { line([on(0, s, -.5), on(L - 2, s, -.5)], 'rgba(40,32,24,.6)', 1.8); line([on(0, s, .4), on(L - 2, s, .4)], '#85898a', 1.3); }
   for (const s of [-4.6, 4.6]) line([on(L - 1, s), on(L - 1, s, 6)], '#4a3a28', 2.2); line([on(L - 1, -7, 5.4), on(L - 1, 7, 5.4)], '#a8733a', 2.8);
 }
+/* 독일의 좁은 철길. 큰길을 따라 깔렸고, 다리에서는 상판 위로 올라간다. 길처럼 땅에 누운 폭이 나오게 세로를 눌러 긋는다.
+   갈라지는 데는 수레를 돌려세우는 둥근 판을 놓는다 */
+function tramway(list) {
+  const lift = ([x, y]) => World.BRIDGES.reduce((h, b) => Math.abs(y - b.y + (x - b.x) / 2) < .8 ? Math.max(h, LIFT * Math.min(1, Math.max(0, (1.3 - Math.abs(x - b.x) * U / SPAN) / .3))) : h, 0);
+  const rails = list.map(r => r.map(p => [p[0] * U, (p[1] * U - lift(p)) * 2])), side = (r, s) => r.map((p, i) => { const a = r[Math.max(0, i - 1)], b = r[Math.min(r.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0] - (b[1] - a[1]) / L * s, p[1] + (b[0] - a[0]) / L * s]; });
+  g.save(); g.scale(1, .5); g.lineJoin = 'round'; g.lineCap = 'butt';
+  g.setLineDash([2.3, 3.7]); for (const r of rails) line(r, '#5f4a33', 11); g.setLineDash([]);
+  for (const [col, w, d] of [['rgba(40,32,24,.62)', 2.5, 1], ['#868b8d', 1.4, 0]]) for (const r of rails) for (const s of [-3.3, 3.3]) line(side(r, s).map(p => [p[0], p[1] + d]), col, w);
+  g.restore();
+  for (const r of list.slice(1)) { const x = r[0][0] * U, y = r[0][1] * U; oval(x, y + .8, 9.4, 4.9, 'rgba(40,32,24,.6)'); oval(x, y, 9, 4.6, '#8b7a5c'); g.strokeStyle = INK; g.lineWidth = .8; g.stroke(); for (const k of [-1.5, 1.5]) line([[x - 7 + k, y + 3 + k * .5 - .6], [x + 7 + k, y - 3.6 + k * .5]], '#868b8d', 1.2); }
+}
 function field(p, s) {
   const x = p.x * U, y = p.y * U, a = 44, D = slant(x, y, a), [land, furrow] = s % 2 ? ['#c9bd84', 'rgba(134,112,62,.42)'] : ['#bfc48c', 'rgba(96,104,56,.38)'];
   /* 갈아 놓은 흙이 풀밭보다 조금 솟아 있고, 이랑 끝은 고르지 않다 */
@@ -1304,15 +1354,15 @@ function field(p, s) {
   for (let k = 0; k < 13; k++) { const q = (k + .5) / 13 * a, e = rnd(k + x) * 2.4, f = rnd(k * 3 + y) * 2.4, A = [x - a + q + e, y - q / 2 + e / 2], B = [x + q - f, y + a / 2 - q / 2 - f / 2]; line([up(A, -.7), up(B, -.7)], furrow, 2.6); line([A, B], land, 2.1); for (let t = .04 + rnd(k) * .05; t < .97; t += .075) { const p = mix(A, B, t); line([up(p, -.3), up(p, 1.6)], s % 2 ? '#a8944f' : '#7f9152', 1); } }
 }
 /* 한 화면 몫의 땅. ctx는 (0, 0)칸이 원점이고 1이 한 칸이다. pad만큼 넘치게 칠해 이음매를 없앤다.
-   spots는 지금까지 찾은 기지와 광물 */
-function ground(ctx, sx, sy, pad, spots) {
+   spots는 지금까지 찾은 기지와 광물과 건물 터(b), rails는 독일의 철길 */
+function ground(ctx, sx, sy, pad, spots, rails) {
   if (!tint) makeTint();
   const x0 = sx * SEC - .5 - pad, y0 = sy * SEC - .5 - pad, w = SEC + pad * 2, K = tint.width / N;
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(tint, (x0 + .5) * K, (y0 + .5) * K, w * K, w * K, x0, y0, w, w);
   live(ctx, 0, 0, () => {
-    const X = x0 * U, Y = y0 * U, W = w * U, tw = 36, th = 18;
-    spots.forEach(bare);
+    const X = x0 * U, Y = y0 * U, W = w * U, tw = 36, th = 18, lots = spots.filter(p => p.b);
+    for (const p of spots) if (!p.b) bare(p);
     /* 원본처럼 마름모 결을 옅게 깐다 */
     for (let r = Math.floor(Y / th) * 2 - 1; r * th / 2 < Y + W + th; r++) for (let q = Math.floor(X / tw) - 1; q * tw < X + W + tw; q++) {
       const cx = q * tw + (r & 1 ? tw / 2 : 0), cy = r * th / 2, n = hash(q, r, 31);
@@ -1325,12 +1375,13 @@ function ground(ctx, sx, sy, pad, spots) {
     /* 오솔길이 끝나는 곳은 밟힌 흙으로 번진다. 둥근 끝이 잘려 보이지 않게 한다 */
     for (const r of TRAIL) for (const [px, py] of [r[0], r[r.length - 1]]) if (!ROAD.concat(TRAIL).some(q => q !== r && q.some((b, i) => i && gap([px, py], q[i - 1], b) < 16))) { const x = px, y = py / 2, c = g.createRadialGradient(0, 0, 5, 0, 0, 21); c.addColorStop(0, 'rgba(211,198,156,1)'); c.addColorStop(.5, 'rgba(211,198,156,.85)'); c.addColorStop(1, 'rgba(211,198,156,0)'); g.save(); g.translate(x, y); g.scale(1, .56); g.fillStyle = c; g.fillRect(-21, -21, 42, 42); g.restore(); }
     for (const h of World.HOUSES) lot(h.x * U, h.y * U, h.k === 'row' ? 36 : 28, '#cfc296');
-    for (const b of spots) if (!b.k) { for (const p of World.PLOTS[b.y > N / 2 ? 0 : 1]) lot(p.x * U, p.y * U, 35, '#cbb98b'); lot(b.x * U, b.y * U + 2, 60, '#d2bf95', true); }
+    for (const p of lots) lot(p.x * U, p.y * U, 35, '#cbb98b');
+    for (const b of spots) if (!b.k && !b.b) lot(b.x * U, b.y * U + 2, 60, '#d2bf95', true);
     World.RIVERS.forEach(f => river(f, X, X + W));
-    World.FORDS.forEach(ford); World.BRIDGES.forEach(bridge); World.TRACKS.forEach(track);
+    World.FORDS.forEach(ford); World.BRIDGES.forEach(bridge); World.TRACKS.forEach(track); rails.forEach(tramway);
     for (let y = Math.max(0, sy * SEC - 1); y <= Math.min(E, sy * SEC + SEC); y++) for (let x = Math.max(0, sx * SEC - 1); x <= Math.min(E, sx * SEC + SEC); x++) {
       const c = y * N + x, n = hash(x, y, 41);
-      if (World.roadD[c] < 1.1 || T[c] === WATER || T[c] === HOUSE || World.RIVERS.some(f => Math.abs(y - f(x)) < 2.2) || World.BASES.some(b => Math.abs(x - b.x) / 4.2 + Math.abs(y - b.y) / 2.1 < 1) || World.PLOTS.some(l => l.some(b => Math.abs(x - b.x) / 2.4 + Math.abs(y - b.y) / 1.3 < 1)) || World.FIELDS.some(b => Math.abs(x - b.x) / 3.4 + Math.abs(y - b.y) / 1.7 < 1)) continue;
+      if (World.roadD[c] < 1.1 || T[c] === WATER || T[c] === HOUSE || World.RIVERS.some(f => Math.abs(y - f(x)) < 2.2) || World.BASES.some(b => Math.abs(x - b.x) / 4.2 + Math.abs(y - b.y) / 2.1 < 1) || lots.some(b => Math.abs(x - b.x) / 2.4 + Math.abs(y - b.y) / 1.3 < 1) || World.FIELDS.some(b => Math.abs(x - b.x) / 3.4 + Math.abs(y - b.y) / 1.7 < 1)) continue;
       const px = (x + hash(x, y, 42) - .5) * U, py = (y + hash(x, y, 43) - .5) * U;
       if (n < .34) { g.fillStyle = 'rgba(66,66,34,.42)'; for (let i = 0; i < 3; i++) g.fillRect(px + i * 3.2 - 3, py - (i === 1 ? 1.2 : 0), 1, 3); }
       else if (n < .38) { oval(px, py, 2, 1.3, '#b9ae96'); g.strokeStyle = 'rgba(65,56,40,.5)'; g.lineWidth = .6; g.stroke(); }
@@ -1418,13 +1469,75 @@ const SIGHTS = {
   }
 };
 function sight(ctx, x, y, kind) { put(ctx, x, y, 'sight' + kind, [-54, -112, 108, 142], SIGHTS[kind]); }
-/* 가스등. 어둠을 덮은 뒤에 켜진 유리만 한 번 더 그려야 환하다 */
-function lamp(ctx, x, y, on) { put(ctx, x, y, 'lamp' + !!on, [-8, -38, 16, 42], () => { oval(-1.6, .4, 4.8, 1.8, SHADE); gaslight(0, 0, 29, on ? '#fff2b8' : '#5f6a6c'); }); }
-/* 저녁 하늘을 그대로 둔 채 빛만 남긴다. k는 켜지는 정도 */
-function shine(ctx, x, y, k) { live(ctx, x, y, () => { const f = g.createRadialGradient(0, -29.4, 1, 0, -29.4, 11); f.addColorStop(0, `rgba(255,223,148,${.6 * k})`); f.addColorStop(1, 'rgba(255,223,148,0)'); dot(0, -29.4, 11, f); g.globalAlpha = k; fillIn([[-2, -26.4], [2, -26.4], [3, -32], [-3, -32]], '#fff2b8'); rect(-.3, -32, .6, 5.6, '#242a30'); g.globalAlpha = 1; }); }
+/* 어두운 곳을 지켜보는 등. 가스등, 탐조등, 레이더, 감시 카메라로 시대마다 바뀐다. 누구의 것인지는 통과 상자의 빛깔로 안다.
+   disc는 세워 둔 둥근 판이고 a는 그 판이 바라보는 쪽이다 */
+const disc = (x, y, r, a) => Array.from({ length: 20 }, (_, i) => { const t = i / 20 * TAU, u = Math.cos(t) * r; return [x - Math.sin(a) * u, y + Math.cos(a) * u * .5 - Math.sin(t) * r]; });
+const camera = (x, y, d) => { g.save(); g.translate(x, y); g.scale(d, 1); g.rotate(.36); poly([[-3.6, -1.8], [4, -1.8], [4, 1.9], [-3.6, 1.9]], '#e6e8e3'); rect(-3.6, .5, 7.6, 1.2, '#b7bebd'); poly([[-4.2, -2.9], [5.4, -2.9], [5.4, -1.7], [-4.2, -1.7]], '#cdd3d1'); rect(3.7, -1.2, 1.7, 2.5, '#171c20'); g.restore(); };
+const LAMPS = [
+  { box: [-8, -38, 16, 42], turns: 1, draw(on, a, c) { oval(-1.6, .4, 4.8, 1.8, SHADE); gaslight(0, 0, 29, on ? '#fff2b8' : '#5f6a6c'); rect(-1.3, -14, 2.6, 2.6, c.flag); } },
+  /* 바퀴 달린 받침에 올린 탐조등 */
+  { box: [-17, -27, 32, 37], turns: 24, draw(on, a, c) {
+    const f = [Math.cos(a), Math.sin(a) * .5], y = -14.6, r = 6.6, face = disc(f[0] * 4.4, y + f[1] * 4.4, r, a), back = disc(-f[0] * 4.4, y - f[1] * 4.4, r * .8, a), s = [-Math.sin(a) * (r + 1), Math.cos(a) * .5 * (r + 1)];
+    const arm = k => frame([[[[0, -3], [s[0] * k, s[1] * k - 6.4], [s[0] * k, y + s[1] * k]], '#4a4f48', 1.9]]);
+    cast([[Object.values(corners(0, 1.6, 12, 12)), 5], seat(-3, 1, 5.4, 7)]); box(0, 1.6, 12, 12, 2.6, '#6d5c42'); for (const [u, v] of [[-6, 2.2], [6, 2.2], [0, 5.2]]) { oval(u, v, 1.9, 2.3, '#2c2621'); oval(u, v, .8, 1, '#8a7a5c'); }
+    const far = s[1] < 0 ? 1 : -1; arm(far); poly(hull(face.concat(back)), c.steel);
+    if (f[1] >= 0) { poly(face, on ? '#fff2b8' : '#7e8987'); for (const k of [-.5, 0, .5]) { const [u, v] = [f[0] * 4.4 - Math.sin(a) * r * k, y + f[1] * 4.4 + Math.cos(a) * r * k * .5], h = r * Math.sqrt(1 - k * k) * .96; line([[u, v - h], [u, v + h]], 'rgba(40,27,18,.5)', .6); } } else poly(back, shade(c.steel, .8));
+    arm(-far);
+  } },
+  /* 이동식 운용실 위에서 도는 접시 */
+  { box: [-20, -37, 36, 48], turns: 24, draw(on, a, c) {
+    const f = [Math.cos(a), Math.sin(a) * .5], y = -24, r = 9.4, face = disc(f[0] * 2, y + f[1] * 2, r, a), back = disc(-f[0] * 1.8, y - f[1] * 1.8, r * .42, a);
+    shadow([[0, 2, 15, 13, 9]]); const k = box(0, 2, 15, 13, 9, c.steel); wins(k, 9, [0, 2], 1, 3, [], 1); frame([[[[0, -7], [0, y + 3]], '#3f443d', 2.4]]);
+    const horn = () => { const p = [f[0] * 9, y + f[1] * 9]; frame([[[[0, y], p], '#3f443d', 1]]); dot(p[0], p[1], 1.5, LINE); };
+    if (f[1] < 0) horn();
+    poly(hull(face.concat(back)), '#78816e');
+    if (f[1] >= 0) { poly(face, '#9da893'); for (const q of [.36, .7]) { trace(disc(f[0] * 1.4, y + f[1] * 1.4, r * q, a)); g.closePath(); g.strokeStyle = 'rgba(40,27,18,.45)'; g.lineWidth = .6; g.stroke(); } for (const q of [0, 5]) line([face[q], face[q + 10]], 'rgba(40,27,18,.45)', .6); horn(); }
+    else for (const q of [0, 4, 8, 12, 16]) line([back[q], face[q]], 'rgba(40,27,18,.5)', .7);
+  } },
+  { box: [-16, -36, 32, 42], turns: 1, draw(on, a, c) {
+    cast([seat(0, .6, 3.4, 9)]); box(0, .8, 6, 6, 1.6, '#a59f90'); frame([[[[0, -1.4], [0, -30]], '#8b969b', 1.9], [[[-5, -29.4], [5, -29.4]], '#8b969b', 1.4]]);
+    poly([[-2.7, -15.6], [2.7, -15.6], [2.7, -8.8], [-2.7, -8.8]], c.steel); rect(.5, -14.6, 1.4, 4.6, 'rgba(255,255,255,.25)'); camera(7.6, -27.6, 1); camera(-7.6, -27.6, -1);
+  } }
+];
+/* 탐조등은 천천히 둘러보고, 접시는 그보다 빨리 돈다 */
+const facing = (era, t) => { const n = LAMPS[era].turns; return n > 1 ? Math.floor(((t * [0, .5, 1.1][era] + .7) / TAU % 1 + 1) % 1 * n) / n * TAU : 0; };
+/* o: on 켜졌는가, era, team, time */
+function lamp(ctx, x, y, o) { const { era = 0, team = 0, on = 1, time = 0 } = o || {}, a = facing(era, on ? time : 0), L = LAMPS[era]; put(ctx, x, y, ['lamp', era, team, !!on, a.toFixed(2)].join(), L.box, () => L.draw(on, a, TEAM[team])); }
+/* 어둠을 덮은 뒤에 켜진 것만 한 번 더 그려야 환하다. k는 켜지는 정도. 레이더는 빛나지 않는다 */
+function shine(ctx, x, y, k, o) {
+  const { era = 0, time = 0 } = o || {};
+  if (era === 2) return;
+  live(ctx, x, y, () => {
+    if (era === 3) { if (time % 1.6 < .8) for (const d of [-1, 1]) { dot(d * 10.4, -27.9, 1.5, LINE); dot(d * 10.4, -27.9, 1, '#f0523c'); } return; }
+    if (era === 1) {
+      /* 땅을 훑는 빛줄기. 비추는 데가 동그랗게 밝다 */
+      const a = facing(1, time), f = [Math.cos(a), Math.sin(a) * .5], c = [f[0] * 5, -14.6 + f[1] * 5], D = 62, e = [f[0] * D, f[1] * D], w = [-Math.sin(a) * 12, Math.cos(a) * 6];
+      fillIn(hull(disc(c[0], c[1], 5.6, a).concat(Array.from({ length: 16 }, (_, i) => [e[0] + Math.cos(i / 16 * TAU) * 13, e[1] + Math.sin(i / 16 * TAU) * 6.5]))), `rgba(255,236,176,${.13 * k})`); oval(e[0], e[1], 13, 6.5, `rgba(255,240,190,${.2 * k})`);
+      if (f[1] >= 0) fillIn(disc(c[0], c[1], 5.4, a), `rgba(255,244,200,${.9 * k})`); return;
+    }
+    const f = g.createRadialGradient(0, -29.4, 1, 0, -29.4, 11); f.addColorStop(0, `rgba(255,223,148,${.6 * k})`); f.addColorStop(1, 'rgba(255,223,148,0)'); dot(0, -29.4, 11, f); g.globalAlpha = k; fillIn([[-2, -26.4], [2, -26.4], [3, -32], [-3, -32]], '#fff2b8'); rect(-.3, -32, .6, 5.6, '#242a30'); g.globalAlpha = 1;
+  });
+}
+/* 총에 맞아 부서진 등. 밑동만 서 있고 윗동이 옆에 넘어져 있다. q는 사라져 가는 정도 */
+const shards = (x, y, col) => { for (let i = 0; i < 6; i++) { const a = rnd(i * 3.1) * TAU, d = 2 + rnd(i * 5.7) * 5, u = x + Math.cos(a) * d * 1.3, v = y + Math.sin(a) * d * .5, r = .8 + rnd(i) * .7; fillIn([0, 1, 2].map(k => [u + Math.cos(a * 3 + k * 2.1) * r * 1.5, v + Math.sin(a * 3 + k * 2.1) * r]), col); } };
+const FELLED = [
+  c => { frame([[[[0, 0], [.6, -9]], '#242a30', 1.7], [[[3, .6], [20, 4.6]], '#242a30', 1.7]]); rect(-2.2, -2.4, 4.4, 2.6, '#242a30'); poly([[19, 2], [24.6, 2.6], [24, 7.6], [18.4, 7]], '#6d7876'); shards(24, 8, '#dfe6da'); },
+  c => { box(0, 1.6, 12, 12, 2.6, '#6d5c42'); poly(hull(disc(9, 4, 6.4, 1.2).concat(disc(3, 1.2, 5.2, 1.2))), shade(c.steel, .8)); poly(disc(9, 4, 6.4, 1.2), '#4c5350'); shards(11, 9, '#dfe6da'); },
+  c => { const k = box(0, 2, 15, 13, 6, shade(c.steel, .75)); poly([up(k.L, 6), up(k.B, 6), [k.B[0] - 2, k.B[1] - 10], [k.L[0] + 3, k.L[1] - 9]], shade(c.steel, .5)); poly(disc(12, -1, 9, .9), '#78816e'); for (const q of [0, 5]) { const d = disc(12, -1, 9, .9); line([d[q], d[q + 10]], 'rgba(40,27,18,.5)', .7); } shards(8, 9, '#8d9684'); },
+  c => { box(0, .8, 6, 6, 1.6, '#a59f90'); frame([[[[0, -1.4], [-.8, -12]], '#8b969b', 1.9], [[[2, 1.4], [21, 6]], '#8b969b', 1.9]]); g.save(); g.translate(22, 7); g.rotate(.8); camera(0, 0, 1); g.restore(); shards(17, 10, '#2c3338'); }
+];
+function felled(ctx, x, y, era, team, q) { ctx.save(); ctx.globalAlpha *= 1 - Math.max(0, q - .6) / .4; put(ctx, x, y, ['felled', era, team].join(), [-16, -20, 54, 38], () => FELLED[era](TEAM[team])); ctx.restore(); }
 const lampman = k => { g.scale(.64, .64); body('#3a3f4a', '#4d4438', k < 0 ? 0 : Math.sin(k / 8 * TAU)); rect(-4.3, -9.4, 8.6, 1.4, '#6b4a2a'); g.fillStyle = '#4a4036'; g.beginPath(); g.moveTo(-4.8, -19); g.quadraticCurveTo(-4.8, -24.4, .6, -24); g.quadraticCurveTo(5.4, -23.4, 4.8, -19); g.closePath(); g.fill(); g.lineCap = 'round'; line([[1, -18.9], [6.4, -18.6]], '#2f2821', 1.5); };
-/* 점등원. 원본에서 해가 지면 등을 켜고 다니던 사람이다. o: k 걸음, face, up 장대를 든 정도 0~1 */
+/* 가스등이 없어진 뒤에는 공구함을 든 기사가 세우러 간다. 현대에는 안전모에 형광 조끼를 입는다 */
+const fitter = (era, k) => {
+  g.scale(.64, .64); body(['', '#6d6249', '#5e6a55', '#3d4a58'][era], '#3b3831', k < 0 ? 0 : Math.sin(k / 8 * TAU));
+  if (era > 2) { rect(-4.3, -14, 8.6, 6.6, '#e5872c'); rect(-4.3, -11.2, 8.6, 1.3, '#f2ecc8'); g.beginPath(); g.ellipse(0, -19.4, 4.9, 4.9, 0, Math.PI, 0); g.fillStyle = '#efe9d6'; g.fill(); rect(-5.4, -20, 12, 1.4, '#d8d0b8'); }
+  else { rect(-3.2, -14, 1.4, 8, '#3b3831'); rect(1.6, -14, 1.4, 8, '#3b3831'); g.fillStyle = '#4a4036'; g.beginPath(); g.moveTo(-4.8, -19); g.quadraticCurveTo(-4.8, -24, .6, -23.6); g.quadraticCurveTo(5.2, -23, 4.8, -19); g.closePath(); g.fill(); g.lineCap = 'round'; line([[1, -18.9], [6.4, -18.6]], '#2f2821', 1.5); }
+  frame([[[[6.4, -8.6], [6.4, -10.4], [11.4, -10.4], [11.4, -8.6]], '#8d7a55', 1]]); poly([[4, -8.8], [13.8, -8.8], [13.8, -3], [4, -3]], era > 2 ? '#c23f2c' : '#7b5432'); rect(4, -6.4, 9.8, 1, 'rgba(40,27,18,.5)');
+};
+/* 점등원. 원본에서 해가 지면 등을 켜고 다니던 사람이다. o: k 걸음, face, up 장대를 든 정도 0~1, era */
 function lighter(ctx, x, y, o) {
+  if (o.era) { live(ctx, x, y, () => oval(-1, .3, 5.4, 2.1, SHADE)); ctx.save(); ctx.translate(x, y); if (o.face < 0) ctx.scale(-1, 1); put(ctx, 0, 0, ['fitter', o.era, Math.floor(o.k)].join(), [-10, -23, 25, 26], () => fitter(o.era, o.k), .5); ctx.restore(); return; }
   live(ctx, x, y, () => {
     oval(-1, .3, 5.4, 2.1, SHADE); if (o.face < 0) g.scale(-1, 1);
     const a = -.62 - o.up * .84, r = [3.4 + o.up * 1.4, -8.6]; frame([[[[r[0] - Math.cos(a) * 8 * (1 - o.up), r[1] - Math.sin(a) * 8 * (1 - o.up)], [r[0] + Math.cos(a) * 21, r[1] + Math.sin(a) * 21]], '#8b6640', 1.2]], LIVE);
@@ -1463,7 +1576,11 @@ const ICONS = {
   town: [() => { box(6, 1, 15, 12, 13, '#a9533d'); roof(6, 1, 16, 13, 13, 8, SLATE, '#a9533d'); gaslight(-8, 5, 25); }, .39, .39, .76],
   flag: [() => { rect(-.9, -26, 1.8, 28, '#6b4a2e'); dot(0, -26, 1.6, '#c9a24a'); poly([[.9, -25], [8, -23.4], [16, -25.4], [16, -13.6], [8, -11.6], [.9, -13]], TEAM[0].flag); poly([[5, -18.6], [8.6, -21.8], [12.2, -18.8], [8.6, -15.4]], '#efe6d0'); }, .54, .3, .92],
   miner: [() => miner(0, 'walk', 0), .84, .4, .95],
-  lamp: [() => gaslight(0, 0, 29, '#fff2b8'), .5, .5, .93],
+  loco: [() => wagon(.42, 0, 0, 0), .5, .5, .72],
+  lamp0: [() => gaslight(0, 0, 29, '#fff2b8'), .5, .5, .93],
+  lamp1: [() => LAMPS[1].draw(1, 1.1, TEAM[0]), .6, .5, .74],
+  lamp2: [() => LAMPS[2].draw(1, 1.1, TEAM[0]), .44, .5, .78],
+  lamp3: [() => LAMPS[3].draw(1, 0, TEAM[0]), .5, .5, .92],
   hammer: [() => { g.rotate(-.72); g.lineCap = 'round'; line([[0, 0], [15, 0]], '#7a5434', 2.6); poly([[13, -5.2], [18, -5.2], [18, 5.2], [13, 5.2]], '#8f999e'); }, .68, .24, .84],
 };
 /* 건물 그림의 이름은 건물과 시대를 이은 것이다 */
@@ -1496,5 +1613,5 @@ function icon(ctx, name, px) {
   ctx.drawImage(c, 0, 0); sharp = old;
 }
 
-root.Art = { STUFF, BARE, setScale, tick, unit, soldier, trench, parapet, rider, rig, fallen, wreck, muzzle, traits, height, bearing, tent, campfire, smoke, flash, burst, base, yard, mine, hill, ore, house, school, paddock, sight, lamp, shine, lighter, parked, town, mark, tree, rock, rail, railY, ground, icon };
+root.Art = { STUFF, BARE, setScale, tick, unit, soldier, trench, parapet, rider, rig, fallen, wreck, muzzle, traits, height, bearing, tent, campfire, smoke, flash, burst, flag, base, yard, rubble, mine, hill, ore, house, school, paddock, sight, lamp, shine, felled, lighter, parked, town, mark, tree, rock, rail, railY, ground, icon };
 })(typeof self !== 'undefined' ? self : this);

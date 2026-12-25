@@ -21,6 +21,13 @@ const TROOPS = {
     [null, ['복엽기', '강과 숲을 넘는다', '대공포에 약하다'], ['전투기', '빠르게 강과 숲을 넘는다', '대공포에 약하다'], ['헬기', '한자리에 떠서 쏜다', '대공포에 약하다']]
   ]
 };
+/* NATION[나라] = [이름, 짓는 법, 나은 점, 모자란 점]. 여는 데 돈이 들지 않고 언제든 바꾼다 */
+const NATION = {
+  uk: ['영국', '정해진 터에 지어서 쉽다', '건물을 빨리 짓는다', '지을 자리를 못 고른다'],
+  fr: ['프랑스', '기지나 건물 곁에 이어 짓는다', '참호를 빨리 판다', '걸음이 조금 느리다'],
+  de: ['독일', '철길 곁에 짓는다', '대포가 세다', '빈자리를 채우는 값이 비싸다'],
+  us: ['미국', '가 본 곳이면 어디든 짓는다', '부대가 빨리 모인다', '건물이 비싸고 오래 걸린다']
+}, NATIONS = Object.keys(NATION);
 /* 1차 대전부터 병과마다 저절로 하는 일. 싸우는 단추를 늘리는 대신 어디에 세워 둘지가 중요해진다 */
 const DUTY = { rifle: '의무병이 고치고, 서 있으면 참호를 판다', gun: '서 있으면 포좌를 쌓고 더 멀리 쏜다', horse: '서 있으면 망을 보고 더 멀리 본다' };
 /* 학교 값과 한 판에 받는 돈. 져도 조금은 받아서 다음 학교가 늘 가까워진다 */
@@ -29,8 +36,10 @@ const COST = [300, 500], PURSE = 300, WIN = 300, LOSS = 100;
 const EASY = 2;
 
 /* ---------- 갖고 있는 것 ---------- */
-const SAVE = 'mini-rts-town', fresh = () => ({ v: 1, money: PURSE, win: 0, loss: 0, lvl: { rifle: 0, gun: 0, horse: 0 }, lamps: 0 });
-const valid = t => t && t.v === 1 && t.lvl ? t : null;
+/* foe는 지난 판에 붙은 나라다 */
+const SAVE = 'mini-rts-town', fresh = () => ({ v: 1, money: PURSE, win: 0, loss: 0, lvl: { rifle: 0, gun: 0, horse: 0 }, lamps: 0, nation: 'uk', foe: '' });
+/* 나라가 생기기 전에 저장한 도시도 그대로 이어 쓴다 */
+const valid = t => t && t.v === 1 && t.lvl ? Object.assign(fresh(), t, NATION[t.nation] ? null : { nation: 'uk' }) : null;
 let own = fresh();
 function keep() { try { localStorage.setItem(SAVE, JSON.stringify(own)); } catch (_) { /* 저장을 막아 둔 창 */ } }
 function kept() { try { return valid(JSON.parse(localStorage.getItem(SAVE))); } catch (_) { return null; } }
@@ -131,7 +140,7 @@ function things(add, all) {
       if (lvl > 1) { const [e, f] = at(15, 16.4); add(f, () => Art.parked(g, e, f, 2.4)); }
     }
   }
-  if (near(HQ.x, HQ.y, 6)) add(HQ.y + .3, () => Art.base(g, HQ.x, HQ.y, 0, { era: 0, time: t, turn: 0, heat: 0, hurt: 0 }));
+  if (near(HQ.x, HQ.y, 6)) add(HQ.y + .3, () => Art.base(g, HQ.x, HQ.y, 0, { nation: own.nation, era: 0, time: t, turn: 0, heat: 0, hurt: 0 }));
   if (near(PARADE.x, PARADE.y, 7)) parade(add);
 }
 /* 데려갈 부대가 가스등 시대 차림으로 줄을 맞춰 선다. 왼쪽 반은 첫 갈래고, 갈래를 열면 오른쪽 반이 찬다 */
@@ -217,13 +226,13 @@ function plant() {
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }, board = $('board'), ages = el('div', 'ages');
   ERA.forEach((name, era) => { const e = el('span', '', name); e.style.gridRow = era * 2 + 3; ages.append(e); }); board.append(ages);
   trees = Object.fromEntries(KINDS.map(k => {
-    const box = el('div', 'tree'), root = el('button', 'root flat', CORPS[k] + ' 학교'), lvl = el('em'), nodes = [];
+    const box = el('div', 'tree'), root = el('button', 'root', CORPS[k] + ' 학교'), lvl = el('em'), nodes = [];
     root.type = 'button'; root.append(lvl); box.append(root); root.addEventListener('click', () => { if (!swept) { go('town'); point(k); } });
     ERA.forEach((_, era) => {
       const s = svg('svg', { viewBox: `0 0 268 ${TALL}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' }); s.style.gridRow = era * 2 + 2; box.append(s);
       for (const line of [2, 0, 1]) {
         const t = TROOPS[k][line][era]; if (!t) continue;
-        const b = el('button', 'flat'), c = el('canvas'), v = { line, era, b, c, p: svg('path', { d: path(line, era) }), shut: null };
+        const b = el('button'), c = el('canvas'), v = { line, era, b, c, p: svg('path', { d: path(line, era) }), shut: null };
         b.type = 'button'; b.style.gridRow = era * 2 + 3; b.style.gridColumn = [2, 3, 1][line]; c.width = c.height = 132; b.append(c, el('b', '', t[0])); s.append(v.p); box.append(b); nodes.push(v);
         b.addEventListener('click', () => { if (swept) return; corps = k; mark = { line, era }; refresh(); });
       }
@@ -238,7 +247,7 @@ function prune() {
     for (const v of nodes) {
       const shut = v.line > own.lvl[k], here = k === corps, chosen = here && v.line === mark.line && v.era === mark.era, on = here && passed(v.line, v.era);
       if (shut !== v.shut) { v.shut = shut; const c = v.c.getContext('2d'); c.clearRect(0, 0, 132, 132); c.drawImage(pic(k + v.line + v.era, shut), 0, 0, 132, 132); }
-      ui.css(v.b, ['flat', shut && 'shut', chosen && 'on', news[k] === v.line && 'hint']); v.b.setAttribute('aria-pressed', chosen); v.p.setAttribute('class', on ? 'on' : shut ? 'shut' : '');
+      ui.css(v.b, [shut && 'shut', chosen && 'on', news[k] === v.line && 'hint']); v.b.setAttribute('aria-pressed', chosen); v.p.setAttribute('class', on ? 'on' : shut ? 'shut' : '');
       /* 고른 길이 다른 금 위로 지나간다 */
       if (on) v.p.parentNode.append(v.p);
     }
@@ -262,11 +271,13 @@ function refresh() {
   for (const k of KINDS) {
     const r = rows[k], n = own.lvl[k], cost = price(k), done = cost === undefined;
     ui.pic(r.pic, k + Math.min(n + 1, 2) + (n ? 1 : 0)); ui.put(r.lvl, n + ' / ' + COST.length); ui.put(r.note, done ? firstOf(k, 1) + ', ' + josa(firstOf(k, 2), '을', '를') + ' 쓴다' : josa(firstOf(k, n + 1), '이', '가') + ' 열린다');
-    ui.put(r.cost, done ? '' : '£' + cost); ui.css(r.cost, ['cost', !done && !able(k) && 'poor']); r.el.disabled = done; ui.css(r.el, [!done && !able(k) && 'no']);
+    r.cost.hidden = r.el.disabled = done; ui.put(r.cost, done ? '' : '£' + cost); ui.css(r.cost, ['push', !able(k) && 'no poor']); ui.css(r.el, ['row']);
   }
   for (const b of $('tabs').children) { const now = b.dataset.tab === tab; ui.css(b, [now && 'on']); b.setAttribute('aria-current', now ? 'page' : 'false'); }
-  for (const b of $('kinds').children) ui.css(b, ['flat', b.dataset.kind === corps && 'on']);
-  $('schools').hidden = tab !== 'town'; $('sally').hidden = tab !== 'march'; $('troops').hidden = $('board').parentNode.hidden = tab !== 'army';
+  for (const b of $('kinds').children) ui.css(b, ['push', b.dataset.kind === corps && 'on']);
+  for (const b of $('flags').children) { const now = b.dataset.nation === own.nation; ui.css(b, ['push', now && 'on']); b.setAttribute('aria-pressed', now); }
+  NATION[own.nation].slice(1).forEach((v, i) => ui.put($(['lay', 'edge', 'flaw'][i]), v));
+  $('schools').hidden = tab !== 'town'; $('sally').hidden = $('nations').hidden = tab !== 'march'; $('troops').hidden = $('board').parentNode.hidden = tab !== 'army';
   if (tab !== 'army') return;
   prune();
   const t = TROOPS[corps][mark.line][mark.era], shut = mark.line > own.lvl[corps];
@@ -294,10 +305,11 @@ function setup(o) {
   const last = LAMPS[LIT + own.lamps - 1]; walker = Object.assign(beside(last), { s: last.s, t: last.t, face: 1, k: -1, up: 0, on: -1, glow: 1, job: null });
   const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
   rows = Object.fromEntries(KINDS.map(k => {
-    const e = el('button'), what = el('span'), name = el('b'), lvl = el('em'), note = el('small'), cost = el('span', 'cost'), c = el('canvas');
+    const e = el('button', 'row'), what = el('span'), name = el('b'), lvl = el('em'), note = el('small'), cost = el('span', 'push'), c = el('canvas');
     e.type = 'button'; name.append(CORPS[k] + ' 학교', lvl); what.append(name, note); e.append(c, what, cost); e.addEventListener('click', () => build(k)); $('schools').append(e);
     return [k, { el: e, pic: c, lvl, note, cost }];
   }));
+  for (const n of NATIONS) { const b = el('button', 'push'), c = el('canvas'); b.type = 'button'; b.dataset.nation = n; ui.banner(c, n); b.append(c, NATION[n][0]); b.addEventListener('click', () => { own.nation = n; keep(); refresh(); }); $('flags').append(b); }
   for (const b of $('tabs').children) b.addEventListener('click', () => go(b.dataset.tab));
   for (const b of $('kinds').children) b.addEventListener('click', () => climb(b.dataset.kind));
   $('sally').addEventListener('click', () => ui.start());
@@ -312,8 +324,10 @@ function setup(o) {
 function show(done) { on = true; document.body.classList.add('lobby'); $('lobby').hidden = false; tab = done && KINDS.some(able) ? 'town' : 'march'; cam = null; sharp = 0; word = null; refresh(); Sound.tune('lobby'); }
 function hide() { on = false; document.body.classList.remove('lobby'); $('lobby').hidden = true; dust = []; }
 function earn(win) { const n = win ? WIN : LOSS; own.money += n; own[win ? 'win' : 'loss']++; keep(); return n; }
+/* 이번 판의 두 나라. 적은 나머지 셋 가운데서 나오고, 지난 판과는 다른 나라다 */
+function nations() { const list = NATIONS.filter(n => n !== own.nation && n !== own.foe); own.foe = list[Math.floor(Math.random() * list.length)]; keep(); return [own.nation, own.foe]; }
 /* 이번 판에 두 편이 쓸 수 있는 갈래 */
 function sides() { const full = own.win + own.loss >= EASY, all = f => Object.fromEntries(KINDS.map(k => [k, f(k)])); return [all(k => [0, 1, 2].slice(0, own.lvl[k] + 1)), all(() => full ? [0, 1, 2] : [0])]; }
 
-root.Lobby = { ERA, TROOPS, get town() { return own; }, get tab() { return tab; }, get on() { return on; }, setup, show, hide, frame, earn, sides, go, start() { ui.start(); }, where(x, y) { return [(x - cam.x) * cam.c + cam.px, (y - cam.y) * cam.c + cam.py]; } };
+root.Lobby = { ERA, TROOPS, NATION, nations, get town() { return own; }, get tab() { return tab; }, get on() { return on; }, setup, show, hide, frame, earn, sides, go, start() { ui.start(); }, where(x, y) { return [(x - cam.x) * cam.c + cam.px, (y - cam.y) * cam.c + cam.py]; } };
 })(typeof self !== 'undefined' ? self : this);
