@@ -1,13 +1,13 @@
 /* 회의 그림: 조선 열여섯을 나눈다 */
 const SEA = { rock: '#2f4d57', edge: '#8fb0ae', face: '#0e2230', floor: '#e2c68a', shade: '#a98c56', glow: '#fff6dc' };
 const lay = (g, list) => { for (const L of list) { shapes(g, Array.isArray(L.p[0]) ? L.p : [L.p]); g.fillStyle = L.c; g.fill(); } };
-function bay(g) {
+function bay(g, at = [70, 72, 0.94]) {
   cut(g, [0, 0, 172, 0, 172, 150, 0, 150], '#0f2f45'); cut(g, [0, 26, 60, 22, 172, 30, 172, 150, 0, 150], '#17465c'); cut(g, [0, 48, 80, 44, 172, 50, 172, 150, 0, 150], '#236272');
   for (const [x, y, r] of [[16, 30, 1.2], [44, 38, 0.9], [64, 27, 1], [94, 36, 0.8], [156, 60, 1], [30, 50, 0.8]]) cut(g, star4(x, y, r * 1.4), '#dff0e8');
   moon(g, 140, 38, 12); cut(g, [0, 66, 172, 66, 172, 110, 0, 110], '#1f7d8c'); cut(g, [0, 78, 50, 76, 110, 79, 172, 76, 172, 110, 0, 110], '#2a93a0');
   for (const [x, y, l, c] of [[132, 70, 26, '#bfe6df'], [146, 74, 18, '#bfe6df'], [138, 79, 30, '#bfe6df'], [20, 71, 14, '#5fb6bc'], [8, 82, 18, '#7cc7c8'], [60, 84, 22, '#7cc7c8'], [104, 85, 16, '#7cc7c8']]) cut(g, nick(x - l / 2, y, x + l / 2, y + 0.3, 1.5), c);
   /* 해적선 */
-  g.save(); g.translate(70, 72); g.scale(0.94, 0.94);
+  g.save(); g.translate(at[0], at[1]); g.scale(at[2], at[2]);
   for (const [x, h] of [[-13, 40], [9, 46]]) cut(g, block(x - 0.9, -h, x + 0.9, -4), '#2a1a14');
   const sail = (x, y, w, h) => { cut(g, [x - w, y, x + w, y, x + w * 0.86, y + h * 0.5, x + w * 1.06, y + h, x - w * 0.94, y + h, x - w * 1.12, y + h * 0.5], '#e9dcc0'); cut(g, [x + w * 0.2, y, x + w, y, x + w * 0.86, y + h * 0.5, x + w * 1.06, y + h, x + w * 0.1, y + h], '#bca986'); };
   sail(-13, -37, 8, 11); sail(-13, -24, 10, 13); sail(9, -43, 9, 13); sail(9, -28, 11.4, 15);
@@ -47,7 +47,7 @@ const CREW = {
     STAY.forEach((id, i) => { const x = 19 + (i % 5) * 33.4, y = 51 + Math.floor(i / 5) * 40.4; put(g, id, x, y, th, { k: 0.84, form: 1, look: [0.6, 0.1] }); digits(g, CALL[id], x, y + 8.4, 7, INK); });
   },
 };
-const SHEET = { title: '조선 열여섯을 나눈다', sub: '조선이 아닌 여섯은 해적으로 간다. 스킬은 그대로다', cards: [
+var SHEET = { title: '조선 열여섯을 나눈다', sub: '조선이 아닌 여섯은 해적으로 간다. 스킬은 그대로다', cards: [
   { big: 1, name: '해적', size: 32, dark: '#0a1c2a', text: '배와 보물과 화약. 여섯의 스킬이 그대로 어울린다', draw: CREW.crew },
   { wide: 200, name: '옮겨 가는 여섯', size: 20, dark: '#0a1c2a', text: '위가 지금, 아래가 새 모습', draw: CREW.move },
   { wide: 208, name: '남는 열', size: 20, dark: '#170c08', text: '테마마다 열이 안 넘으니 연장통이 한눈에 보인다', draw: CREW.stay },

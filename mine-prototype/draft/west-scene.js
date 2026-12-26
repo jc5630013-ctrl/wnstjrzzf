@@ -53,7 +53,7 @@ const WEST = {
     [['boot', '박차 장화', -2], ['skull', '소머리뼈', 0], ['lasso', '올가미', 0], ['wanted', '수배지', 0]].forEach(([id, name, dx], i) => { const x = 22 + i * 42.6; put(g, id, x + dx, 59, SUNSET, { k: id === 'lasso' ? 1.02 : id === 'wanted' ? 1.12 : 1.16, form: 0, look: [0.7, 0.1], ...sh }); if (id === 'wanted') digits(g, '수배', x, 35.6, 7.2, INK); digits(g, name, x, 70.6, 8.4, PAPER, INK); });
   },
 };
-const SHEET = { title: '서부를 서부답게', sub: '스킬은 그대로 두고 이름과 외형만 바꾼다', cards: [
+var SHEET = { title: '서부를 서부답게', sub: '스킬은 그대로 두고 이름과 외형만 바꾼다', cards: [
   { big: 1, name: '황야의 넷', size: 30, dark: '#4a1a18', text: '총은 총답게, 나머지는 서부 하면 떠오르는 것으로', draw: WEST.gang },
   { no: '싸우기', noSize: 16, tag: ROLES.fight.color, name: '육혈포', dark: '#4a1a18', text: '여섯 발, 잡으면 한 발 더', draw: WEST.colt },
   { no: '캐기', noSize: 16, tag: ROLES.dig.color, name: '기관차', text: '캔 광물을 하나씩 더 싣는다', draw: WEST.train },

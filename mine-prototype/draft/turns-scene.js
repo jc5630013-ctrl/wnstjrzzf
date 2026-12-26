@@ -38,7 +38,7 @@ const PLAY2 = {
     our('shield', 0, 4); our('miner', 2, 4, { crown: [0, 26, 0] }); our('healer', 3, 4); our('mage', 4, 4);
     for (const [, f] of L.sort((a, b) => a[0] - b[0])) f();
     const [sx, sy] = at(2.5, 1.66); cresc(g, sx, sy + 6, 33, -2.72, -0.42, 7, PAPER, 0.42); drawGlint(g, sx - 27, sy - 7, 6, GOLD); drawGlint(g, sx + 29, sy - 6, 7, GOLD);
-    button(g, 33, 149.6, 66, 17, '움직이기', 'swap'); button(g, 103, 147.6, 62, 19, '스킬', 'blade', true);
+    button(g, 20, 149.6, 66, 17, '움직이기', 'swap'); button(g, 90, 147.6, 62, 19, '스킬', 'blade', true);
   },
   road(g) {
     const H = 170, th = CAVES[2], X = i => 9 + i * 17.2, Y = i => 144 - i * 19.4;
@@ -68,7 +68,7 @@ const PLAY2 = {
     cut(g, [0, 144.6, 172, 144.6, 172, H, 0, H], '#2a1712'); cut(g, [0, 144.6, 172, 144.6, 172, 146, 0, 146], th.edge); button(g, 33, 148.8, 66, 18.4, '뛰기', 'up', true); button(g, 103, 150, 62, 17, '스킬', 'blade');
   },
 };
-const SHEET = { title: '한 차례에 하나씩', sub: '움직일지 스킬을 쓸지 고른다', cards: [
+var SHEET = { title: '한 차례에 하나씩', sub: '움직일지 스킬을 쓸지 고른다', cards: [
   { no: 21, wide: 340, name: '도깨비 체스', size: 27, text: '폰은 그냥 폰이고, 뒷줄은 내 덱이다<br>대장을 먼저 잡으면 이긴다', draw: PLAY2.chess },
   { no: 22, wide: 340, name: '굴 건너기', size: 27, dark: '#2a1208', text: '한 칸 뛰면 광차와 벌레도 한 칸 움직인다<br>길이 막히면 뛰는 대신 스킬을 쓴다', draw: PLAY2.road },
 ] };
