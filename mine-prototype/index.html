@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>60초 광산</title>
-<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러로, 닭이 울기 전 60초 안에 캔 광물을 굴 가운데 문에 다 박고 몬스터를 잡으면 문이 열린다. 조선, 신성, 판타지, 서부 네 테마의 연장 스물여덟으로 덱을 짜고 성장 나무에서 스킬을 강화할지 바꿀지 고른 다음 직접 누르며, 굴마다 매달린 바위, 살얼음, 화약통, 등불, 수정을 눌러 몬스터 떼를 한꺼번에 잡는다. 이기다 보면 온통 금인 황금굴이 열리고, 끝없는 굴에서는 층마다 규칙을 바꾸는 카드를 고르며 내려가 도전장으로 친구와 깊이를 겨룬다. One-eyed goblin tools mine ore and fight black bugs and five kings in a top-down 60-second auto battler with deck building, tap-to-use skills, tappable cave traps and an endless roguelike cave to race friends in.">
+<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러로, 닭이 울기 전 60초 안에 캔 광물을 굴 가운데 문에 다 박고 몬스터를 잡으면 문이 열린다. 조선, 도깨비, 해적, 서부, 판타지, 신성 여섯 테마의 연장 스물넷을 하나씩 모아 넷으로 덱을 짜고, 성장 나무에서 스킬을 강화할지 바꿀지 움직이는 그림을 보고 고른 다음 직접 누른다. 깬 층은 시련의 조건을 지켜 다시 깨면 엽전을 더 받고, 끝없는 굴에서는 층마다 규칙을 바꾸는 카드를 고르며 내려가 도전장으로 친구와 깊이를 겨룬다. One-eyed goblin tools mine ore and fight black bugs and five kings in a top-down 60-second auto battler with six themed decks, tap-to-use skills, growth trees, trials and an endless roguelike cave.">
 <style>
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Text.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Heavy.woff2) format('woff2');font-weight:800;font-display:swap}
@@ -137,7 +137,8 @@ b,h1,h2,h3{font-weight:800}
 .twigs>.on{--f:var(--gold)!important}.twigs>.ripe:not(.stone){animation:lure .9s steps(2) infinite}.twigs>.live{--f:var(--ink)!important;animation:none!important}
 .twigs .stone.ripe b{color:var(--gold)}
 @keyframes lure{50%{--f:var(--red)}}
-@media(max-width:345px){.twigs{grid-template-columns:minmax(0,1fr) repeat(5,39px);gap:3px}.twigs b{font-size:10.5px}}
+@media(max-width:345px){.twigs{grid-template-columns:minmax(0,1fr) repeat(5,39px);gap:3px}.twigs b{font-size:10.5px}#about .many{font-size:14.5px!important;gap:2px!important;padding-left:2px;padding-right:2px}.many>img{width:17px;height:17px}#power{gap:6px!important;padding-left:7px!important}.pips{gap:2px!important}.try{gap:3px}.try b{font-size:17.5px;gap:2px}#tree header{padding-left:12px}#tree h2{font-size:18.5px}#tree h2 img{display:none}#worth{font-size:16px;gap:6px}#medal{width:40px}}
+.try img,#tree header img,.mine>b img{flex:none}
 /* 이름표. 이름 뒤에 역할이 그 색으로 붙는다 */
 .tag{position:absolute;left:-1px;bottom:-1px;display:flex;line-height:1;color:var(--ink)}
 .tag>*{display:block;padding:7px 15px 5px 6px;background:var(--paper);font-size:21px;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 100%,0 100%)}
@@ -164,7 +165,7 @@ b,h1,h2,h3{font-weight:800}
 #view div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:calc(8px*var(--k));height:calc(51px*var(--k));padding:0 calc(3px*var(--k)) 0 calc(7px*var(--k))}
 #view p{display:flex;align-items:center;gap:calc(8px*var(--k));font-weight:800;font-size:calc(16.5px*var(--k));line-height:1.18;text-align:left;text-wrap:balance}
 #view em{flex:none;padding:calc(6px*var(--k)) calc(7px*var(--k)) calc(4px*var(--k));font-size:calc(15px*var(--k))}
-#view .btn{--h:6px;width:auto;min-width:calc(84px*var(--k));min-height:calc(43px*var(--k));padding:1px calc(9px*var(--k)) var(--h);font-size:calc(17px*var(--k));white-space:nowrap}
+#view .btn{--h:6px;width:auto;min-width:calc(84px*var(--k));min-height:max(39px,calc(43px*var(--k)));padding:1px calc(9px*var(--k)) var(--h);font-size:calc(17px*var(--k));white-space:nowrap}
 .leaf{position:absolute;--f:#5f8375;--g:#2c443b}
 .leaf button{position:relative;display:block;width:100%;height:100%;padding:calc(4px*var(--k)) calc(4px*var(--k)) calc(8px*var(--k));--q:calc(8px*var(--k));clip-path:var(--cut);background:linear-gradient(var(--f) calc(100% - 4px*var(--k)),var(--g) 0)}
 .leaf button:active{transform:translateY(3px)}
@@ -182,15 +183,18 @@ b,h1,h2,h3{font-weight:800}
 .pow{grid-row:3;grid-column:2;display:grid;gap:4px}
 .pow span{display:flex;align-items:center;gap:7px}
 .pow i{display:block;flex:1;height:16px;background:linear-gradient(90deg,var(--ink) calc(var(--n)*100%),var(--gold) 0 calc(var(--m)*100%),#d9ceb0 0)}
-#about .btn{grid-row:3;grid-column:1;min-height:52px;height:52px;font-size:21px}
+#about .btn{grid-row:3;grid-column:1;min-height:52px;height:52px;font-size:21px}#about .btn img{flex:none}
 .lift{display:inline-flex;align-items:center;gap:3px;margin-right:4px}
+#about .many{font-size:min(17.5px,4.86vw);gap:3px}.many .lift{gap:2px}
 /* 테마를 고르는 책갈피와, 옆으로 밀어서 넘기는 풍경. 풍경 하나에 한 테마의 넷이 서 있다 */
 #shelf{flex:2 1 auto;height:168px;min-height:150px;max-height:260px;display:flex;flex-direction:column}
-#themes{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;height:34px}
-#themes button{position:relative;display:grid;place-items:center;background:linear-gradient(var(--edge) 2px,var(--mark) 2px);clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 100%,0 100%)}
+#themes{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:0;height:34px;margin:0 -2px}
+/* 보이는 책갈피는 ::after이고, 누르는 칸은 위로 더 넓다 */
+#themes button{position:relative;isolation:isolate;display:grid;place-items:center;height:42px;margin-top:-8px;padding-top:8px}
+#themes button::after{content:'';position:absolute;z-index:-1;inset:8px 2px 0;background:linear-gradient(var(--edge) 2px,var(--mark) 2px);clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 100%,0 100%)}
 #themes button img{opacity:.8}
-#themes .now{background:var(--paper)}#themes .now img{opacity:1}
-#themes .fresh::before{content:'';position:absolute;right:3px;top:2px;width:15px;height:15px;background:var(--gold);clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)}
+#themes .now::after{background:var(--paper)}#themes .now img{opacity:1}
+#themes .fresh::before{content:'';position:absolute;right:5px;top:10px;width:15px;height:15px;background:var(--gold);clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)}
 #all{flex:1;min-height:0;display:flex;overflow:auto hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--paper);padding:3px 0}
 #all::-webkit-scrollbar{display:none}
 .page{position:relative;flex:none;width:100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;padding:0 3px}
@@ -207,14 +211,16 @@ b,h1,h2,h3{font-weight:800}
 .page .sel::before{content:'';position:absolute;inset:0;border:3px solid var(--gold);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .page .fresh::after{content:'';position:absolute;left:3px;top:24px;width:17px;height:17px;background:var(--red);clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)}
 /* 테마의 힘. 넷을 채우면 켜진다 */
-#power{flex:none;height:32px;margin-top:4px;display:flex;align-items:center;gap:9px;padding:0 6px 0 9px;color:var(--lamp);background:var(--face);--q:5px;clip-path:var(--cut);font-weight:800;line-height:1.08;white-space:nowrap}
+#power{position:relative;isolation:isolate;flex:none;height:32px;margin-top:4px;display:flex;align-items:center;gap:9px;padding:0 6px 0 9px;color:var(--lamp);font-weight:800;line-height:1.08;white-space:nowrap}
+#power::before{content:'';position:absolute;z-index:-1;inset:0;background:var(--face);--q:5px;clip-path:var(--cut)}
 #power b{font-size:min(16px,4.4vw)}
 #power p{flex:1;font-size:min(13.5px,3.7vw);letter-spacing:-.3px;overflow:hidden}#power p:not(:last-child){font-size:min(12.5px,3.45vw);line-height:1.12}
 .pips{display:flex;gap:4px}
 .pips i{width:12px;height:12px;background:var(--mark);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 .pips .lit{background:var(--gold)}
-#power.on{background:var(--gold);color:var(--ink)}#power.on .lit{background:var(--ink)}
-#power button{height:27px;padding:2px 9px 0;font-size:14px;color:var(--ink);background:var(--gold);--q:5px;clip-path:var(--cut)}
+#power.on{color:var(--ink)}#power.on::before{background:var(--gold)}#power.on .lit{background:var(--ink)}
+#power button{position:relative;isolation:isolate;height:28px;padding:2px 10px 0;font-size:14px;color:var(--ink)}
+#power button::before{content:'';position:absolute;z-index:-1;inset:0;background:var(--gold);--q:5px;clip-path:var(--cut)}#power button::after{content:'';position:absolute;inset:-9px -6px}
 .tool{position:relative;overflow:hidden;height:100%;display:grid;justify-items:center;align-content:end;padding-bottom:9px}
 .tool.sel{--c:#fffdf4;--l:var(--gold);--d:var(--gold)}
 

@@ -270,7 +270,7 @@ function shelves() {
   const el = $('all');
   if (!el.firstChild) {
     el.innerHTML = ORDER.map(k => `<div class="page" role="tabpanel" id="page-${k}" aria-label="${THEMES[k].name}"><canvas></canvas><div>${four(k).map(h => `<button class="tool ${h.role}" id="all-${h.id}" data-id="${h.id}"></button>`).join('')}</div></div>`).join('');
-    ORDER.forEach((k, i) => hang($('page-' + k).firstChild, landOf(k), () => tab === 'box' && $('tree').hidden && $('panel').hidden && Math.abs(el.scrollLeft - i * el.clientWidth) < el.clientWidth - 2));
+    ORDER.forEach((k, i) => hang($('page-' + k).firstChild, { ...landOf(k), half: true }, () => tab === 'box' && $('tree').hidden && $('panel').hidden && Math.abs(el.scrollLeft - i * el.clientWidth) < el.clientWidth - 2));
   }
   $('themes').innerHTML = ORDER.map(k => `<button role="tab" id="theme-${k}" data-theme="${k}" aria-label="${THEMES[k].name}" aria-selected="${k === shelf}" class="${k === shelf ? 'now' : ''}${CREW.some(h => h.theme === k && save.fresh.includes(h.id)) ? ' fresh' : ''}">${small(k, 27)}</button>`).join('');
   for (const h of CREW) {
@@ -319,10 +319,10 @@ function info() {
   $('name').innerHTML = see ? `<span>${h.name}</span><i class="${KINDS[n0][0]}">${KINDS[n0][1]}</i>` : tagOf(h);
   const at = h.at ?? h.join, wait = at > save.top + 1;
   $('about').innerHTML = `<p class="tell">${see ? `<b>${see[0]}</b><span>${due(n0)}</span>` : tellOf(h)}</p>
-    <div class="twigs"><button class="stone dark ${own && need.length ? 'ripe' : ''}" data-do="tree" aria-label="성장 나무 보기${own && need.length ? '. 고를 갈래가 있다' : ''}">${small('tree', 25)}<b>성장 나무</b></button>${[0, 1, 2, 3, 4].map(n => `<button class="${KINDS[n][0]} ${state(n)} ${n === n0 ? 'live' : ''}" data-bud="${n}" aria-pressed="${n === n0}" aria-label="${KINDS[n][1]} 미리 보기. ${GROWTH[h.id][n][0]}. ${due(n)}"></button>`).join('')}</div>
+    <div class="twigs"><button class="stone dark ${own && need.length ? 'ripe' : ''}" data-do="tree" aria-label="성장 나무 보기${own && need.length ? '. 고를 갈래가 있다' : ''}">${small('tree', 21)}<b>성장 나무</b></button>${[0, 1, 2, 3, 4].map(n => `<button class="${KINDS[n][0]} ${state(n)} ${n === n0 ? 'live' : ''}" data-bud="${n}" aria-pressed="${n === n0}" aria-label="${KINDS[n][1]} 미리 보기. ${GROWTH[h.id][n][0]}. ${due(n)}"></button>`).join('')}</div>
     <div class="pow">${bars}</div>${full ? `<span class="btn stone max" aria-label="다 자랐다">${small('check', 30)}</span>`
     : lv && !own ? `<button class="stone btn" data-do="hire" ${save.gold < price ? 'disabled' : ''} aria-label="데려오기, ${price}냥">${small('add', 24)}${small('coin', 24)}${price}</button>`
-    : own ? `<button class="stone btn" data-do="buy" ${save.gold < price ? 'disabled' : ''} aria-label="강화하기, ${price}냥"><span class="lift">${lv}${small('go', 14)}${lv + 1}</span>${small('coin', 24)}${price}</button>`
+    : own ? `<button class="stone btn ${price > 999 ? 'many' : ''}" data-do="buy" ${save.gold < price ? 'disabled' : ''} aria-label="강화하기, ${price}냥"><span class="lift">${lv}${small('go', price > 999 ? 12 : 14)}${lv + 1}</span>${small('coin', price > 999 ? 20 : 24)}${price}</button>`
     : `<button class="stone btn" data-do="seek" ${wait ? 'disabled' : ''} aria-label="${farOf(h)}. ${h.join === undefined ? '캐러 가기' : '깨러 가기'}">${small(wait ? 'lock' : h.join === undefined ? 'pick' : 'mine', 24)}지하 ${at}층</button>`}`;
   twigs(h.id);
 }
@@ -428,7 +428,7 @@ function paintHung(t, dt) {
   const list = hung.filter(f => f.on()); if (!list.length) return;
   beatNo++; heavy = clamp(heavy + (dt > 0.03 ? 1 : -0.25), 0, 60); if (heavy > 45 && sharp > 0.5) { sharp *= 0.8; heavy = 0; }
   list.forEach((f, i) => {
-    f.late = (f.late || 0) + dt; if (list.length > 1 && f.back && (beatNo + i) % 2) return;
+    f.late = (f.late || 0) + dt; if ((list.length > 1 || f.art.half) && f.back && (beatNo + i) % 2) return;
     const w0 = f.cv.offsetWidth, h0 = f.cv.offsetHeight, W1 = Math.round(w0 * dpr * sharp), H1 = Math.round(h0 * dpr * sharp); if (!W1 || !H1) return;
     const a = f.art, w = a.w, k = W1 / w, h = H1 / k, was = look; if (a.look) look = a.look();
     if (f.W !== W1 || f.H !== H1 || (a.tick && f.tick !== a.tick())) { f.cv.width = f.W = W1; f.cv.height = f.H = H1; f.tick = a.tick?.(); f.back = canvas(W1, H1); const g = f.back.getContext('2d'); g.scale(k, k); a.bake?.(g, w, h); }
@@ -5075,7 +5075,7 @@ function market() {
     ${SHOP.packs.map(p => `<button class="stone" data-ware="${p.id}" aria-label="${comma(p.gold)}냥, ${won(p.won)}">${packPic(p.id, 46)}<b>${comma(p.gold)}냥</b><em>${save.bought.includes(p.id) ? '받아 봤다' : won(p.won)}</em></button>`).join('')}</div>
     <p>지금은 시험판이라 진짜 돈은 나가지 않는다</p>`;
 }
-const HONEST = '앱으로 나오면 이 값에 판다. 지금은 돈을 받지 않고, 카드 번호도 묻지 않는다';
+const HONEST = '앱으로 나오면 이 값에 판다. 지금은 돈을 받지 않는다';
 /* 물건 하나를 크게 보여 주고 산다 */
 let ware = '';
 function goods(id) {
@@ -5088,18 +5088,19 @@ function goods(id) {
       <div class="picks">${team.map(k => `<button class="tool stone ${heroOf(k).role} ${save.hat[k] === id ? 'sel' : ''}" data-wear="${k}" ${own ? '' : 'disabled'} aria-pressed="${save.hat[k] === id}" aria-label="${heroOf(k).name}에게 씌우기">${modelPic(k, own ? save.hat[k] || '' : id, 66, 54)}</button>`).join('')}</div>
       <div class="act ${own ? '' : 'pair'}">${own ? `<button class="stone btn" data-do="resume" aria-label="닫기">${small('check', 40)}</button>` : `${shut}<button class="stone btn" data-do="pay" ${save.gold < hat.gold ? 'disabled' : ''} aria-label="사기, ${hat.gold}냥">${small('coin', 30)}${hat.gold}</button>`}</div>`, `[data-do=${own || save.gold < hat.gold ? 'resume' : 'pay'}]`, hat.name);
   }
-  if (id === 'vip') { const due = save.vip && save.day !== today(); return sheet(`<h2 class="cap">VIP</h2><div class="ware low">${packPic('vip', 96)}</div><div class="rows"><div>${small('coin', 40)}<p>날마다 엽전 ${v.daily}냥을 받는다</p></div><div>${small('mine', 40)}<p>광산에서 버는 엽전이 ${v.more}배가 된다</p></div><div>${small('pass', 40)}<p>달마다 교체권 ${v.swap}장을 받는다</p></div></div><p class="tip">한 달 ${won(v.won)}. ${HONEST}</p>
+  if (id === 'vip') { const due = save.vip && save.day !== today(); return sheet(`<h2 class="cap">VIP</h2><div class="ware low">${packPic('vip', 96)}</div><div class="rows"><div>${small('coin', 40)}<p>날마다 엽전 ${v.daily}냥을 받는다</p></div><div>${small('mine', 40)}<p>광산에서 버는 엽전이 ${v.more}배다</p></div><div>${small('pass', 40)}<p>달마다 교체권 ${v.swap}장을 받는다</p></div></div><p class="tip">한 달 ${won(v.won)}. ${HONEST}</p>
     <div class="act pair">${shut}<button class="stone btn long" data-do="pay">${due ? `오늘 것 받기 ${small('coin', 24)}${v.daily}` : save.vip ? '시험 끄기' : '시험 삼아 켜기'}</button></div>`, '[data-do=pay]', 'VIP'); }
-  const got = save.bought.includes(id);
+  const got = save.bought.includes(id), can = !got || save.gold >= p.gold;   // 시험 삼아 받은 엽전은 도로 돌려놓을 수 있다. 그래야 광산에서 버는 빠르기가 그대로다
   return sheet(`<h2 class="cap">엽전 ${p.name}</h2><div class="ware">${packPic(id, 150)}</div><div class="sum">${small('coin', 34)}${comma(p.gold)}</div><p class="tip">${won(p.won)}. ${HONEST}</p>
-    <div class="act pair">${shut}<button class="stone btn long" data-do="pay" ${got ? 'disabled' : ''}>${got ? '받아 봤다' : '시험 삼아 받기'}</button></div>`, `[data-do=${got ? 'resume' : 'pay'}]`, `엽전 ${p.name}`);
+    <div class="act pair">${shut}<button class="stone btn long" data-do="pay" ${can ? '' : 'disabled'}>${!got ? '시험 삼아 받기' : can ? '돌려놓기' : '이미 썼다'}</button></div>`, `[data-do=${got ? 'resume' : 'pay'}]`, `엽전 ${p.name}`);
 }
 function payWare() {
   const id = ware, p = SHOP.packs.find(o => o.id === id), hat = SHOP.hats.find(o => o.id === id), v = SHOP.vip, price = id === 'swap' ? SHOP.swap : hat ? hat.gold : 0;
   if (save.gold < price) return play('no'); save.gold -= price;
   if (id === 'swap') save.swap++;
   if (hat && !save.hats.includes(id)) { save.hats.push(id); wear(save.deck.includes(sel) ? sel : save.deck[0], id); }
-  if (p) { if (save.bought.includes(id)) return play('no'); save.bought.push(id); save.gold += p.gold; }
+  if (p && !save.bought.includes(id)) { save.bought.push(id); save.gold += p.gold; }
+  else if (p) { if (save.gold < p.gold) return play('no'); save.bought = save.bought.filter(k => k !== id); save.gold -= p.gold; }
   if (id === 'vip') {
     if (!save.vip) save.vip = true; else if (save.day === today()) save.vip = false;
     if (save.vip && save.day !== today()) { save.day = today(); save.gold += v.daily; if (save.month !== today().slice(0, 7)) { save.month = today().slice(0, 7); save.swap += v.swap; } }
