@@ -413,7 +413,7 @@ const BUGS = {
   /* 박쥐 */
   bat: s => {
     const y = -3.2 * Math.cos(s.run * 6.28);
-    return { tall: 0, legs: [],
+    return { fly: true, tall: 0, legs: [],
       body: [...both(m => [[m * 1.8, -2.6, m * 6, -5.4 + y * 0.8, m * 12.6, -3.8 + y * 1.9, m * 11, 0.6 + y * 1.4, m * 8.4, -0.8 + y, m * 7.2, 3.2 + y * 0.6, m * 4.6, 1.2, m * 2.8, 4]]),
         [-3.4, -7.4, -1.2, -4.6, 1.2, -4.6, 3.4, -7.6, 3.7, -1.2, 2, 4.2, 0, 6, -2, 4.2, -3.7, -1.2]],
       cuts: both(m => [nick(m * 4, -1.8, m * 10, -2.4 + y * 1.4, 0.9)]),
@@ -454,21 +454,25 @@ const thick = (p, turn, lo, hi) => {
 };
 /* s: turn 보는 방향, col 몸, lit 빛 받는 면, deep 홈, eye 눈 색 */
 function drawBug(g, id, s) {
-  const b = BUGS[id]({ run: 0, ...s }), turn = s.turn || 0, up = b.tall, fly = id === 'bat';
+  const b = BUGS[id]({ run: 0, ...s }), turn = s.turn || 0, up = b.tall, fly = b.fly;
   const top = fly ? p => wind(p) : p => wind(laid(p, turn, up)), body = b.body.map(top);
   if (b.legs.length) { shapes(g, b.legs.map(p => wind(laid(p, turn, 0.8)))); g.fillStyle = s.col; g.fill(); }
+  for (const [p, col] of b.under || []) cut(g, laid(p, turn, up * 0.8), s.eye ? s.lit : col);
   shapes(g, fly ? body.map(p => p.map((v, i) => i % 2 ? v - 1.2 : v)) : b.body.flatMap(p => thick(p, turn, up * 0.25, up)));
   g.fillStyle = fly ? s.lit : s.col; g.fill();
   shapes(g, body); g.fillStyle = fly ? s.col : s.lit; g.fill();
   g.save(); g.clip(); cut(g, fly ? [0.6, -30, 30, -30, 30, 30, -0.8, 30] : [2, -40, 40, -40, 40, 40, -2, 40], fly ? s.deep : s.col); g.restore();
   for (const p of b.cuts) cut(g, fly ? p : laid(p, turn, up), fly ? s.lit : s.deep);
+  for (const p of b.feel || []) { cut(g, laid(p, turn, up - 0.8), s.deep); cut(g, laid(p, turn, up + 0.2), s.lit); }
+  for (const [p, col] of b.paint || []) cut(g, fly ? p : laid(p, turn, up + 0.1), col);
   for (const p of b.eyes) cut(g, fly ? p : laid(p, turn, up + 0.3), s.eye || RED);
+  b.over?.(g, s, (x, y, h = 0) => laid([x, y], turn, up + h));
 }
 /* 땅에 진 그림자. up은 땅에서 떠 있는 높이 */
 function castBug(g, id, s, col, up = 0) {
   const b = BUGS[id]({ run: 0, ...s }), h = b.tall + up;
   g.save(); g.translate(h * SUN[0], h * SUN[1]);
-  if (id === 'bat') { g.scale(1, 0.5); shapes(g, b.body.map(wind)); } else shapes(g, [...b.legs, ...b.body].map(p => wind(laid(p, s.turn || 0, 0))));
+  if (b.fly) { g.scale(1, 0.5); shapes(g, b.body.map(wind)); } else shapes(g, [...b.legs, ...b.body].map(p => wind(laid(p, s.turn || 0, 0))));
   g.fillStyle = col; g.fill();
   g.restore();
 }

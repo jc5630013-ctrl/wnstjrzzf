@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>60초 광산</title>
-<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러로, 닭이 울기 전 60초 안에 캔 광물을 굴 가운데 문에 다 박고 몬스터를 잡으면 문이 열린다. 조선(곡괭이, 낫, 솥뚜껑, 도깨비방망이), 신성(대천사, 대악마, 삼지창, 성배), 판타지(마법 지팡이, 용의 알, 기사 투구, 마도서) 세 테마의 연장 스물넷으로 덱을 짜고 스킬은 직접 누르며, 한 테마로 넷을 데려가면 그 테마의 힘과 노래가 켜진다. 바위에서 꺼낸 연장은 엽전으로 데려오고, 시계를 뜯어 먹는 밤벌레와 연장을 쇠창살에 가두는 창살거미가 방해한다. One-eyed goblin tools of three themes (Korean folk, divine, fantasy) mine ore and fight packs of black bugs in a top-down 60-second auto battler with a hand-picked deck and tap-to-use skills.">
+<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러로, 닭이 울기 전 60초 안에 캔 광물을 굴 가운데 문에 다 박고 몬스터를 잡으면 문이 열린다. 조선(곡괭이, 낫, 솥뚜껑, 도깨비방망이), 신성(대천사, 대악마, 삼지창, 성배), 판타지(마법 지팡이, 용의 알, 기사 투구, 마도서) 세 테마의 연장 스물넷으로 덱을 짜고 스킬은 직접 누르며, 한 테마로 넷을 데려가면 그 테마의 힘과 노래가 켜진다. 시계를 먹는 밤벌레, 광물을 훔치는 도둑개미 같은 별난 몬스터 아홉과 굴마다 다른 왕 다섯이 방해한다. One-eyed goblin tools of three themes mine ore and fight black bugs and five kings in a top-down 60-second auto battler with a hand-picked deck and tap-to-use skills.">
 <style>
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Text.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Heavy.woff2) format('woff2');font-weight:800;font-display:swap}
@@ -62,12 +62,16 @@ b,h1,h2,h3{font-weight:800}
 /* 아래 받침: 층 고르기, 들어가기, 메뉴 줄 */
 #dock{flex:none;padding-bottom:var(--sb)}
 #go{padding:12px var(--side) 12px;display:grid;gap:12px}
-#sign{display:grid;grid-template-columns:54px 1fr 54px;align-items:stretch;gap:10px;text-align:center}
+#sign{display:grid;grid-template-columns:46px 1fr 46px;align-items:stretch;gap:6px;text-align:center}
 .step{--d:var(--rock)!important;display:grid;place-items:center;padding-bottom:4px}
 .step:disabled{opacity:.35}
 #floor{display:flex;align-items:center;justify-content:center;gap:6px;font-size:34px;line-height:38px;font-weight:800;white-space:nowrap}
-.boss{--q:5px;clip-path:var(--cut);background:#c4301f;padding:1px 4px}
-.held img{height:38px;width:auto;margin:-2px 0 0 2px}
+.foe{--q:5px;--rc:#c4301f}
+#floor{gap:5px}#floor.many{font-size:27px}
+#floor .foe{flex:none;clip-path:var(--cut);background:var(--floor);padding:3px 3px;height:38px}
+#floor .foe img{width:32px;height:32px;display:block}
+#floor .king{background:#c4301f}
+.held{flex:none}.held img{height:36px;width:auto;margin:-1px 0 0}
 #goal{height:40px;width:max-content;min-width:170px;margin:4px auto 0;font-size:24px}
 #goal .goal{padding:0 13px}
 #enter{min-height:68px;font-size:32px}
@@ -266,7 +270,7 @@ b,h1,h2,h3{font-weight:800}
 @media(min-height:780px){#hand{--card:140px}.slot{height:118px}#info{height:334px}#home{padding-top:26px}#enter{min-height:76px}#bar button{height:70px}}
 @media(min-height:860px){#hand{--card:158px}}
 @media(max-width:374px){#cock{width:38px;height:38px}#sec{font-size:46px}#hud .aim{font-size:27px}#hud .goal{padding:0 8px 0 6px}}
-@media(max-width:350px){#sheet ul{gap:4px 12px}#sheet li{gap:6px;font-size:23px}.picks{gap:4px}#cock{width:36px;height:36px}#sec{font-size:42px}#hud .aim{height:40px;font-size:25px}#hud .goal{min-width:60px;padding:0 6px}#hud .goal img{width:25px;height:25px}.tag>*{font-size:18px}.tag i{font-size:15px}.looks img{height:28px}#about .btn{font-size:18px;gap:4px}#enter{font-size:28px}#floor{font-size:26px}#sign{grid-template-columns:48px 1fr 48px;gap:6px}.deep h2{font-size:23px}}
+@media(max-width:350px){#sheet ul{gap:4px 12px}#sheet li{gap:6px;font-size:23px}.picks{gap:4px}#cock{width:36px;height:36px}#sec{font-size:42px}#hud .aim{height:40px;font-size:25px}#hud .goal{min-width:60px;padding:0 6px}#hud .goal img{width:25px;height:25px}.tag>*{font-size:18px}.tag i{font-size:15px}.looks img{height:28px}#about .btn{font-size:18px;gap:4px}#enter{font-size:28px}#floor,#floor.many{font-size:25px;gap:4px}#floor .foe{height:34px;padding:2px}#floor .foe img{width:28px;height:28px}.held img{height:32px}#sign{grid-template-columns:42px 1fr 42px;gap:4px}.deep h2{font-size:23px}}
 @media(orientation:landscape) and (max-height:480px) and (pointer:coarse){#app{max-width:none}#turn{display:grid}}
 @media(prefers-reduced-motion:reduce){.swap .slot,.card.ready,.card.low .hp,.hot #hud,.stolen #gauge,#finger{animation:none}}
 </style>
@@ -323,6 +327,7 @@ b,h1,h2,h3{font-weight:800}
 <script src="config.js"></script>
 <script src="art.js"></script>
 <script src="legend.js"></script>
+<script src="bugs.js"></script>
 <script src="sound.js"></script>
 <script src="music.js"></script>
 <script src="band.js"></script>
