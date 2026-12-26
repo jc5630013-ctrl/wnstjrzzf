@@ -144,18 +144,18 @@ b,h1,h2,h3{font-weight:800}
 .few .tool .lv{left:6px;top:6px;bottom:auto;font-size:18px}
 /* 테마의 힘. 넷을 채우면 켜진다 */
 #power{grid-column:span 2;display:grid;align-content:center;justify-items:center;gap:4px;color:var(--lamp);border:2px dashed var(--edge);min-width:0;overflow:hidden}
-#power p{display:grid;justify-items:center;font-size:min(14px,3.8vw);font-weight:800;line-height:1.12;white-space:nowrap;letter-spacing:-.4px}
+#power p{display:grid;justify-items:center;font-size:min(13px,3.6vw);font-weight:800;line-height:1;white-space:nowrap;letter-spacing:-.4px}
 .pips{display:flex;gap:4px}
-.pips i{width:11px;height:11px;background:var(--face);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.pips i{width:9px;height:9px;background:var(--face);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 .pips .lit{background:var(--gold)}
 #power.on{border:2px solid var(--gold);color:var(--gold)}
 .few #power{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px}
 .few .pips{gap:5px}.few .pips i{width:14px;height:14px}
-.few #power p{justify-items:start;font-size:min(15px,4.1vw)}
+.few #power p{justify-items:start;font-size:min(15px,4.1vw);line-height:1.12}
 .tool{position:relative;overflow:hidden;height:100%;display:grid;justify-items:center;align-content:end;padding-bottom:9px}
-.tool.shut{--c:var(--mark);--l:var(--edge);--d:var(--face);color:var(--paper);align-content:center;padding-bottom:4px}
-.tool.shut img{height:min(34px,calc(100cqh - 26px));width:auto}
-.tool.shut small{font-size:15px;font-weight:800;line-height:1;opacity:.75}
+.tool.shut{--c:var(--mark);--l:var(--edge);--d:var(--face);color:var(--paper);align-content:center;padding-bottom:10px}.few .tool.shut{padding-bottom:14px}
+.tool.shut img{height:min(34px,calc(100cqh - 30px));width:auto}
+.tool.shut small{font-size:14px;font-weight:800;line-height:1;opacity:.75}
 .tool.shut.near small{color:var(--gold);opacity:1}
 .tool.sel{--c:#fffdf4;--l:var(--gold);--d:var(--gold)}
 .tool.shut.sel{--c:#fffdf4;--l:var(--gold);--d:var(--gold)}

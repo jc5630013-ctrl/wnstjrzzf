@@ -1336,9 +1336,9 @@ const POWERS = {
       run.shake = Math.max(run.shake, 0.16); hurtMon(m, pow); play('smite');
     });
   },
-  /* 셋째로 쓴 스킬이 바로 다시 찬다 */
+  /* 넷째로 쓴 스킬이 바로 다시 찬다 */
   fantasy(u) {
-    if (++run.mana < POWER.third) return;
+    if (++run.mana < POWER.round) return;
     later(0.4, () => { run.mana = 0; if (u.down) return; u.cool = 0.0001; for (let n = 0; n < 2; n++) ring(u.x, u.y - 4, 24 + n * 14, n ? PAPER : FIRE, 0.45, n * 0.08); chips(u.x, u.y - 10, [FIRE, '#8fe6fb', PAPER], 12, 100); play('mana'); });
   },
 };
@@ -1926,11 +1926,10 @@ function drawRun() {
   }
   for (const o of run.smites) { const q = Math.min(1, (1 - o.t) * 2.2), w = 15 * (o.t < 0.12 ? 0.4 + o.t * 6 : 1.12 - o.t * 0.5); drawPillarFoot(g, o.x, o.y, w, q, o.t * 3); for (let n = 0; n < 3; n++) drawPillar(g, o.x, o.y, w * (1 - n * 0.2), t - 6, q, o.t * 2 + n); }
   /* 판타지의 힘. 스킬을 몇 번 썼는지 별로 센다 */
-  if (run.power === 'fantasy' && !end && !run.toy && run.intro >= 1) for (let n = 0; n < POWER.third; n++) {
-    const on = n < run.mana, x = (l + r) / 2 + (n - (POWER.third - 1) / 2) * 15, y = win.low - 9, z = on ? 1 + (calm ? 0 : Math.sin(run.clock * 5 + n) * 0.08) : 0.86;
+  if (run.power === 'fantasy' && !end && !run.toy && run.intro >= 1) for (let n = 0; n < POWER.round; n++) {
+    const on = n < run.mana, x = (l + r) / 2 + (n - (POWER.round - 1) / 2) * 15, y = win.low - 9, z = on ? 1 + (calm ? 0 : Math.sin(run.clock * 5 + n) * 0.08) : 0.86;
     cut(g, star4(x, y, 5.4 * z), INK); cut(g, star4(x, y, 3.9 * z), on ? FIRE : th.mark); if (on) cut(g, star4(x - 0.5, y - 0.6, 1.8 * z), PAPER);
   }
-  if (run.badge > 0) drawBadge(g, (l + r) / 2, win.mid[1] / win.k - win.y, Math.min(1, run.badge * 4, (1.8 - run.badge) * 5));
   for (const o of run.bolts) { g.globalAlpha = Math.min(1, (1 - o.t) * 2.4); drawBolt(g, [o.x0, o.y0, o.x1, o.y1], 2.4 * (1.2 - o.t * 0.7), calm ? o.seed : o.seed + Math.floor(o.t * 5) * 7); g.globalAlpha = 1; }
   /* 부채가 일으킨 바람 */
   if (run.gust > 0) for (let n = 0; n < 16; n++) {
@@ -1961,6 +1960,8 @@ function drawRun() {
     const x = clamp(n.x, 13 + l, r - 13), y = Math.max(win.roof + 12, n.y - 31 - ease(n.t * 5) * 3);
     cut(g, block(x - 12, y - 11, x + 12, y + 11.6, 2.4), INK); cut(g, block(x - 10.8, y - 9.8, x + 10.8, y + 9.6, 2), PAPER); g.save(); g.translate(x, y); g.scale(0.72, 0.72); if (n.icon === 'heart') cut(g, HEART, ROSE, 0, 0, 1.3); else SMALL[n.icon](g); g.restore(); cut(g, nick(x - 9, y - 8, x + 9, y + 8, 3), RED);
   }
+  /* 판 가운데서 테마의 힘이 켜지면 싸움을 가리지 않게 작은 메달이 위쪽에 뜬다 */
+  if (run.badge > 0) drawBadge(g, (l + r) / 2, win.roof + (win.mid[1] / win.k - win.y - win.roof) * 0.62, 0.74 * Math.min(1, run.badge * 4, (1.8 - run.badge) * 5));
 
   /* 새벽빛. 마지막 10초에는 천장 틈으로 새어 들고, 시간이 다 되면 쏟아져 들어온다 */
   const dawn = end?.why === 'dawn', top = win.roof;
@@ -2263,7 +2264,7 @@ const SHOWS = {
   mill: skillShow('mill', ['#.......#', '.1.......', '#.......#'], {}, [['spider', 3, 2], ['spider', 5, 1], ['bat', 6, 2], ['spider', 7, 1]], { hush: true, long: 3 }),
   gong: { deck: ['gong', 'sword', 'mole'], map: ['##.....##', '.1..2..3.', '##.....##'], ores: {}, mon: [], *acts() { for (const u of run.heroes.slice(1)) u.cool = u.full; yield* idle(1); use('gong'); for (const u of run.heroes.slice(1)) u.show = true; yield* idle(2.4); } },
   broom: skillShow('broom', ['#........', '.1.......', '#........'], {}, [['spider', 3, 0], ['spider', 3, 2], ['spider', 4, 1], ['bat', 2, 0]], { hush: true, long: 2.8 }),
-  angel: { deck: ['angel', 'miner', 'sword'], map: ['#.......#', '...213...', '#.......#'], ores: {}, mon: [['spider', 1, 0], ['spider', 7, 0], ['bat', 8, 1], ['spider', 1, 2], ['spider', 7, 2]], *acts() { yield 1; use('angel'); yield 4.2; } },
+  angel: { deck: ['angel', 'miner', 'sword'], map: ['#.......#', '...213...', '#.......#'], ores: {}, mon: [['spider', 0, 1], ['spider', 8, 1], ['bat', 7, 1], ['spider', 1, 2], ['spider', 7, 2]], *acts() { yield 1; use('angel'); yield 4.2; } },
   demon: { deck: ['demon'], time: 34, clocked: true, map: ['#........', '.........', '.1.......', '#........'], ores: {}, mon: [['spider', 4, 1], ['spider', 6, 2], ['bat', 7, 1], ['spider', 5, 3], ['spider', 8, 3]], *acts() { yield* idle(1); use('demon'); yield* idle(2.4); } },
   trident: skillShow('trident', ['aa.#.bb#c', '...1....c', '#bb.#.aa.'], { a: 'copper', b: 'iron', c: 'gold' }, [], { hush: true, long: 2.4 }),
   grail: { deck: ['grail', 'sword', 'miner'], map: ['##.....##', '.1..2..3.', '##.....##'], ores: {}, mon: [['beetle', 5, 1]], *acts() { const [, w] = run.heroes, m = run.mon[0]; m.hp = m.max = 900; m.atk = 0; yield* idle(0.8); use('grail'); yield* idle(1); m.atk = 999; m.swing = 0; yield () => w.grace > 0; m.atk = 0; yield* idle(1.8); } },
@@ -2347,8 +2348,8 @@ function roll(s, dt) {
 }
 
 /* 지금 부를 노래. 끝나는 순간에는 조용하다가, 결과 창이 뜨면 첫 화면 노래로 돌아온다 */
-const song = () => mode === 'lobby' || run?.done ? { song: 'yard' } : !run || run.end ? {}
-  : { song: run.late ? 'rush' : 'mine', heat: paused || run.intro < 1 ? 0 : heat(), night: clamp(1 - run.time / CFG.time, 0, 1), cave: CAVES.indexOf(run.th), king: run.mon.some(m => m.k === BOSS), soft: paused };
+const song = () => mode === 'lobby' || run?.done ? { song: 'yard', next: rally(save.deck) } : !run || run.end ? {}
+  : { song: run.late ? 'rush' : run.power || 'mine', heat: paused || run.intro < 1 ? 0 : heat(), night: clamp(1 - run.time / CFG.time, 0, 1), cave: CAVES.indexOf(run.th), king: run.mon.some(m => m.k === BOSS), soft: paused };
 let last = 0;
 function loop(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0);
