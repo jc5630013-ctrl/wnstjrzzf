@@ -20,7 +20,7 @@ const CFG = {
   warn: 10,          // 이 시간부터 닭이 깨고, 새벽빛이 새어 들고, 음악이 몰아친다(초)
 
   /* ---- 이기려면 채워야 하는 수. 대괄호 안은 굴마다 정한 수다(이끼굴, 얼음굴, 불굴, 숯굴, 자수정굴 차례) ---- */
-  ore: f => early(f, 'ore', [12, 15, 18, 20, 22][cave(f)] + Math.floor(deep(f) * 0.5)),  // 캐야 하는 광물 수
+  ore: f => early(f, 'ore', [12, 14, 15, 17, 18][cave(f)] + Math.floor(deep(f) * 0.4)),  // 캐야 하는 광물 수
   extraOre: 2,                                                         // 목표보다 더 묻혀 있는 광물 수
   mon: f => early(f, 'mon', Math.round(([15, 25, 32, 37, 41][cave(f)] + Math.floor(deep(f) * 0.8) - (f % 5 ? 0 : 5 + Math.round(f / 3.4))) * (1 - 0.48 * few(f)))),   // 잡아야 하는 몬스터 수. 왕이 나오는 층에는 밤벌레와 창살거미가 없으니 그만큼 덜 잡아도 된다
 
@@ -31,14 +31,14 @@ const CFG = {
   hush: 3.4,                                       // 다 잡으면 이만큼만 쉬고 다음 떼가 나온다(초)
   crowd: f => early(f, 'crowd', 4),                // 한꺼번에 나와 있을 수 있는 수. 늘리면 보기 힘들어진다
   peek: 1.3,                                       // 구멍에 눈이 뜨고 나서 튀어나오기까지(초)
-  monHp: f => (1.15 + (f - 1) * 0.114) * (1 + Math.max(0, f - 8) * 0.046) * (1 + Math.max(0, f - 8) ** 2 * 0.0022) * (1 + 0.5 * few(f)),   // 층마다 몬스터 체력 배수. 8층부터는 더 가파르게 단단해진다. 0.046을 줄이면 깊은 층이 쉬워진다
+  monHp: f => (1.15 + (f - 1) * 0.112) * (1 + Math.max(0, f - 8) * 0.027) * (1 + Math.max(0, f - 8) ** 2 * 0.0011) * (1 + 0.28 * few(f)),   // 층마다 몬스터 체력 배수. 8층부터는 더 가파르게 단단해진다. 0.027을 줄이면 깊은 층이 쉬워진다
   monAtk: f => (1 + (f - 1) * 0.062) * (1 + 0.3 * few(f)),   // 층마다 몬스터 공격 배수
   odd: f => Math.min(0.3 + (f - 3) * 0.07, 0.9),   // 한 떼에 별난 몬스터(ODD)가 하나 섞일 확률. 앞의 것이나 밤벌레, 창살거미가 아직 있으면 나오지 않는다
   boss: 5,                                         // 몇 층마다 왕(KINGS)이 나오는가
 
   /* ---- 광산 ---- */
   rock: 6,                                         // 바위의 단단함
-  rockHp: f => (1.1 + (f - 1) * 0.03) * (1 + Math.max(0, f - 8) ** 2 * 0.0028),   // 층마다 바위와 광물 단단함 배수. 마지막 수를 키우면 깊은 층이 어려워진다
+  rockHp: f => (1.1 + (f - 1) * 0.03) * (1 + Math.max(0, f - 8) ** 2 * 0.0012),   // 층마다 바위와 광물 단단함 배수. 마지막 수를 키우면 깊은 층이 어려워진다
   cage: f => 44 + f * 7,                            // 연장을 가둔 바위의 단단함. 줄이면 금방 캐낸다
   hire: f => 40 + f * 40,                          // 지하 f층 바위에서 꺼낸 연장을 데려오는 값(냥). 꺼낸 판에는 값을 받지 않고 함께 싸운다
   join: lv => Math.max(1, Math.floor(lv) - 1),     // 꺼낸 연장이 몇 단계인가. lv는 지금 데려가는 연장들의 평균 단계다
@@ -258,8 +258,8 @@ const GRUB = {
   warn: 0.9,         // 땅이 울리기 시작해서 솟기까지(초)
   first: 1.1,        // 솟아서 처음 한 입 먹기까지(초)
   again: 1.3,        // 다음 한 입까지(초)
-  bite: f => f < 10 ? 1 : 2,   // 한 입에 없어지는 시간(초)
-  tough: f => 1 + 0.6 * few(f),   // 수가 적어진 만큼 단단해지는 배수
+  bite: f => f < 10 ? 1 : 1.5,   // 한 입에 없어지는 시간(초)
+  tough: f => 1 + 0.25 * few(f),   // 수가 적어진 만큼 단단해지는 배수
   bites: 3,          // 몇 입 먹으면 배가 불러 달아나는가
   sense: 26,         // 한 입 먹은 밤벌레가 이 거리 안에 있으면 연장이 알아서 덮친다
   pounce: 2.2,       // 덮칠 때의 힘(공격과 캐기를 더한 것의 몇 배)
@@ -314,12 +314,12 @@ const ROLES = {
    한 테마로 TEAM만큼 데려가면 그 테마의 힘이 켜지고 광산의 노래가 바뀐다. text는 연장통에 두 줄로 나오는 힘의 설명이다 */
 const TEAM = 4;
 const POWER = {
-  zest: { time: 2, fast: 1.3 },   // 조선: 스킬을 쓰면 이 시간(초) 동안 모두 이 배수로 빨리 걷고 캐고 때린다
+  zest: { time: 2.6, fast: 1.4 },   // 조선: 스킬을 쓰면 이 시간(초) 동안 모두 이 배수로 빨리 걷고 캐고 때린다
   smite: 7,                       // 신성: 스킬을 쓸 때마다 내리치는 빛의 피해(데려간 연장들의 평균 공격의 몇 배)
   rush: 0.35,                     // 서부: 광물을 하나 캘 때마다 모두의 스킬이 이만큼(초) 앞당겨진다
   round: 4,                       // 판타지: 스킬을 몇 번 쓸 때마다 마지막에 쓴 것이 바로 다시 차는가
-  night: 0.7,                     // 도깨비: 시간이 다 되었을 때 공격과 캐기에 더해지는 몫. 처음에는 0이고 시간이 줄수록 는다
-  loot: { sec: 0.3, most: 9 },    // 해적: 몬스터를 하나 잡을 때마다 빼앗는 시간과 한 층에서 빼앗을 수 있는 끝(초)
+  night: 0.55,                    // 도깨비: 시간이 다 되었을 때 공격과 캐기에 더해지는 몫. 처음에는 0이고 시간이 줄수록 는다
+  loot: { sec: 0.22, most: 7 },    // 해적: 몬스터를 하나 잡을 때마다 빼앗는 시간과 한 층에서 빼앗을 수 있는 끝(초)
 };
 const THEMES = {
   joseon:  { name: '조선',   text: ['스킬을 쓰면', '모두 빨라진다'] },
@@ -376,7 +376,7 @@ const SHOP = {
    air 바위 위로 날아다닌다, fork 붙어 있는 광물도 함께 캐는 힘(제 힘의 몇 배), aura 가까운 연장의 체력을 1초에 이만큼 채운다
    text는 눌러서 쓰는 스킬, self는 알아서 하는 일이다. 연장통과 멈춤 창에 한 줄씩 나오므로 스무 자 안쪽으로 짧게 쓴다 */
 const HEROES = [
-  { id: 'miner',  name: '곡괭이',   role: 'dig',   join: 0, hp: 70,  atk: 4,  gap: 0.8,  range: 15, mine: 8.2, speed: 36,
+  { id: 'miner',  name: '곡괭이',   role: 'dig',   join: 0, hp: 70,  atk: 4,  gap: 0.8,  range: 15, mine: 8.6, speed: 36,
     cool: 14, val: [5, 0.7],  text: v => `${v}초 동안 세 배로 빨리 캔다`, self: '가까운 광물을 알아서 캔다' },
   { id: 'bomber', theme: 'pirate', name: '해골 폭탄', role: 'dig', hp: 65, atk: 5, gap: 0.9, range: 15, mine: 4.5, speed: 34, at: 9,
     cool: 15, quick: 0.5, val: [70, 15],  text: () => '광물이 몰린 아홉 칸을 터뜨린다', self: '가까운 광물을 알아서 캔다' },
@@ -400,7 +400,7 @@ const HEROES = [
     cool: 17, val: [4, 0.3],  text: v => `몬스터가 ${v}초 동안 아무도 못 찾는다`, self: '앞에서 막고 가끔 피한다' },
   { id: 'mill',   theme: 'pirate', name: '닻', role: 'guard', hp: 260, atk: 14, gap: 1.2, range: 17, mine: 2.4, speed: 23, at: 11,
     cool: 13, val: [42, 9],   text: () => '굴러가서 몬스터를 깔아뭉갠다', self: '느리지만 가장 튼튼하게 막는다' },
-  { id: 'healer', name: '주전자',   role: 'help',  join: 3, hp: 85,  atk: 6,  gap: 0.9,  range: 34, mine: 4.4, speed: 34, heal: 7,
+  { id: 'healer', name: '주전자',   role: 'help',  join: 3, hp: 85,  atk: 8,  gap: 0.9,  range: 34, mine: 4.4, speed: 34, heal: 7,
     cool: 16, val: [38, 4],   text: v => `모두 ${Math.round(v)}% 회복, 쓰러진 하나를 깨운다`, self: '다친 연장의 체력을 채워 준다' },
   { id: 'broom',  theme: 'goblin', name: '빗자루', role: 'help', hp: 90, atk: 8, gap: 0.8, range: 19, mine: 4, speed: 36, push: 2.4, at: 8,
     cool: 14, val: [18, 5],   text: () => '몬스터와 밤벌레를 다 쓸어 낸다', self: '때릴 때마다 몬스터를 밀어낸다' },
@@ -420,13 +420,13 @@ const HEROES = [
     cool: 20, quick: 0.5, val: [45, 5], text: () => '쓰러져도 한 번 일어나는 후광을 준다', self: '가까운 연장의 체력을 채워 준다' },
 
   /* ---- 판타지 ---- */
-  { id: 'staff',  theme: 'fantasy', name: '마법 지팡이', role: 'fight', hp: 75, atk: 12, gap: 0.82, range: 56, mine: 2.8, speed: 33, at: 18,
-    cool: 12, val: [5, 0.5], text: v => `번개가 몬스터 사이를 ${Math.floor(v)}번 튄다`, self: '멀리서 빛 구슬을 쏜다' },
+  { id: 'staff',  theme: 'fantasy', name: '마법 지팡이', role: 'fight', hp: 75, atk: 14, gap: 0.82, range: 56, mine: 2.8, speed: 33, at: 18,
+    cool: 12, val: [5, 0.6], text: v => `번개가 몬스터 사이를 ${Math.floor(v)}번 튄다`, self: '멀리서 빛 구슬을 쏜다' },
   { id: 'egg',    theme: 'fantasy', name: '용의 알', role: 'dig',   hp: 140, atk: 8,  gap: 1,    range: 15, mine: 6.6, speed: 26, at: 17,
     cool: 18, val: [5, 0.1], text: v => `용이 깨어나 ${v}초 동안 광물을 태운다`, self: '걸음은 느리지만 튼튼하다' },
-  { id: 'helm',   theme: 'fantasy', name: '기사 투구', role: 'guard', hp: 180, atk: 8,  gap: 0.95, range: 24, mine: 2.4, speed: 32, at: 19,
-    cool: 14, val: [40, 8],  text: () => '창을 들고 달려 몬스터를 꿰뚫는다', self: '긴 창으로 찌르며 막는다' },
-  { id: 'tome',   theme: 'fantasy', name: '마도서', role: 'help',  hp: 80,  atk: 8,  gap: 0.95, range: 40, mine: 4,   speed: 33, at: 20,
+  { id: 'helm',   theme: 'fantasy', name: '기사 투구', role: 'guard', hp: 180, atk: 11, gap: 0.95, range: 24, mine: 2.4, speed: 32, at: 19,
+    cool: 14, val: [46, 10], text: () => '창을 들고 달려 몬스터를 꿰뚫는다', self: '긴 창으로 찌르며 막는다' },
+  { id: 'tome',   theme: 'fantasy', name: '마도서', role: 'help',  hp: 80,  atk: 11, gap: 0.95, range: 40, mine: 4,   speed: 33, at: 20,
     cool: 23, quick: 0.6, val: [1, 0], text: () => '방금 쓴 스킬을 한 번 더 쓴다', self: '책장을 날려 싸우고 캐기도 한다' },
 
   /* ---- 서부 ---- */
@@ -569,6 +569,8 @@ for (const h of HEROES) h.theme = h.theme || Object.keys(THEMES)[0];
 /* ================= 끝없는 굴 =================
    문이 열리면 바로 아래층이다. 남은 시간과 체력이 아래로 이어지고, 층을 깰 때마다 카드 셋 가운데 하나를 고른다.
    여기 적지 않은 것은 위의 CFG를 그대로 쓴다. f는 지하 몇 층인지를 뜻한다. 카드의 이름과 글과 그림은 cards.js에 있다 */
+/* 여느 광산처럼 깊어질수록 몬스터 수를 줄이는 대신 한 마리를 더 단단하게 한다. 4층부터 12층까지 0에서 1로 서서히 바뀐다 */
+const thin = f => Math.max(0, Math.min(1, (f - 3) / 9));
 const DEEP = {
   ...CFG,
   time: 60,                                             // 처음 들고 내려가는 시간(초)
@@ -576,20 +578,20 @@ const DEEP = {
   lv: f => 1 + (f - 1) * 0.5,                           // 지하 f층에서 연장이 몇 단계인가. 연장통의 단계와 상관없이 모두 똑같이 시작한다
   cap: 99,                                              // 가지고 있을 수 있는 가장 많은 시간(초)
   rest: 0.5,                                            // 아래층으로 내려가며 되찾는 체력. 다 자란 체력에서 차지하는 비율
-  most: 5,                                              // 데려갈 수 있는 가장 많은 연장 수
+  most: 4,                                              // 데려갈 수 있는 가장 많은 연장 수
   wide: 2,                                              // 굴이 넓어지는 끝(0부터 4). 목표가 적어서 너무 넓으면 걷기만 한다
   ore: f => Math.min(6 + Math.floor((f - 1) / 2), 16),
   extraOre: 3,
-  mon: f => Math.min(5 + f, 26) - (f % 5 ? 0 : 3),
-  pack: f => Math.min(3 + Math.floor((f - 1) / 3), 6),
+  mon: f => Math.round((Math.min(5 + f, 26) - (f % 5 ? 0 : 3)) * (1 - 0.35 * thin(f))),
+  pack: f => Math.min(3 + Math.floor((f - 1) / 6), 4),
   first: 1.4,
   wave: f => Math.max(5, 7.5 - f * 0.1),
   hush: 1.4,
-  crowd: f => Math.min(4 + Math.floor((f - 1) / 3), 8),
+  crowd: f => Math.min(4 + Math.floor((f - 1) / 6), 6),
   steep: f => 1.008 ** (Math.max(0, f - 14) ** 2),      // 깊은 층에서 몬스터의 체력과 바위의 단단함에 한 번 더 곱하는 수. 아무리 좋은 조합도 언젠가는 막히게 한다(20층 1.3배, 30층 8배, 40층 220배)
   fade: f => 0.92 ** Math.max(0, f - 8),                // 깊어질수록 보물 삽의 상자가 돌려주는 시간에 곱하는 수. 줄지 않으면 상자만 파내며 끝없이 버틴다
-  monHp: f => 0.95 * 1.13 ** (f - 1) * DEEP.steep(f),   // 층마다 몬스터 체력이 이 배수로 는다. 1.13을 키우면 금방 막힌다
-  monAtk: f => 1.08 ** (f - 1),
+  monHp: f => 0.95 * 1.13 ** (f - 1) * DEEP.steep(f) * (1 + 0.35 * thin(f)),   // 층마다 몬스터 체력이 이 배수로 는다. 1.13을 키우면 금방 막힌다
+  monAtk: f => 1.08 ** (f - 1) * (1 + 0.2 * thin(f)),
   rockHp: f => 1.05 ** (f - 1) * DEEP.steep(f),         // 광물과 바위의 단단함
   odd: f => Math.min(0.45 + f * 0.04, 0.9),
   wild: { 3: ['beetle', 'ant', 'fuse'], 6: ['moth', 'shaman', 'cricket'], 8: ['roller'] },   // 이 층부터 나올 수 있는 별난 몬스터. 층마다 하나, 10층부터는 둘이 섞인다

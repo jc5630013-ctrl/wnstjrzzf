@@ -460,6 +460,7 @@ function revisit() {
   mode = 'past'; stages = []; $('past').hidden = false; const f = document.createElement('iframe'); f.src = 'old/index.html'; f.title = '예전 판'; f.allow = 'autoplay'; $('past').append(f); $('past').querySelector('button').focus({ preventScroll: true });
 }
 $('leave').addEventListener('click', () => { $('past').querySelector('iframe')?.remove(); $('past').hidden = true; mode = 'lobby'; wake(); play('tick'); goTab('mode'); });
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && mode === 'past') $('leave').click(); });
 
 /* 첫 화면 가운데의 방. 광산과 똑같은 굴에 데려갈 연장들이 서 있고, 닭은 자고 있다 */
 const ROOM = ['#######', '#.....#', '.......'];
@@ -2951,8 +2952,8 @@ function dredge() {
   const s = run.sift;
   for (let n = 0; n < s.n && s.left > 0; n++) { s.left--; const id = s.fine ? run.floor > 2 && Math.random() < 0.3 ? 'diamond' : 'gold' : draw1(ORES, run.floor).id; later(0.14 + n * 0.12, () => scoop(s.u, id, n ? null : s.wet)); }
 }
-/* 겨눈 총구나 포구가 있는 자리. 몸이 u.aim 쪽으로 기운다 */
-const muzzleOf = u => { const z = CFG.size.tool * u.size, a = u.face * Math.asin(Math.sin(u.aim)) * 0.72, [mx, my] = MUZZLE[u.id], x = u.face * mx * z, y = my * z; return { x: u.x + x * Math.cos(a) - y * Math.sin(a), y: u.y + 5 + x * Math.sin(a) + y * Math.cos(a) }; };
+/* 겨눈 총구나 포구가 있는 자리. 몸이 u.aim 쪽으로 기운다. 끝없는 굴에서는 총구가 없는 연장도 육혈포의 스킬을 받아 쏠 수 있다 */
+const muzzleOf = u => { const z = CFG.size.tool * u.size, a = u.face * Math.asin(Math.sin(u.aim)) * 0.72, [mx, my] = MUZZLE[u.id] || [9, -14], x = u.face * mx * z, y = my * z; return { x: u.x + x * Math.cos(a) - y * Math.sin(a), y: u.y + 5 + x * Math.sin(a) + y * Math.cos(a) }; };
 /* 총구에서 몬스터까지 한 발. from이 있으면 튕긴 총알이다 */
 function bang(u, m, dmg, from) {
   const q = reachOf(m), p = from || muzzleOf(u);
@@ -3871,7 +3872,7 @@ function fit() {
   const box = $('app').getBoundingClientRect();
   if (!box.width) return;
   dpr = Math.min(3, window.devicePixelRatio || 1);
-  if (mode === 'lobby') { size(sceneCv, box.width, box.height); build(box); scene(performance.now() / 1000); if (tab === 'box') stand(); if (bough) { const id = bough.id; bough = null; plant(id); } return; }
+  if (mode === 'lobby') { size(sceneCv, box.width, box.height); build(box); scene(performance.now() / 1000); if (tab === 'box') { stand(); turnTo(shelf); } if (bough) { const id = bough.id; bough = null; plant(id); } return; }
   if (run) { run.wide = null; lens(); drawMap(); }
   if (run && !run.end && !paused && getComputedStyle($('turn')).display !== 'none') pause();
 }
@@ -4703,7 +4704,7 @@ function finish() {
   if (first || tests.includes('new')) play('buy');
 }
 function home(to = 'home') {
-  mode = 'lobby'; tab = to; paused = false; run = null; pointed = ''; $('finger').hidden = true;
+  mode = 'lobby'; tab = to; glance = -1; paused = false; run = null; pointed = ''; $('finger').hidden = true;
   $('play').hidden = true; $('lobby').hidden = false;
   closeSheet(); lobby(); fit();
 }
@@ -5193,7 +5194,7 @@ const SHOWS = {
   tome: { deck: ['tome', 'archer'], map: ['#........', '.1.2.....', '#........'], ores: {}, mon: [['beetle', 6, 1], ['spider', 7, 0], ['spider', 8, 2]], *acts() { yield* idle(0.7); use('archer'); yield* idle(1.3); use('tome'); yield* idle(2.2); } },
   pan: { deck: ['pan', 'miner'], map: ['###aabb##', '.1.2c....', '###abca##'], ores: { a: 'copper', b: 'iron', c: 'gold' }, mon: [], *acts() { for (const i of ores()) run.hp[i] = run.max[i] = 16; run.heroes[0].ore = -1; yield 0.7; use('pan'); yield 5; } },
   gun: skillShow('gun', ['#........', '.1.......', '#........'], {}, [['spider', 4, 0], ['spider', 6, 1], ['bat', 8, 0], ['spider', 7, 2], ['spider', 5, 2]], { hush: true, long: 2.4 }),
-  wheel: { deck: ['wheel', 'miner', 'sword'], map: ['##.....##', '...213...', '##.....##'], ores: {}, mon: [['spider', 0, 1], ['spider', 8, 1], ['bat', 7, 0], ['spider', 1, 2], ['spider', 7, 2]], *acts() { yield 0.9; use('wheel'); yield 4.4; } },
+  wheel: { deck: ['wheel', 'miner', 'sword'], map: ['#########', '...213...', '#########'], ores: {}, mon: [['spider', 0, 1], ['spider', 8, 1], ['bat', 8, 0], ['bat', 0, 0], ['spider', 7, 1]], *acts() { yield 0.9; use('wheel'); yield 4.4; } },
   harp: { deck: ['harp', 'sword', 'miner'], map: ['##.....##', '1..2.....', '##..3..##'], ores: {}, mon: [['spider', 5, 0], ['spider', 7, 1], ['bat', 8, 0], ['spider', 6, 2]], *acts() { yield 0.8; use('harp'); yield 4.6; } },
   ...Object.fromEntries(Object.entries(FOESHOW).map(([id, list]) => [id, list.map(o => ({ ores: {}, mon: [], ...o }))])),
   how: [
@@ -5401,7 +5402,7 @@ const boot = data => {
   $('finger').src = srcOf(pic('hand', 60, 84, g => { g.scale(2.9, 2.9); drawHand(g, 8.2, 2, 0.98); }));
   lobby(); fit();
   new ResizeObserver(fit).observe($('app'));
-  document.fonts?.ready.then(fit);
+  document.fonts?.ready.then(() => { urls.clear(); if (mode === 'lobby') lobby(); fit(); });   // 글꼴을 받기 전에 그려 둔 숫자 그림은 다시 그린다
   requestAnimationFrame(loop); if (save.news) news(); knock();
 };
 const hot = window.claude?.hot;
@@ -5409,5 +5410,5 @@ hot?.snapshot?.(() => ({ save }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 
 /* 시험용: 콘솔에서 MINE.run.time = 999 처럼 쓴다 */
-window.MINE = { plate, plotOf, inside, tellOf, plant, graft, budPick, prune, unpicked, ascend, growOf, budded, born, touch, strew, hit: hitTile, gainOf, dive, trios, offers, take, plunge, landed, pick, deal, gather, arena, perish, goTab, choose, goods, payWare, wear, medals, award, trial, tried, TRY, COUNT, countOf, prizes, seats, tidy, moved, flipBook, news, revisit, finish, CREW, rest, adopt, comrade, deckFit, lead, handOf, luck, withDice, might, has, wildOf, monOf, kingOf, castOf, sly, tear, meet, goIn, foes, hurtMon, stud, hire, priceOf, joinLv, levelOf, rap, descend, poke, heldAt, spawn, get run() { return run; }, get save() { return save; }, get W() { return W; }, get H() { return H; }, T, main, step, use, call, tap, nest, heat, start, home, lobby, newRun, drawRun, hud, roll, stage, song, pause, biting, live, get stages() { return stages; } };
+window.MINE = { plate, plotOf, inside, tellOf, plant, graft, budPick, prune, unpicked, ascend, growOf, budded, born, touch, strew, hit: hitTile, gainOf, dive, trios, offers, take, plunge, landed, pick, deal, gather, arena, perish, goTab, choose, goods, payWare, wear, medals, award, trial, tried, trialsOf, TRY, COUNT, countOf, prizes, seats, tidy, moved, flipBook, news, revisit, finish, CREW, rest, adopt, comrade, deckFit, lead, handOf, luck, withDice, might, has, wildOf, monOf, kingOf, castOf, sly, tear, meet, goIn, foes, hurtMon, stud, hire, priceOf, joinLv, levelOf, rap, descend, poke, heldAt, spawn, get run() { return run; }, get save() { return save; }, get W() { return W; }, get H() { return H; }, T, main, step, use, call, tap, nest, heat, start, home, lobby, newRun, drawRun, hud, roll, stage, song, pause, biting, live, get stages() { return stages; } };
 }
