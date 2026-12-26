@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>60초 광산</title>
-<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러로, 닭이 울기 전 60초 안에 캔 광물을 굴 가운데 문에 다 박고 몬스터를 잡으면 문이 열린다. 조선, 신성, 판타지 세 테마의 연장 스물넷(곡괭이, 낫, 도깨비방망이, 대천사, 용의 알, 마법 지팡이 등)으로 덱을 짜고 스킬은 직접 누르며, 한 테마로 넷을 데려가면 그 테마의 힘과 노래가 켜진다. 끝없는 굴에서는 층마다 규칙을 바꾸는 카드 셋 가운데 하나를 고르며 내려가고, 도전장을 주고받아 같은 굴의 깊이를 친구와 겨룬다. One-eyed goblin tools mine ore and fight black bugs and five kings in a top-down 60-second auto battler with deck building, tap-to-use skills and an endless roguelike cave to race friends in.">
+<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러로, 닭이 울기 전 60초 안에 캔 광물을 굴 가운데 문에 다 박고 몬스터를 잡으면 문이 열린다. 조선, 신성, 판타지 세 테마의 연장 스물넷으로 덱을 짜고 스킬은 직접 누르며, 굴마다 매달린 바위, 살얼음, 화약통, 등불, 수정을 눌러 몬스터 떼를 한꺼번에 잡는다. 이기다 보면 온통 금인 황금굴이 열리고, 끝없는 굴에서는 층마다 규칙을 바꾸는 카드를 고르며 내려가 도전장으로 친구와 깊이를 겨룬다. One-eyed goblin tools mine ore and fight black bugs and five kings in a top-down 60-second auto battler with deck building, tap-to-use skills, tappable cave traps and an endless roguelike cave to race friends in.">
 <style>
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Text.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Heavy.woff2) format('woff2');font-weight:800;font-display:swap}
@@ -73,7 +73,7 @@ b,h1,h2,h3{font-weight:800}
 .step:disabled{opacity:.35}
 #floor{display:flex;align-items:center;justify-content:center;gap:6px;font-size:34px;line-height:38px;font-weight:800;white-space:nowrap}
 .foe{--q:5px;--rc:#c4301f}
-#floor{gap:5px}#floor.many{font-size:27px}
+#floor{gap:5px}#floor.many{font-size:27px}#floor.most{font-size:23px;gap:4px}#floor.most .foe{padding:4px 2px}#floor.most .foe img{width:29px;height:30px}#floor.most .held img{width:32px;height:32px}
 #floor .foe{flex:none;clip-path:var(--cut);background:var(--floor);padding:3px 3px;height:38px}
 #floor .foe img{width:32px;height:32px;display:block}
 #floor .king{background:#c4301f}
@@ -336,7 +336,7 @@ p.note{flex:none;min-height:20px;margin:-5px 2px;text-align:center;font-size:min
 @media(min-height:780px){#hand{--card:140px}.slot{height:118px}#info{height:334px}#home{padding-top:26px}#enter{min-height:76px}#bar button{height:70px}}
 @media(min-height:860px){#hand{--card:158px}}
 @media(max-width:374px){#cock{width:38px;height:38px}#sec{font-size:46px}#hud .aim{font-size:27px}#hud .goal{padding:0 8px 0 6px}}
-@media(max-width:350px){#sheet ul{gap:4px 12px}#sheet li{gap:6px;font-size:23px}.picks{gap:4px}#cock{width:36px;height:36px}#sec{font-size:42px}#hud .aim{height:40px;font-size:25px}#hud .goal{min-width:60px;padding:0 6px}#hud .goal img{width:25px;height:25px}.tag>*{font-size:18px}.tag i{font-size:15px}.looks img{height:28px}#about .btn{font-size:18px;gap:4px}#enter{font-size:28px}#floor,#floor.many{font-size:25px;gap:4px}#floor .foe{height:34px;padding:2px}#floor .foe img{width:28px;height:28px}.held img{height:32px}#sign{grid-template-columns:42px 1fr 42px;gap:4px}.deep h2{font-size:23px}}
+@media(max-width:350px){#floor.many{font-size:23px}#floor.most{font-size:19px;gap:3px}#floor.most .foe{height:32px;padding:3px 1px}#floor.most .foe img{width:26px;height:26px}#floor.most .held img{width:28px;height:28px}#sheet ul{gap:4px 12px}#sheet li{gap:6px;font-size:23px}.picks{gap:4px}#cock{width:36px;height:36px}#sec{font-size:42px}#hud .aim{height:40px;font-size:25px}#hud .goal{min-width:60px;padding:0 6px}#hud .goal img{width:25px;height:25px}.tag>*{font-size:18px}.tag i{font-size:15px}.looks img{height:28px}#about .btn{font-size:18px;gap:4px}#enter{font-size:28px}#floor,#floor.many{font-size:25px;gap:4px}#floor .foe{height:34px;padding:2px}#floor .foe img{width:28px;height:28px}.held img{height:32px}#sign{grid-template-columns:42px 1fr 42px;gap:4px}.deep h2{font-size:23px}}
 @media(orientation:landscape) and (max-height:480px) and (pointer:coarse){#app{max-width:none}#turn{display:grid}}
 @media(prefers-reduced-motion:reduce){.swap .slot,.card.ready,.card.low .hp,.hot #hud,.stolen #gauge,#finger{animation:none}}
 </style>
@@ -405,6 +405,7 @@ p.note{flex:none;min-height:20px;margin:-5px 2px;text-align:center;font-size:min
 <script src="art.js"></script>
 <script src="legend.js"></script>
 <script src="bugs.js"></script>
+<script src="things.js"></script>
 <script src="cards.js"></script>
 <script src="letter.js"></script>
 <script src="sound.js"></script>
