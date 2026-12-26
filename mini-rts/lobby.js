@@ -331,7 +331,7 @@ function setup(o) {
     el.addEventListener('pointerdown', e => { from = { id: e.pointerId, x: e.clientX, y: e.clientY }; swept = false; });
     el.addEventListener('pointerup', e => { if (!from || from.id !== e.pointerId) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; from = null; if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.5) { swept = true; step(dx < 0 ? 1 : -1); } else if (Math.hypot(dx, dy) < 12) tap(e.clientX, e.clientY); });
   }
-  addEventListener('keydown', e => { if (!on || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'ArrowRight' || e.code === 'KeyD') step(1); else if (e.code === 'ArrowLeft' || e.code === 'KeyA') step(-1); else if (e.code === 'Enter' && tab === 'march' && document.activeElement === document.body) ui.start(); else return; e.preventDefault(); });
+  addEventListener('keydown', e => { if (!on || !$('cover').hidden || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'ArrowRight' || e.code === 'KeyD') step(1); else if (e.code === 'ArrowLeft' || e.code === 'KeyA') step(-1); else if (e.code === 'Enter' && tab === 'march' && document.activeElement === document.body) ui.start(); else return; e.preventDefault(); });
 }
 /* done이면 싸우고 돌아온 길이다. 지을 것이 있으면 도시부터 보여 준다 */
 function show(done) { on = true; document.body.classList.add('lobby'); $('lobby').hidden = false; tab = done && KINDS.some(able) ? 'town' : 'march'; cam = null; sharp = 0; word = null; suit(); refresh(); Sound.tune('lobby'); }

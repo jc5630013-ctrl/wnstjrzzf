@@ -4,7 +4,7 @@
 const { R, ARMY, KINDS, BUILDS } = Sim, { N, E, SEC, T, TRACKS } = World, { ERA, about, NATION } = Lobby, ROWS = N / SEC, ME = 0, FOE = 1;
 const $ = id => document.getElementById(id);
 const field = $('field'), bg = $('bg'), fg = $('fg'), map = $('map'), g = fg.getContext('2d'), m2 = map.getContext('2d');
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, MOUSE = matchMedia('(hover:hover) and (pointer:fine)');
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => k * k * (3 - 2 * k), len = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const count = n => n.toLocaleString('en-US');
@@ -50,7 +50,7 @@ function begin(state) {
   S = state || Sim.newGame(shuffle(), Lobby.sides(), Lobby.nations()); place(S.map); Lobby.hide(); wear(S.teams.map(v => v.nation));
   const t = S.teams[ME];
   rails = World.RAILS.filter((_, i) => layOf(i) === 'rail'); S.teams.forEach((v, i) => { banner($(i ? 'flagFoe' : 'flagMe'), v.nation); $(i ? 'foe' : 'me').setAttribute('aria-label', (i ? '적 기지, ' : '우리 기지, ') + NATION[v.nation][0]); });
-  soot = 1; ruins = []; cmds = []; prev = new Map(); at = new Map(); view = new Map(); fx = []; bodies = []; alerts = []; told = {}; picked.clear();
+  soot = 1; ruins = []; cmds = []; prev = new Map(); at = new Map(); view = new Map(); fx = []; bodies = []; alerts = []; told = {}; picked.clear(); loose(); driver = 0; droveAt = -9; spared.clear();
   shake = S.ores.map(() => 0); wheel = S.ores.map(() => 0); spin = S.ores.map(() => 0); plus = 0; gear = 0;
   heat = [0, 0]; glow = [{}, {}]; ranAt = t.lit ? 0 : -1; shelf = ''; aimRow = ''; placing = null; tapped = { id: 0, at: -9 }; nudge = { kinds: [], until: 0 }; there = null; railAt = -99; for (const p of PLACES) p.k = 1;
   crewAt = -1; crewEnd = 0; paused = false; endAt = 0; acc = 0; last = 0; clock = 0; toast = null; eraEnd = 0; guide = ''; guideAt = 0;
@@ -125,19 +125,20 @@ function refine(dt) {
 }
 const jump = (x, y) => { fly = { x, y }; follow = 0; slide.x = slide.y = 0; };
 const onScreen = (p, pad) => Math.abs(p.x - cam.x) < W / 2 / C + pad && Math.abs(p.y - cam.y) < H / 2 / C + pad;
-const spot = id => S.squads.some(q => q.id === id && q.to) ? at.get(id) : null;
+const spot = id => S.squads.some(q => q.id === id && (q.to || q.st === 'steer')) ? at.get(id) : null;
 /* 보낸 부대가 화면에 있으면 따라간다. 화면 밖에서 오는 부대는 갈 곳을 보며 기다린다 */
 function chase(id) {
   const p = at.get(id);
   if (!p || !onScreen(p, .5)) { follow = 0; return; }
-  follow = id; fly = null; slide.x = slide.y = 0; off.x = cam.x - p.x; off.y = cam.y - p.y + .5;
+  trail(id, p);
 }
+function trail(id, p) { follow = id; fly = null; slide.x = slide.y = 0; off.x = cam.x - p.x; off.y = cam.y - p.y + .5; }
 function moveCam(dt) {
   if (Math.abs(want - zoom) > .002) {
     setZoom(lerp(zoom, want, 1 - Math.exp(-dt * 14)));
     if (pin && !follow) { cam.x = pin.wx - (pin.x - W / 2) / C; cam.y = pin.wy - (pin.y - H / 2) / C; }
   }
-  if (keys.size && !grab && !pinch) for (const k of keys) { cam.x += PAN[k][0] * dt * 900 / C; cam.y += PAN[k][1] * dt * 900 / C; }
+  if (keys.size && !grab && !pinch) for (const k of keys) if (!steers(k)) { cam.x += PAN[k][0] * dt * 900 / C; cam.y += PAN[k][1] * dt * 900 / C; }
   if (!grab && !fly) { cam.x += slide.x * dt; cam.y += slide.y * dt; const k = Math.exp(-dt * 5); slide.x *= k; slide.y *= k; }
   if (fly) {
     const k = 1 - Math.exp(-dt * 9);
@@ -310,28 +311,73 @@ map.addEventListener('pointermove', e => { if (e.buttons & 1) look(e); });
 map.addEventListener('contextmenu', e => e.preventDefault());
 
 /* 단축키. 한글 자판이어도 되게 글자가 아니라 자리로 읽는다 */
-const keys = new Set(), PAN = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
-const KEYS = { KeyQ: 'train', KeyE: 'build', KeyF: 'all', KeyR: 'back' }, NEAR = { Equal: 1.25, NumpadAdd: 1.25, Minus: .8, NumpadSubtract: .8 };
+const keys = new Set(), WASD = { KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] }, PAN = Object.assign({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }, WASD);
+const KEYS = { KeyQ: 'train', KeyE: 'build', KeyF: 'all' }, NEAR = { Equal: 1.25, NumpadAdd: 1.25, Minus: .8, NumpadSubtract: .8 };
 addEventListener('keydown', e => {
-  if (!S || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!S) { if (e.code === 'Escape' && !$('cover').hidden) $('go').click(); return; }
   const c = e.code, on = !$('cover').hidden, n = /^(Digit|Numpad)[1-6]$/.test(c) ? +c.slice(-1) - 1 : -1;
   if (c === 'Escape' && (shelf || placing)) { placing = null; open(''); return; }
   if (c === 'Escape' || c === 'KeyP') { if (!e.repeat) $(on ? 'go' : 'pause').click(); return; }
   if (on) return;
   /* 창이 열려 있으면 숫자는 그 줄을 고른다 */
   if (shelf && n >= 0) { const row = rows.filter(r => !r.el.hidden)[n]; if (row && !e.repeat) row.el.click(); return; }
-  if (n >= 0) { if (!e.repeat && !SLOTS[n].el.hidden) SLOTS[n].el.click(); }
-  else if (PAN[c]) { keys.add(c); follow = 0; fly = null; }
+  if (n >= 0) { if (!e.repeat && !SLOTS[n].box.hidden) press(SLOTS[n], e.shiftKey); }
+  else if (PAN[c]) { keys.add(c); if (!steers(c)) { follow = 0; fly = null; } }
   else if (NEAR[c]) { pin = null; want = clamp(want * NEAR[c], ...ZOOM); }
   else if (c === 'Space') goHome();
+  else if (c === 'KeyR') { if (!e.repeat && troops().length) withdraw(picked.size ? [...picked] : undefined); }
   else if (KEYS[c]) { const b = $(KEYS[c]); if (!e.repeat && !b.hidden && !b.disabled) b.click(); }
   else return;
   e.preventDefault();
 });
 addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('blur', () => keys.clear());
+addEventListener('blur', () => { keys.clear(); loose(); });
 /* 마우스로 누른 버튼이 스페이스바에 또 눌리지 않게 한다 */
 addEventListener('click', e => { const b = e.detail && e.target.closest && e.target.closest('button'); if (b) b.blur(); });
+
+/* ---------- 직접 몰기. 조이스틱이나 WASD를 미는 동안 고른 부대가 그쪽으로 간다 ---------- */
+/* 조작은 설정에서 고른다. tap은 땅을 눌러 보내기만 하고, drive는 미는 것도 된다. 어느 쪽이든 땅을 누르면 간다 */
+const HAND = 'mini-rts-hand';
+let hand = 'tap'; try { if (localStorage.getItem(HAND) === 'drive') hand = 'drive'; } catch (_) { /* 저장을 막아 둔 창 */ }
+const stick = $('stick'), knob = stick.lastElementChild, thumb = { id: null, x: 0, y: 0 };
+/* 앞장선 부대의 번호. 밀고 있지 않으면 0이다. spared는 미는 도중에 물러나라고 한 부대들이다. 손을 뗄 때까지 다시 끌어들이지 않는다 */
+let driver = 0, droveAt = -9; const spared = new Set();
+const drives = () => hand === 'drive' && picked.size > 0 && !placing && !shelf && S.over < 0;
+/* 이 글쇠가 지금 화면이 아니라 부대를 움직이는가 */
+const steers = c => !!WASD[c] && drives();
+/* 손잡이를 놓는다 */
+function loose() { thumb.id = null; thumb.x = thumb.y = 0; knob.style.transform = ''; }
+/* 손잡이는 가운데에서 REACH만큼까지 움직이고, 가운데 가까이는 안 민 것으로 친다. 얼마나 세게 밀었는지는 따지지 않는다 */
+const REACH = .56, SLACK = .16;
+function push(e) {
+  const r = stick.getBoundingClientRect(), u = r.width / 2, x = (e.clientX - r.left) / u - 1, y = (e.clientY - r.top) / u - 1, L = Math.hypot(x, y), k = u * Math.min(1, REACH / (L || 1));
+  thumb.x = L > SLACK ? x / L : 0; thumb.y = L > SLACK ? y / L : 0; knob.style.transform = `translate(${(x * k).toFixed(1)}px,${(y * k).toFixed(1)}px)`;
+}
+stick.addEventListener('pointerdown', e => {
+  if (thumb.id !== null || e.button) return;
+  e.preventDefault(); thumb.id = e.pointerId; try { stick.setPointerCapture(e.pointerId); } catch (_) { /* 손가락이 이미 떨어진 경우 */ }
+  push(e);
+});
+stick.addEventListener('pointermove', e => { if (e.pointerId === thumb.id) push(e); });
+for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(k, e => { if (e.pointerId === thumb.id) loose(); });
+stick.addEventListener('contextmenu', e => e.preventDefault());
+/* 규칙이 한 걸음 갈 때마다 부른다. 미는 동안에는 매번 명령을 보내야 하고, 안 보내면 손을 뗀 것이다.
+   밀기 시작하거나 앞장선 부대가 바뀌면 화면이 그 부대를 따라간다. 화면 밖에 있던 부대라도 모는 동안에는 보여야 한다 */
+function drive() {
+  let { x, y } = thumb;
+  if (drives()) for (const k of keys) if (WASD[k]) { x += WASD[k][0]; y += WASD[k][1]; }
+  const list = drives() && (x || y) ? troops().filter(q => picked.has(q.id) && !spared.has(q.id)).sort((a, b) => rank(a) - rank(b)) : [];
+  if (!list.length) { if (driver) { driver = 0; droveAt = clock; } if (!x && !y) spared.clear(); return; }
+  const lead = list.find(q => !Sim.arm(S, q).fly) || list[0];
+  if (lead.id !== driver) {
+    if (!driver && clock - droveAt > 3) Sound.cut('drum');
+    driver = lead.id; crewAt = -1; trail(lead.id, at.get(lead.id) || lead);
+  }
+  cmds.push({ k: 'steer', team: ME, squads: list.map(q => q.id), x, y });
+}
+/* 앞장서는 차례. 규칙과 같다 */
+const rank = q => KINDS.indexOf(q.kind) * 2 + q.no;
 
 /* ---------- 명령 ---------- */
 const order = c => { if (S.over < 0 && !paused) cmds.push(Object.assign({ team: ME }, c)); };
@@ -344,10 +390,11 @@ const whom = () => picked.size ? { squads: [...picked] } : {};
 const goHome = () => { const h = homeView(); jump(h.x, h.y); };
 $('train').addEventListener('click', () => order({ k: 'train' }));
 $('home').addEventListener('click', goHome);
-/* 부대 칸. 없으면 뽑고, 있으면 고르거나 놓는다. 여럿을 골라도 된다. 한번 고르면 다시 누를 때까지 그대로라서, 그동안 땅을 누르면 언제나 그 부대가 간다.
+/* 부대 칸. 없으면 뽑고, 있으면 그 부대로 바꿔 고른다. 고른 칸을 다시 누르면 놓는다. 그동안 땅을 누르면 언제나 그 부대가 간다.
+   add면 고르던 부대에 더하거나 뺀다. 길게 누르거나 Shift를 누르고 누른 것이다. 하나씩 더해지기만 하면 보내지 않을 부대를 일일이 놓아야 해서, 그냥 누르면 바꾸는 쪽으로 한다.
    잇달아 두 번 누르면 고른 채로 그 부대를 보여 준다. 고를 갈래가 둘이 넘으면 창을 열어 먼저 묻는다 */
-const TWICE = .4;
-function press(v) {
+const TWICE = .4, LONG = 360;
+function press(v, add) {
   if (S.over >= 0 || paused) return;
   const q = inSlot(v), { kind } = v, ask = q ? 'turn ' + q.id : 'new ' + kind;
   if (!q) {
@@ -357,19 +404,39 @@ function press(v) {
     return;
   }
   if (q.fork && shelf !== ask) return open(ask);
-  const twice = tapped.id === q.id && clock - tapped.at < TWICE;
-  tapped = { id: q.id, at: twice ? -9 : clock }; open('');
-  if (twice) { picked.add(q.id); jump(q.x, q.y - .5); } else if (!picked.delete(q.id)) picked.add(q.id);
+  const twice = !add && tapped.id === q.id && clock - tapped.at < TWICE, alone = picked.size === 1 && picked.has(q.id);
+  tapped = { id: q.id, at: add || twice ? -9 : clock }; open('');
+  if (add) { if (!picked.delete(q.id)) picked.add(q.id); return; }
+  if (picked.size && !picked.has(q.id)) teach('both', '함께 고르려면 ' + (MOUSE.matches ? 'Shift를 누르고' : '길게') + ' 눌러라');
+  picked.clear(); if (twice || !alone) picked.add(q.id);
+  if (twice) jump(q.x, q.y - .5);
 }
 SLOTS.forEach((v, i) => {
-  const el = v.el = document.createElement('button'), key = document.createElement('kbd'), cost = document.createElement('span');
-  el.type = 'button'; el.hidden = true; key.textContent = i + 1; cost.className = 'cost'; el.append(document.createElement('canvas'), key, document.createElement('b'), cost, document.createElement('i'));
-  el.addEventListener('click', () => press(v)); $('deck').append(el);
+  const make = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; if (tag === 'button') e.type = 'button'; return e; };
+  const box = v.box = make('div', 'slot'), go = v.go = make('button'), el = v.el = make('button'), key = make('kbd');
+  box.hidden = true; key.textContent = i + 1; v.key = make('kbd'); v.key.textContent = 'R'; go.append(v.key);
+  el.append(make('canvas'), key, make('b'), make('span', 'cost'), make('i')); box.append(go, el); $('deck').append(box);
+  go.addEventListener('click', () => { const q = inSlot(v); if (q) withdraw([q.id]); });
+  /* 길게 누른 뒤에 손을 떼면 누른 것이 또 오기도 한다. 그 한 번은 흘려보낸다 */
+  let wait = 0, long = false;
+  el.addEventListener('pointerdown', e => { long = false; clearTimeout(wait); if (!e.button) wait = setTimeout(() => { if (S && inSlot(v)) { long = true; press(v, true); hudAt = 0; } }, LONG); });
+  for (const k of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(k, () => clearTimeout(wait));
+  el.addEventListener('click', e => { if (long) long = false; else press(v, e.shiftKey || e.ctrlKey || e.metaKey); });
 });
+$('deck').addEventListener('contextmenu', e => e.preventDefault());
 /* 부대를 모두 고른다. 다 골라 둔 채로 누르면 모두 놓는다 */
 const whole = () => troops().every(q => picked.has(q.id));
 $('all').addEventListener('click', () => { if (S.over >= 0 || paused) return; const off = whole(); open(''); picked.clear(); if (!off) for (const q of troops()) picked.add(q.id); });
-$('back').addEventListener('click', () => order(Object.assign({ k: 'retreat' }, whom())));
+/* 물러나게 할 것이 있는 부대인가. 막 떠난 부대도 바로 되부를 수 있다 */
+const out = q => q.st !== 'back' && (!!q.to || q.st === 'steer' || len(q, Sim.campOf(S, q)) > 3.5);
+/* 번호를 적은 부대만, 안 적었으면 나가 있는 부대를 모두 물린다 */
+function withdraw(ids) {
+  if (S.over >= 0 || paused) return;
+  const list = troops().filter(q => out(q) && (!ids || ids.includes(q.id))).map(q => q.id);
+  for (const id of list) if (driver) spared.add(id);
+  if (list.length) order({ k: 'retreat', squads: list }); else say('나가 있는 부대가 없다', 'warn');
+}
+$('back').addEventListener('click', () => withdraw());
 $('shut').addEventListener('click', () => open(''));
 /* 띠에 적힌 일이 벌어진 데로 간다 */
 $('hint').addEventListener('click', () => { if (there) jump(there.x, there.y); });
@@ -377,20 +444,21 @@ const CREW = 6;
 $('less').addEventListener('click', () => { order({ k: 'pull', ore: crewAt }); crewEnd = clock + CREW; });
 $('more').addEventListener('click', () => { order({ k: 'send', ore: crewAt }); crewEnd = clock + CREW; });
 
-/* 누른 자리에 보이는 적. 도적은 지키는 금맥으로, 장갑열차는 선로 앞 설 자리로 친다 */
+/* 누른 자리에 보이는 적. x와 y는 부대가 갈 곳이고, hit은 그 적의 번호, at과 r은 그 적이 보이는 자리와 크기다. 도적은 지키는 금맥으로, 장갑열차는 선로 앞 설 자리로 친다.
+   번호는 기지가 -1이고 건물은 그 아래로 이어진다. 규칙이 쏘는 상대를 적는 법과 같다 */
 function enemyAt(x, y) {
   let hit = null, best = 1;
-  const test = (p, dy, rx, ry, to) => { const d = Math.hypot((x - p.x) / rx, (y - p.y - dy) / ry); if (d < best) { best = d; hit = to; } }, foe = S.teams[FOE].base;
+  const test = (p, dy, rx, ry, to, id, r = 1) => { const d = Math.hypot((x - p.x) / rx, (y - p.y - dy) / ry); if (d < best) { best = d; hit = { x: to.x, y: to.y, hit: id, at: p, r }; } }, foe = S.teams[FOE].base;
   for (const m of S.men) {
     const p = at.get(m.id) || m;
     if (m.team === ME || !shows(m, p)) continue;
-    if (m.kind === 'loco') test(p, -.7, 1.7, 1.5, Sim.depot(S.loco.side)); else test(p, -.5 - tall(m), .9, .9, m.team > 1 ? S.ores[S.squads.find(q => q.id === m.sq).ore] : p);
+    if (m.kind === 'loco') test(p, -.7, 1.7, 1.5, Sim.depot(S.loco.side), m.id, 1.6); else test(p, -.5 - tall(m), .9, .9, m.team > 1 ? S.ores[S.squads.find(q => q.id === m.sq).ore] : p, m.id, m.kind === 'rifle' ? .8 : 1.2);
   }
-  for (const t of TENTS) if (camped(t)) { const o = S.ores[t.ore]; test(o, -.4, 1.2, 1.1, o); test(t, -.6, 1.2, 1, o); }
-  for (const l of S.lamps) if (l.team === FOE && l.on && lit(l.x, l.y)) test(l, -.9, .9, 1.4, { x: l.x, y: l.y });
+  for (const t of TENTS) if (camped(t)) { const o = S.ores[t.ore], q = S.squads.find(v => v.team > 1 && v.ore === t.ore), m = q && Sim.menOf(S, q)[0]; if (m) { test(o, -.4, 1.2, 1.1, o, m.id, 1.3); test(t, -.6, 1.2, 1, o, m.id, 1.3); } }
+  for (const l of S.lamps) if (l.team === FOE && l.on && lit(l.x, l.y)) test(l, -.9, .9, 1.4, l, l.id, .9);
   /* 건물을 콕 집어 누르면 기지보다 먼저 그것을 친다 */
-  for (const b of BUILDS) { const p = shown.site[b]; if (Sim.stands(p)) test(p, -.7, 1.7, 1.5, { x: p.x, y: p.y }); }
-  if (Sim.seen(S, ME, foe)) test(foe, -.8, 2.2, 2, foe);
+  BUILDS.forEach((b, i) => { const p = shown.site[b]; if (Sim.stands(p)) test(p, -.7, 1.7, 1.5, p, -2 - i, 2); });
+  if (Sim.seen(S, ME, foe)) test(foe, -.8, 2.2, 2, foe, -1, 2.8);
   return hit;
 }
 /* 도적이 지키는 금맥인 줄 우리가 아는가. 가 봐야 안다 */
@@ -398,8 +466,10 @@ const camped = t => Sim.seen(S, ME, t) && Sim.guarded(S, t.ore);
 function march(x, y) {
   crewAt = -1;
   if (!troops().length) return say(KINDS.some(k => S.teams[ME].drill[k] >= 0) ? '부대가 모이는 중이다' : '부대가 없다', 'warn');
-  const p = enemyAt(x, y) || { x, y };
-  order(Object.assign({ k: 'march', x: p.x, y: p.y }, whom()));
+  const p = enemyAt(x, y);
+  order(Object.assign({ k: 'march', x: p ? p.x : x, y: p ? p.y : y }, p && { hit: p.hit }, whom()));
+  /* 적에 붉은 테를 둘러서, 가라는 말이 아니라 치라는 말로 알아들었다는 것을 보여 준다 */
+  if (p) ring(p.at, p.r, '#d8492f');
 }
 /* 마우스 오른쪽 단추. 자리를 고르던 중이면 그만두고, 아니면 부대를 부른다 */
 function beckon(x, y) {
@@ -560,10 +630,12 @@ function visit(b) {
 /* ---------- 멈춤과 끝 ---------- */
 function stop() {
   if (!S || S.over >= 0 || paused) return;
-  paused = true; keys.clear(); open(''); placing = null; Sound.hush(true);
+  paused = true; keys.clear(); loose(); open(''); placing = null; Sound.hush(true);
   cover('멈춤', '적 기지를 부수면 이긴다', '계속하기', '나가기');
 }
 $('pause').addEventListener('click', stop);
+/* 로비의 설정. 멈춤 창에 있는 것과 같은 것을 담는다 */
+$('gear').addEventListener('click', () => cover('설정', '', '닫기'));
 /* 다른 앱에 다녀오면 멈춰 있고, 그사이 창이 닫혔어도 하던 판을 이어 간다 */
 const SAVE = 'mini-rts';
 function keep() {
@@ -572,7 +644,7 @@ function keep() {
 function kept() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch (_) { return null; } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); keep(); } });
 addEventListener('pagehide', keep);
-$('go').addEventListener('click', () => { if (S.over >= 0) leave(); else { paused = false; $('cover').hidden = true; Sound.hush(false); } });
+$('go').addEventListener('click', () => { if (!S) { $('cover').hidden = true; $('gear').focus({ preventScroll: true }); } else if (S.over >= 0) leave(); else { paused = false; $('cover').hidden = true; Sound.hush(false); } });
 /* 끝난 판에서는 바로 한 판 더, 멈춘 판에서는 버리고 나간다 */
 $('again').addEventListener('click', () => { if (S.over >= 0) begin(); else leave(); });
 function leave() { const done = S.over >= 0; S = null; follow = 0; fly = null; picked.clear(); $('cover').hidden = true; keep(); Sound.hush(false); Lobby.show(done); }
@@ -582,6 +654,7 @@ $('quit').addEventListener('click', () => { keep(); desk.quit(); });
 /* 안드로이드의 뒤로 가기는 화면 가장자리에서 지도를 끌다가 눌리기 쉽다. 먼저 멈추기만 하고, 멈춘 채로 다시 하면 나간다 */
 if (phone) phone.addListener('backButton', () => { if (!S || paused || S.over >= 0) { keep(); phone.minimizeApp(); } else stop(); });
 function cover(title, msg, go, again) {
+  $('cover').className = !S ? 'only' : S.over >= 0 ? 'end' : ''; hands();
   $('ttl').textContent = title; $('msg').textContent = msg; $('go').textContent = go;
   $('again').textContent = again || ''; $('again').hidden = !again; $('quit').hidden = !desk; $('cover').hidden = false; $('go').focus({ preventScroll: true });
 }
@@ -607,9 +680,15 @@ function say(text, cls, p) { toast = { text, cls: cls || '', at: p, until: clock
 const LACK = { iron: 'poor', coal: 'noCoal', gold: 'noGold' }, refuse = why => { say(SAY[why], 'warn'); Sound.cut('no'); };
 /* 같은 경고는 gap초에 한 번만 글로 알리고, 작은 지도에는 그때마다 표시한다 */
 function seldom(text, gap, cls, cut, p) { if (clock - (told[text] === undefined ? -999 : told[text]) > gap) { told[text] = clock; say(text, cls, p); if (cut) Sound.cut(cut); } }
+/* 한 번만 일러 주면 되는 손놀림. 다음 판에도 다시 말하지 않는다 */
+function teach(key, text) {
+  if (!tips || told[key]) return;
+  told[key] = 1; try { if (localStorage.getItem('mini-rts-' + key)) return; localStorage.setItem('mini-rts-' + key, 1); } catch (_) { /* 저장을 막아 둔 창 */ }
+  say(text);
+}
 function warn(text, p, gap, cut) { blink(p); seldom(text, gap, 'warn', cut, { x: p.x, y: p.y }); }
 function blink(p) { const a = alerts.find(v => len(v, p) < 6); if (a) a.until = clock + 3; else alerts.push({ x: p.x, y: p.y, until: clock + 3 }); }
-const ring = (p, r) => fx.push({ k: 'ring', x: p.x, y: p.y, r, t: 0, life: .5 });
+const ring = (p, r, c) => fx.push({ k: 'ring', x: p.x, y: p.y, r, c, t: 0, life: .5 });
 /* 총알과 포탄이 날아든 곳. 기지나 건물이면 무엇이 맞는지 알린다 */
 function struck(e) {
   if (e.unit >= 0) { if (!onScreen({ x: e.tx, y: e.ty }, 0)) blink({ x: e.tx, y: e.ty }); return; }
@@ -736,7 +815,7 @@ const MINE = {
   lit(e) { hear('chime', e, 1, .5); },
   shy(e) { warn('적이 있어 등을 못 세웠다', e, 4, 'pipe'); },
 
-  marched(e) { chase(e.squad); ring(e, 1.1); Sound.cut('drum'); },
+  marched(e) { chase(e.squad); if (e.hit === undefined) ring(e, 1.1); Sound.cut('drum'); },
   retreated() { Sound.cut('back'); },
   drafted() { Sound.cut('drum'); },
   flee(e) { if (e.from > 1 && e.ore >= 0) { say(SAY.guarded); Sound.cut('pipe'); } else warn('광부가 적을 피한다', e, 10, 'pipe'); },
@@ -954,7 +1033,7 @@ function drawFx(f, dt, layer) {
     for (const [w, col] of [[.09, INK], [0, '#a9cf8f']]) { g.fillStyle = col; g.fillRect(p.x - s * 1.9 - w / 2, y - s * .65 - w / 2, s * 3.8 + w, s * 1.3 + w); g.fillRect(p.x - s * .65 - w / 2, y - s * 1.9 - w / 2, s * 1.3 + w, s * 3.8 + w); }
   } else if (f.k === 'ring') {
     oval(f.x, f.y, f.r * (.6 + .5 * k), f.r * (.6 + .5 * k) * .6);
-    g.globalAlpha = 1 - k; g.strokeStyle = PAPER; g.lineWidth = .06; g.stroke();
+    g.globalAlpha = 1 - k; g.strokeStyle = f.c || PAPER; g.lineWidth = f.c ? .11 : .06; g.stroke();
   } else if (f.k === 'dust') {
     g.globalAlpha = .75 * (1 - k); oval(f.x + f.vx * k * .55, f.y - .05 + f.vy * k * .55, .13 * (1 - k * .5), .1 * (1 - k * .5)); g.fillStyle = '#efe6d0'; g.fill();
   } else if (f.k === 'smoke') Art.smoke(g, f.x, f.y, f.seed, f.face, k, f.z);
@@ -1125,12 +1204,15 @@ function draw(a, dt) {
   if (to && !grab && !pinch && !shelf && !placing && crewAt < 0 && !tied() && !(guide === 'loco' && !$('rail').hidden)) signpost(to);
 }
 /* 장갑열차가 와 있는데 화면에 없으면 그쪽 가장자리에 표를 붙인다. 한 번 얻어 보기 전까지는 늘 붙여 두고, 그 뒤로는 왔을 때 잠깐만 붙인다 */
+const bottom = () => { const low = $('squads').getBoundingClientRect(), box = field.getBoundingClientRect(); return low.left < box.right - 20 ? low.top - box.top : H; };
 function beacon() {
   const el = $('rail'), p = rail() && berthOf(), show = p && !shelf && !placing && S.over < 0 && !onScreen(p, -.5) && (!S.teams[ME].boon || clock - railAt < 14);
   el.hidden = !show;
   if (!show) return;
-  const w = el.offsetWidth, h = el.offsetHeight, low = $('squads').getBoundingClientRect(), box = field.getBoundingClientRect(), x0 = w * .46, x1 = W - w * 1.46, y0 = h * 1.9, y1 = (low.left < box.right - 20 ? low.top - box.top : H) - h * 1.7;
-  const dx = (p.x - cam.x) * C, dy = (p.y - cam.y) * C, mx = W / 2, my = H / 2, far = Math.max(Math.abs(dx) / mx, Math.abs(dy) / my), flat = Math.abs(dx) / mx > Math.abs(dy) / my;
+  const w = el.offsetWidth, h = el.offsetHeight, x0 = w * .46, x1 = W - w * 1.46, y0 = h * 1.9, dx = (p.x - cam.x) * C, dy = (p.y - cam.y) * C;
+  /* 왼쪽 끝에 뜰 때는 조이스틱에 겹치지 않게 그 위로 올린다 */
+  const y1 = (dx < 0 && !stick.hidden ? stick.offsetTop : bottom()) - h * 1.7;
+  const mx = W / 2, my = H / 2, far = Math.max(Math.abs(dx) / mx, Math.abs(dy) / my), flat = Math.abs(dx) / mx > Math.abs(dy) / my;
   css(el, ['push', flat ? dx < 0 ? 'w' : 'e' : dy < 0 ? 'n' : 's']);
   el.style.transform = `translate(${Math.round(clamp(mx + dx / far - w / 2, x0, x1))}px,${Math.round(clamp(my + dy / far - h / 2, y0, y1))}px)`;
 }
@@ -1242,8 +1324,8 @@ const tied = () => picked.size > 0 && PITS[guide] !== undefined && !beside(S.ore
 const marching = () => [...picked].some(id => { const q = squadBy(id); return q && q.st !== 'hold'; });
 const GUIDE = { train: '광부를 뽑아라', home: '건설을 눌러 노동자 주택을 지어라', coal: '탄광을 눌러 광부를 보내라', crew: '탄광을 눌러 광부를 더 보내라', fuel: '석탄이 모자라다, 탄광에 광부를 더 보내라', mill: '제철소를 지어라', hall: '모병소를 지어라', draft: '소총 부대를 뽑아라', march: '부대를 눌러 금맥으로 보내라', gold: '금맥을 눌러 광부를 보내라', shop: '총포 공방을 지어라', era: '새 시대로 넘어가라', gun: '대포 부대를 뽑아라', horse: '기병을 뽑아 적 대포를 덮쳐라', more: '철이 남는다, 부대를 하나 더 뽑아라', fork: '부대가 갈 길을 골라라', loco: '장갑열차를 부숴라, 다 낫고 빨리 쏜다', dig: '한가운데 금광에 광부를 보내라', siege: '모두 골라 적 기지로 보내라' };
 /* 부대를 골랐으면 다음에 누를 곳을 말한다 */
-const NEXT = { march: '금맥을 눌러라', loco: '장갑열차를 눌러라', siege: '적 기지를 눌러라' };
-const advice = now => tied() ? '부대를 다시 눌러 놓아라' : crewAt >= 0 && crewAt === PITS[now] ? '+를 눌러 광부를 보내라' : now === 'lamp' ? '건설에서 ' + josa(lampName(), '을', '를') + ' 골라 어두운 곳을 밝혀라' : picked.size && NEXT[now] || GUIDE[now];
+const NEXT = { tap: { march: '금맥을 눌러라', loco: '장갑열차를 눌러라', siege: '적 기지를 눌러라' }, drive: { march: '금맥으로 몰아라', loco: '장갑열차로 몰아라', siege: '적 기지로 몰아라' } };
+const advice = now => tied() ? '부대를 다시 눌러 놓아라' : crewAt >= 0 && crewAt === PITS[now] ? '+를 눌러 광부를 보내라' : now === 'lamp' ? '건설에서 ' + josa(lampName(), '을', '를') + ' 골라 어두운 곳을 밝혀라' : picked.size && NEXT[hand][now] || GUIDE[now];
 /* 안내가 가리키는 건설 창의 줄 */
 const ROW = { home: 'home', mill: 'mill', hall: 'hall', shop: 'shop', era: 'shop', lamp: 'lamp' };
 const put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
@@ -1258,8 +1340,8 @@ function hud(dt) {
     put(e.lastElementChild, count(Math.round(shown.have[k])));
     css(e, [!has(k) && 'off', k === 'coal' && ranAt >= 0 && !t.have.coal && 'out']);
   }
-  /* 셋 다 천을 넘기면 한 줄에 다 안 들어간다 */
-  css($('iron').parentNode, ['stock', STOCK.reduce((n, k) => n + $(k).lastElementChild.textContent.length, 0) > 11 && 'tight']);
+  const ink = STOCK.reduce((n, k) => n + $(k).lastElementChild.textContent.length, 0);
+  if (ink !== inked) $('iron').parentNode.style.setProperty('--n', inked = ink);
   const poor = t.have.iron < R.cost, room = Sim.cap(t), mine = troops(), all = mine.length > 0 && whole();
   put($('pop'), n + ' / ' + room); trainCost({ iron: R.cost });
   css($('train'), ['push', (poor || n + t.queue >= room || t.queue >= R.queueMax) && 'no', now === 'train' && !shelf && !placing && 'call']);
@@ -1269,9 +1351,11 @@ function hud(dt) {
   const want = clock < nudge.until ? nudge.kinds : [{ draft: 'rifle', gun: 'gun', horse: 'horse', more: now === 'more' && spare() }[now]];
   for (const v of SLOTS) slot(v, now, want);
   $('boon').hidden = t.boon <= S.tick; $('boon').style.setProperty('--p', Math.max(0, (t.boon - S.tick) / R.loco.boon / R.tps).toFixed(3));
-  $('all').hidden = mine.length < 2; css($('all'), ['push', all && 'on', (now === 'siege' || now === 'loco') && !picked.size && !shelf && 'call']); $('all').setAttribute('aria-pressed', all);
-  $('back').hidden = !mine.some(q => q.st !== 'back' && len(q, Sim.campOf(S, q)) > 3.5);
+  $('all').hidden = $('back').hidden = mine.length < 2; css($('all'), ['push', all && 'on', (now === 'siege' || now === 'loco') && !picked.size && !shelf && 'call']); $('all').setAttribute('aria-pressed', all);
+  /* R은 고른 부대만 물리고, 아무도 안 골랐으면 모두 물린다. 지금 눌리는 단추에 적어 둔다 */
+  css($('back'), ['push', !mine.some(out) && 'no']); $('back').firstElementChild.hidden = picked.size > 0;
   css(fg, [(picked.size || placing) && 'aim']);
+  if ((stick.hidden = MOUSE.matches || !drives()) && thumb.id !== null) loose();
   $('home').hidden = onScreen(t.base, 0);
   css($('home'), ['push', t.hit && S.tick - t.hit < 4 * R.tps && 'hit']);
   crewBox(); beacon(); Sound.beat();
@@ -1280,7 +1364,7 @@ function hud(dt) {
   if (eraEnd && clock > eraEnd) { eraEnd = 0; $('era').className = ''; }
   /* 안내 글은 잠깐만 띄우고, 한참 그대로면 다시 알려 주되 네 번까지만 한다. 그 뒤로는 화살표와 깜빡이는 단추만 남는다 */
   const h = $('hint'), since = clock - guideAt, talk = now && since % 40 < 10 && since < 130 && !(tied() && marching());
-  const text = toast ? toast.text : placing ? WHERE[placing.k === 'lamp' ? 'lamp' : layOf(ME)] : !tips ? '' : S.tick < 6 * R.tps ? NATION[f.nation][0] + ' 기지를 부숴라' : picked.size && !t.marched && !goal(now) ? '갈 곳을 눌러라' : talk ? advice(now) : '', p = toast ? toast.at : !placing && text && goal(now);
+  const text = toast ? toast.text : placing ? WHERE[placing.k === 'lamp' ? 'lamp' : layOf(ME)] : !tips ? '' : S.tick < 6 * R.tps ? NATION[f.nation][0] + ' 기지를 부숴라' : picked.size && !t.marched && !goal(now) ? hand === 'tap' ? '갈 곳을 눌러라' : MOUSE.matches ? 'WASD로 몰아라' : '조이스틱을 밀어라' : talk ? advice(now) : '', p = toast ? toast.at : !placing && text && goal(now);
   there = text && p && !onScreen(p, -.5) ? p : null;
   put(h.firstElementChild, text); h.hidden = !text; css(h, [toast && toast.cls, there && 'far']);
   /* 안 해도 되는 일이라 한 번 권하고 넘어간다 */
@@ -1292,8 +1376,8 @@ for (const v of SLOTS) v.cost = price(v.el.querySelector('.cost'));
    want는 지금 뽑으라고 짚어 줄 병과들이다 */
 function slot(v, now, want) {
   const { el, kind } = v, t = S.teams[ME], q = inSlot(v), room = !q && vacant(kind) === v, drill = room && t.drill[kind] >= 0;
-  el.hidden = !(q || drill || (room && t.site[Sim.FROM[kind]].lvl && (kind !== 'horse' || has('gold'))));
-  if (el.hidden) return;
+  v.box.hidden = !(q || drill || (room && t.site[Sim.FROM[kind]].lvl && (kind !== 'horse' || has('gold'))));
+  if (v.box.hidden) return;
   /* 새로 뽑을 때는 지난번에 고른 갈래를 보여 준다 */
   const men = q ? Sim.menOf(S, q) : [], lines = q || drill ? [] : Sim.choices(S, ME, kind), line = q ? q.line : drill || lines.includes(t.line[kind]) ? t.line[kind] : lines[0], A = armOf(kind, line), full = R.arms[kind].root.men, on = q && picked.has(q.id);
   const call = q ? q.fork || (on ? tied() && !marching() : now === 'march' && kind === 'rifle' && !picked.size) : !drill && want.includes(kind);
@@ -1301,6 +1385,7 @@ function slot(v, now, want) {
   css(el, ['sq', 'push', !q && 'empty', drill && 'drill', !q && !drill && Sim.lacks(t, A.cost) && 'no', !q && !drill && Object.keys(A.cost).length > 1 && 'pair', (on || shelf === (q ? 'turn ' + q.id : 'new ' + kind)) && 'on', !shelf && !placing && call && 'call']);
   put(el.querySelector('b'), q ? men.length + ' / ' + full : ''); v.cost(q || drill ? null : A.cost);
   el.lastElementChild.style.setProperty('--p', (q ? men.reduce((n, m) => n + m.hp, 0) / (A.hp * full) : Math.max(0, t.drill[kind])).toFixed(3));
+  css(v.go, ['go', 'push', !(q && out(q)) && 'gone']); v.go.setAttribute('aria-label', nameOf(kind, line) + ' 후퇴'); v.key.hidden = !on;
   el.setAttribute('aria-label', nameOf(kind, line) + (q ? ' ' + men.length + ' / ' + full : drill ? ' 모이는 중' : ' 뽑기')); el.setAttribute('aria-pressed', !!on);
 }
 /* 건설 버튼과 창 */
@@ -1332,7 +1417,7 @@ function crewBox() {
   if (crewAt < 0) return;
   put($('crewN').firstElementChild, c.used + ' / ' + c.max); put($('crewN').lastElementChild, c.away ? '피한 광부 ' + c.away : ''); $('less').disabled = !c.used && !c.away; $('more').disabled = c.used >= c.max; css($('more'), ['push', crewAt === PITS[guide] && 'call']);
   const w = el.offsetWidth, h = el.offsetHeight;
-  el.style.transform = `translate(${Math.round(clamp(X0 + p.x * C - w / 2, 8, W - w - 8))}px,${Math.round(clamp(Y0 + p.y * C - h / 2, 8, H - h - 90))}px)`;
+  el.style.transform = `translate(${Math.round(clamp(X0 + p.x * C - w / 2, 8, W - w - 8))}px,${Math.round(clamp(Y0 + p.y * C - h / 2, 8, bottom() - h - 8))}px)`;
 }
 
 /* ---------- 매 화면 ---------- */
@@ -1342,6 +1427,7 @@ function advance(dt) {
     acc -= 1 / R.tps;
     if (S.over >= 0) continue;
     prev = new Map([...S.units, ...S.men, ...S.squads].map(e => [e.id, { x: e.x, y: e.y }]));
+    drive();
     for (const e of Sim.step(S, cmds)) handle(e);
     cmds = [];
     if (S.tick % 4 === 0) { spread(); survey(); soot = lerp(soot, !S.teams[ME].site.mill.lvl || Sim.burning(S.teams[ME]) ? 1 : 0, .012); }
@@ -1359,7 +1445,7 @@ function between(a) {
   /* 기지가 무너지면 어느 쪽이든 그 모습을 보여 준다 */
   if (S.over >= 0) { const b = S.teams[1 - S.over].base; eyes.push({ x: b.x, y: b.y, r: R.sight.base }); }
 }
-let hudAt = 0, hudOn = 0;
+let hudAt = 0, hudOn = 0, inked = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min((now - (last || now)) / 1000, .1);
@@ -1404,6 +1490,13 @@ for (const box of document.querySelectorAll('.snd')) for (const k in MUTES) {
 }
 function mute() { for (const [b, k] of mutes) { b.setAttribute('aria-pressed', works(k)); css(b, [!works(k) && 'off']); } }
 mute();
+/* 조작 고르기. 마우스가 있으면 조이스틱이 아니라 WASD다 */
+function hands() {
+  const list = [...$('hands').children], far = MOUSE.matches ? 'WASD' : '조이스틱'; put(list[1], far);
+  for (const b of list) { const on = b.dataset.hand === hand; css(b, ['push', on && 'on']); b.setAttribute('aria-pressed', on); }
+  put($('how'), hand === 'tap' ? '땅을 누르면 고른 부대가 간다' : '고른 부대를 ' + josa(far, '으로', '로') + ' 몬다');
+}
+for (const b of $('hands').children) b.addEventListener('click', () => { hand = b.dataset.hand; try { localStorage.setItem(HAND, hand); } catch (_) { /* 저장을 막아 둔 창 */ } loose(); hands(); });
 /* 전장 위 글자는 캔버스에 그리므로 글꼴을 미리 불러 둔다 */
 if (document.fonts) document.fonts.load('700 17px Hahmlet').then(() => signs.clear()).catch(() => {});
 const boot = live => {
@@ -1416,5 +1509,5 @@ const boot = live => {
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ S, town: Lobby.town }));
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
-window.RTS = { get S() { return S; }, leave, get zoom() { return zoom; }, get follow() { return follow; }, get picked() { return [...picked]; }, get shelf() { return shelf; }, get placing() { return placing; }, cam, advance, order, begin, jump, pause(v) { paused = v; }, at(x, y) { const r = fg.getBoundingClientRect(); return [r.left + X0 + x * C, r.top + Y0 + y * C]; }, where(id) { return at.get(id); }, get cell() { return C; } };
+window.RTS = { get S() { return S; }, get hand() { return hand; }, get driver() { return driver; }, leave, get zoom() { return zoom; }, get follow() { return follow; }, get picked() { return [...picked]; }, get shelf() { return shelf; }, get placing() { return placing; }, cam, advance, order, begin, jump, pause(v) { paused = v; }, at(x, y) { const r = fg.getBoundingClientRect(); return [r.left + X0 + x * C, r.top + Y0 + y * C]; }, where(id) { return at.get(id); }, get cell() { return C; } };
 })();

@@ -588,16 +588,18 @@ for (const seed of [2, 5, 8, 12, 16, 20]) {
   const hurt = walk => [0, 13, 25, 38].map(late => once(walk, late)).reduce(([a, b], [d, n]) => [a + d, b + n], [0, 0]).map((v, i, l) => i ? v : v / l[1]);
   const once = (walk, late) => {
     const S = quiet(), foe = ARMS.rifle[0][0].hp; S.units = []; S.teams[1].hp = 1e9;
-    field(S, 0, 40, 48.6, 'gun'); const q = field(S, 1, 46.6, 48.4), all = men(S, 1); let burst = 0;
+    field(S, 0, 40, 48.6, 'gun'); field(S, 1, 46.6, 48.4); let burst = 0, lost = 0;
     for (const s of S.squads) s.dir = { x: s.team ? -1 : 1, y: 0 };
     for (let i = 0; i < 14 * R.tps; i++) {
       /* 맞는 쪽은 쏘지 않는다. 걷는 쪽은 옆으로 오가며 서지 않는다 */
       const at = i + late, go = walk && at % 50 === 0 ? [{ k: 'retreat', team: 1 }] : [];
       if (go.length) { S.teams[1].camp.rifle = { x: 46.6, y: at % 100 ? 45.2 : 51.4 }; }
+      /* 다 쓰러지고 나면 더 맞을 사람이 없어서 값이 작아진다. 매번 다시 일으켜 세운다. 모이는 자리에서 저절로 나은 것은 빼고 센다 */
+      for (const m of S.men) if (m.team) m.hp = 1000;
       for (const e of Sim.step(S, go)) if (e.k === 'burst') burst++;
-      for (const m of S.men) if (m.team) m.t = -1e9;
+      for (const m of S.men) if (m.team) { if (m.hp !== foe) lost += 1000 - m.hp; m.t = -1e9; }
     }
-    return [all * foe - S.men.filter(m => m.team).reduce((a, m) => a + m.hp, 0), burst];
+    return [lost, burst];
   };
   const [still, n] = hurt(false), [walk, k] = hurt(true);
   console.log('포탄 한 발에 다친 양: 서 있으면', Math.round(still), '비키면', Math.round(walk), `(${n}발, ${k}발)`);
@@ -606,6 +608,101 @@ for (const seed of [2, 5, 8, 12, 16, 20]) {
   const guns = down('gun'), rifles = down('rifle');
   console.log('1차 대전 부대가 20초 동안 깎은 기지: 대포', Math.round(guns), '소총', Math.round(rifles), '/', R.baseHp);
   assert(guns > rifles * 1.5 && rifles > 0);
+}
+
+/* 싸우는 중에도 명령이 먼저다. 땅을 누르면 어느 쪽이든 바로 가고, 닿는 적을 누르면 서서 쏜다. 걷는 동안에는 못 쏘지만 옮기고 나면 금세 다시 쏜다 */
+{
+  /* 붙어서 쏘고 있는 두 부대. 아무도 쓰러지지 않는다 */
+  const fight = (kind, line, era, far) => {
+    const S = quiet(); S.units = []; S.teams.forEach(t => { t.era = era; }); const me = field(S, 0, 22, 66, kind, line); field(S, 1, 22, 66 - far); me.dir = { x: 0, y: -1 };
+    S.stay = () => { for (const m of S.men) m.hp = 1e8; }; for (let i = 0; i < 4 * R.tps; i++) { S.stay(); Sim.step(S, []); }
+    return [S, me];
+  };
+  const ARMED = [['rifle', 0, 0], ['rifle', 1, 0], ['gun', 0, 0], ['gun', 1, 0], ['horse', 0, 0], ['rifle', 2, 1], ['gun', 0, 1], ['rifle', 0, 3], ['gun', 0, 3]];
+  let told = 0;
+  for (const [kind, line, era] of ARMED) for (const far of [2.6, 3.8]) for (let k = 0; k < 8; k++) {
+    const [S, me] = fight(kind, line, era, far); if (!Sim.menOf(S, me).some(m => m.at)) continue;
+    const a = k / 4 * Math.PI, u = Math.cos(a), v = Math.sin(a), from = { x: me.x, y: me.y }; Sim.step(S, [Object.assign(march(from.x + u * 4, from.y + v * 3.4), { squads: [me.id] })]);
+    for (let i = 0; i < 2 * R.tps; i++) { S.stay(); Sim.step(S, []); }
+    const gone = (me.x - from.x) * u + (me.y - from.y) * v; told++;
+    assert(gone > Math.min(3.4, Sim.arm(S, me).speed * 2) * .4, `싸우는 중에 시킨 대로 가지 않는다 ${kind} ${line} ${era}시대 ${far}칸 ${k}쪽 ${gone.toFixed(2)}칸`);
+  }
+  assert(told > 100);
+  /* 닿는 적을 누르면 한 발짝도 떼지 않고 다진 자리도 그대로다. 병사든 그 부대의 다른 사람이든 누른 부대를 친다 */
+  {
+    const [S, me] = fight('rifle', 0, 1, 3.4), foe = S.men.filter(m => m.team), from = { x: me.x, y: me.y }; me.dug = 1; let n = 0;
+    for (const m of foe) { S.stay(); const ev = Sim.step(S, [Object.assign(march(m.x, m.y), { squads: [me.id], hit: m.id })]); n += kinds(ev, 0).filter(k => k === 'shot').length; }
+    for (let i = 0; i < 3 * R.tps; i++) { S.stay(); n += Sim.step(S, []).filter(e => e.k === 'shot' && !e.team).length; }
+    assert(me.st === 'hold' && !me.to && !me.flag && me.dug === 1 && Math.hypot(me.x - from.x, me.y - from.y) < 1e-9 && n > 6, '적을 누르면 선 채로 쏜다');
+    /* 닿지 않는 적을 누르면 그쪽으로 가다가 닿으면 서서 쏜다 */
+    for (const m of foe) m.y -= 5; const q = S.squads.find(o => o.team); q.y -= 5; Sim.step(S, [Object.assign(march(foe[0].x, foe[0].y), { squads: [me.id], hit: foe[0].id })]); assert(me.st === 'move');
+    for (let i = 0; i < 8 * R.tps; i++) { S.stay(); Sim.step(S, []); } assert(from.y - me.y > 1.5 && me.y - q.y > 1.5 && Sim.menOf(S, me).some(m => m.at), '다가가서 쏜다');
+  }
+  /* 한 칸 옮기고 첫 발까지 걸리는 시간. 걷는 동안에는 쏘지 않는다 */
+  const again = (kind, line, era) => { let all = 0; for (let j = 0; j < 8; j++) {
+    const [S, me] = fight(kind, line, era, 3.4); for (let i = 0; i < j * 9; i++) { S.stay(); Sim.step(S, []); }
+    Sim.step(S, [Object.assign(march(me.x + 1, me.y + .4), { squads: [me.id] })]); let i = 1;
+    for (; i < 200; i++) { S.stay(); const walking = new Set(S.men.filter(m => m.st === 'walk').map(m => m.id)), ev = Sim.step(S, []).filter(e => e.k === 'shot' && !e.team); if (Sim.arm(S, me).roam === undefined) assert(ev.every(e => !walking.has(e.man) || S.men.find(m => m.id === e.man).st !== 'walk'), '걸으면서 쏘지 않는다'); if (ev.length) break; }
+    all += i / R.tps;
+  } return all / 8; };
+  const back = [again('rifle', 0, 0), again('gun', 0, 0), again('rifle', 0, 3)];
+  console.log('한 칸 옮기고 다시 쏘기까지: 소총', back[0].toFixed(1) + '초', '야포', back[1].toFixed(1) + '초', '현대 보병', back[2].toFixed(1) + '초');
+  assert(back[0] < 1.6 && back[1] < 3.4 && back[2] < .8, '옮기고 나서 금세 다시 쏜다');
+}
+
+/* 직접 몰기. 미는 동안 민 쪽으로 가고, 적을 만나도 서지 않고, 손을 떼면 그 자리에 서서 쏜다 */
+{
+  const push = (S, list, x, y, sec, each) => { for (let i = 0; i < sec * R.tps; i++) { Sim.step(S, [cmd('steer', { squads: list.map(q => q.id), x, y })]); if (each) each(i); } };
+  const bare = era => { const S = quiet(); S.units = []; S.teams[0].era = era || 0; return S; };
+  for (const [kind, line, era] of [['rifle', 0, 0], ['gun', 0, 0], ['horse', 0, 0], ['gun', 0, 3], ['horse', 1, 3]]) for (let k = 0; k < 8; k++) {
+    const S = bare(era), q = field(S, 0, 39, 61, kind, line), a = k / 4 * Math.PI, u = Math.cos(a), v = Math.sin(a), far = Sim.arm(S, q).speed * 1.5, x = q.x, y = q.y;
+    push(S, [q], u * 9, v * 9, 1.5); const gone = (q.x - x) * u + (q.y - y) * v; assert(q.st === 'steer' && gone > far * .6 && gone < far * 1.05, `민 쪽으로 간다 ${kind} ${era} ${k}쪽 ${gone.toFixed(2)} / ${far.toFixed(2)}`);
+    const at = { x: q.x, y: q.y }; run(S, 3); assert(q.st === 'hold' && !q.helm && Math.hypot(q.x - at.x, q.y - at.y) < 1.6 && !S.men.some(m => m.st === 'walk'), `손을 떼면 바로 선다 ${kind} ${k}쪽`);
+  }
+  {
+    /* 적 앞을 지나가도 서지 않는다. 떼면 금세 쏜다. 적 부대는 몰 수 없다 */
+    const S = bare(), q = field(S, 0, 22, 66), foe = field(S, 1, 22, 61), keep = () => { for (const m of S.men) m.hp = 1e8; }, was = { x: foe.x, y: foe.y };
+    push(S, [q, foe], 0, -1, 2, keep); assert(q.st === 'steer' && q.y < 63.6 && foe.st !== 'steer' && Math.hypot(foe.x - was.x, foe.y - was.y) < .5, '적을 보고도 민 쪽으로 간다');
+    let i = 0; for (; i < 100; i++) { keep(); if (Sim.step(S, []).some(e => e.k === 'shot' && !e.team)) break; } assert(i < 1.6 * R.tps, `손을 떼고 첫 발까지 ${i / R.tps}초`);
+    /* 가던 길이든 물러나던 길이든 미는 쪽이 먼저고, 모는 중에도 물러나라면 물러난다 */
+    Sim.step(S, [march(30, 66)]); assert(q.st === 'move' && q.flag); push(S, [q], 0, 1, .5, keep); assert(q.st === 'steer' && !q.flag && !q.to); Sim.step(S, [retreat]); assert(q.st === 'back'); push(S, [q], 1, 0, .2, keep); assert(q.st === 'steer');
+  }
+  /* 여섯을 한꺼번에 몰아도 흩어지지 않고, 손을 떼면 저마다 자리를 잡는다. 저장했다 이어도 똑같다 */
+  for (const [map, x, y, turns] of [[0, 40, 61, [[0, -1], [-1, -.4], [1, 0]]], [2, 40, 40, [[1, .5], [0, 1], [-1, 0]]], [5, 20, 60, [[0, -1], [1, 0], [.7, .7]]]]) {
+    const go = cut => {
+      let S = quiet(map); S.units = []; const list = () => S.squads.filter(q => !q.team); for (const kind of KINDS) for (let i = 0; i < 2; i++) field(S, 0, x, y, kind);
+      Sim.step(S, [march(x, y)]); run(S, 8); let n = 0;
+      for (const [u, v] of turns) for (let i = 0; i < 4 * R.tps; i++) {
+        Sim.step(S, [cmd('steer', { squads: list().map(q => q.id), x: u, y: v })]); if (++n === cut) S = JSON.parse(JSON.stringify(S));
+        for (const q of S.squads) { assert(World.open[World.cell(q.x, q.y)], '몰아도 물, 나무, 바위로 들어가지 않는다'); if (n > 40) for (const m of Sim.menOf(S, q)) assert(World.open[World.cell(m.x, m.y)] || m.jam > 2 * R.tps); }
+      }
+      const wide = Math.max(...list().map(q => Math.hypot(q.x - list()[0].x, q.y - list()[0].y))); run(S, 12); const veh = S.men.filter(m => m.kind !== 'rifle');
+      assert(wide < 15 && list().every(q => q.st === 'hold' && !q.helm), `함께 간다 ${map} ${wide.toFixed(1)}`);
+      assert(veh.every((a, i) => World.offTrack(a.x, a.y) > .9 && veh.slice(0, i).every(b => Math.hypot(a.x - b.x, a.y - b.y) > .55)), `탈것이 포개지거나 선로에 서지 않는다 ${map}`);
+      return JSON.stringify(S);
+    };
+    assert(go() === go(37) && go() === go(150), '몰던 판을 저장했다 이어도 똑같다');
+  }
+  /* 다리와 여울은 곁에서 강 쪽으로 밀기만 해도 건넌다. 어귀가 좁아서 몸이 넓은 대포와 전차가 끼기 쉽다 */
+  const crossings = [...World.BRIDGES.flatMap(p => [-2, 0, 2].map(k => [p.x + k, p.y])), ...World.FORDS.map(p => [p.x, p.y])];
+  for (const [list, era] of [[['gun'], 0], [KINDS, 2]]) for (const [x, y] of crossings) for (const up of [1, -1]) {
+    const S = bare(era), river = World.RIVERS.slice().sort((a, b) => Math.abs(a(x) - y) - Math.abs(b(x) - y))[0], at = World.nearest(x, river(x) + up * 4.5, true), team = list.map(kind => field(S, 0, at.x, at.y, kind));
+    push(S, team, 0, -up, 14); assert(team.every(q => (q.y - river(q.x)) * up < 0), `밀면 강을 건넌다 ${list} (${x}, ${y}) ${up}`);
+  }
+  /* 글쇠 여덟 방향으로만 몰아도 눌러 보낸 만큼 빨리, 흩어지지 않고 적 기지 앞까지 간다 */
+  for (const [list, era] of [[['gun'], 0], [KINDS, 0], [KINDS, 2]]) {
+    const foe = BASES[1], go = keys => {
+      const S = bare(era), team = list.map(kind => field(S, 0, RALLY[0][kind].x, RALLY[0][kind].y, kind)), [lead] = team, { fat } = Sim.arm(S, lead); let n = 0, wide = 0, u = 0, v = 0;
+      if (!keys) Sim.step(S, [march(foe.x, foe.y + 7)]);
+      for (; n < 90 * R.tps && (keys ? Math.hypot(lead.x - foe.x, lead.y - foe.y - 7) > 2 : lead.st === 'move'); n++) {
+        if (keys && n % 6 === 0) { const g = World.guide(lead.x, lead.y, foe.x, foe.y + 7, fat), a = Math.round(Math.atan2(g.y - lead.y, g.x - lead.x) / Math.PI * 4) / 4 * Math.PI; u = Math.cos(a); v = Math.sin(a); }
+        Sim.step(S, keys ? [cmd('steer', { squads: team.map(q => q.id), x: u, y: v })] : []); wide = Math.max(wide, ...team.map(q => Math.hypot(q.x - lead.x, q.y - lead.y)));
+      }
+      return [n / R.tps, wide];
+    }, [tap] = go(), [sec, wide] = go(true);
+    console.log(`적 기지까지 ${list} ${era}: 눌러서 ${tap.toFixed(0)}초, 몰아서 ${sec.toFixed(0)}초, 벌어짐 ${wide.toFixed(1)}`);
+    assert(sec < tap * 1.1 && wide < 12, '몰아서 적 기지까지 간다');
+  }
 }
 
 /* 적이 쳐들어오면 광부가 숨고, 물러가면 다시 일한다. 기지가 무너지면 진다 */

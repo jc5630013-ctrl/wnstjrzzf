@@ -1,8 +1,9 @@
 /* 게임 규칙. 화면을 모르고, 상태(S)는 순수 JSON이다.
    나도 적도 명령으로만 움직이고 같은 명령이면 항상 같은 결과가 나온다.
-   광부 명령은 train, send, pull, 기지 명령은 build, upgrade, advance, lamp, 부대 명령은 draft, branch, march, retreat이다.
+   광부 명령은 train, send, pull, 기지 명령은 build, upgrade, advance, lamp, 부대 명령은 draft, branch, march, steer, retreat이다.
    나라마다 건물을 놓는 법이 달라서, build에는 놓을 자리(x, y)도 적는다. 영국은 터가 정해져 있어 안 적어도 된다.
-   부대는 병과마다 둘까지 있어서, branch에는 부대 번호(squad)를, march와 retreat에는 번호들(squads)이나 병과(kind)를 적는다.
+   부대는 병과마다 둘까지 있어서, branch에는 부대 번호(squad)를, march와 steer와 retreat에는 번호들(squads)이나 병과(kind)를 적는다.
+   march의 (x, y)는 갈 곳이고 hit은 콕 집어 누른 적의 번호다. steer의 (x, y)는 조이스틱으로 민 쪽이고, 미는 동안 매번 보낸다.
    재화마다 쓸 곳이 갈린다. 철은 광부와 건물에 쓸지 부대에 쓸지, 석탄은 제철소에서 태울지 대포를 뽑을지, 금은 곡괭이와 시대를 올릴지 기병을 뽑을지 고른다. */
 (function (root) {
 'use strict';
@@ -10,7 +11,7 @@ const World = typeof module !== 'undefined' && module.exports ? require('./map.j
 const { N, E, FLAT, GOLD, BASES, LOT, PLOTS, RALLY } = World;
 
 const R = {
-  version: 10,
+  version: 11,
   tps: 20,
   /* 적 기지를 부숴야 끝난다. 시간 제한은 없고, 기지는 스스로 낫지 않아서 때린 만큼 언젠가 무너진다 */
   baseHp: 12000,
@@ -50,15 +51,15 @@ const R = {
   nations: {
     /* 보병 전차. 느린 대신 두껍다 */
     uk: { lay: 'plot', time: .6, own: { kind: 'gun', line: [null, null,
-      { hp: 415, dmg: 36, skin: .34, near: 4.6, range: 6.4, sight: 6.8, aim: .9, load: 2.6, set: .6, speed: 1.5, back: 2, hurt: 1, roam: true, shell: .2, crush: true },
+      { hp: 415, dmg: 36, skin: .34, near: 4.6, range: 6.4, sight: 6.8, aim: .9, load: 2.6, speed: 1.5, back: 2, hurt: 1, roam: true, shell: .2, crush: true },
       { hp: 520, dmg: 44, near: 5.8, range: 8, sight: 8.2, load: 2.1, speed: 1.9, back: 2.4 }] } },
     /* 레지스탕스. 숲가에 숨어 다니며 기지와 건물을 폭파한다. 맞붙어 싸우면 돌격병에게 진다 */
     fr: { lay: 'chain', span: 9, dig: .5, step: .92, own: { kind: 'rifle', line: [null, null,
-      { hp: 115, dmg: 9, wall: 1.25, near: 4.8, range: 5.8, sight: 8.8, clip: 8, gap: .18, load: 2.2, set: .8, speed: 2.5, back: 3.1, hurt: 1, roam: true, hide: true },
+      { hp: 115, dmg: 9, wall: 1.25, near: 4.8, range: 5.8, sight: 8.8, clip: 8, gap: .18, load: 2.2, speed: 2.5, back: 3.1, hurt: 1, roam: true, hide: true },
       { hp: 150, dmg: 11, near: 5.6, range: 7.2, sight: 9.8, clip: 10, speed: 2.8, back: 3.3 }] } },
     /* 대전차병. 전차와 장갑차를 잡지만 보병에게는 진다 */
     de: { lay: 'rail', span: 4.2, bore: 1.15, fill: 1.5, own: { kind: 'rifle', line: [null, null,
-      { hp: 170, dmg: 60, wall: .4, near: 6, range: 7.4, sight: 7.8, aim: .8, load: 3, set: 1, hurt: 1.2, edge: { gun: 3.4, horse: 2.2, rifle: .3 } },
+      { hp: 170, dmg: 60, wall: .4, near: 6, range: 7.4, sight: 7.8, aim: .8, load: 3, set: .8, hurt: 1.2, edge: { gun: 3.4, horse: 2.2, rifle: .3 } },
       { hp: 205, dmg: 88, near: 7.8, range: 9.6, sight: 9.8, load: 3.6 }] } },
     /* 폭격기. 날아가서 기지와 건물과 참호를 때린다. 하늘에 뜬 것은 못 친다 */
     us: { lay: 'free', muster: .6, price: 1.3, time: 1.3, own: { kind: 'horse', line: [null, null,
@@ -82,8 +83,8 @@ const R = {
   need: { home: [0, 0, 1], up: [0, 1, 2] },
   /* 병과의 능력. 병과마다 갈래(lines)가 있고 갈래마다 시대 순서로 적되, 앞 시대에서 달라진 것만 적는다. null이면 아직 없는 갈래다.
      첫 갈래는 누구나 쓰고, 나머지는 로비에서 연 사람만 고를 수 있다. 숫자보다 싸우는 법이 달라야 한다.
-     적이 near 안에 들어오면 멈춰 서서 range 안을 쏜다. 멈춘 뒤 set초가 지나야 겨누고, 걷는 동안에는 hurt배로 아프게 맞는다.
-     clip발을 gap초마다 쏘고 load초 동안 다시 잰다. roam이면 걸으면서도 쏜다. shell은 포탄이 날아가는 시간이다.
+     적이 near 안에 들어오면 멈춰 서서 range 안을 쏜다. 멈춘 지 set초면 첫 발이 나가고, 걷는 동안에는 쏘지 못하고 hurt배로 아프게 맞는다.
+     그다음부터는 aim초 겨누고, clip발을 gap초마다 쏘고, load초 동안 다시 잰다. roam이면 걸으면서도 쏜다. shell은 포탄이 날아가는 시간이다.
      wall은 기지를 때릴 때, skin은 총알을 맞을 때, edge는 그 병과(miner는 광부)를 때릴 때 곱하는 값이다.
      steady는 오래 서 있으면 재는 시간이 줄고, hide는 숲가에 서면 안 보이고, least 안쪽은 너무 가까워 못 쏜다.
      melee는 달려들어 베고 멀리서 달려온 첫 칼이 charge배로 아프다. raid는 광부부터 노리고, fly는 물과 숲을 넘고 포탄에 안 맞는다.
@@ -92,25 +93,25 @@ const R = {
   corps: 2,
   arms: {
     rifle: {
-      root: { men: 6, sec: 10, fillSec: 1.5, wall: .5, skin: 1, aim: .7, clip: 1, gap: 0, set: 1.2, speed: 2, back: 2.6, hurt: 1.5, edge: { horse: 1.5 } },
+      root: { men: 6, sec: 10, fillSec: 1.5, wall: .5, skin: 1, aim: .7, clip: 1, gap: 0, set: .4, speed: 2, back: 2.6, hurt: 1.5, edge: { horse: 1.5 } },
       cost: [{ iron: 120 }, { iron: 180 }, { iron: 300 }, { iron: 450 }], refill: [{ iron: 15 }, { iron: 25 }, { iron: 40 }, { iron: 60 }],
       lines: [
         [{ hp: 120, dmg: 25, near: 4.4, range: 6.2, sight: 6.6, load: 2.2, steady: .6 }, { hp: 145, dmg: 9, wall: .4, near: 3.6, range: 5.2, clip: 8, gap: .22, load: 2, hurt: 1, roam: true, steady: 0 }, { hp: 165, dmg: 10, near: 4.2, range: 5.8, clip: 10, gap: .2 }, { hp: 195, dmg: 12, near: 5.4, range: 7.2, sight: 8, speed: 2.2, back: 2.8 }],
-        [{ hp: 95, dmg: 24, near: 5.8, range: 7.6, sight: 8, load: 2.6, speed: 2.2, hide: true }, { hp: 105, dmg: 48, wall: .25, near: 7.2, range: 9, sight: 9.4, aim: 1, load: 3.4 }, { hp: 120, dmg: 62, near: 7.8, range: 9.8, sight: 10 }, { hp: 145, dmg: 84, near: 8.6, range: 11, sight: 11 }],
-        [null, { hp: 135, dmg: 6, wall: .3, near: 5.4, range: 7, sight: 7.4, aim: .9, clip: 20, gap: .12, load: 3.4, set: 2.6, speed: 1.8 }, { hp: 150, dmg: 8 }, { hp: 180, dmg: 11, near: 6, range: 7.8, sight: 8.2, set: 1.8 }]
+        [{ hp: 95, dmg: 24, near: 5.8, range: 7.6, sight: 8, load: 2.6, speed: 2.2, hide: true }, { hp: 105, dmg: 48, wall: .25, near: 7.2, range: 9, sight: 9.4, aim: 1, load: 3.4, set: .8 }, { hp: 120, dmg: 62, near: 7.8, range: 9.8, sight: 10 }, { hp: 145, dmg: 84, near: 8.6, range: 11, sight: 11 }],
+        [null, { hp: 135, dmg: 6, wall: .3, near: 5.4, range: 7, sight: 7.4, aim: .9, clip: 20, gap: .12, load: 3.4, set: 1.6, speed: 1.8 }, { hp: 150, dmg: 8 }, { hp: 180, dmg: 11, near: 6, range: 7.8, sight: 8.2, set: .9 }]
       ]
     },
     gun: {
       root: { men: 3, sec: 14, fillSec: 3.4, wall: 3, skin: 1, aim: 1.2, clip: 1, gap: 0, hurt: 1.5, edge: { rifle: 1.25 }, fat: true },
       cost: [{ iron: 200, coal: 100 }, { iron: 300, coal: 120 }, { iron: 600, coal: 160 }, { iron: 900, coal: 200 }], refill: [{ iron: 40, coal: 20 }, { iron: 60, coal: 25 }, { iron: 120, coal: 35 }, { iron: 180, coal: 40 }],
       lines: [
-        [{ hp: 120, dmg: 28, near: 7, range: 8.4, sight: 8.4, load: 4.2, set: 1.4, speed: 1.6, back: 2, shell: .55 }, { hp: 225, dmg: 31, skin: .5, near: 4.6, range: 6.4, sight: 6.6, aim: .9, load: 2.9, set: .6, hurt: 1, roam: true, shell: .2, crush: true }, { hp: 285, dmg: 40, near: 5.6, range: 7.4, sight: 7.4, load: 2.4, speed: 2.2, back: 2.8 }, { hp: 345, dmg: 47, near: 6.6, range: 9, sight: 9, load: 1.9, speed: 2.5, back: 3 }],
-        [{ hp: 100, dmg: 31, wall: 5.6, near: 8.4, range: 9.8, sight: 9.8, load: 6, set: 3, least: 3, speed: 1.3, back: 1.7, shell: .9 }, { hp: 125, dmg: 39, near: 9, range: 10.6, sight: 10.6, load: 4.8 }, { hp: 200, dmg: 49, skin: .8, near: 9.6, range: 11.2, sight: 11.2, load: 4.2, set: 1.8, speed: 2, back: 2.6 }, { hp: 240, dmg: 33, near: 10, range: 12, sight: 12, clip: 6, gap: .24, load: 9, speed: 2.5, back: 3 }],
-        [null, { hp: 215, dmg: 12, wall: .7, near: 6.4, range: 8.2, sight: 8.4, aim: .4, clip: 8, gap: .18, load: 2.2, set: .8, speed: 1.8, back: 2.4, edge: { horse: 3.8, rifle: .6 } }, { hp: 245, dmg: 11.5, skin: .6, edge: { horse: 3, rifle: .65 }, hurt: 1, roam: true, speed: 2.3, back: 2.9 }, { hp: 305, dmg: 16, near: 6.8, range: 9, sight: 9, speed: 2.6, back: 3.1 }]
+        [{ hp: 120, dmg: 28, near: 7, range: 8.4, sight: 8.4, load: 4.2, set: 1, speed: 1.6, back: 2, shell: .55 }, { hp: 225, dmg: 31, skin: .5, near: 4.6, range: 6.4, sight: 6.6, aim: .9, load: 2.9, hurt: 1, roam: true, shell: .2, crush: true }, { hp: 285, dmg: 40, near: 5.6, range: 7.4, sight: 7.4, load: 2.4, speed: 2.2, back: 2.8 }, { hp: 345, dmg: 47, near: 6.6, range: 9, sight: 9, load: 1.9, speed: 2.5, back: 3 }],
+        [{ hp: 100, dmg: 31, wall: 5.6, near: 8.4, range: 9.8, sight: 9.8, load: 6, set: 2.2, least: 3, speed: 1.3, back: 1.7, shell: .9 }, { hp: 125, dmg: 39, near: 9, range: 10.6, sight: 10.6, load: 4.8 }, { hp: 200, dmg: 49, skin: .8, near: 9.6, range: 11.2, sight: 11.2, load: 4.2, set: 1.4, speed: 2, back: 2.6 }, { hp: 240, dmg: 33, near: 10, range: 12, sight: 12, clip: 6, gap: .24, load: 9, speed: 2.5, back: 3 }],
+        [null, { hp: 215, dmg: 12, wall: .7, near: 6.4, range: 8.2, sight: 8.4, aim: .4, clip: 8, gap: .18, load: 2.2, set: .5, speed: 1.8, back: 2.4, edge: { horse: 3.8, rifle: .6 } }, { hp: 245, dmg: 11.5, skin: .6, edge: { horse: 3, rifle: .65 }, hurt: 1, roam: true, speed: 2.3, back: 2.9 }, { hp: 305, dmg: 16, near: 6.8, range: 9, sight: 9, speed: 2.6, back: 3.1 }]
       ]
     },
     horse: {
-      root: { men: 4, sec: 12, fillSec: 2.3, wall: .3, skin: 1, aim: .3, clip: 1, gap: 0, set: 0, hurt: 1, roam: true, edge: { gun: 1.7, rifle: .55, miner: 1.5 } },
+      root: { men: 4, sec: 12, fillSec: 2.3, wall: .3, skin: 1, aim: .3, clip: 1, gap: 0, hurt: 1, roam: true, edge: { gun: 1.7, rifle: .55, miner: 1.5 } },
       cost: [{ iron: 150, gold: 30 }, { iron: 240, gold: 40 }, { iron: 420, gold: 60 }, { iron: 700, gold: 80 }], refill: [{ iron: 30, gold: 5 }, { iron: 45, gold: 10 }, { iron: 80, gold: 10 }, { iron: 130, gold: 15 }],
       lines: [
         [{ hp: 170, dmg: 22, skin: .85, edge: { gun: 2.4, rifle: .55, miner: 1.5 }, melee: true, charge: 2, near: 3.8, range: 4.6, sight: 6.6, gap: 1.1, speed: 3, back: 3.6 }, { hp: 225, dmg: 6, edge: { gun: 1.7, rifle: .55, miner: 1.5 }, melee: false, fat: true, skin: .7, near: 3.8, range: 5.4, sight: 7, clip: 12, gap: .16, load: 2, speed: 2.8, back: 3.4 }, { hp: 285, dmg: 8, near: 4.4, range: 6, sight: 7.4 }, { hp: 360, dmg: 11, near: 5.4, range: 7.2, sight: 8.4, speed: 3, back: 3.6 }],
@@ -118,8 +119,8 @@ const R = {
         [null, { hp: 160, dmg: 6, skin: .75, near: 3.4, range: 4.8, sight: 9, clip: 14, gap: .1, load: 2.6, speed: 4, back: 4.6, fly: true }, { hp: 200, dmg: 8, speed: 4.6, back: 5 }, { hp: 280, dmg: 10.5, near: 4.8, range: 6.6, sight: 9.6, speed: 4 }]
       ]
     },
-    bandit: { lines: [[{ hp: 80, dmg: 16, wall: 0, skin: 1, near: 4.4, range: 6.2, sight: 6.6, aim: .7, clip: 1, gap: 0, load: 2.2, set: 1.2, speed: 2, back: 2.6, hurt: 1.5 }]] },
-    loco: { lines: [[{ hp: 900, dmg: 7, wall: 0, skin: .8, near: 6.2, range: 6.8, sight: 7, aim: .9, clip: 6, gap: .16, load: 2.6, set: 0, speed: 0, back: 0, hurt: 1, roam: true }]] }
+    bandit: { lines: [[{ hp: 80, dmg: 16, wall: 0, skin: 1, near: 4.4, range: 6.2, sight: 6.6, aim: .7, clip: 1, gap: 0, load: 2.2, set: .4, speed: 2, back: 2.6, hurt: 1.5 }]] },
+    loco: { lines: [[{ hp: 900, dmg: 7, wall: 0, skin: .8, near: 6.2, range: 6.8, sight: 7, aim: .9, clip: 6, gap: .16, load: 2.6, speed: 0, back: 0, hurt: 1, roam: true }]] }
   },
   /* 숲가에 숨은 사람이 보이는 거리 */
   veil: 3.2,
@@ -531,14 +532,37 @@ function apply(S, c, ev) {
       let via = null;
       if (!fly && !lead) lead = { q, mid: partway(path, stretch(path) / 2) };
       else if (!fly && dist(q, lead.q) < 9 && !path.some((a, i) => i && offset(lead.mid, a, path[i - 1]) < 4)) via = lead.mid;
-      const aim = ahead(path, back);
-      depart(S, q, 'move', fly ? spot(S, q, partway(path, back)) : q.kind === 'rifle' ? abreast(S, q, spot(S, q, partway(path, back)), aim || q.dir, walls, list) : stand(S, q, path, back, walls), Object.assign({ via, aim, prey: prey ? wall(prey) : 0 }, way));
+      const aim = ahead(path, back), to = place(S, q, path, back, walls, list);
+      /* 땅을 눌렀으면 총에 맞는 중이라도 간다. 적을 눌렀으면 서서 쏜다 */
+      const more = Object.assign({ via, aim, prey: prey ? wall(prey) : 0, bold: c.hit === undefined && target(S, q, arm(S, q).range) ? 1 : 0 }, way);
+      if (c.hit === undefined || !brace(S, q, c, to, more)) depart(S, q, 'move', to, more);
     }
     t.marched++;
-    return say('marched', { squad: list[0].id, x: p.x, y: p.y });
+    return say('marched', { squad: list[0].id, x: p.x, y: p.y, hit: c.hit });
   }
+  if (c.k === 'steer') return steer(S, list, c.x, c.y);
   if (c.k === 'retreat') { for (const q of list) depart(S, q, 'back', campOf(S, q)); return say('retreated', { squad: list[0].id }); }
 }
+/* 콕 집은 적(id)이 부대 q가 쏘면 닿는 거리에 있는가. 병사를 집었으면 그 부대의 누구든 닿으면 된다 */
+function within(S, q, id) {
+  const r = arm(S, q).range * dug(S, q, 'reach'), near = e => far(e, q) < r, t = S.teams[1 - q.team], m = S.men.find(e => e.id === id);
+  if (id < 0) return near(id === -1 ? rim(t.base, q, BASES[1 - q.team].r) : rim(t.site[walled(id)], q, LOT));
+  return m ? S.men.some(e => e.sq === m.sq && near(e)) : S.lamps.some(l => l.id === id && near(l));
+}
+/* 적을 누른 부대가 걸음을 떼지 않아도 되면 true. 닿는 거리면 그대로 서서 쏘고, 길을 막아선 적이 있으면 그 적부터 쏘고 나서 간다. 그럴 때 걸으면 쏘던 것만 끊긴다 */
+function brace(S, q, c, to, more) {
+  if (within(S, q, c.hit)) {
+    if (q.st !== 'hold') halt(S, q, c);
+    Object.assign(q, { to: null, flag: null, via: null, prey: more.prey });
+    return true;
+  }
+  if (q.st !== 'hold') return false;
+  Object.assign(q, more, { to: { x: to.x, y: to.y }, quiet: 0 });
+  return bars(q, target(S, q, arm(S, q).near), to);
+}
+/* 가는 길(on)을 막아선 적인가. 적 쪽으로 가다가 만나면 서고, 물러나는 길이면 그냥 간다. 기병은 광부를 만나도 서지 않고 지나가며 친다.
+   기지는 치러 가는 길일 때만 막아선 것으로 친다 */
+const bars = (q, foe, on) => !!foe && !(q.kind === 'horse' && !foe.sq && foe.id > 0) && (foe.x - q.x) * (on.x - q.x) + (foe.y - q.y) * (on.y - q.y) > 0;
 /* 앞뒤를 가리는 차례. 소총, 대포, 기병이고 같은 병과면 첫째 부대가 앞이다 */
 const rank = q => KINDS.indexOf(q.kind) * 2 + q.no;
 /* 소총 부대가 다른 소총 부대와 나란히 설 자리. 겹치면 옆으로 비켜 서고, 옆이 막혔으면 뒤에 선다. list에 있는 부대는 아직 자리를 안 정한 것이면 빼고 본다 */
@@ -547,10 +571,15 @@ function abreast(S, q, p, dir, walls, list) {
   if (!clash(p)) return p;
   for (const [side, back] of [[2.9, 0], [-2.9, 0], [2.9, 1], [-2.9, 1], [0, 2.7], [3.4, -1], [-3.4, -1], [2.4, 2.4], [-2.4, 2.4], [0, 5.2]]) {
     const c = { x: p.x - dir.y * side - dir.x * back, y: p.y + (dir.x * side - dir.y * back) * .88 };
-    if (!clash(c) && fit(c, p, false, walls)) return c;
+    if (!clash(c) && World.offTrack(c.x, c.y) > 1.7 && fit(c, p, false, walls)) return c;
   }
   return p;
 }
+/* 길(path)에서 목적지를 back만큼 남기고 설 자리. 소총은 다른 소총 부대와 나란히, 대포와 기병은 다 벌려 설 데에 선다. face는 서서 볼 쪽이고, 안 적으면 걸어온 쪽을 그대로 본다 */
+const place = (S, q, path, back, walls, list, face) => {
+  const p = partway(path, back);
+  return arm(S, q).fly ? spot(S, q, p) : q.kind === 'rifle' ? abreast(S, q, spot(S, q, p), face || ahead(path, back) || q.dir, walls, list) : stand(S, q, path, back, walls, face);
+};
 const BEHIND = { rifle: 0, gun: 2.4, horse: 4.2 };
 /* 걸을 때 앞 부대의 꼬리를 밟지 않으려면 떨어져야 하는 거리 */
 const TAIL = { rifle: 3.1, gun: 5.4, horse: 6 };
@@ -575,13 +604,14 @@ function sidle(S, q, walls) {
 const stretch = path => path.reduce((n, a, i) => i ? n + dist(a, path[i - 1]) : 0, 0);
 /* 길에서 목적지를 back만큼 남기고 섰을 때 보는 쪽 */
 function ahead(path, back) { const a = partway(path, back), b = partway(path, back + .8), L = dist(a, b); return L > .01 ? { x: (a.x - b.x) / L, y: (a.y - b.y) / L } : null; }
-/* 대포와 기병이 멈출 자리. 목적지에서 back만큼 못 미친 곳부터 물러나며, 앞 부대와 포개지지 않고 다 벌려 설 데를 고른다. 좁은 길에서는 그만큼 길게 늘어선다 */
-function stand(S, q, path, back, walls) {
-  let best = null, top = -Infinity;
+/* 대포와 기병이 멈출 자리. 목적지에서 back만큼 못 미친 곳부터 물러나며, 앞 부대와 포개지지 않고 다 벌려 설 데를 고른다. 좁은 길에서는 그만큼 길게 늘어선다.
+   몰다가 손을 뗐으면(face) 지나온 자리 가운데서만 고른다. 가까운 빈터를 찾으면 바위 너머일 때가 있어서 한참을 돌아간다 */
+function stand(S, q, path, back, walls, face) {
+  let best = null, top = -Infinity; const mob = crowd(S, q, walls, 99);
   for (let b = back; b < back + 18 && top < 0; b += .9) {
-    const c = spot(S, q, partway(path, b)), trail = [];
+    const p = partway(path, b), c = face ? p : spot(S, q, p), trail = [];
     for (let k = 4.8; k > 0; k -= .4) trail.push(partway(path, b + k));
-    const v = Object.assign({}, q, { x: c.x, y: c.y, dir: ahead(path, b) || q.dir, st: 'hold', to: null, trail }), all = crowd(S, v, walls), r = room(park(S, v, walls), all);
+    const v = Object.assign({}, q, { x: c.x, y: c.y, dir: face || ahead(path, b) || q.dir, st: 'hold', to: null, trail }), all = mob.filter(p => dist(p, c) < 9), r = room(park(S, v, walls, all), all) - (World.offTrack(c.x, c.y) < 1.7 ? 9 : 0);
     if (r > top) { top = r; best = c; }
   }
   return best;
@@ -761,7 +791,7 @@ const dug = (S, q, what) => q.dug >= 1 && DUG[q.kind] === what ? R.dig[what][S.t
 const gaze = (S, q) => arm(S, q).sight * dug(S, q, 'reach') * dug(S, q, 'watch');
 function squad(S, team, kind, p, ore, line = 0) {
   /* no는 그 병과의 몇째 부대인가. 첫째가 없어졌으면 새 부대가 첫째다. fork는 갈래를 고를 때가 됐다는 표시다 */
-  const no = team < 2 && S.squads.some(v => v.team === team && v.kind === kind && !v.no) ? 1 : 0, q = { id: S.nextId++, team, kind, no, line, fork: 0, ore, x: p.x, y: p.y, st: 'hold', to: null, dug: 0, via: null, way: null, pace: 0, road: false, flag: null, aim: null, prey: 0, side: 0, row: null, dir: { x: 0, y: team ? 1 : -1 }, trail: [], quiet: 0, since: S.tick, fill: 0, toll: 0 };
+  const no = team < 2 && S.squads.some(v => v.team === team && v.kind === kind && !v.no) ? 1 : 0, q = { id: S.nextId++, team, kind, no, line, fork: 0, ore, x: p.x, y: p.y, st: 'hold', to: null, dug: 0, via: null, way: null, pace: 0, road: false, flag: null, aim: null, prey: 0, bold: 0, look: null, helm: null, side: 0, row: null, dir: { x: 0, y: team ? 1 : -1 }, trail: [], quiet: 0, since: S.tick, fill: 0, toll: 0 };
   S.squads.push(q);
   return q;
 }
@@ -790,9 +820,10 @@ function equip(S, team) {
   }
   for (const l of S.lamps) if (l.team === team && l.on) see(t, l, R.sight.lamp[t.era]);
 }
-/* 마지막 것은 이동 명령에서 온 걸음(pace), 길(road), 거쳐 갈 곳(via), 깃발(flag), 닿았을 때 볼 쪽(aim), 가서 칠 건물(prey)이다 */
-function depart(S, q, st, to, { pace = 0, road = false, via = null, flag = null, aim = null, prey = 0 } = {}) {
-  Object.assign(q, { st, to: { x: to.x, y: to.y }, way: null, quiet: 0, pace, road, via, flag, aim, prey, row: null });
+/* 마지막 것은 이동 명령에서 온 걸음(pace), 길(road), 거쳐 갈 곳(via), 깃발(flag), 닿았을 때 볼 쪽(aim), 가서 칠 건물(prey)이다.
+   bold면 싸우던 자리에서 보낸 것이라 적의 사거리를 벗어날 때까지 서지 않는다. look은 걸어온 쪽이 아니라 그쪽을 보며 서라는 것이다 */
+function depart(S, q, st, to, { pace = 0, road = false, via = null, flag = null, aim = null, prey = 0, bold = 0, look = null } = {}) {
+  Object.assign(q, { st, to: to && { x: to.x, y: to.y }, way: null, quiet: 0, pace, road, via, flag, aim, prey, bold, look, row: null });
   menOf(S, q).sort((a, b) => a.i - b.i).forEach((m, i) => { m.i = i; });
 }
 /* 멈춰 서서 p 쪽을 본다 */
@@ -808,27 +839,36 @@ const BAYS = {
   gun: [[[-1.8, .3], [0, 0], [1.8, .3], [-.9, 2], [.9, 2], [2.7, 2], [-2.7, 2], [3.6, .3], [-3.6, .3]], [[-2.3, 0], [2.3, 0], [0, 2.9], [-2.3, 2], [2.3, 2], [-4.2, 0], [4.2, 0], [-1.8, 3.9], [1.8, 3.9]]],
   horse: [[[-1.6, .5], [0, 0], [1.6, .5], [0, 2], [-1.6, 2.5], [1.6, 2.5], [3.2, .5], [-3.2, .5]], [[-1.6, 3.1], [0, 2.6], [1.6, 3.1], [0, 4.6], [3.2, 2.6], [-3.2, 2.6], [-3.2, 0], [3.2, 0], [-1.6, 5], [1.6, 5]]]
 };
+/* 부대가 보는 쪽을 앞으로 놓았을 때 [옆, 뒤]로 비킨 자리 */
+const bay = ({ x, y, dir: f }, side, back) => ({ x: x - f.y * side * .95 - f.x * back * 1.05 - (Math.abs(f.x) > Math.abs(f.y) ? Math.sign(f.x) * side * .3 : 0), y: y + (f.x * side * .95 - f.y * back * 1.05) * .88 });
 const gap = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) / .85);
 /* p에 설 만한가. 부대 한가운데 c에서 곧장 걸어 나올 수 있어야 한다. 그래야 바위 너머에 자리를 잡고 바위를 넘어가는 일이 없다. 선로 위에는 열차가 들어오니 서지 않는다 */
 const fit = (p, c, fat, walls) => World.open[World.cell(p.x, p.y)] && !(fat && World.snug[World.cell(p.x, p.y)]) && !walls.some(w => inside(p, w, fat)) && World.free(c.x, c.y, p.x, p.y, fat ? .6 : .2) && (World.offTrack(p.x, p.y) > .8 || World.offTrack(c.x, c.y) < 1);
-/* 앞세운 부대들이 서 있거나 설 자리. need는 거기서 떨어져야 하는 거리다 */
-function crowd(S, q, walls) {
+/* 가까이(far) 있는 앞세운 부대들이 서 있거나 설 자리. need는 거기서 떨어져야 하는 거리다 */
+function crowd(S, q, walls, far = 9) {
   const out = [];
   for (const o of S.squads) {
-    if (o.team !== q.team || rank(o) >= rank(q) || arm(S, o).fly || dist(o.to || o, q) > 9) continue;
+    if (o.team !== q.team || rank(o) >= rank(q) || arm(S, o).fly || dist(o.to || o, q) > far) continue;
     const c = o.to ? Object.assign({}, o, o.to, { st: 'hold', row: null, to: null, dir: o.aim || o.dir }) : o;
     for (const m of menOf(S, o)) { const p = post(S, c, m, walls); out.push({ x: p.x, y: p.y, need: o.kind === 'rifle' ? 1 : 1.5 }); }
   }
   return out;
 }
-/* 자리들이 얼마나 넉넉한가. 0보다 작으면 포개져 있다 */
-const room = (row, all) => Math.min(9, ...row.map((p, i) => Math.min(9, ...row.slice(0, i).map(v => gap(p, v) - 1.5), ...all.map(v => gap(p, v) - v.need))));
+/* p가 list의 자리들에서 얼마나 넉넉히 떨어져 있는가. 0보다 작으면 포개져 있다. room은 줄 전체를 본다 */
+function spare(p, list, need) { let d = 9; for (const v of list) d = Math.min(d, gap(p, v) - (need || v.need)); return d; }
+const room = (row, all) => row.reduce((d, p, i) => Math.min(d, spare(p, row.slice(0, i), 1.5), spare(p, all)), 9);
 /* 탈것이 설 자리를 부대째로 정한다. 저마다 고르면 한쪽이 막혔을 때 모두 같은 자리로 몰려 포개진다. 옆으로 벌려 설 데가 모자라면 온 길에 앞뒤로 선다 */
-function park(S, q, walls) {
-  const { fat } = arm(S, q), f = q.dir, p = escort(S, q), all = crowd(S, q, walls), row = [];
-  const list = BAYS[q.kind][+(!!p && dist(p, q) < 2.6)].map(([side, back]) => ({ x: q.x - f.y * side * .95 - f.x * back * 1.05 - (Math.abs(f.x) > Math.abs(f.y) ? Math.sign(f.x) * side * .3 : 0), y: q.y + (f.x * side * .95 - f.y * back * 1.05) * .88 })).filter(p => fit(p, q, fat, walls));
+function park(S, q, walls, all = crowd(S, q, walls)) {
+  const { fat } = arm(S, q), p = escort(S, q), row = [];
+  const list = BAYS[q.kind][+(!!p && dist(p, q) < 2.6)].map(([side, back]) => bay(q, side, back)).filter(p => fit(p, q, fat, walls));
   for (let b = 0; b < 4.4; b += .4) { const p = along(q, b); if (!b || World.offTrack(p.x, p.y) > 1.5) list.push({ x: p.x, y: p.y }); }
-  for (let i = full(q.team, q.kind); i > 0; i--) row.push(list.find(p => room([...row, p], all) >= 0) || list.reduce((a, p) => room([...row, p], all) > room([...row, a], all) ? p : a));
+  /* 넉넉한 자리가 있으면 앞의 것부터, 없으면 그나마 덜 포개지는 자리를 고른다 */
+  const lone = list.map(p => spare(p, all));
+  for (let i = full(q.team, q.kind), low = 9; i > 0; i--) {
+    let at = 0, top = -Infinity;
+    for (let k = 0; k < list.length && top < 0; k++) { const d = Math.min(low, lone[k], spare(list[k], row, 1.5)); if (d > top) { top = d; at = k; } }
+    low = top; row.push(list[at]);
+  }
   return row;
 }
 /* 숲가에 가만히 서 있어서 안 보이는가. 쏘고 나면 잠깐 들킨다 */
@@ -866,23 +906,22 @@ function along(q, back) {
   return { x: q.x, y: q.y, dx: q.dir.x, dy: q.dir.y };
 }
 /* 병사가 설 자리. 걸을 때는 두 줄로 길을 따라가고, 서면 적을 보고 앞뒤 두 줄로 벌려 선다. 대포와 기병은 한 줄로 가서 나란히 선다.
-   나무나 물이면 안쪽으로 당긴다 */
+   손으로 모는 부대는 선 모양 그대로 덩어리째 움직인다. 그래야 민 쪽으로 모두 한꺼번에 걷고, 손을 떼면 바로 쏜다. 나무나 물이면 안쪽으로 당기거나 줄을 짓는다 */
 function post(S, q, m, walls) {
   if (q.team > 1) return m;
-  const foot = q.kind === 'rifle', gun = q.kind === 'gun', { fly, fat } = arm(S, q);
+  const foot = q.kind === 'rifle', { fly, fat } = arm(S, q);
   if (!foot && !fly && q.st === 'hold') return (q.row = q.row || park(S, q, walls))[m.i] || { x: q.x, y: q.y };
   /* 의무병은 싸울 때 두 줄 뒤에 물러나 있는다 */
-  if (m.aid && q.st === 'hold') { const p = { x: q.x - q.dir.x * 1.9, y: q.y - q.dir.y * 1.7 }; if (fit(p, q, fat, walls)) return p; }
-  let c = q, x, y;
+  if (m.aid && (q.st === 'hold' || q.st === 'steer')) { const p = { x: q.x - q.dir.x * 1.9, y: q.y - q.dir.y * 1.7 }; if (fit(p, q, fat, walls)) return p; }
+  const [side, back] = foot ? [m.i % 3 - 1, m.i < 3 ? 0 : 1] : BAYS[q.kind][0][m.i];
+  let c = q, p = bay(q, side, back);
+  if (q.st === 'steer' && (fly || fit(p, q, fat, walls))) return p;
   if (q.st !== 'hold') {
-    const side = (foot ? m.i % 2 ? .36 : -.36 : 0) + q.side;
-    c = along(q, .15 + (foot ? (m.i >> 1) * .82 : m.i * (gun ? 2 : 1.6))); x = -c.dy * side; y = c.dx * side * .85;
-  } else {
-    const f = q.dir, file = foot ? m.i % 3 - 1 : m.i > 2 ? 0 : (m.i - 1) * 1.6, rank = foot ? m.i < 3 ? 0 : 1 : m.i > 2 ? 1.6 : m.i === 1 ? 0 : .5, lean = Math.abs(f.x) > Math.abs(f.y) ? -Math.sign(f.x) * file * .3 : 0;
-    x = -f.y * file * .95 - f.x * rank * 1.05 + lean; y = (f.x * file * .95 - f.y * rank * 1.05) * .88;
+    const off = (foot ? m.i % 2 ? .36 : -.36 : 0) + q.side; c = along(q, .15 + (foot ? (m.i >> 1) * .82 : m.i * (q.kind === 'gun' ? 2 : 1.6)));
+    p = { x: c.x - c.dy * off, y: c.y + c.dx * off * .85 };
   }
-  if (fly) return { x: c.x + x, y: c.y + y };
-  if (x || y) for (const k of [1, .6, .3]) { const p = { x: c.x + x * k, y: c.y + y * k }; if (fit(p, c, fat, walls)) return p; }
+  if (fly) return p;
+  for (const k of [1, .6, .3]) { const o = { x: c.x + (p.x - c.x) * k, y: c.y + (p.y - c.y) * k }; if (fit(o, c, fat, walls)) return o; }
   return { x: c.x, y: c.y };
 }
 /* 하늘에서는 곧장 간다 */
@@ -898,9 +937,125 @@ function aside(S, q, id) {
   if (id < -1) return q.prey !== id;
   const e = 1 - q.team, r = rim(S.teams[e].base, q.to, BASES[e].r); return !!q.prey || far(r, q.to) > arm(S, q).range + 2;
 }
+/* 걸어온 길을 남긴다. 뒤따르는 사람들이 이 길을 밟는다 */
+function track(q) {
+  const last = q.trail[q.trail.length - 1];
+  if (!last || dist(last, q) > .3) { q.trail.push({ x: q.x, y: q.y }); if (q.trail.length > 20) q.trail.shift(); }
+}
+
+/* ---------- 직접 몰기. 조이스틱이나 WASD로 민 쪽으로 간다 ---------- */
+/* 함께 모는 부대가 바로 앞 부대에서 떨어지는 거리. 앞 부대의 뒷줄과 포개지지 않을 만큼이다 */
+const ROW = { rifle: 2.9, gun: 2.1, horse: 4.1 };
+/* 미는 동안 매번 불리고, 안 불리면 손을 뗀 것이다. 적을 만나도 저절로 서지 않는다.
+   앞장선 부대(lead)만 민 쪽으로 가고, 나머지는 그 걸음을 따라 하며 앞장선 부대가 보는 쪽으로 소총, 대포, 기병 차례로 줄을 맞춘다. 저마다 민 쪽으로 가면 바위 하나에도 뿔뿔이 흩어진다.
+   걸음은 곁에 있는 부대 가운데 느린 쪽에 맞춘다. 멀리 있는 부대까지 기다리면 눌러도 굼떠 보인다 */
+function steer(S, list, x, y) {
+  const L = Math.hypot(x, y), lead = list.find(q => !arm(S, q).fly) || list[0], pace = Math.min(...list.filter(q => dist(q, lead) < 9).map(q => arm(S, q).speed));
+  if (!L) return;
+  let back = 0, prev = lead;
+  for (const q of [lead, ...list.filter(q => q !== lead)]) {
+    const { fly } = arm(S, q);
+    if (q.st !== 'steer') { S.teams[q.team].marched++; depart(S, q, 'steer', null); q.helm = { lean: 1, kept: R.tps, u: 0, v: 0, goal: null, wait: 0 }; }
+    if (q !== lead && !fly && q.kind !== 'rifle') back += ROW[prev.kind];
+    Object.assign(q.helm, { x: x / L, y: y / L, at: S.tick, lead: lead.id, prev: prev.id, side: fly ? q.no * 3.6 : q.kind === 'rifle' ? 3.1 : 0, back: fly ? 2 : back });
+    q.pace = pace; if (!fly) prev = q;
+  }
+}
+/* 줄에서 q가 설 자리. 앞장선 부대의 옆이나 뒤고, 거기가 막혔으면 바로 앞 부대가 걸어온 길 위다. 옆은 가까운 쪽으로 붙는다. 보병이 지난 좁은 틈에 탈것이 못 들어가면 그 곁까지만 간다 */
+function slot(S, q, lead, walls) {
+  const { side, back } = q.helm, { fly, fat } = arm(S, q), prev = S.squads.find(o => o.id === q.helm.prev) || lead;
+  const p = (side && !fly ? [side, -side] : [side]).map(v => bay(lead, v, back)).sort((a, b) => dist(a, q) - dist(b, q)).find(p => fly || fit(p, lead, fat, walls));
+  if (p) return p;
+  const c = along(prev, ROW[prev.kind]);
+  return fat && World.snug[World.cell(c.x, c.y)] ? World.nearest(c.x, c.y, true) : c;
+}
+/* 모는 부대의 한 걸음. k는 걸음을 늦추는 만큼이다 */
+const EASY = [0, .26, .52], HARD = [.79, 1.05, 1.31], ALL = [...EASY, ...HARD];
+function drive(S, q, A, walls, k) {
+  const { helm } = q, { x, y } = q, lead = S.squads.find(o => o.id === helm.lead);
+  helm.kept++;
+  if (!lead || lead === q) {
+    const d = q.pace * k * DT, { goal } = helm;
+    /* 조금 비껴서 갈 수 있으면 그대로 가고, 막혔으면 그 너머로 난 길을 찾아 민 쪽이 바뀔 때까지 밟는다. 길도 없으면 둘레를 타고 간다 */
+    if (goal && goal.u * helm.x + goal.v * helm.y > .75) { if (walk(q, goal, walls, q.pace * k, A.fat)) helm.goal = null; }
+    else if (helm.goal = null, !shove(q, helm.x, helm.y, d, A, walls, EASY)) {
+      const p = helm.wait-- > 0 ? null : beyond(q, helm.x, helm.y, A.fat, walls);
+      if (p) { helm.goal = { x: p.x, y: p.y, u: helm.x, v: helm.y }; q.way = null; }
+      else { if (helm.wait < 0) helm.wait = R.tps / 4; shove(q, helm.x, helm.y, d, A, walls, HARD); }
+    }
+  } else {
+    /* 앞장선 부대의 걸음에 제 줄로 가는 걸음을 더한다. 가로막혔으면 앞장선 부대의 걸음은 잊고 길을 찾아 돌아간다. 앞질러 있으면 뒤로 뛰지 않고 걸음만 늦춰서 앞장선 부대가 지나가게 둔다 */
+    const p = slot(S, q, lead, walls), d = dist(q, p), seen = A.fly || World.free(x, y, p.x, p.y, A.fat ? World.BODY * .9 : World.SLIM), on = dist(q, lead) > helm.back + 3 ? lead : p, to = seen ? p : World.guide(x, y, on.x, on.y, A.fat);
+    const { u, v } = seen && lead.helm || { u: 0, v: 0 }, L = dist(to, q) || 1, ex = (to.x - x) / L, ey = (to.y - y) / L, w = Math.min(d * 1.5, ex * u + ey * v < 0 ? q.pace * .8 : A.speed);
+    /* 가려는 쪽이 자주 바뀌어도 떨지 않게, 가던 걸음을 섞어서 천천히 돌린다 */
+    const dx = helm.u * .6 + (u + ex * w) * .4, dy = helm.v * .6 + (v + ey * w) * .4, D = Math.hypot(dx, dy);
+    if (D > .05) { shove(q, dx / D, dy / D, Math.min(D, A.speed * 1.3) * k * DT, A, walls, ALL, !seen); q.pace = Math.max(q.pace, D * .9); }
+  }
+  helm.u = (q.x - x) / DT; helm.v = (q.y - y) / DT;
+}
+/* 민 쪽을 가로막은 것 너머로 난 길이 있으면 그 너머의 자리. 다리와 여울은 어귀가 좁아서 손가락으로 꼭 맞추기 어렵고, 탈것은 몸이 넓어서 맞추어도 못 들어선다.
+   열 걸음 안에 닿는 데서만 찾고, 눌러 보냈을 때 한참 돌아가는 자리면 아니다 */
+const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+function beyond(q, x, y, fat, walls) {
+  const from = World.cell(q.x, q.y), seen = new Set([from]);
+  for (let n = 0, ring = [from]; n < 10; n++) {
+    const next = [];
+    for (const c of ring) {
+      const i = c % N, j = (c - i) / N, a = i - q.x, b = j - q.y;
+      if (a * x + b * y > 4 && Math.abs(a * y - b * x) < 2.5 && !(fat && World.snug[c]) && !walls.some(w => inside({ x: i, y: j }, w, fat))) return stretch(World.trace(q.x, q.y, i, j, fat)) < Math.hypot(a, b) * 1.6 + 2 ? { x: i, y: j } : null;
+      for (const [u, v] of AROUND) {
+        const k = (j + v) * N + i + u;
+        if (i + u < 0 || j + v < 0 || i + u > E || j + v > E || seen.has(k) || !World.open[k] || !World.open[j * N + i + u] || !World.open[(j + v) * N + i]) continue;
+        seen.add(k); next.push(k);
+      }
+    }
+    ring = next;
+  }
+  return null;
+}
+/* 부대가 온 길을 거꾸로 적는다. 걸어온 자취 다음은 모이는 자리로 돌아가는 길이다 */
+function wake(S, q, fat) {
+  const old = q.trail[0] || q, camp = campOf(S, q);
+  return [{ x: q.x, y: q.y }, ...q.trail.slice().reverse(), ...World.trace(old.x, old.y, camp.x, camp.y, fat).reverse()];
+}
+/* 손을 떼면 그 자리에 선다. 앞 부대부터 차례로 정해서, 선로 위거나 서로 포개졌으면 온 길로 조금 물러난다. 아직 줄에 못 든 부대는 마저 쫓아와서 선다 */
+function rest(S, list, walls) {
+  for (const q of list) {
+    const { helm } = q, { fly, fat, sight } = arm(S, q), lead = S.squads.find(o => o.id === helm.lead) || q, late = lead !== q && dist(q, slot(S, q, lead, walls)) > 1.6, foe = target(S, q, sight), L = foe ? dist(foe, q) : 0;
+    const face = L > .1 ? { x: (foe.x - q.x) / L, y: (foe.y - q.y) / L } : late ? lead.dir : q.dir, path = fly ? [q, q] : !late ? wake(S, q, fat) : dist(q, lead) > helm.back + 3 ? World.trace(q.x, q.y, lead.x, lead.y, fat) : wake(S, lead, fat);
+    const to = place(S, q, path, late ? helm.back : 0, walls, list, face);
+    q.helm = null;
+    if (dist(q, to) > .3) depart(S, q, 'move', to, { bold: 1, aim: face, look: face }); else halt(S, q, { x: q.x + face.x, y: q.y + face.y });
+  }
+}
+/* (x, y)에 몸 너비 w로 설 수 있는가 */
+const roomy = (x, y, w) => [[0, 0], [w, 0], [-w, 0], [0, w], [0, -w], [w * .7, w * .7], [-w * .7, w * .7], [w * .7, -w * .7], [-w * .7, -w * .7]].every(([a, b]) => !World.blocked(x + a, y + b));
+/* 민 쪽으로 d만큼 간다. 막혔으면 turns에 적힌 각만큼 비껴 보며 둘레를 타고 간다.
+   lean은 지난번에 비낀 쪽이고 kept는 그 쪽을 지킨 틱 수다. 그쪽부터 보고, 비끼는 쪽을 바꾼 지 얼마 안 됐으면 다시 바꾸지 않아야 막다른 데서 좌우로 떨지 않는다. 꼼짝 못 하면 false다 */
+function shove(q, x, y, d, { fly, fat }, walls, turns, slim) {
+  const { helm } = q, { lean } = helm, sides = helm.kept > R.tps / 2 ? [lean, -lean] : [lean];
+  if (fly) { q.x = Math.max(1, Math.min(E - 1, q.x + x * d)); q.y = Math.max(1, Math.min(E - 1, q.y + y * d)); return true; }
+  /* 처음부터 비좁은 데에 섰거나 건물 곁에 붙어 있었으면 거기서 빠져나오게 둔다. slim이면 길을 찾아 가는 중이라 다리처럼 몸이 꽉 끼는 데도 지나간다 */
+  const body = fat ? World.BODY : World.SLIM, w = !slim && [body, body / 2].find(w => roomy(q.x, q.y, w)) || 0, rest = walls.filter(v => !inside(q, v, fat)), ok = (a, b) => roomy(a, b, w) && !rest.some(v => inside({ x: a, y: b }, v, fat));
+  for (const a of turns) for (const s of a ? sides : [lean]) {
+    const c = Math.cos(a), n = Math.sin(a) * s, u = x * c - y * n, v = x * n + y * c, k = d * Math.max(.45, c);
+    if (![.4, .2].every(k => ok(q.x + u * k, q.y + v * k)) || !ok(q.x + u * k, q.y + v * k)) continue;
+    q.x += u * k; q.y += v * k;
+    if (s !== lean) { helm.lean = s; helm.kept = 0; }
+    return true;
+  }
+  return false;
+}
+/* 덩어리가 보는 쪽을 p로 조금씩 돌린다. 한꺼번에 돌면 사람들이 자리를 바꾸느라 손을 떼도 바로 못 쏜다 */
+function wheel(q, p) {
+  const a = Math.atan2(q.dir.y, q.dir.x), b = Math.atan2(p.y - q.y, p.x - q.x), d = ((b - a) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI, n = a + Math.max(-.09, Math.min(.09, d));
+  q.dir = { x: Math.cos(n), y: Math.sin(n) };
+}
 function stepSquad(S, q, walls, ev) {
   if (q.team > 1) return;
   const A = arm(S, q), t = S.teams[q.team], men = menOf(S, q), x = q.x, y = q.y, camp = campOf(S, q);
+  /* 뒤처진 사람이 있으면 걸음을 늦춘다. 멈춰 서서 기다리면 명령을 못 들은 것처럼 보인다 */
+  const drag = q.st !== 'hold' && men.some(m => dist(m, q) > (q.kind === 'rifle' ? 3.4 : 6.6)) ? .4 : 1;
   if (q.st === 'hold') {
     /* 싸움이 끝나면 가던 길을 마저 간다 */
     const calm = !men.some(m => m.at);
@@ -914,24 +1069,25 @@ function stepSquad(S, q, walls, ev) {
     if (calm && t.era >= R.dig.from && q.dug < 1 && (q.dug += DT / R.dig.sec / trait(t, 'dig')) >= 1) { q.dug = 1; ev.push({ k: 'dug', team: q.team, kind: q.kind, squad: q.id, x: q.x, y: q.y }); }
     if (q.prey && !stands(S.teams[1 - q.team].site[walled(q.prey)])) q.prey = 0;
     if (q.to && q.quiet > .9) depart(S, q, 'move', q.to, q);
+  } else if (q.st === 'steer') {
+    q.dug = 0; q.side = 0;
+    drive(S, q, A, walls, drag); track(q);
+    wheel(q, target(S, q, A.sight) || { x: q.x + q.helm.x, y: q.y + q.helm.y });
   } else {
     q.dug = 0; q.side = sidle(S, q, walls);
     if (q.via && dist(q, q.via) < 2) q.via = q.way = null;
     const foe = q.st === 'move' && target(S, q, A.near), on = q.way || q.to;
-    /* 뒤처진 사람이 있으면 걸음을 늦춘다. 멈춰 서서 기다리면 명령을 못 들은 것처럼 보인다 */
-    const v = (q.st === 'back' ? A.back : (q.pace || A.speed) * lane(S, q)) * (men.some(m => dist(m, q) > (q.kind === 'rifle' ? 3.4 : 6.6)) ? .4 : 1);
-    /* 적 쪽으로 가다가 만나면 선다. 물러나는 길이면 그냥 간다. 기병은 광부를 만나도 서지 않고 지나가며 친다.
-       기지는 치러 가는 길일 때만 선다 */
-    if (foe && !(q.kind === 'horse' && !foe.sq && foe.id > 0) && (foe.x - x) * (on.x - x) + (foe.y - y) * (on.y - y) > 0) halt(S, q, foe);
+    const v = (q.st === 'back' ? A.back : (q.pace || A.speed) * lane(S, q)) * drag;
+    if (q.bold && !target(S, q, A.range)) q.bold = 0;
+    if (!q.bold && bars(q, foe, on)) halt(S, q, foe);
     else if (A.fly ? soar(q, q.to, v) : walk(q, q.via || q.to, walls, v, A.fat, A.fat || q.road)) {
-      const home = dist(q, camp) < 1, lead = escort(S, q);
+      const home = dist(q, camp) < 1, lead = escort(S, q), { look } = q;
       /* 볼 적이 없으면 대포는 앞에 선 소총 부대 쪽을 본다 */
-      q.to = q.flag = null; halt(S, q, target(S, q, A.sight) || (home ? { x: q.x, y: q.y + (q.team ? 1 : -1) } : lead && dist(lead, q) < 4 ? lead : null));
+      q.to = q.flag = null; halt(S, q, target(S, q, A.sight) || (home ? { x: q.x, y: q.y + (q.team ? 1 : -1) } : look ? { x: q.x + look.x, y: q.y + look.y } : lead && dist(lead, q) < 4 ? lead : null));
     }
     const L = Math.hypot(q.x - x, q.y - y);
     if (L > .02 && q.st !== 'hold') q.dir = { x: (q.x - x) / L, y: (q.y - y) / L };
-    const last = q.trail[q.trail.length - 1];
-    if (!last || dist(last, q) > .3) { q.trail.push({ x: q.x, y: q.y }); if (q.trail.length > 20) q.trail.shift(); }
+    track(q);
   }
   /* 모이는 자리에 서 있으면 다친 사람이 낫고, 뽑은 건물이 남아 있으면 값을 내고 빈자리를 채운다 */
   if (q.st !== 'hold' || dist(q, camp) > 3.5 || men.some(m => m.at)) { q.fill = 0; return; }
@@ -966,11 +1122,12 @@ function batter(S, from, id, dmg, ev) {
   if (s.hp <= 0) raze(S, 1 - from, b, ev, from);
 }
 /* p로 가려면 지금 어디를 보고 걸어야 하는가. 곧장 못 가면 부대가 지나온 길을 따라간다. 부대 한가운데가 걸어간 길이라 반드시 갈 수 있다.
-   제 곁의 자취보다 앞의 것만 보고 가야 되돌아가지 않는다. hunt는 부대를 떠나 상대에게 달려드는 때라서 제 길을 따로 찾는다 */
+   제 곁의 자취보다 앞의 것만 보고 가야 되돌아가지 않는다. hunt는 부대를 떠나 상대에게 달려드는 때라서 제 길을 따로 찾는다.
+   부대가 섰으면 갈 자리가 정해져 있으니 그때도 길을 찾는다. 자취를 보고 가면 좁은 데서 자취와 제자리 사이를 끝없이 오간다 */
 function heading(q, m, p, fat, hunt) {
   const wide = fat ? [World.BODY * .9, World.SLIM] : [World.SLIM], path = q.trail.concat({ x: q.x, y: q.y }), last = path.length - 1;
   for (const w of wide) if (World.free(m.x, m.y, p.x, p.y, w)) return p;
-  if (hunt) return World.guide(m.x, m.y, p.x, p.y, fat);
+  if (hunt || q.st === 'hold') return World.guide(m.x, m.y, p.x, p.y, fat);
   /* 옆으로 벌려 설 데가 없으면 설 자리도 지나온 길 위에 있다. 그때는 길을 되짚어 간다 */
   let at = 0, to = last, bd = 1e9, pd = .5;
   path.forEach((t, i) => { const d = dist(t, m), e = dist(t, p); if (d <= bd) { bd = d; at = i; } if (e <= pd) { pd = e; to = i; } });
@@ -1007,7 +1164,8 @@ function jostle(S, m, A, v, walls) {
 }
 /* 칼을 든 기병. 서서 쏘지 않고 상대에게 달려들었다가 끝나면 제자리로 돌아온다 */
 function slash(S, m, q, A, walls, ev) {
-  const e = q.st === 'back' ? null : target(S, q, A.range, m), c = e ? rimOf(e, m) : post(S, q, m, walls), d = dist(m, c);
+  /* 싸우던 데서 떠나라고 했으면 지나는 길에 닿는 상대만 벤다. 안 그러면 부대는 가는데 말은 남는다 */
+  const e = q.st === 'back' ? null : target(S, q, q.bold || q.st === 'steer' ? Math.min(A.range, 2.2) : A.range, m), c = e ? rimOf(e, m) : post(S, q, m, walls), d = dist(m, c);
   m.at = e ? e.id : 0;
   if (d > .07) {
     const v = (e ? A.back : (q.st === 'back' ? A.back : q.pace || A.speed) * (1 + Math.min(.8, d * .6))) * DT;
@@ -1035,6 +1193,8 @@ function tend(S, m, q, A, walls) {
 }
 /* 상대 바로 옆, 내가 달려온 쪽 */
 const rimOf = (e, m) => { const L = dist(e, m) || 1, k = Math.min(1, .7 / L); return { x: e.x + (m.x - e.x) * k, y: e.y + (m.y - e.y) * k }; };
+/* 다음 한 발까지 기다리는 시간. 새로 겨눌 때는 aim초, 쏘던 탄이 남았으면 gap초다 */
+const lag = (A, m) => m.n < A.clip ? A.gap : A.aim;
 function stepMan(S, m, walls, ev) {
   if (m.hp <= 0 || m.kind === 'loco' && S.loco.a > 0) return;
   const q = S.squads.find(s => s.id === m.sq), A = arm(S, q);
@@ -1042,23 +1202,22 @@ function stepMan(S, m, walls, ev) {
   if (A.melee) return slash(S, m, q, A, walls, ev);
   const p = post(S, q, m, walls), d = dist(m, p), going = q.st !== 'hold' || d > .07, dt = m.team < 2 && S.teams[m.team].boon > S.tick ? DT * 2 : DT;
   if (going) {
-    /* 뒤처졌으면 조금 서둘러 걷는다. 걸으면서 못 쏘는 무기는 멈춘 뒤에 다시 겨눈다 */
+    /* 뒤처졌으면 조금 서둘러 걷는다. 걸으면서 못 쏘는 무기도 걷는 동안 탄은 재고, 멈춘 지 set초면 첫 발이 나간다. 늦게 쏘면 옮길 때마다 손해라 명령을 내리기가 겁난다 */
     const v = (q.st === 'back' ? A.back : q.pace || A.speed) * (1 + Math.min(.8, d * .6)) * DT;
     stride(S, q, m, p, v, walls);
     if (m.kind !== 'rifle' && !A.fly && (q.st !== 'hold' || d > 1.5)) jostle(S, m, A, v, walls);
-    if (!A.roam) { m.t = -A.set; m.at = 0; return; }
+    if (!A.roam) { if (m.load > 0 && (m.load -= dt) <= 0) m.n = A.clip; m.t = lag(A, m) - A.set; m.at = 0; return; }
   } else { m.x = p.x; m.y = p.y; }
   if (m.load > 0 && (m.load -= dt) <= 0) m.n = A.clip;
-  if (m.t < 0) m.t += dt;
   const e = target(S, q, A.range * dug(S, q, 'reach'), m);
   m.at = e ? e.id : 0;
   if (!going) m.st = m.load > 0 ? 'load' : e ? 'aim' : 'stand';
   if (e) m.face = e.x < m.x ? -1 : 1; else if (!going && Math.abs(q.dir.x) > .3 && q.team < 2) m.face = q.dir.x > 0 ? 1 : -1;
   /* 쓰다 남은 탄은 쉴 때 채워 둔다 */
   if (!e && m.n < A.clip && m.load <= 0) m.load = A.load;
-  if (!e || m.load > 0) { m.t = Math.min(m.t, 0); return; }
+  if (!e || m.load > 0) { m.t = Math.min(m.t + dt, 0); return; }
   /* 첫 발은 겨눈 다음에 쏘고, 한꺼번에 쏘지 않고 차례로 번진다. 이어지는 발은 gap초마다 나간다 */
-  if ((m.t += dt) < (m.n < A.clip ? A.gap : A.aim + m.i * .11)) return;
+  if ((m.t += dt) < lag(A, m) + (m.n < A.clip ? 0 : m.i * .11)) return;
   m.t = 0; m.shown = S.tick + 1.6 * R.tps;
   if (--m.n <= 0) m.load = A.load * (A.steady && S.tick - q.since > 4 * R.tps ? A.steady : 1);
   ev.push({ k: 'shot', team: m.team, arm: m.kind, line: m.line, man: m.id, x: m.x, y: m.y, face: m.face, tx: e.x, ty: e.y, foe: e.team, unit: e.id });
@@ -1250,6 +1409,7 @@ function step(S, cmds) {
   rails(S, ev);
   S.teams.forEach((t, team) => toil(S, t, team, ev));
   const walls = solids(S);
+  for (const team of [0, 1]) rest(S, squadsOf(S, team).filter(q => q.st === 'steer' && q.helm.at < S.tick), walls);
   for (const q of S.squads) stepSquad(S, q, walls, ev);
   for (const m of S.men) stepMan(S, m, walls, ev);
   land(S, ev);

@@ -336,7 +336,7 @@ function trace(x, y, tx, ty, fat = false) {
   return path;
 }
 
-const api = { SEC, N, E, FLAT, GRASS, TREE, ROCK, WATER, HOUSE, GOLD, BASES, LOT, PLOTS, RALLY, RAILS, railD, SPOTS, LAYOUTS, TRACKS, berth, plan, use, HOUSES, FIELDS, rooted, ROADS, TRAILS, RIVERS, BRIDGES, FORDS, HALF, T, open, leaf, snug, roadD, hash, noise, cell, nearest, clear, free, SLIM, BODY, flow, guide, trace, offTrack, trackside };
+const api = { SEC, N, E, FLAT, GRASS, TREE, ROCK, WATER, HOUSE, GOLD, BASES, LOT, PLOTS, RALLY, RAILS, railD, SPOTS, LAYOUTS, TRACKS, berth, plan, use, HOUSES, FIELDS, rooted, ROADS, TRAILS, RIVERS, BRIDGES, FORDS, HALF, T, open, leaf, snug, roadD, hash, noise, cell, nearest, blocked, clear, free, SLIM, BODY, flow, guide, trace, offTrack, trackside };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.World = api;
 })(typeof self !== 'undefined' ? self : this);
