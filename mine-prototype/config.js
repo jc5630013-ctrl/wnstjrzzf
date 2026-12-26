@@ -3,6 +3,7 @@
 const cave = f => Math.min(Math.floor((f - 1) / 5), 4);   // 몇 번째 굴인가(0부터 4). 다섯 층마다 다음 굴로 넘어간다
 const deep = f => f - 1 - cave(f) * 5;                    // 그 굴에 들어와서 몇 층을 더 내려왔는가(0부터)
 const CFG = {
+  link: 'https://claude.ai/artifact/ASUAJh5bu5e5ywR5iUe52g',   // 이 게임의 주소. 도전장에 붙는다. 게임을 다른 곳에 올리면 여기를 바꾼다
   /* ---- 시간 ---- */
   time: 60,          // 닭이 울 때까지 걸리는 시간(초). 줄이면 더 쫓긴다
   warn: 10,          // 이 시간부터 닭이 깨고, 새벽빛이 새어 들고, 음악이 몰아친다(초)
@@ -326,7 +327,7 @@ const HEROES = [
   { id: 'angel',  theme: 'divine',  name: '대천사', role: 'guard', hp: 185, atk: 10, gap: 0.9,  range: 16, mine: 2.6, speed: 36, air: true, at: 5,
     cool: 15, val: [4, 0.3], text: v => `${v}초 동안 빛기둥 안에서는 다치지 않는다`, self: '바위를 넘어 날아와 막는다' },
   { id: 'demon',  theme: 'divine',  name: '대악마', role: 'fight', hp: 105, atk: 16, gap: 0.8,  range: 17, mine: 2.8, speed: 38, air: true, at: 10,
-    cool: 13, val: [98, 21], text: () => `${CFG.pact}초를 바치고 몬스터를 모두 태운다`, self: '바위를 넘어 날아가 싸운다' },
+    cool: 13, val: [98, 21], text: (v, sec = CFG.pact) => `${sec}초를 바치고 몬스터를 모두 태운다`, self: '바위를 넘어 날아가 싸운다' },
   { id: 'trident', theme: 'divine', name: '삼지창', role: 'dig',   hp: 90,  atk: 9,  gap: 0.85, range: 18, mine: 5.6, speed: 34, fork: 0.35, at: 13,
     cool: 30, quick: 0.8, val: [50, 0], text: () => '땅을 갈라 모든 광물을 반으로 쪼갠다', self: '붙어 있는 광물도 함께 캔다' },
   { id: 'grail',  theme: 'divine',  name: '성배',   role: 'help',  hp: 95,  atk: 10, gap: 0.95, range: 38, mine: 4,   speed: 33, aura: 2.4, at: 15,
@@ -343,3 +344,75 @@ const HEROES = [
     cool: 23, quick: 0.6, val: [1, 0], text: () => '방금 쓴 스킬을 한 번 더 쓴다', self: '책장을 날려 싸우고 캐기도 한다' },
 ];
 for (const h of HEROES) h.theme = h.theme || Object.keys(THEMES)[0];
+
+/* ================= 끝없는 굴 =================
+   문이 열리면 바로 아래층이다. 남은 시간과 체력이 아래로 이어지고, 층을 깰 때마다 카드 셋 가운데 하나를 고른다.
+   여기 적지 않은 것은 위의 CFG를 그대로 쓴다. f는 지하 몇 층인지를 뜻한다. 카드의 이름과 글과 그림은 cards.js에 있다 */
+const DEEP = {
+  ...CFG,
+  time: 60,                                             // 처음 들고 내려가는 시간(초)
+  gain: f => Math.max(4, 16 - Math.floor((f - 1) / 3)), // 지하 f층의 문이 주는 시간(초). 깊어질수록 줄어들어서 언젠가는 끝난다
+  lv: f => 1 + (f - 1) * 0.5,                           // 지하 f층에서 연장이 몇 단계인가. 연장통의 단계와 상관없이 모두 똑같이 시작한다
+  cap: 99,                                              // 가지고 있을 수 있는 가장 많은 시간(초)
+  rest: 0.5,                                            // 아래층으로 내려가며 되찾는 체력. 다 자란 체력에서 차지하는 비율
+  most: 5,                                              // 데려갈 수 있는 가장 많은 연장 수
+  wide: 2,                                              // 굴이 넓어지는 끝(0부터 4). 목표가 적어서 너무 넓으면 걷기만 한다
+  ore: f => Math.min(6 + Math.floor((f - 1) / 2), 16),
+  extraOre: 3,
+  mon: f => Math.min(5 + f, 26) - (f % 5 ? 0 : 3),
+  pack: f => Math.min(3 + Math.floor((f - 1) / 3), 6),
+  first: 1.4,
+  wave: f => Math.max(5, 7.5 - f * 0.1),
+  hush: 1.4,
+  crowd: f => Math.min(4 + Math.floor((f - 1) / 3), 8),
+  steep: f => 1.008 ** (Math.max(0, f - 14) ** 2),      // 깊은 층에서 몬스터의 체력과 바위의 단단함에 한 번 더 곱하는 수. 아무리 좋은 조합도 언젠가는 막히게 한다(20층 1.3배, 30층 8배, 40층 220배)
+  fade: f => 0.92 ** Math.max(0, f - 8),                // 깊어질수록 모래시계가 돌려주는 시간에 곱하는 수. 줄지 않으면 시계만 돌려 끝없이 버틴다
+  monHp: f => 0.95 * 1.13 ** (f - 1) * DEEP.steep(f),   // 층마다 몬스터 체력이 이 배수로 는다. 1.13을 키우면 금방 막힌다
+  monAtk: f => 1.08 ** (f - 1),
+  rockHp: f => 1.05 ** (f - 1) * DEEP.steep(f),         // 광물과 바위의 단단함
+  odd: f => Math.min(0.45 + f * 0.04, 0.9),
+  wild: { 3: ['beetle', 'ant', 'fuse'], 6: ['moth', 'shaman', 'cricket'], 8: ['roller'] },   // 이 층부터 나올 수 있는 별난 몬스터. 층마다 하나, 10층부터는 둘이 섞인다
+  grub: { from: 3, odds: 0.5, when: [5, 9] },           // 밤벌레 떼가 나오는 층과 확률, 솟는 때(초)
+  jail: { from: 4, odds: 0.4, when: [6, 11] },          // 창살거미
+};
+/* 카드마다의 숫자. 1보다 작으면 줄고 1보다 크면 는다 */
+const PLAY = {
+  swap: 0.7,                                            // 스킬을 맞바꾼 두 연장이 기다리는 시간
+  many: 0.3,                                            // 스킬을 하나 더 가질 때마다 늘어나는 기다리는 시간
+  clock: 0.5,                                           // 끝없는 굴에서 모래시계가 돌려주는 시간의 배수
+  pact: 1,                                              // 끝없는 굴에서 대악마가 바치는 시간(초)
+  merge: 0.8,                                           // 한 몸이 될 때 올라탄 쪽의 힘에서 더해지는 몫
+  twin: { hp: 0.6, atk: 0.6, mine: 0.6 },               // 둘로 나뉜 연장 하나하나의 몫
+  giant: { hp: 1.9, atk: 1.6, mine: 1.4, speed: 0.66 }, bulk: 1.52,   // 거인. bulk는 몸 크기
+  glass: { atk: 3, mine: 3 }, frail: 3,                 // 유리 날. frail대 맞으면 깨진다
+  maw: { ore: 2, every: 1.5, wide: 9 },                 // 삼키는 문. 더 드는 광물 수, 다시 입을 벌리기까지(초), 문에서 이만큼 떨어진 몬스터까지 삼킨다
+  either: 1.45,                                         // 한쪽만 채울 때 목표의 배수
+  bet: { sec: 16, more: 2 },                            // 내기. 이 안에 문을 열면 시간을 more배로 받는다
+  hunt: { sec: 2, most: 18 },                           // 한 마리에 얻는 시간과 한 층에서 얻을 수 있는 끝(초)
+  shard: { n: 3, pow: 2.2, wide: 74, rock: 1.12 },      // 튀는 조각 수, 피해(연장들의 평균 공격의 몇 배), 닿는 거리, 광물 단단함
+  chain: { pow: 0.4, rock: 1.3 },                       // 곁의 광물이 잃는 단단함의 비율
+  bounty: { every: 3, mon: 1.3 },
+  geode: { odds: 0.34, rock: 1.15 },
+  creep: { every: 4.5, speed: 17, mine: 0.8 },           // 기어가는 광물
+  haste: { sec: 1, full: 1.6 },                         // 스킬 값(초), 그래도 기다리는 시간(초)
+  blood: { hp: 0.2, cool: 0.5 },
+  echo: { wait: 3, cool: 1.3 },
+  brew: { low: 0.9, high: 2.2, sec: 5 },
+  ember: { r: 32, pow: 0.8, gap: 0.5, cool: 1.1 },
+  chorus: 0.6,
+  order: { good: 0.2, bad: 1.4 },                       // 차례를 지켰을 때 다음 카드에 남는 시간, 어겼을 때 그 카드가 기다리는 시간
+  rooster: { at: 20, fast: 2, gain: -3 },               // 이 시간 아래로 남으면 fast배로 빨라진다
+  thick: { slow: 0.5, gain: 0.5 },                      // 느린 시계. 시계의 빠르기, 문이 주는 시간의 배수
+  bond: 1.3,                                            // 이어진 목숨. 체력의 배수
+  phoenix: { back: 6, hp: 0.4, all: 0.7 },
+  wings: { hp: 0.9, speed: 1.2 },
+  trail: { step: 17, life: 7, pow: 1.9, speed: 0.92 },  // 흘린 못. 몇 걸음마다, 남아 있는 시간(초), 피해
+  ghost: { odds: 0.5, life: 11, pow: 1.1 },
+  brawl: { gap: 1, pow: 1.1 },
+  knock: { pow: 0.45, hp: 1.12 },                       // 날아가는 몬스터가 주는 피해(제 체력의 몇 배)
+  onepit: 0.75,                                         // 다음 떼까지의 시간
+  duo: 20,                                              // 연장 둘을 한꺼번에 데려오는 값(초)
+  feed: 2,                                              // 길들인 몬스터의 먹이값. 문이 주는 시간에서 뺀다(초)
+  /* 길들인 몬스터 */
+  ant: { mine: 11 }, shaman: { every: 5, heal: 0.18 }, roller: { pow: 3, every: 2.4 }, fuse: { every: 8, pow: 7, ore: 0.5, r: 32 }, moth: { every: 7, sec: 6 }, grub: { every: 10, sec: 2 }, beetle: { every: 2.6, pow: 3 }, cricket: { every: 5 },
+};

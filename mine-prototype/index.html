@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>60초 광산</title>
-<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러로, 닭이 울기 전 60초 안에 캔 광물을 굴 가운데 문에 다 박고 몬스터를 잡으면 문이 열린다. 조선(곡괭이, 낫, 솥뚜껑, 도깨비방망이), 신성(대천사, 대악마, 삼지창, 성배), 판타지(마법 지팡이, 용의 알, 기사 투구, 마도서) 세 테마의 연장 스물넷으로 덱을 짜고 스킬은 직접 누르며, 한 테마로 넷을 데려가면 그 테마의 힘과 노래가 켜진다. 시계를 먹는 밤벌레, 광물을 훔치는 도둑개미 같은 별난 몬스터 아홉과 굴마다 다른 왕 다섯이 방해한다. One-eyed goblin tools of three themes mine ore and fight black bugs and five kings in a top-down 60-second auto battler with a hand-picked deck and tap-to-use skills.">
+<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러로, 닭이 울기 전 60초 안에 캔 광물을 굴 가운데 문에 다 박고 몬스터를 잡으면 문이 열린다. 조선, 신성, 판타지 세 테마의 연장 스물넷(곡괭이, 낫, 도깨비방망이, 대천사, 용의 알, 마법 지팡이 등)으로 덱을 짜고 스킬은 직접 누르며, 한 테마로 넷을 데려가면 그 테마의 힘과 노래가 켜진다. 끝없는 굴에서는 층마다 규칙을 바꾸는 카드 셋 가운데 하나를 고르며 내려가고, 도전장을 주고받아 같은 굴의 깊이를 친구와 겨룬다. One-eyed goblin tools mine ore and fight black bugs and five kings in a top-down 60-second auto battler with deck building, tap-to-use skills and an endless roguelike cave to race friends in.">
 <style>
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Text.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Heavy.woff2) format('woff2');font-weight:800;font-display:swap}
@@ -55,10 +55,16 @@ b,h1,h2,h3{font-weight:800}
 #top{flex:none;display:flex;align-items:center;justify-content:space-between;height:calc(var(--st) + 50px);padding:var(--st) calc(var(--side) - 6px) 0 var(--side)}
 #top .ears{display:flex}
 #purse{display:flex;align-items:center;gap:7px;font-size:24px;font-weight:800;line-height:1}
-#home{flex:1;display:flex;flex-direction:column;align-items:center;padding:16px var(--side) 0;text-align:center}
-#home h1{font-size:min(76px,19.4vw);line-height:1;letter-spacing:-.02em;text-shadow:-1.5px -1.5px var(--face),1.5px -1.5px var(--face),-1.5px 1.5px var(--face),0.5px 0.8px var(--face),1px 1.6px var(--face),1.5px 2.4px var(--face),2px 3.2px var(--face),2.5px 4px var(--face),3px 4.8px var(--face),3.5px 5.6px var(--face),4px 6.4px var(--face),4.5px 7.2px var(--face),5px 8px var(--face)}
-#home p{font-size:19px;line-height:1.2;margin-top:12px;text-shadow:-1px -1px var(--face),1px -1px var(--face),-1px 1px var(--face),1px 1px var(--face),1px 2px var(--face)}
-#room{flex:1;width:100%}
+#home,#deep{flex:1;display:flex;flex-direction:column;align-items:center;padding:16px var(--side) 0;text-align:center}
+#lobby h1{font-size:min(76px,19.4vw);line-height:1;letter-spacing:-.02em;text-shadow:-1.5px -1.5px var(--face),1.5px -1.5px var(--face),-1.5px 1.5px var(--face),0.5px 0.8px var(--face),1px 1.6px var(--face),1.5px 2.4px var(--face),2px 3.2px var(--face),2.5px 4px var(--face),3px 4.8px var(--face),3.5px 5.6px var(--face),4px 6.4px var(--face),4.5px 7.2px var(--face),5px 8px var(--face)}
+#home p,#deep p{font-size:19px;line-height:1.2;margin-top:12px;text-shadow:-1px -1px var(--face),1px -1px var(--face),-1px 1px var(--face),1px 1px var(--face),1px 2px var(--face)}
+#room,#pit{flex:1;width:100%}
+/* 끝없는 굴의 첫 화면 */
+#best{flex:none;height:42px;width:max-content;max-width:100%;margin:0 auto 12px;font-size:min(19px,5.1vw);white-space:nowrap}
+#best .goal{padding:0 12px 0 9px;height:28px}
+#plunge{padding:12px var(--side);display:grid;grid-template-columns:70px 1fr;gap:9px}
+#plunge.more{grid-template-columns:62px 1fr 56px;gap:7px}
+#dive{min-height:68px;font-size:32px}#dive.long{font-size:min(24px,5.6vw);white-space:nowrap}
 /* 아래 받침: 층 고르기, 들어가기, 메뉴 줄 */
 #dock{flex:none;padding-bottom:var(--sb)}
 #go{padding:12px var(--side) 12px;display:grid;gap:12px}
@@ -75,7 +81,7 @@ b,h1,h2,h3{font-weight:800}
 #goal{height:40px;width:max-content;min-width:170px;margin:4px auto 0;font-size:24px}
 #goal .goal{padding:0 13px}
 #enter{min-height:68px;font-size:32px}
-#bar{display:grid;grid-template-columns:repeat(3,1fr);border-top:3px solid var(--mark)}
+#bar{display:grid;grid-template-columns:repeat(4,1fr);border-top:3px solid var(--mark)}
 #bar button{height:66px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:14px;font-weight:800;line-height:1}
 #bar button+button{border-left:3px solid var(--mark)}
 #bar .now{background:linear-gradient(var(--gold) 4px,var(--mark) 4px);color:var(--gold)}
@@ -189,6 +195,10 @@ b,h1,h2,h3{font-weight:800}
 /* 남은 시간. 밤벌레가 뜯어 먹으면 끝이 한 조각씩 떨어져 나간다 */
 #gauge{position:relative;height:12px;background:var(--ink);border:solid var(--ink);border-width:2px 0}
 #gauge i{display:block;height:100%;background:var(--paper);transform-origin:0 50%}
+/* 막대에 꽂힌 깃발. 붉은 것은 도전장의 주인이 남긴 시간, 금빛은 내기의 끝이다 */
+#gauge u{position:absolute;top:-2px;width:3px;height:21px;margin-left:-1px;background:var(--red);z-index:1}
+#gauge u::after{content:'';position:absolute;left:0;top:9px;width:13px;height:12px;background:inherit;clip-path:polygon(0 0,100% 18%,62% 50%,100% 86%,0 100%)}
+#gauge #bet{background:var(--gold)}
 #gauge b{position:absolute;top:0;height:16px;min-width:9px;margin-left:-2px;background:var(--red)}
 .hot #sec{color:var(--red)}
 .hot #gauge i{background:var(--red)}
@@ -226,6 +236,8 @@ b,h1,h2,h3{font-weight:800}
 .card.dead img{opacity:.6}
 .card.jail::before{content:'';position:absolute;inset:17px 0 8px;z-index:1;background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 5px),var(--ink) calc(12.5% - 5px) calc(12.5% - 3px),#e3ebee calc(12.5% - 3px) calc(12.5% - .5px),#9aa7af calc(12.5% - .5px) calc(12.5% + 3px),var(--ink) calc(12.5% + 3px) calc(12.5% + 5px),transparent calc(12.5% + 5px) 25%)}
 .card:active{transform:translateY(4px)}
+/* 차례를 지키는 카드(끝없는 굴): 이번 차례에 금빛 테가 둘린다 */
+.card.turn::before{content:'';position:absolute;inset:0;z-index:2;border:4px solid var(--gold);--q:7px;clip-path:var(--cut);pointer-events:none}
 
 /* 데려가는 연장이 늘면 카드가 작아지고, 그만큼 굴이 넓게 보인다 */
 #hand[data-n='4']{--tall:.86;gap:7px}#hand[data-n='5']{--tall:.74;gap:6px}
@@ -259,14 +271,68 @@ b,h1,h2,h3{font-weight:800}
 .miss~ul{min-height:44px}
 #sheet li{display:flex;align-items:center;gap:8px;font-size:26px;font-weight:800;line-height:1}
 .sum{display:flex;align-items:center;justify-content:center;gap:9px;font-size:38px;font-weight:800;line-height:1}
-#sheet .act{flex:none;display:grid;gap:9px}
+#sheet .act{flex:none;display:grid;gap:9px;margin-top:auto}
 #sheet .pair{grid-template-columns:92px 1fr}
 #sheet .four{grid-template-columns:58px 54px 54px 1fr;gap:8px}
 #sheet .btn{min-height:74px;font-size:30px}
 
-@media(max-height:700px){#box{gap:7px;padding-top:7px}.slot{height:82px}#info{height:262px}#shelf{--low:44px;--tab:33px}#home{padding-top:12px}#go{gap:10px;padding:10px var(--side)}#enter{min-height:60px}#bar button{height:60px}#hand{--card:112px}}
+/* ---------- 끝없는 굴의 창: 셋을 고르고, 카드를 고르고, 겨룬다 ---------- */
+#sheet.tight{gap:9px}
+#sheet.rays{color:var(--paper);padding:12px 12px 10px;gap:8px;clip-path:var(--cut);background:repeating-conic-gradient(from 4deg at 50% 46%,#43293b 0 12deg,#553948 12deg 24deg)}
+.pass{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;height:36px;padding:0 4px;font-size:min(23px,6.2vw);font-weight:800;line-height:1;white-space:nowrap}
+.pass b:only-child{margin:auto}
+.pass span{display:flex;align-items:center;gap:5px;font-size:28px}
+.pass i{font-style:normal;font-size:21px;color:var(--gold)}
+.pass .cut{color:#ff9a86}
+.pace{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;height:24px;margin-top:-4px;font-size:min(17px,4.6vw);font-weight:800;line-height:1;white-space:nowrap}
+.deal{--h:6px;position:relative;flex:1 1 0;min-height:0;width:100%;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;padding:7px 8px 12px 8px;text-align:left}
+.deal>img{height:min(100%,104px);width:auto;max-width:128px;object-fit:contain;--q:5px;clip-path:var(--cut)}
+.deal>span{display:grid;align-content:center;gap:4px}
+.deal b{display:flex;align-items:center;gap:6px;font-size:min(20px,5.4vw);line-height:1}
+.deal b i{padding:4px 7px 3px;font-size:13px;font-style:normal;line-height:1;color:#fff;background:var(--rc);--q:3px;clip-path:var(--cut)}
+.deal em{font-style:normal;font-size:min(16px,4.4vw);line-height:1.22}
+.deal small{font-size:min(14.5px,4vw);line-height:1.2;color:#9a4418}
+.deal.new small{color:#665a3e}
+.deal:active{--h:3px;transform:translateY(3px)}
+div.deal{flex:0 1 132px}div.deal:active{transform:none}
+.trio{grid-template-columns:repeat(3,1fr);gap:6px;padding:6px 6px 11px;text-align:center}
+.trio>span{position:relative;height:100%;justify-items:center;align-content:end;gap:3px;padding-bottom:3px}
+.trio img{width:auto;max-width:100%;min-height:0;height:min(74px,calc(100cqh - 40px))}
+.trio b{font-size:min(17px,4.6vw)}
+.trio>span>i{padding:4px 9px 3px;font-size:13px;font-weight:800;font-style:normal;line-height:1;color:#fff;background:var(--rc);--q:3px;clip-path:var(--cut)}
+.crowd{flex:none;width:100%;height:auto;margin-top:auto}
+.rays .wide{width:100%;height:50px;padding-bottom:7px}
+.took{flex:none;display:flex;gap:6px;overflow:auto hidden;scrollbar-width:none}
+.took button{flex:none;width:64px;height:52px;--q:5px;clip-path:var(--cut)}
+.took button:first-child:nth-last-child(-n+4),.took button:first-child:nth-last-child(-n+4)~*{margin-inline:auto}
+/* 층마다 남긴 시간 */
+.graph{flex:none;width:100%;height:auto}
+.took .sel{outline:4px solid var(--gold);outline-offset:-4px}
+.shown{position:relative;background:var(--mark)}
+.shown img{position:absolute;inset:0;margin:auto;height:100%;width:auto}
+.tell.long{white-space:normal}
+.tell.long b,.tell.long span{font-size:min(16px,4.4vw)}
+.left .note{display:grid;gap:3px;justify-items:center;text-align:center;font-size:min(15px,4.1vw);font-weight:400;line-height:1.15}
+.left .note b{font-size:17px}
+.mine{flex:none;display:grid;gap:9px;padding:11px;background:var(--face);color:var(--paper);--q:7px;clip-path:var(--cut)}
+.mine>b{display:flex;align-items:center;gap:8px;font-size:min(20px,5.4vw);line-height:1.1}
+.mine>span{display:grid;grid-template-columns:1fr 1.25fr;gap:8px}
+#sheet .mine .btn{min-height:50px;font-size:min(20px,5.4vw)}
+#sheet input{width:100%;height:46px;padding:0 11px;border:3px solid var(--shade);border-radius:0;background:#fff;color:var(--ink);font:400 17px/1 Yeonjang,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;-webkit-user-select:text;user-select:text}
+#sheet input::placeholder{color:#8b8064}
+#sheet .mine input{border-color:var(--edge)}
+p.note{flex:none;min-height:20px;margin:-5px 2px;text-align:center;font-size:min(16px,4.4vw);line-height:1.25;color:#665a3e}
+.board{flex:1;min-height:0;overflow:hidden auto;list-style:none;padding:0;display:grid;align-content:start;gap:6px}
+#sheet .board li{display:grid;grid-template-columns:28px 1fr auto 52px;align-items:center;gap:8px;height:48px;padding:0 4px 0 8px;font-size:19px;background:#efe4c8;--q:5px;clip-path:var(--cut)}
+#sheet .board .me{background:var(--gold)}
+.board i{font-style:normal;opacity:.7}
+.board b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board em{font-style:normal;font-size:17px;font-weight:400;white-space:nowrap}
+#sheet .board .btn{min-height:40px;height:40px;padding-bottom:7px}
+
+@media(max-height:700px){#box{gap:7px;padding-top:7px}.slot{height:82px}#info{height:262px}#shelf{--low:44px;--tab:33px}#home,#deep{padding-top:12px}#dive{min-height:60px}#go{gap:10px;padding:10px var(--side)}#enter{min-height:60px}#bar button{height:60px}#hand{--card:112px}}
 @media(max-height:650px){#info{height:258px}.slot{height:74px}}
-@media(max-height:600px){#home h1{font-size:min(60px,16vw)}#home p{margin-top:8px}#floor{font-size:28px;line-height:30px}#goal{height:36px;font-size:21px}#hand{--card:98px}#box{gap:5px;padding-top:6px}#info{height:252px}.slot{height:66px}#shelf{--low:42px;--tab:31px}#enter{min-height:54px}#bar button{height:54px}#top{height:calc(var(--st) + 46px)}}
+@media(max-height:600px){#lobby h1{font-size:min(60px,16vw)}#home p,#deep p{margin-top:8px}#dive{min-height:54px}#best{margin-bottom:8px;height:36px}#floor{font-size:28px;line-height:30px}#goal{height:36px;font-size:21px}#hand{--card:98px}#box{gap:5px;padding-top:6px}#info{height:252px}.slot{height:66px}#shelf{--low:42px;--tab:31px}#enter{min-height:54px}#bar button{height:54px}#top{height:calc(var(--st) + 46px)}}
 @media(min-height:780px){#hand{--card:140px}.slot{height:118px}#info{height:334px}#home{padding-top:26px}#enter{min-height:76px}#bar button{height:70px}}
 @media(min-height:860px){#hand{--card:158px}}
 @media(max-width:374px){#cock{width:38px;height:38px}#sec{font-size:46px}#hud .aim{font-size:27px}#hud .goal{padding:0 8px 0 6px}}
@@ -285,6 +351,12 @@ b,h1,h2,h3{font-weight:800}
       <p>닭이 울기 전에 캐라</p>
       <div id="room"></div>
     </section>
+    <section id="deep" hidden>
+      <h1>끝없는 굴</h1>
+      <p>문이 열리면 바로 아래층</p>
+      <div id="pit"></div>
+      <div id="best" class="aim"></div>
+    </section>
     <section id="box" hidden>
       <div id="deck"></div>
       <div id="info" class="stone white"><div class="show"><canvas id="demo" role="img"></canvas><h3 id="name" class="tag"></h3></div><div id="about" aria-live="polite"></div></div>
@@ -298,6 +370,11 @@ b,h1,h2,h3{font-weight:800}
           <button id="down" class="stone dark step" aria-label="아래층 고르기"><img data-pic="next" width="28" height="28" alt=""></button>
         </div>
         <button id="enter" class="stone btn">들어가기</button>
+      </div>
+      <div id="plunge" hidden>
+        <button id="duel" class="stone dark side" aria-label="겨루기"></button>
+        <button id="dive" class="stone btn">들어가기</button>
+        <button id="anew" class="stone dark side" aria-label="처음부터 새로"></button>
       </div>
       <nav id="bar"></nav>
     </footer>
@@ -314,7 +391,7 @@ b,h1,h2,h3{font-weight:800}
         </div>
         <button id="stop" class="icon" aria-label="잠시 멈추기"><img data-pic="pause" width="26" height="26" alt=""></button>
       </div>
-      <div id="gauge"><i></i></div>
+      <div id="gauge"><i></i><u id="race" hidden></u><u id="bet" hidden></u></div>
     </div>
     <div id="hand" class="rail"></div>
     <img id="finger" width="60" height="84" alt="" hidden>
@@ -328,6 +405,8 @@ b,h1,h2,h3{font-weight:800}
 <script src="art.js"></script>
 <script src="legend.js"></script>
 <script src="bugs.js"></script>
+<script src="cards.js"></script>
+<script src="letter.js"></script>
 <script src="sound.js"></script>
 <script src="music.js"></script>
 <script src="band.js"></script>
