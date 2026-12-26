@@ -1141,10 +1141,12 @@ function liven(u, dt, went) {
   u.eye[1] += ((p ? (p.y - u.y) / d : 0) - u.eye[1]) * w;
 }
 const AURA = 48;   // 성배의 빛이 닿는 거리
+/* 스킬이 차는 빠르기 */
+const tempo = u => (awake() ? PLAY.rooster.fast : 1) * (run.rich ? LODE.cool : 1) * (run.quick > 0 ? run.rapid : 1) * tuned(u);
 function stepHero(u, dt) {
   u.moving = false;
   if (u.down) return;
-  if (u.cool > 0 && (u.cool -= dt * (awake() ? PLAY.rooster.fast : 1) * (run.rich ? LODE.cool : 1) * (run.quick > 0 ? run.rapid : 1) * tuned(u)) <= 0) { u.cool = 0; u.ripe = 0; if (lead(u.id) === u) { u.glow = 1; play('ready'); } }
+  if (u.cool > 0 && !has('chorus') && (u.cool -= dt * tempo(u)) <= 0) { u.cool = 0; u.ripe = 0; if (lead(u.id) === u) { u.glow = 1; play('ready'); } }
   if (u.trip) return;
   if (u.away > 0) { u.away -= dt; return; }
   if (u.jail) { for (const k of ['rush', 'taunt', 'spin']) u[k] = Math.max(0, u[k] - dt); return; }
@@ -2415,6 +2417,7 @@ function use(id) {
   const u = run && lead(id);
   if (!u || still()) return false;
   if (u.jail) { if (!run.toy) shiver($('hand-' + id)); rap(u.jail); return false; }   // 갇힌 연장의 카드를 두드려도 창살이 부러진다
+  if (has('chorus')) return together(u);
   /* 아직 못 쓰는 카드는 도리질만 한다 */
   if (!here(u) || u.cool > 0) { if (!run.toy) shiver($('hand-' + id)); play('no'); return false; }
   if (run.cards) ripen(u); else if (u.sharp) u.boost = u.sharp;   // 징이 벼려 준 스킬(갈래)은 한 번만 세다
@@ -2424,11 +2427,33 @@ function use(id) {
   u.sharp = 0;
   /* 잠깐 시간을 늦추고, 쓴 연장과 스킬이 닿는 것만 밝힌다 */
   run.focus = { u, lit, t: CFG.focus }; beam(u);
-  /* 한꺼번에(카드): 찬 연장이 모두 함께 쓴다 */
-  if (has('chorus')) for (const v of new Set(run.heroes.map(v => lead(v.id)))) if (v !== u && here(v) && !v.jail && v.cool <= 0) { ripen(v); if (!cast(v, lit)) { lit.push({ on: v }); spend(v); } }
   spend(u);
   if (!run.toy && save.know < KNOW) { save.know = KNOW; keep(); }
   return true;
+}
+
+/* 한꺼번에(카드): 어느 카드를 눌러도 쓸 수 있는 연장이 모두 쓰고, 다 함께 다시 찬다. 남이 쓴 스킬을 보고 쓰는 마도서와 징은 나중에 쓴다 */
+const LATE = { tome: 1, gong: 2 };
+function together(u) {
+  const late = v => Math.max(...v.arts.map(a => LATE[a] || 0)), all = [...new Set(run.heroes.map(v => lead(v.id)))].filter(able).sort((a, b) => late(a) - late(b) || (b === u) - (a === u));
+  if (u.cool > 0 || u.down || !all.length) { if (!run.toy) shiver($('hand-' + u.id)); play('no'); return false; }
+  const lit = [], done = []; let lack = '';
+  for (const v of all) { ripen(v); const no = toll(v) || cast(v, lit); if (!no) { done.push(v); spend(v); } else if (v === u || !lack) lack = no; }
+  if (!done.length) { note(u.x, u.y, lack); play('no'); return false; }
+  const first = done.includes(u) ? u : done[0];
+  for (const v of done) if (v !== first) lit.push({ on: v });
+  run.focus = { u: first, lit, t: CFG.focus }; beam(first);
+  for (const v of run.heroes) v.cool = v.full;
+  run.choir = u.full;
+  return true;
+}
+/* 모두의 스킬이 시계 하나로 찬다. 누구 하나의 시계만 당겨지거나 늦춰지면(징, 불나방) 그만큼을 모두가 나눠 갖는다 */
+function choir(dt) {
+  const list = run.heroes.filter(u => !u.down); if (!list.length) return;
+  const mean = f => list.reduce((n, u) => n + f(u), 0) / list.length, was = run.choir ?? list[0].cool;
+  let c = list.some(u => Math.abs(u.cool - was) > 1e-6) ? Math.max(mean(u => u.cool), was / 2) : was;
+  if (c > 0 && (c -= dt * mean(tempo)) <= 0) { c = 0; for (const u of list) { u.ripe = 0; if (lead(u.id) === u) u.glow = 1; } play('ready'); }
+  run.choir = c; for (const u of run.heroes) u.cool = c;
 }
 
 /* ---------- 초월 ----------
@@ -2993,8 +3018,8 @@ function crew(d) {
     u.wings = !u.air && d.cards.includes('wings');
     return Object.assign(u, { t0: t, air: u.air || u.wings, big: !!t.big, size: t.big ? PLAY.bulk : 1, r: t.big ? 9 : 6, frail: t.glass ? PLAY.frail : 0 });
   }));
-  const slow = Math.max(...list.map(u => u.full));
-  for (const u of list) { if (d.cards.includes('chorus')) u.full = slow * PLAY.chorus; if (d.cards.includes('haste')) u.full = PLAY.haste.full; u.cool = u.full * (u.t0.wait || 0); }
+  const slow = Math.max(...list.map(u => u.full)), late = Math.max(...list.map(u => u.t0.wait || 0)), as1 = d.cards.includes('chorus');
+  for (const u of list) { if (as1) u.full = slow * PLAY.chorus; if (d.cards.includes('haste')) u.full = PLAY.haste.full; u.cool = u.full * (as1 ? late : u.t0.wait || 0); }
   return list;
 }
 /* 광물이 부서졌을 때: 조각이 튀고, 곁의 광물로 금이 번진다 */
@@ -3076,6 +3101,7 @@ function rules(dt) {
     /* 거인이 지나가면 몸에 닿는 바위가 무너진다 */
     if (u.big && u.moving && able(u)) for (const d of run.sides) { const i = cellOf(u) + d; if (run.kind[i] === ROCK && far(midOf(i), u) < 16.5) hitTile(i, 9999, u); }
   }
+  if (has('chorus')) choir(dt);
   if (has('bond')) level();
   if (has('order')) { const ids = handOf(); if (lead(ids[run.next]).down) run.next = after(ids, run.next); }
   /* 참는 불꽃 */
@@ -4658,7 +4684,7 @@ function pick(n) {
 /* 뒤집힌 카드 둘이 무엇이었는지 보여 준다 */
 const reveal = (o, d) => sheet(`<div class="pass"><b>뒤집힌 카드 둘</b></div>${o.hid.map(p => dealOf(p, d)).join('')}${crowdPic(d)}<div class="act"><button class="stone btn" data-do="plunge">${small('down', 30)}지하 ${d.floor}층</button></div>`, '[data-do=plunge]', '뒤집힌 카드', 'rays');
 /* 가진 카드들. 누르면 무엇이었는지 나온다 */
-const tookRow = d => d.took.length ? `<div class="took" role="list" aria-label="가진 카드">${d.took.map((o, n) => `<button data-took="${n}" aria-label="${wordOf(o, d).name}">${artPic(o, d, 64)}</button>`).join('')}</div>` : '';
+const tookRow = d => d.took.length ? `<div class="took" style="--m:${d.took.length < 7 ? d.took.length : d.took.length < 13 ? 6 : 8}" role="list" aria-label="가진 카드">${d.took.map((o, n) => `<button data-took="${n}" aria-label="${wordOf(o, d).name}">${artPic(o, d, 64)}</button>`).join('')}</div>` : '';
 /* 층마다 남긴 시간. 금빛 기둥은 나, 붉은 깃발은 도전장의 주인이다 */
 const graph = (d, r) => { const n = Math.max(d.log.length, 6), w = 312, h = 58, wide = (w - 8) / n, y = s => (h - 17) * (1 - Math.min(1, s / DEEP.cap)) + 3; return pic('graph' + JSON.stringify([d.log, r?.log]), w, h, g => {
   cut(g, block(0, h - 14, w, h - 12, 0), INK); g.font = '800 11px Yeonjang,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';

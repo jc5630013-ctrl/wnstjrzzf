@@ -92,15 +92,16 @@ b,h1,h2,h3{font-weight:800}
 #bar .fresh::after{left:calc(50% + 14px);top:5px;width:20px;height:20px}
 .tool.fresh::before{right:2px;top:5px;background:var(--red)}
 
-#box{flex:1;display:flex;flex-direction:column;gap:9px;padding:10px var(--side) 10px;overflow:hidden auto;overscroll-behavior:contain}
-#deck{--n:3;flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+/* 연장통은 밀리지 않는다. 화면이 짧으면 고른 연장의 그림이 먼저 줄고, 그래도 모자라면 맨 아래 연장 칸만 스크롤된다 */
+#box{flex:1;min-height:0;display:flex;flex-direction:column;gap:9px;padding:10px var(--side) 10px;overflow:hidden}
+#deck{--n:3;flex:0 1 auto;height:104px;min-height:58px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;grid-template-rows:100%;gap:8px}
 /* 엽전으로 늘리는 다음 자리 */
 #deck .seat{--c:var(--face);--l:var(--mark);--d:#0008;color:var(--paper);align-content:center;gap:9px;padding-bottom:4px}
 #deck .seat small{display:flex;align-items:center;gap:2px;font-size:min(17px,calc(62px/var(--n)));font-weight:800;line-height:1}
 #deck .seat::after{display:none}
 #deck .seat>img{position:static;width:30px;height:30px;transform:none}
 #deck .seat.poor small{opacity:.75}
-.slot{position:relative;height:104px;display:grid;justify-items:center;align-content:end}
+.slot{position:relative;min-height:0;display:grid;justify-items:center;align-content:end}
 .slot>img,.tool:not(.shut) img{position:absolute;left:50%;width:auto;max-width:none;transform:translateX(-50%)}
 .slot>img{bottom:15px;height:min(calc(100% - 21px),calc(292px/var(--n)))}.tool:not(.shut) img{bottom:9px;height:min(calc(100% - 16px),76px)}#all .tool:not(.shut) img{left:56%}
 .slot::after,.tool.in::after{content:'';position:absolute;left:0;right:0;bottom:0;height:11px;background:var(--rc)}
@@ -114,7 +115,7 @@ b,h1,h2,h3{font-weight:800}
 .swap .slot{animation:shiver .32s steps(2) infinite}
 @keyframes shiver{0%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg)}}
 /* 고른 연장. 위에서는 스킬을 쓰는 모습이 돌아가고 아래에 막대 셋과 값이 있다 */
-#info{position:relative;flex:none;height:308px;padding:9px 9px 16px;display:flex;flex-direction:column;gap:8px}
+#info{position:relative;flex:0 3 auto;height:308px;min-height:234px;padding:9px 9px 16px;display:flex;flex-direction:column;gap:8px}
 #demo{flex:1;width:100%;min-height:0;--q:5px;clip-path:var(--cut)}
 #info .show{width:100%}
 #about{flex:none;display:grid;grid-template-columns:1fr 1.05fr;gap:7px 10px;align-items:center;padding:0 5px}
@@ -163,7 +164,7 @@ b,h1,h2,h3{font-weight:800}
 #about .btn{min-height:50px;height:50px;font-size:21px;grid-column:1}
 .lift{display:inline-flex;align-items:center;gap:3px;margin-right:4px}
 /* 테마를 고르는 책갈피. 고른 것은 아래 칸들과 이어져 보인다 */
-#shelf{--low:50px;--tab:36px;flex:1 1 0;min-height:calc(var(--tab) + var(--low)*3 + 22px);max-height:340px;display:flex;flex-direction:column}
+#shelf{--low:50px;--tab:36px;flex:1 1 calc(var(--tab) + var(--low)*3 + 22px);min-height:calc(var(--tab) + var(--low)*2 + 16px);max-height:340px;display:flex;flex-direction:column}
 #themes{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;height:var(--tab);border-bottom:4px solid var(--floor)}
 #themes button{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;font-size:min(17px,4.5vw);white-space:nowrap;font-weight:800;line-height:1;color:var(--lamp);background:linear-gradient(var(--edge) 2px,var(--mark) 2px);clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 100%,0 100%)}
 #themes button img{opacity:.85}
@@ -171,7 +172,7 @@ b,h1,h2,h3{font-weight:800}
 #themes .now img{opacity:1}
 #themes .fresh::before{content:'';position:absolute;right:5px;top:1px;width:14px;height:14px;background:var(--gold);clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)}
 /* 역할끼리 모아 여섯 칸 세 줄. 어두운 칸은 아직 바위에 갇힌 연장이고, 몇 층인지 적혀 있다 */
-#all{flex:1;min-height:0;margin-top:6px;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;grid-auto-rows:minmax(0,1fr)}
+#all{flex:1;min-height:0;margin-top:6px;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;grid-auto-rows:minmax(calc(var(--low) - 4px),1fr);overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
 #all.few{grid-template-columns:repeat(4,1fr);grid-template-rows:minmax(0,1fr) 42px}
 .few .tool{align-content:center;gap:2px;padding-bottom:14px;color:var(--ink)}
 #all.few .tool img{position:static;height:auto;max-height:calc(100% - 4px);max-width:100%;min-height:0;transform:none;object-fit:contain}
@@ -309,7 +310,11 @@ b,h1,h2,h3{font-weight:800}
 #sheet .btn{min-height:74px;font-size:30px}
 
 /* ---------- 끝없는 굴의 창: 셋을 고르고, 카드를 고르고, 겨룬다 ---------- */
-#sheet.tight{gap:9px}
+#sheet.tight{gap:8px}
+.tight .deep{padding-bottom:16px}
+.tight .left{height:26px}
+.tight .sum{font-size:33px}.tight .sum img{height:30px;width:auto}
+.tight .took{max-height:86px}
 #sheet.rays{color:var(--paper);padding:12px 12px 10px;gap:8px;clip-path:var(--cut);background:repeating-conic-gradient(from 4deg at 50% 46%,#43293b 0 12deg,#553948 12deg 24deg)}
 .pass{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;height:36px;padding:0 4px;font-size:min(23px,6.2vw);font-weight:800;line-height:1;white-space:nowrap}
 .pass b:only-child{margin:auto}
@@ -334,9 +339,10 @@ div.deal{flex:0 1 132px}div.deal:active{transform:none}
 .trio>span>i{padding:4px 9px 3px;font-size:13px;font-weight:800;font-style:normal;line-height:1;color:#fff;background:var(--rc);--q:3px;clip-path:var(--cut)}
 .crowd{flex:none;width:100%;height:auto;margin-top:auto}
 .rays .wide{width:100%;height:50px;padding-bottom:7px}
-.took{flex:none;display:flex;gap:6px;overflow:auto hidden;scrollbar-width:none}
-.took button{flex:none;width:64px;height:52px;--q:5px;clip-path:var(--cut)}
-.took button:first-child:nth-last-child(-n+4),.took button:first-child:nth-last-child(-n+4)~*{margin-inline:auto}
+/* 가진 카드는 줄을 바꿔 가며 한눈에 다 보인다 */
+.took{--m:4;flex:none;display:grid;grid-template-columns:repeat(var(--m),minmax(0,64px));justify-content:center;gap:5px;max-height:128px;overflow:hidden auto;scrollbar-width:none}
+.took button{--q:5px;clip-path:var(--cut)}
+.took img{display:block;width:100%;height:auto}
 /* 층마다 남긴 시간 */
 .graph{flex:none;width:100%;height:auto}
 .took .sel{outline:4px solid var(--gold);outline-offset:-4px}
@@ -362,10 +368,10 @@ p.note{flex:none;min-height:20px;margin:-5px 2px;text-align:center;font-size:min
 .board em{font-style:normal;font-size:17px;font-weight:400;white-space:nowrap}
 #sheet .board .btn{min-height:40px;height:40px;padding-bottom:7px}
 
-@media(max-height:700px){#box{gap:7px;padding-top:7px}.slot{height:82px}#info{height:262px}#shelf{--low:44px;--tab:33px}#home,#deep{padding-top:12px}#dive{min-height:60px}#go{gap:10px;padding:10px var(--side)}#enter{min-height:60px}#bar button{height:60px}#hand{--card:112px}}
-@media(max-height:650px){#info{height:258px}.slot{height:74px}}
-@media(max-height:600px){#lobby h1{font-size:min(60px,16vw)}#home p,#deep p{margin-top:8px}#dive{min-height:54px}#best{margin-bottom:8px;height:36px}#floor{font-size:28px;line-height:30px}#goal{height:36px;font-size:21px}#hand{--card:98px}#box{gap:5px;padding-top:6px}#info{height:252px}.slot{height:66px}#shelf{--low:42px;--tab:31px}#enter{min-height:54px}#bar button{height:54px}#top{height:calc(var(--st) + 46px)}}
-@media(min-height:780px){#hand{--card:140px}.slot{height:118px}#info{height:334px}#home{padding-top:26px}#enter{min-height:76px}#bar button{height:70px}}
+@media(max-height:700px){#box{gap:7px;padding-top:7px}#deck{height:82px}#info{height:262px}#shelf{--low:44px;--tab:33px}#home,#deep{padding-top:12px}#dive{min-height:60px}#go{gap:10px;padding:10px var(--side)}#enter{min-height:60px}#bar button{height:60px}#hand{--card:112px}}
+@media(max-height:650px){#info{height:258px}#deck{height:74px}}
+@media(max-height:600px){#lobby h1{font-size:min(60px,16vw)}#home p,#deep p{margin-top:8px}#dive{min-height:54px}#best{margin-bottom:8px;height:36px}#floor{font-size:28px;line-height:30px}#goal{height:36px;font-size:21px}#hand{--card:98px}#box{gap:5px;padding-top:6px}#info{height:252px}#deck{height:66px}#shelf{--low:42px;--tab:31px}#enter{min-height:54px}#bar button{height:54px}#top{height:calc(var(--st) + 46px)}}
+@media(min-height:780px){#hand{--card:140px}#deck{height:118px}#info{height:334px}#home{padding-top:26px}#enter{min-height:76px}#bar button{height:70px}}
 @media(min-height:860px){#hand{--card:158px}}
 @media(max-width:374px){#cock{width:38px;height:38px}#sec{font-size:46px}#hud .aim{font-size:27px}#hud .goal{padding:0 8px 0 6px}}
 @media(max-width:350px){#floor.many{font-size:23px}#floor.most{font-size:19px;gap:3px}#floor.most .foe{height:32px;padding:3px 1px}#floor.most .foe img{width:26px;height:26px}#floor.most .held img{width:28px;height:28px}#sheet ul{gap:4px 12px}#sheet li{gap:6px;font-size:23px}.picks{gap:4px}#cock{width:36px;height:36px}#sec{font-size:42px}#hud .aim{height:40px;font-size:25px}#hud .goal{min-width:60px;padding:0 6px}#hud .goal img{width:25px;height:25px}.tag>*{font-size:18px}.tag i{font-size:15px}.looks img{height:28px}#about .btn{font-size:18px;gap:4px}#enter{font-size:28px}#floor,#floor.many{font-size:25px;gap:4px}#floor .foe{height:34px;padding:2px}#floor .foe img{width:28px;height:28px}.held img{height:32px}#sign{grid-template-columns:42px 1fr 42px;gap:4px}.deep h2{font-size:23px}}
