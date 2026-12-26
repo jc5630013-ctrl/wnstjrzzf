@@ -137,25 +137,34 @@ b,h1,h2,h3{font-weight:800}
 .buds .ripe{background:var(--paper);animation:ripe .9s steps(2) infinite}
 @media(max-width:345px){.buds{gap:3px;padding:0 5px 4px 3px}.buds b{font-size:12.5px}.buds span{gap:2px}.buds i{width:9px;height:9px}}
 @keyframes ripe{50%{background:var(--red);transform:scale(1.25)}}
-/* 성장 나무. 바탕의 바위와 가지는 캔버스에 그리고, 카드와 글자만 그 위에 얹는다 */
+/* 성장 나무. 위에는 고른 갈래를 크게 움직여 보여 주고, 아래에는 가지가 뻗는다. 바탕의 바위와 가지는 캔버스에 그린다 */
 #tree{position:absolute;inset:0;z-index:3;padding:var(--st) 0 calc(var(--sb) + 4px);background:#22332d;overflow:hidden;color:var(--paper)}
 #boughs{position:absolute;inset:0}
 #tree header{position:relative;display:flex;align-items:center;justify-content:space-between;height:50px;padding:0 4px 0 14px}
 #tree h2{font-size:min(25px,7vw);line-height:1}
 #leaves{position:absolute;left:0;top:0}
-.leaf{position:absolute;--f:#45655a;--g:#2c443b}
-.leaf button{position:relative;display:flex;flex-direction:column;width:100%;height:100%;padding:calc(4px*var(--k));padding-bottom:calc(8px*var(--k));--q:calc(8px*var(--k));clip-path:var(--cut);background:linear-gradient(var(--f) calc(100% - 4px*var(--k)),var(--g) 0);text-align:center}
+#leaves .pic{flex:none;display:block;overflow:hidden;background:#16211d}
+#leaves em{font-style:normal;font-weight:800;line-height:1.1;color:#fff;--q:3px;clip-path:var(--cut);background:#3a9430;pointer-events:none}
+#leaves .swap em{background:#2f64c8}#leaves .top em{background:#c47a0c}
+/* 큰 미리보기 */
+#view{position:absolute;left:0;top:0;width:calc(344px*var(--k));height:calc(212px*var(--k));padding:calc(5px*var(--k));color:var(--ink)}
+#view .pic{height:calc(146px*var(--k));clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% 100%,0 100%,0 5px)}
+#view div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:calc(8px*var(--k));height:calc(51px*var(--k));padding:0 calc(3px*var(--k)) 0 calc(7px*var(--k))}
+#view p{display:flex;align-items:center;gap:calc(8px*var(--k));font-weight:800;font-size:calc(16.5px*var(--k));line-height:1.18;text-align:left;text-wrap:balance}
+#view em{flex:none;padding:calc(6px*var(--k)) calc(7px*var(--k)) calc(4px*var(--k));font-size:calc(15px*var(--k))}
+#view .btn{--h:6px;width:auto;min-width:calc(84px*var(--k));min-height:calc(43px*var(--k));padding:1px calc(9px*var(--k)) var(--h);font-size:calc(17px*var(--k));white-space:nowrap}
+.leaf{position:absolute;--f:#5f8375;--g:#2c443b}
+.leaf button{position:relative;display:block;width:100%;height:100%;padding:calc(4px*var(--k)) calc(4px*var(--k)) calc(8px*var(--k));--q:calc(8px*var(--k));clip-path:var(--cut);background:linear-gradient(var(--f) calc(100% - 4px*var(--k)),var(--g) 0)}
 .leaf button:active{transform:translateY(3px)}
-.leaf .pic{flex:none;display:block;overflow:hidden;background:#16211d;clip-path:polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% 100%,0 100%,0 4px)}
-.leaf b{flex:1;display:grid;place-items:center;padding:1px calc(3px*var(--k)) 0;background:#2c3f38;color:#b9c9c1;font-size:calc(14.5px*var(--k));line-height:1.14;text-wrap:balance}
-.leaf.top b{font-size:calc(16px*var(--k))}
-.leaf em{position:absolute;z-index:1;left:calc(12px*var(--k));top:calc(-10px*var(--k));padding:calc(4px*var(--k)) calc(9px*var(--k)) calc(2px*var(--k));font-style:normal;font-weight:800;font-size:calc(15px*var(--k));line-height:1.1;color:#fff;--q:3px;clip-path:var(--cut);background:#3a9430;pointer-events:none}
-.leaf.swap em{background:#2f64c8}.leaf.top em{background:#c47a0c}
-.leaf.on{--f:var(--gold);--g:#a86a08}.leaf.on b{background:var(--paper);color:var(--ink)}
-.leaf.ripe{--f:var(--paper);--g:#b8ab88;animation:sway .9s steps(2) infinite}.leaf.ripe b{background:var(--paper);color:var(--ink)}
+.leaf .pic{height:100%;clip-path:polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% 100%,0 100%,0 4px)}
+.leaf em{position:absolute;z-index:1;left:calc(10px*var(--k));top:calc(-9px*var(--k));padding:calc(4px*var(--k)) calc(8px*var(--k)) calc(2px*var(--k));font-size:calc(14.5px*var(--k))}
+.leaf u{position:absolute;z-index:1;right:calc(-3px*var(--k));top:calc(-8px*var(--k));width:calc(27px*var(--k));height:calc(27px*var(--k));display:none;place-items:center;background:var(--gold);clip-path:polygon(35% 1%,68% 2%,93% 24%,100% 55%,86% 86%,56% 100%,24% 93%,2% 67%,3% 32%)}
+.leaf u img{width:72%;height:72%}
+.leaf.on{--f:var(--gold);--g:#a86a08}.leaf.on u{display:grid}
+.leaf.ripe{--f:var(--paper);--g:#b8ab88;animation:sway .9s steps(2) infinite}
+.leaf.live{--f:#fff;--g:#9fc3b4;animation:none;transform:scale(1.045)}.leaf.live.on{--f:#ffe58c;--g:#a86a08}
 @keyframes sway{50%{--f:var(--gold);transform:translateY(-3px)}}
-.leaf.off .pic{filter:brightness(.62) saturate(.7)}.leaf.shut .pic{filter:brightness(.5) saturate(.35)}.leaf.live .pic{filter:none}
-.rung{position:absolute;width:calc(34px*var(--k));height:calc(34px*var(--k));transform:translate(-50%,-50%);display:grid;place-items:center;padding-top:2px;font-style:normal;font-weight:800;font-size:calc(18px*var(--k));line-height:1;background:#45655a;color:#c5d3cc;clip-path:polygon(35% 1%,68% 2%,93% 24%,100% 55%,86% 86%,56% 100%,24% 93%,2% 67%,3% 32%)}
+.rung{position:absolute;width:calc(32px*var(--k));height:calc(32px*var(--k));transform:translate(-50%,-50%);display:grid;place-items:center;padding-top:2px;font-style:normal;font-weight:800;font-size:calc(17px*var(--k));line-height:1;background:#45655a;color:#c5d3cc;clip-path:polygon(35% 1%,68% 2%,93% 24%,100% 55%,86% 86%,56% 100%,24% 93%,2% 67%,3% 32%)}
 .rung.on{background:var(--gold);color:var(--ink)}
 #tip{position:absolute;left:0;right:0;bottom:calc(var(--sb) + 7px);text-align:center;font-size:min(16.5px,4.5vw);line-height:1.2;color:#dfe7e2}
 .pow{grid-row:2/4;grid-column:2;display:grid;gap:7px}
