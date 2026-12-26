@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>60초 광산</title>
-<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러. 조선(곡괭이, 낫, 솥뚜껑, 도깨비방망이), 신성(대천사, 대악마, 삼지창, 성배), 판타지(마법 지팡이, 용의 알, 기사 투구, 마도서) 세 테마의 연장 스물넷 가운데 셋에서 다섯을 골라 덱을 짜고, 닭이 울기 전 60초 안에 광물과 몬스터 목표를 채우며 스킬은 직접 누른다. 한 테마로 넷을 데려가면 그 테마의 힘이 켜지고 노래가 바뀌며, 바위에 갇힌 연장을 캐내면 동료가 되고, 몬스터 떼와 시계를 뜯어 먹는 밤벌레가 방해한다. One-eyed goblin tools of three themes (Korean folk, divine, fantasy) mine ore and fight packs of black bugs in a top-down 60-second auto battler with a hand-picked deck and tap-to-use skills.">
+<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러로, 닭이 울기 전 60초 안에 캔 광물을 굴 가운데 문에 다 박고 몬스터를 잡으면 문이 열린다. 조선(곡괭이, 낫, 솥뚜껑, 도깨비방망이), 신성(대천사, 대악마, 삼지창, 성배), 판타지(마법 지팡이, 용의 알, 기사 투구, 마도서) 세 테마의 연장 스물넷으로 덱을 짜고 스킬은 직접 누르며, 한 테마로 넷을 데려가면 그 테마의 힘과 노래가 켜진다. 바위에서 꺼낸 연장은 엽전으로 데려오고, 시계를 뜯어 먹는 밤벌레와 연장을 쇠창살에 가두는 창살거미가 방해한다. One-eyed goblin tools of three themes (Korean folk, divine, fantasy) mine ore and fight packs of black bugs in a top-down 60-second auto battler with a hand-picked deck and tap-to-use skills.">
 <style>
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Text.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Heavy.woff2) format('woff2');font-weight:800;font-display:swap}
@@ -157,11 +157,19 @@ b,h1,h2,h3{font-weight:800}
 .tool.shut img{height:min(34px,calc(100cqh - 30px));width:auto}
 .tool.shut small{font-size:14px;font-weight:800;line-height:1;opacity:.75}
 .tool.shut.near small{color:var(--gold);opacity:1}
+/* 바위에서 꺼냈고, 엽전을 내면 데려올 수 있는 연장. 제 색으로 보이고 값이 붙어 있다 */
+.tool.sale>img{position:absolute;left:50%;top:4px;height:calc(100% - 25px);transform:translateX(-50%)}
+.tool.sale small{position:absolute;bottom:8px;display:flex;align-items:center;gap:2px;opacity:.9}
+.tool.sale small img,#all.few .tool.sale small img{width:14px;height:14px;max-height:none}
+.few .tool.sale small{position:static;font-size:16px}.few .tool.sale small img{width:16px;height:16px}
 .tool.sel{--c:#fffdf4;--l:var(--gold);--d:var(--gold)}
 .tool.shut.sel{--c:#fffdf4;--l:var(--gold);--d:var(--gold)}
 .tool.shut.sel small{color:var(--ink);opacity:1}
 
 .side{display:grid;place-items:center;padding-bottom:7px}
+.side.sale{align-content:center;gap:1px;padding:4px 0 9px}
+.side.sale b{display:flex;align-items:center;gap:3px;padding:2px 7px 1px 5px;font-size:19px;line-height:1;opacity:.6}
+.side.sale.near b{opacity:1;background:var(--gold);--q:4px;clip-path:var(--cut)}
 
 /* ---------- 광산 ---------- */
 #play{position:absolute;inset:0;touch-action:none;overflow:hidden}
@@ -212,6 +220,7 @@ b,h1,h2,h3{font-weight:800}
 .card.dead{background:var(--ink)}
 .card.dead .full,.card.dead .hp{display:none}
 .card.dead img{opacity:.6}
+.card.jail::before{content:'';position:absolute;inset:17px 0 8px;z-index:1;background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 5px),var(--ink) calc(12.5% - 5px) calc(12.5% - 3px),#e3ebee calc(12.5% - 3px) calc(12.5% - .5px),#9aa7af calc(12.5% - .5px) calc(12.5% + 3px),var(--ink) calc(12.5% + 3px) calc(12.5% + 5px),transparent calc(12.5% + 5px) 25%)}
 .card:active{transform:translateY(4px)}
 
 /* 데려가는 연장이 늘면 카드가 작아지고, 그만큼 굴이 넓게 보인다 */

@@ -46,6 +46,18 @@ const SOUND = (() => {
   };
   const SOUNDS = {
     tick: () => { hiss(0.04, 2400, { vol: 0.06 }); tone(rnd(300, 360), 0.03, { vol: 0.012 }); },
+    /* 광물이 문에 박히는 소리는 찰수록 높아진다 */
+    stud: q => { const f = [392, 440, 523, 587, 659, 784, 880, 1047, 1175, 1319][Math.round(q * 9)]; hiss(0.03, 3400, { vol: 0.16 }); tone(f, 0.16, { type: 'triangle', vol: 0.09 }); tone(f * 2, 0.07, { type: 'sine', vol: 0.04 }); },
+    full: () => { [784, 1047, 1319, 1568].forEach((f, i) => { tone(f, 0.3, { type: 'triangle', vol: 0.09, at: 0.06 + i * 0.05 }); tone(f * 2, 0.2, { type: 'sine', vol: 0.03, at: 0.06 + i * 0.05 }); }); },
+    clasp: () => { hiss(0.05, 3000, { vol: 0.26 }); tone(1180, 0.12, { to: 420, vol: 0.05 }); tone(210, 0.14, { to: 90, type: 'triangle', vol: 0.14, at: 0.02 }); },
+    gate: () => { hiss(0.55, 240, { vol: 0.46 }); hiss(0.4, 1300, { vol: 0.12, at: 0.04 }); tone(74, 0.5, { to: 52, type: 'sawtooth', vol: 0.06 }); tone(110, 0.2, { to: 44, type: 'triangle', vol: 0.2, at: 0.42 }); [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.4, { type: 'triangle', vol: 0.08, at: 0.4 + i * 0.05 })); },
+    hop: n => { const f = [523, 587, 659, 784, 880, 1047][Math.min(n, 5)]; tone(f * 0.5, 0.12, { to: f, type: 'triangle', vol: 0.12 }); tone(f, 0.26, { to: f * 0.4, type: 'sine', vol: 0.07, at: 0.1 }); hiss(0.06, 700, { vol: 0.1 }); },
+    /* 창살거미: 줄을 타고 내려온다, 창살이 땅에 박힌다, 창살에 맞는다, 창살이 부러진다, 다 부러져 쏟아진다 */
+    thread: () => { tone(1500, 0.7, { to: 420, type: 'triangle', vol: 0.05 }); hiss(0.6, 4200, { vol: 0.05 }); },
+    clang: () => { hiss(0.09, 2400, { vol: 0.34 }); hiss(0.2, 240, { vol: 0.36 }); [233, 349, 587, 831].forEach((f, i) => tone(f, 0.5 - i * 0.08, { to: f * 0.985, type: i ? 'triangle' : 'sawtooth', vol: i ? 0.085 : 0.05 })); },
+    clink: () => { hiss(0.03, 4200, { vol: 0.12 }); tone(1245, 0.08, { to: 1180, type: 'triangle', vol: 0.05 }); },
+    bar: n => { const f = 740 * 2 ** (n * 2 / 12); hiss(0.05, 3400, { vol: 0.3 }); tone(f, 0.22, { to: f * 0.98, type: 'triangle', vol: 0.12 }); tone(f * 2.76, 0.12, { type: 'sine', vol: 0.05 }); tone(180, 0.07, { to: 90, vol: 0.05 }); },
+    unbar: () => { hiss(0.12, 2600, { vol: 0.34 }); [1568, 1245, 1760, 1397, 1109].forEach((f, i) => { tone(f, 0.12, { type: 'triangle', vol: 0.07, at: 0.03 + i * 0.045 }); hiss(0.03, 3800, { vol: 0.12, at: 0.03 + i * 0.045 }); }); [523, 784, 1047].forEach((f, i) => tone(f, 0.24, { type: 'triangle', vol: 0.09, at: 0.12 + i * 0.05 })); },
     crash: () => { hiss(0.14, 700, { vol: 0.14 }); tone(120, 0.1, { to: 60, type: 'triangle', vol: 0.06 }); },
     gem: () => { tone(660, 0.06, { vol: 0.025 }); tone(990, 0.1, { vol: 0.025, at: 0.05 }); },
     open: () => { hiss(0.25, 420, { vol: 0.25 }); [392, 523, 784].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.1, at: 0.04 + i * 0.06 })); },
@@ -110,9 +122,9 @@ const SOUND = (() => {
     page: () => { for (let i = 0; i < 6; i++) hiss(0.055, 2700 + i * 260, { vol: 0.12, at: i * 0.045 }); [587, 880, 1175].forEach((f, i) => tone(f, 0.22, { type: 'sine', vol: 0.05, at: 0.1 + i * 0.06 })); },
   };
   /* 진동을 아는 전화기에서는 손에도 전해진다(1000분의 1초). 소리를 끄면 진동도 끈다 */
-  const BUZZ = { morph: [20, 60, 20, 40, 20, 20, 160], squash: 16, gulp: 22, roar: 120, fall: 90, boom: 45, gong: 30, jing: 60, free: [30, 40, 30, 40, 80], jackpot: 40, flat: 18, snip: 24, rumble: [40, 30, 40], burn: [20, 30, 60], crack: [50, 20, 30, 20, 30], stir: [20, 30, 60], breath: 60, zap: 14, pierce: 22, zest: 18, smite: 28, mana: [14, 30, 20], power: [20, 40, 70], holy: 30, crow: [40, 60, 40, 60, 160], beep: 18, win: [30, 40, 30, 40, 90] };
+  const BUZZ = { morph: [20, 60, 20, 40, 20, 20, 160], squash: 16, gulp: 22, roar: 120, fall: 90, boom: 45, gong: 30, jing: 60, free: [30, 40, 30, 40, 80], jackpot: 40, flat: 18, snip: 24, rumble: [40, 30, 40], burn: [20, 30, 60], crack: [50, 20, 30, 20, 30], stir: [20, 30, 60], breath: 60, zap: 14, pierce: 22, zest: 18, smite: 28, mana: [14, 30, 20], power: [20, 40, 70], holy: 30, crow: [40, 60, 40, 60, 160], beep: 18, win: [30, 40, 30, 40, 90], clasp: 16, clang: [50, 30, 30], bar: 18, unbar: [24, 24, 60], full: [14, 30, 14], gate: [40, 40, 90], hop: 12 };
   /* 큰 소리가 날 때는 음악이 비켜 준다. [남길 크기, 비켜 있을 시간(초)] */
-  const HUSH = { roar: [0.4, 0.7], crow: [0.4, 1], morph: [0.2, 1.7], win: [0.3, 0.8], over: [0.3, 0.8], boom: [0.55, 0.25], rumble: [0.65, 0.4], jing: [0.5, 0.7], holy: [0.6, 0.6], burn: [0.6, 0.4], crack: [0.6, 0.4], breath: [0.65, 0.5], stir: [0.6, 0.4], free: [0.35, 0.8], seat: [0.5, 0.4] };
+  const HUSH = { roar: [0.4, 0.7], crow: [0.4, 1], morph: [0.2, 1.7], win: [0.3, 0.8], over: [0.3, 0.8], boom: [0.55, 0.25], rumble: [0.65, 0.4], jing: [0.5, 0.7], holy: [0.6, 0.6], burn: [0.6, 0.4], crack: [0.6, 0.4], breath: [0.65, 0.5], stir: [0.6, 0.4], free: [0.35, 0.8], seat: [0.5, 0.4], gate: [0.4, 0.9], clang: [0.55, 0.35] };
   /* 여럿이 한꺼번에 캐므로 같은 소리는 잠깐 쉬었다가 다시 낸다 */
   const heard = {};
   const play = (k, ...a) => {

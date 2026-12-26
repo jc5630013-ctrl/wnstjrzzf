@@ -617,6 +617,93 @@ function drawCave(g, W, H, open, th, box) {
 function drawPit(g, x, y, th) {
   cut(g, blob(x, y, 7, 9, 0.2, 0.66), th.edge); cut(g, blob(x + 0.3, y + 0.5, 6.4, 9, 0.2, 0.64), th.shade); cut(g, blob(x + 0.5, y + 0.9, 5.4, 8, 0.5, 0.6), INK);
 }
+/* ---------- 창살거미 ----------
+   천장에서 줄을 타고 내려와 연장 하나를 제 다리로 가둔다. 다리 아랫마디가 쇠창살이라 몸통이 곧 감옥의 뚜껑이다. (0,0)은 가둔 자리의 바닥 가운데.
+   s: bars 창살 수, left 남은 창살 수, open 다리를 벌린 정도(0 땅에 박혔다, 1 활짝 벌렸다), look 눈이 보는 쪽, lit 어둠 속에서 밝게, cold 얼었다 */
+const STEEL_BAR = ['#e3ebee', '#9aa7af', '#56616a'];
+/* 창살 하나. t는 왼쪽 끝 -1에서 오른쪽 끝 1까지, back이면 연장 뒤에 선다. 부러졌으면 위아래에 토막만 남는다 */
+function drawBar(g, s, t, back, whole) {
+  const o = s.open || 0, bow = Math.sqrt(1 - t * t * 0.86), bx = t * (back ? 11.4 : 13.4) * (1 + o * 0.42), by = (back ? -4.2 : 5.4) * bow - o * 5, kx = t * (back ? 11.6 : 14) * (1 + o * 0.5), ky = -25.5 - bow * (back ? 1.6 : -0.6) - o * 1.5, hx = t * 6, hy = -31;
+  const ink = s.lit ? STRUCK_INK : [INK, '#434951'], [a, b, c] = s.cold ? ['#eafcff', '#a9e2f2', '#3f8fb3'] : STEEL_BAR;
+  cut(g, strip([hx, hy, (hx + kx) / 2 + t * 1.6, (hy + ky) / 2 - 3.4, kx, ky], back ? 2 : 2.8), ink[0]); cut(g, strip([hx, hy - 0.5, (hx + kx) / 2 + t * 1.6, (hy + ky) / 2 - 4, kx, ky - 0.6], back ? 0.7 : 1), ink[1]);
+  const rod = (y0, y1, tip) => {
+    const at = y => kx + (bx - kx) * (y - ky) / (by - ky), w = back ? 1.1 : 1.35, x0 = at(y0), x1 = at(y1);
+    cut(g, tip ? [x0 - w - 0.6, y0, x0 + w + 0.6, y0, x1 + w + 0.6, y1 - 2, x1, y1 + 1.6, x1 - w - 0.6, y1 - 2] : [x0 - w - 0.6, y0, x0 + w + 0.6, y0, x1 + w + 0.6, y1 + 0.6, x1, y1 - 1.8, x1 - w - 0.6, y1 + 1.4], INK);
+    cut(g, [x0 - w, y0, x0 + w, y0, x1 + w, y1 - 2.2, x1, y1 + (tip ? 0.4 : -2.6), x1 - w, y1 - 2.2], back ? c : b); if (!back) cut(g, [x0 - w, y0, x0 - w * 0.2, y0, x1 - w * 0.2, y1 - 2.4, x1 - w, y1 - 2.4], a);
+  };
+  if (whole) rod(ky, by, true); else rod(ky, ky + 6.5, false);
+  cut(g, blob(kx, ky, back ? 1.8 : 2.4, 7, 0.3), ink[0]); if (!back) cut(g, blob(kx - 0.4, ky - 0.5, 1.4, 6, 0.3), ink[1]);
+}
+const STRUCK_INK = ['#5f6871', '#a3acb4'];
+/* 창살은 늘 짝수라 가운데가 트여 갇힌 연장의 눈이 보인다. 가운데 것부터 부러진다 */
+const barsOf = s => Array.from({ length: s.bars }, (_, i) => { const t = i / (s.bars - 1) * 2 - 1; return Math.sign(t) * (0.36 + 0.64 * (Math.abs(t) - 1 / (s.bars - 1)) / (1 - 1 / (s.bars - 1))); }).map(t => ({ t, whole: true })).sort((p, q) => Math.abs(p.t) - Math.abs(q.t)).map((b, i) => ({ ...b, whole: i >= s.bars - s.left })).sort((p, q) => Math.abs(q.t) - Math.abs(p.t));
+const drawJailBack = (g, s) => { for (const t of [-0.72, 0.72, 0]) drawBar(g, s, t, true, s.left > 0); };
+function drawJail(g, s) {
+  for (const b of barsOf(s)) drawBar(g, s, b.t, false, b.whole);
+  const [ink, lit] = s.lit ? STRUCK_INK : [INK, '#434951'], [lx, ly] = s.look || [0, 0.5];
+  /* 배. 등에 열쇠 구멍 무늬가 있다 */
+  cut(g, [-11.6, -34, -9.8, -40, -5, -43.6, 1, -44.4, 6.8, -42.6, 10.8, -38.6, 11.8, -33.4, 8.8, -29.4, 3, -27.6, -4, -27.8, -9.2, -30], ink);
+  cut(g, [-9.8, -40, -5, -43.6, 1, -44.4, 0.4, -37.4, -6.4, -34.6, -11.6, -34], lit); cut(g, [1, -44.4, 6.8, -42.6, 5, -38.4, 0.4, -37.4], mix(ink, lit, 0.55));
+  const lock = s.cold ? '#a9e2f2' : STEEL_BAR[1]; cut(g, blob(3.6, -38.9, 1.9, 7, 0.2), lock); cut(g, [2.9, -38.2, 4.4, -38.2, 5.4, -34.6, 2, -34.4], lock);
+  /* 머리. 붉은 눈 여섯이 아래에 가둔 것을 내려다본다 */
+  cut(g, [-6.4, -30.4, -3.6, -33.6, 3.4, -33.7, 6.3, -30.6, 5, -26.4, 1.6, -24.4, -1.8, -24.4, -5.2, -26.4], ink); cut(g, [-6.4, -30.4, -3.6, -33.6, 3.4, -33.7, 0, -31.2], lit);
+  for (const m of [-1, 1]) { cut(g, [m * 0.8, -25.4, m * 3.2, -25.8, m * 2.4, -21.6], ink); cut(g, blob(m * 1.9 + lx * 0.5, -28.4 + ly * 0.7, 1.55, 7), s.cold ? '#eafcff' : RED); cut(g, blob(m * 4.3 + lx * 0.4, -29.4 + ly * 0.5, 0.95, 6), s.cold ? '#eafcff' : RED); cut(g, blob(m * 2.4 + lx * 0.4, -31.6 + ly * 0.4, 0.75, 6), s.cold ? '#eafcff' : RED); }
+}
+/* ---------- 가운데 문 ----------
+   굴 바닥에 누운 두 짝짜리 쇠문이다. 캔 광물이 홈에 하나씩 박히고, 네 귀퉁이의 걸쇠는 잡은 몬스터만큼 풀린다. 다 되면 양쪽으로 미끄러져 열린다 */
+/* 홈 n개를 가운데가 맞게 줄로 나눈다 */
+const rowsOf = n => {
+  const R = n < 5 ? 1 : n < 9 ? 2 : n < 18 ? 3 : n % 2 ? 5 : 4, m = (R - 1) / 2, a = Array(R).fill(Math.floor(n / R));
+  let left = n % R;
+  if (left % 2) { a[Math.floor(m)]++; left--; }
+  for (let d = R % 2 ? 1 : 0.5; left; d++, left -= 2) { a[m - d]++; a[m + d]++; }
+  return a;
+};
+/* 문짝의 반너비 w와 반높이 h, 홈마다의 자리 at */
+const RIM = 3;
+const hatchOf = need => once(`hatch ${need}`, () => {
+  const rows = rowsOf(need), at = rows.flatMap((n, r) => Array.from({ length: n }, (_, k) => [(k - (n - 1) / 2) * 6.6, (r - (rows.length - 1) / 2) * 5.8]));
+  return { w: Math.max(...rows) * 3.3 + 1.7, h: rows.length * 2.9 + 1.5, at };
+});
+/* 홈에 박힌 광물 하나 */
+const drawStud = (g, x, y, id, n) => { cut(g, block(x - 2.9, y - 2.2, x + 3.3, y + 2.9, 0.9), 'rgba(15,17,20,.5)'); for (const [p, col] of once(`stud ${id} ${n % 7}`, () => GEMS[id].bit(n % 7 + 2, GEMS[id].cols))) cut(g, p, col, x, y - 0.7, 0.98); };
+/* o: x, y, need, fill 홈마다 박힌 광물, open 열린 정도(0~1), clasp 남은 걸쇠의 수, t 시각 */
+function drawHatch(g, o, th) {
+  const { w, h, at } = hatchOf(o.need), a = w + RIM, b = h + RIM, iron = q => mix(q, th.floor, 0.16), slide = Math.min(1, o.open) * (w + 1);
+  g.save(); g.translate(o.x, o.y);
+  cut(g, [-a - 1.6, -b + 1.4, -a + 2, -b - 1.5, -a * 0.2, -b - 1, a * 0.4, -b - 1.8, a - 1.6, -b - 1.1, a + 1.7, -b + 2.4, a + 1.2, b * 0.2, a + 1.9, b - 1.6, a - 1.4, b + 1.7, a * 0.3, b + 1.3, -a * 0.5, b + 1.9, -a + 1.6, b + 1.3, -a - 1.8, b - 2, -a - 1.2, -b * 0.1], th.shade);
+  cut(g, block(-a, -b, a, b, 2.6), iron('#2f363d')); cut(g, block(-a + 0.4, -b, a - 0.4, -b + 1.1, 1.1), iron('#8d99a1'));
+  g.save(); g.beginPath(); g.rect(-w, -h, w * 2, h * 2); g.clip();
+  /* 문 밑은 더 깊은 굴이다. 건너편 벽에 사다리가 걸려 있고, 등불에 비친 아래층 바닥이 보인다 */
+  if (o.open > 0) {
+    const q = Math.sin((o.t || 0) * 6) * 0.03, wall = -h * 0.1, dark = '#07090d', lit = k => mix(dark, th.floor, k + q);
+    cut(g, block(-w, -h, w, h), dark);
+    cut(g, [-w, -h, w, -h, w, wall + 1.4, w * 0.62, wall - 0.6, w * 0.2, wall + 1.2, -w * 0.3, wall - 0.2, -w * 0.7, wall + 1.5, -w, wall], mix(th.face, INK, 0.35)); cut(g, [-w * 0.8, -h, -w * 0.3, -h, -w * 0.42, wall, -w * 0.7, wall + 1.2], th.face); cut(g, [w * 0.36, -h, w * 0.86, -h, w * 0.74, wall, w * 0.3, wall + 0.6], th.face);
+    cut(g, [-w * 0.78, h, -w * 0.7, h * 0.42, -w * 0.32, h * 0.2, w * 0.2, h * 0.26, w * 0.66, h * 0.16, w * 0.84, h * 0.6, w * 0.74, h], lit(0.3)); cut(g, [-w * 0.52, h, -w * 0.44, h * 0.54, -w * 0.1, h * 0.38, w * 0.34, h * 0.44, w * 0.56, h * 0.7, w * 0.46, h], lit(0.56));
+    for (const s of [-1, 1]) { cut(g, block(s * 4 - 0.8, -h, s * 4 + 0.8, h * 0.7), '#c9b58a'); cut(g, block(s * 4 + 0.3, -h, s * 4 + 0.8, h * 0.7), '#8d7a52'); }
+    for (let y = -h + 2; y < h * 0.6; y += 3.6) { cut(g, block(-4, y, 4, y + 1.5), PAPER); cut(g, block(-4, y + 1.1, 4, y + 1.5), '#a48f63'); }
+  }
+  if (slide < w) for (const s of [-1, 1]) {
+    const l = (s < 0 ? -w : 0) + s * slide, r = l + w;
+    cut(g, block(l, -h, r, h), iron('#7f8b93')); cut(g, [l, -h, l + w * 0.62, -h, l + w * 0.2, h, l, h], iron('#8a969e')); cut(g, block(l, -h, r, -h + 0.9), iron('#c3ced3')); cut(g, block(l, h - 1, r, h), iron('#4a545c'));
+    cut(g, s < 0 ? block(r - 0.4, -h, r, h) : block(l, -h, l + 0.4, h), iron('#39424a'));
+  }
+  if (slide < w) at.forEach(([x0, y], n) => {
+    const x = x0 + (x0 > 0 ? slide : -slide);
+    cut(g, block(x - 2.7, y - 2.3, x + 2.7, y + 2.5, 0.9), iron('#b4c0c6')); cut(g, block(x - 2.7, y - 2.3, x + 2.7, y + 1.9, 0.9), iron('#39424a')); cut(g, block(x - 2.7, y - 2.3, x + 2.7, y - 1.1, 0.7), iron('#262d33'));
+    if (o.fill[n]) drawStud(g, x, y, o.fill[n], n);
+  });
+  g.restore();
+  /* 네 귀퉁이를 물고 있는 걸쇠. 풀린 자리에는 못 구멍만 남는다 */
+  [[-1, -1], [1, 1], [1, -1], [-1, 1]].forEach(([sx, sy], n) => {
+    const x = sx * (a - 1.5), y = sy * (b - 1.5);
+    if (n >= o.clasp) return cut(g, blob(x, y, 0.9, 6), '#15181c');
+    const arm = (d, col, k) => cut(g, wind([sx * (a + 1.4) + d, sy * (b + 1.4) + d, sx * (a - 8) + d, sy * (b + 1.4) + d, sx * (a - 7) + d, sy * (b - k) + d, sx * (a - k) + d, sy * (b - k) + d, sx * (a - k) + d, sy * (b - 6.4) + d, sx * (a + 1.4) + d, sy * (b - 7.4) + d]), col);
+    arm(0.8, 'rgba(15,17,20,.35)', 3.4); arm(0, INK, 3.4); cut(g, wind([sx * (a + 0.4) - 0.3, sy * (b + 0.4) - 0.4, sx * (a - 6.4) - 0.3, sy * (b + 0.4) - 0.4, sx * (a - 5.8) - 0.3, sy * (b - 1.4) - 0.4, sx * (a - 1.4) - 0.3, sy * (b - 1.4) - 0.4, sx * (a - 1.4) - 0.3, sy * (b - 5.2) - 0.4, sx * (a + 0.4) - 0.3, sy * (b - 6) - 0.4]), '#434951');
+    cut(g, blob(x, y, 2.1, 7, 0.3), INK); cut(g, blob(x, y, 1.45, 6, 0.2), RED);
+  });
+  g.restore();
+}
 /* 캘수록 길어지는 금. q는 부서진 정도(0~1) */
 function drawCrack(g, c, r, q, col) {
   const x = (c + 0.5) * 16, y = (r + 0.5) * 16;
