@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>60초 광산</title>
-<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러로, 닭이 울기 전 60초 안에 캔 광물을 굴 가운데 문에 다 박고 몬스터를 잡으면 문이 열린다. 조선, 신성, 판타지 세 테마의 연장 스물넷으로 덱을 짜고 성장 나무에서 스킬을 강화할지 바꿀지 고른 다음 직접 누르며, 굴마다 매달린 바위, 살얼음, 화약통, 등불, 수정을 눌러 몬스터 떼를 한꺼번에 잡는다. 이기다 보면 온통 금인 황금굴이 열리고, 끝없는 굴에서는 층마다 규칙을 바꾸는 카드를 고르며 내려가 도전장으로 친구와 깊이를 겨룬다. One-eyed goblin tools mine ore and fight black bugs and five kings in a top-down 60-second auto battler with deck building, tap-to-use skills, tappable cave traps and an endless roguelike cave to race friends in.">
+<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러로, 닭이 울기 전 60초 안에 캔 광물을 굴 가운데 문에 다 박고 몬스터를 잡으면 문이 열린다. 조선, 신성, 판타지, 서부 네 테마의 연장 스물여덟으로 덱을 짜고 성장 나무에서 스킬을 강화할지 바꿀지 고른 다음 직접 누르며, 굴마다 매달린 바위, 살얼음, 화약통, 등불, 수정을 눌러 몬스터 떼를 한꺼번에 잡는다. 이기다 보면 온통 금인 황금굴이 열리고, 끝없는 굴에서는 층마다 규칙을 바꾸는 카드를 고르며 내려가 도전장으로 친구와 깊이를 겨룬다. One-eyed goblin tools mine ore and fight black bugs and five kings in a top-down 60-second auto battler with deck building, tap-to-use skills, tappable cave traps and an endless roguelike cave to race friends in.">
 <style>
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Text.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Heavy.woff2) format('woff2');font-weight:800;font-display:swap}
@@ -134,6 +134,7 @@ b,h1,h2,h3{font-weight:800}
 .buds i{width:12px;height:12px;background:var(--face);clip-path:polygon(30% 0,72% 4%,100% 34%,96% 74%,66% 100%,24% 94%,0 62%,4% 24%)}
 .buds .up{background:#58b84c}.buds .swap{background:#5d92f0}.buds .top{background:var(--gold)}
 .buds .ripe{background:var(--paper);animation:ripe .9s steps(2) infinite}
+@media(max-width:345px){.buds{gap:3px;padding:0 5px 4px 3px}.buds b{font-size:12.5px}.buds span{gap:2px}.buds i{width:9px;height:9px}}
 @keyframes ripe{50%{background:var(--red);transform:scale(1.25)}}
 /* 성장 나무. 바탕의 바위와 가지는 캔버스에 그리고, 카드와 글자만 그 위에 얹는다 */
 #tree{position:absolute;inset:0;z-index:3;padding:var(--st) 0 calc(var(--sb) + 4px);background:#22332d;overflow:hidden;color:var(--paper)}
@@ -163,12 +164,12 @@ b,h1,h2,h3{font-weight:800}
 .lift{display:inline-flex;align-items:center;gap:3px;margin-right:4px}
 /* 테마를 고르는 책갈피. 고른 것은 아래 칸들과 이어져 보인다 */
 #shelf{--low:50px;--tab:36px;flex:1 1 0;min-height:calc(var(--tab) + var(--low)*3 + 22px);max-height:340px;display:flex;flex-direction:column}
-#themes{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;height:var(--tab);border-bottom:4px solid var(--floor)}
-#themes button{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;font-size:18px;font-weight:800;line-height:1;color:var(--lamp);background:linear-gradient(var(--edge) 2px,var(--mark) 2px);clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 100%,0 100%)}
+#themes{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;height:var(--tab);border-bottom:4px solid var(--floor)}
+#themes button{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;font-size:min(17px,4.5vw);white-space:nowrap;font-weight:800;line-height:1;color:var(--lamp);background:linear-gradient(var(--edge) 2px,var(--mark) 2px);clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 100%,0 100%)}
 #themes button img{opacity:.85}
 #themes .now{background:var(--floor);color:var(--ink)}
 #themes .now img{opacity:1}
-#themes .fresh::before{content:'';position:absolute;right:9px;top:3px;width:15px;height:15px;background:var(--gold);clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)}
+#themes .fresh::before{content:'';position:absolute;right:5px;top:1px;width:14px;height:14px;background:var(--gold);clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)}
 /* 역할끼리 모아 여섯 칸 세 줄. 어두운 칸은 아직 바위에 갇힌 연장이고, 몇 층인지 적혀 있다 */
 #all{flex:1;min-height:0;margin-top:6px;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;grid-auto-rows:minmax(0,1fr)}
 #all.few{grid-template-columns:repeat(4,1fr);grid-template-rows:minmax(0,1fr) 42px}
@@ -436,6 +437,7 @@ p.note{flex:none;min-height:20px;margin:-5px 2px;text-align:center;font-size:min
 <script src="config.js"></script>
 <script src="art.js"></script>
 <script src="legend.js"></script>
+<script src="west.js"></script>
 <script src="bugs.js"></script>
 <script src="things.js"></script>
 <script src="tree.js"></script>

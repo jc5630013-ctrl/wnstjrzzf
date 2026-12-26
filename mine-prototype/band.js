@@ -1,12 +1,12 @@
 /* 60초 광산의 배경음악. 진짜 악기를 녹음한 소리로 연주하고 섞어 만든 노래 파일을 튼다(music 폴더, 악기 출처는 music/LICENSE.txt).
    yard 첫 화면 · mine 굴 · heat 급할수록 굴 노래 위에 커지는 북과 낮은 활 · rush 마지막 10초.
-   joseon, divine, fantasy는 한 테마로 덱을 짰을 때 굴 노래 대신 나온다. 악기와 꾸밈은 다르지만 빠르기, 화음, 마디 수가 굴 노래와 같다.
+   joseon, divine, fantasy, west는 한 테마로 덱을 짰을 때 굴 노래 대신 나온다. 악기와 꾸밈은 다르지만 빠르기, 화음, 마디 수가 굴 노래와 같다.
    파일을 못 받으면 예전 국악(music.js)이 대신 나온다 */
 'use strict';
 const MUSIC = (() => {
   /* vol 크기, bar 한 마디(초, 네 박), from~to 되풀이할 마디, over 위에 얹는 노래, alt 아직 못 받았을 때 대신 부를 노래 */
   const CAVE = { vol: 0.6, bar: 571 / 300, from: 4, to: 28, over: 'heat' }, THEME = { ...CAVE, alt: 'mine' };
-  const SONGS = { yard: { vol: 0.56, bar: 857 / 300, from: 2, to: 26 }, mine: CAVE, joseon: THEME, divine: THEME, fantasy: THEME, rush: { vol: 0.7, bar: 462 / 300, from: 2, to: 10 } };
+  const SONGS = { yard: { vol: 0.56, bar: 857 / 300, from: 2, to: 26 }, mine: CAVE, joseon: THEME, divine: THEME, fantasy: THEME, west: THEME, rush: { vol: 0.7, bar: 462 / 300, from: 2, to: 10 } };
   const FILES = ['yard', 'mine', 'heat', 'rush'];   // 받는 차례
   let ac = null, out = null, gate = null, dim = null, veil = null, mute = false, soft = false, now = null, begun = false, warm = 0, was = 0, broken = false, old = false;
   const bytes = {}, sound = {}, spot = {}, busy = {};   // 받은 파일, 푼 소리, 멈춘 자리, 지금 풀고 있는가

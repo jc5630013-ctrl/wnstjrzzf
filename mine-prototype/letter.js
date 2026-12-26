@@ -5,14 +5,16 @@
    카드는 cards.js에 놓인 차례의 번호로, 연장은 config.js에 놓인 차례의 번호로 적는다. 그래서 새 카드와 새 연장은 맨 뒤에만 붙인다 */
 'use strict';
 const LETTER = (() => {
-  const ABC = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', FORM = 1, NAME = 6;   // NAME은 이름의 가장 긴 글자 수
+  const ABC = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', NAME = 6;   // NAME은 이름의 가장 긴 글자 수
+  /* 형식마다 굴에 나오는 연장의 수. 새 연장을 붙이면 맨 뒤에 하나를 더 적는다. 그래야 예전 도전장을 열었을 때 그때와 같은 굴이 나온다 */
+  const POOL = [0, 24, 28], FORM = POOL.length - 1;
   const clip = (n, bits) => BigInt(Math.max(0, Math.min(2 ** bits - 1, Math.round(n) || 0)));
   /* 앞의 값들을 다 섞은 12비트. 한 글자라도 바뀌면 달라진다 */
   const seal = n => { let h = 2166136261; for (; n > 0n; n >>= 16n) { h = Math.imul(h ^ Number(n & 0xffffn), 16777619); h ^= h >>> 13; } return BigInt((h ^ h >>> 12) & 0xfff); };
-  /* o: seed, trio, floor, part(0~1), log [[남은 초, 카드 번호, 연장 번호] …], name */
+  /* o: form, seed, trio, floor, part(0~1), log [[남은 초, 카드 번호, 연장 번호] …], name */
   function pack(o) {
     let n = 1n; const put = (v, bits) => { n = n << BigInt(bits) | clip(v, bits); }, name = [...String(o.name || '')].slice(0, NAME);
-    put(FORM, 3); put(o.seed, 30); put(o.trio, 2); put(o.floor, 7); put((o.part || 0) * 100, 7); put(o.log.length, 7);
+    put(o.form || FORM, 3); put(o.seed, 30); put(o.trio, 2); put(o.floor, 7); put((o.part || 0) * 100, 7); put(o.log.length, 7);
     for (const [s, c, a] of o.log) { put(s, 7); put(c, 7); put(a, 6); }
     put(name.length, 3); for (const ch of name) put(ch.charCodeAt(0), 16);
     n = n << 12n | seal(n);
@@ -26,8 +28,8 @@ const LETTER = (() => {
     const body = n >> 12n; if (seal(body) !== (n & 0xfffn)) return null;
     let at = BigInt(body.toString(2).length - 1), bad = false;
     const get = bits => { at -= BigInt(bits); if (at < 0n) { bad = true; return 0; } return Number(body >> at & (1n << BigInt(bits)) - 1n); };
-    if (get(3) !== FORM) return { old: true };
-    const o = { code, seed: get(30), trio: get(2), floor: get(7), part: get(7) / 100, log: [] }, n0 = get(7);
+    const form = get(3); if (!POOL[form]) return { old: true };
+    const o = { code, form, seed: get(30), trio: get(2), floor: get(7), part: get(7) / 100, log: [] }, n0 = get(7);
     for (let i = 0; i < n0 && !bad; i++) o.log.push([get(7), get(7), get(6)]);
     const l = get(3); o.name = ''; for (let i = 0; i < l && !bad; i++) o.name += String.fromCharCode(get(16));
     o.name = o.name.replace(/[\u0000-\u001f<>&"'`]/g, '');
@@ -35,6 +37,6 @@ const LETTER = (() => {
   }
   /* 더 깊이 내려간 쪽이 앞선다. 같은 층이면 그 층을 더 채운 쪽이다 */
   const rank = (a, b) => b.floor - a.floor || b.part - a.part;
-  return { pack, open, rank, NAME };
+  return { pack, open, rank, NAME, FORM, POOL };
 })();
 if (typeof module !== 'undefined') module.exports = LETTER;
