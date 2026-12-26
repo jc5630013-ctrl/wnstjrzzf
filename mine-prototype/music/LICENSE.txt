@@ -1,0 +1,15 @@
+60초 광산의 노래 (yard, mine, heat, rush)
+
+악보와 섞기는 이 게임을 위해 새로 만들었다. 연주에는 사람이 진짜 악기를 켜고 불고 친 녹음을 썼다.
+
+These songs were written, performed from a score and mixed for this game, using recordings of real instruments from:
+
+  VCSL (Versilian Community Sample Library)
+  https://github.com/sgossner/VCSL
+
+  VSCO 2: Community Edition
+  https://github.com/sgossner/VSCO-2-CE
+  Recorded by Sam Gossner and Simon Dalzell, sample cutting by Elan Hickler
+
+Both libraries are by Versilian Studios (Sam Gossner) and contributors, and are released under
+Creative Commons Zero 1.0 Universal (CC0 1.0): https://creativecommons.org/publicdomain/zero/1.0/

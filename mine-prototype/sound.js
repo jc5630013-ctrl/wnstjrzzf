@@ -1,4 +1,4 @@
-/* 60초 광산의 효과음. 소리 파일은 하나도 없고 그때그때 만들어 낸다. play(이름)으로 낸다. 배경음악은 music.js에 있다 */
+/* 60초 광산의 효과음. 소리 파일은 하나도 없고 그때그때 만들어 낸다. play(이름)으로 낸다. 배경음악은 band.js에 있다 */
 'use strict';
 const SOUND = (() => {
   let ac = null, out = null, noiseBuf = null, mute = false, key = 1;
