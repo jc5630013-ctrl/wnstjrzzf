@@ -1,5 +1,5 @@
 /* 60초 광산 본체. 숫자와 지도는 config.js, 그림은 art.js, 효과음은 sound.js, 배경음악은 music.js에 있다.
-   차례: 도구, 저장, 굴 색과 작은 그림, 첫 화면과 연장통, 층 만들기, 길 찾기, 때리고 캐기, 연장, 몬스터, 밤벌레, 스킬,
+   신성과 판타지 연장의 그림은 legend.js에 있다. 차례: 도구, 저장, 굴 색과 작은 그림, 첫 화면과 연장통, 층 만들기, 길 찾기, 때리고 캐기, 연장, 몬스터, 밤벌레, 스킬,
          한 판 진행, 화면 맞추기, 그리기, 위쪽 숫자와 카드, 손, 시작과 끝, 움직이는 그림 */
 'use strict';
 {
@@ -86,14 +86,14 @@ const pic = (key, w, h, draw) => {
 const toolPic = (id, w = 150, h = 100, how = 'on', cls = '', form = formOf(save.lv[id] || 1), wide = 999) => pic('tool' + id + how + form + wide, w, h, g => {
   const big = h > 50, [l, , r] = roomOf(id, form), up = headOf(id, form), k = big ? Math.min(h / Math.max(32.4, 8 - up), wide / (r - l + 2)) : Math.min(h / Math.max(27, 1.5 - up), w / (r - l + 1)), col = colorOf(id);
   g.translate(w / 2 - (l + r) / 2 * k, h - (big ? 6.4 : 0.8) * k); g.scale(k, k);
-  if (how === 'shut') { shapes(g, bodyOf(id, { form })[0]); g.fillStyle = look.face; g.fill(); return; }
+  if (how === 'shut') { shapes(g, wholeOf(id, { form })); g.fillStyle = look.face; g.fill(); return; }
   if (big) castTool(g, id, { form }, DIM);
   drawTool(g, id, { ...inks(col, look, look.face, how === 'on' ? 0 : 0.42), form, look: [0.6, 0.06], lid: how === 'off' ? 1 : 0, still: how === 'down' });
 }).replace('<img', `<img class="${cls}"`);
 const form2wide = lv => formOf(lv) > 1 ? 86 : 999;   // 다 자란 연장은 넓어서 작은 칸에서는 조금 줄여 그린다
 /* 스킬 카드 그림. how: on 쓸 수 있다, off 자고 있다, dead 쓰러졌다 */
 const cardPic = (id, how, form = formOf(save.lv[id] || 1)) => pic('card' + id + how + form, 132, 126, g => {
-  const a = ACTS[id], col = colorOf(id), on = how === 'on', s = { ...inks(col, look, look.face, on ? 0 : 0.5), form, look: [0.7, 0], lid: how === 'off' ? 1 : 0, slant: on ? 0.3 : 0, still: how === 'dead' };
+  const a = ACTS[id], col = colorOf(id), on = how === 'on', s = { ...inks(col, look, look.face, on ? 0 : 0.5), form, look: [0.7, 0], lid: how === 'off' ? 1 : 0, slant: on ? 0.3 : 0, still: how === 'dead', ...(on ? a.pose : null) };
   g.scale(3, 3); g.translate(22, 34);
   if (on) a.back?.(g, s);
   g.save(); g.translate(on ? a.dx : 0, how === 'dead' ? -4 : 0); g.rotate(how === 'dead' ? 1.42 : on ? a.tilt : 0); if (how === 'dead') g.translate(3, 11);
@@ -105,6 +105,9 @@ const SMALL = { coin: drawCoin, tick: g => drawTick(g, 0, 0.8, 1.45, 0.12) };
 for (const id in GEMS) SMALL[id] = g => { g.scale(1.2, 1.2); drawGem(g, id); };
 /* 바위 틈으로 내다보는 눈. 갇힌 연장이 있는 층에 붙는다 */
 SMALL.held = g => { cut(g, [-9.6, 9, -10.4, 0, -8, -7, -2.6, -9.8, 4, -9.4, 8.8, -5.6, 10.4, 1, 9.4, 9], look.edge); cut(g, [-8, 9, -8.8, 0.4, -6.6, -5.8, -2, -8, 3.4, -7.8, 7.2, -4.6, 8.8, 1, 7.8, 9], INK); drawEye(g, 0, 0.2, 5, { deep: '#3a4148', col: INK, shade: '#d8c9a2', look: [0.5, 0.2] }); for (const x of [-7.4, -0.6, 5]) cut(g, [x - 2.6, 9.6, x - 2, 5.6, x + 0.6, 4.2, x + 3, 5.8, x + 3.6, 9.6], look.mark); };
+for (const k in EMBLEM) SMALL[k] = EMBLEM[k];
+/* 아직 아무도 안 쓴 스킬 카드. 마도서가 따라 할 스킬이 없을 때 나온다 */
+SMALL.card = g => { cut(g, block(-7.4, -9, 7.4, 9.6, 2.4), INK); cut(g, block(-6, -7.6, 6, 7.6, 1.8), look.floor); drawFire(g, 0, 4.6, 0.92, 0); };
 SMALL.spider = g => { g.scale(0.84, 0.84); drawBug(g, 'spider', { ...FOE, turn: 0.5, run: 0.2 }); };
 SMALL.centipede = g => { g.scale(0.66, 0.66); g.translate(-2, 0); for (const [x, y, a] of [[-10, 7, -0.5], [-3, 3.4, -0.35]]) { g.save(); g.translate(x, y); drawBug(g, 'link', { ...FOE, turn: a, run: 0.2 }); g.restore(); } g.translate(5, 0); drawBug(g, 'centipede', { ...FOE, turn: -0.25, run: 0, bite: 0.6 }); };
 const small = (name, w, col = INK) => pic('small' + name + col, w, w, g => {
@@ -135,14 +138,14 @@ function dress(f) {
 }
 
 /* ================= 첫 화면과 연장통 ================= */
-let mode = 'lobby', tab = 'home', sel = save.deck[0];
+let mode = 'lobby', tab = 'home', sel = save.deck[0], shelf = heroOf(sel).theme;   // shelf는 연장통에 펼쳐 놓은 테마
 /* 연장마다 보여 주는 막대 셋. 그림, 값, 읽어 주는 이름 */
 const STATS = [['pick', h => h.mine, '캐기'], ['blade', h => h.atk / h.gap, '공격'], ['heart', h => h.hp, '체력']];
 const BEST = STATS.map(([, f]) => Math.max(...HEROES.map(f)));
 /* 아래 메뉴 줄. 이름, 그림, 글자 */
 const TABS = [['box', 'box', '연장통'], ['home', 'mine', '광산'], ['help', 'help', '보는 법']];
 const textOf = (h, lv) => h.text(Math.round(skillVal(h, lv || 1) * 10) / 10);   // 스킬 설명. 숫자는 소수 첫째 자리까지만 보인다
-const labelOf = (h, lv) => `${h.name}, ${ROLES[h.role].name}, ${lv ? `${lv}단계` : `지하 ${h.at}층 바위에 갇혀 있다`}, ${textOf(h, lv)}`;
+const labelOf = (h, lv) => `${h.name}, ${THEMES[h.theme].name}, ${ROLES[h.role].name}, ${lv ? `${lv}단계` : `지하 ${h.at}층 바위에 갇혀 있다`}, ${textOf(h, lv)}`;
 /* 채워야 하는 것. 다 채운 것은 표시로 바뀐다 */
 const goals = (ore, mon, w = 28) => [['gold', ore, '광물', '개'], ['spider', mon, '몬스터', '마리']].map(([p, n, name, u]) => `<span class="goal" aria-label="${name} ${n ? n + u : '다 채웠다'}">${small(p, w)}${n || small('check', w - 4)}</span>`).join('');
 function lobby() {
@@ -165,12 +168,20 @@ function lobby() {
     const h = heroOf(id);
     return `<button class="slot stone ${h.role}" id="deck-${id}" data-id="${id}" aria-label="${swap ? `${h.name} 빼고 ${heroOf(sel).name} 넣기` : labelOf(h, save.lv[id])}">${toolPic(id)}<span class="lv">${save.lv[id]}</span>${swap ? `<span class="put">${small('swap', 26, PAPER)}</span>` : ''}</button>`;
   }).join('') + (seat ? `<button class="slot stone dark seat ${save.gold < seat ? 'poor' : ''}" data-do="seat" aria-label="자리 하나 늘리기, ${seat}냥">${small('add', 30, save.gold < seat ? look.edge : GOLD)}<small>${small('coin', 16)}${seat}</small></button>` : '');
-  $('all').innerHTML = HEROES.map(h => {
+  /* 테마를 고르는 책갈피와 그 테마의 연장들. 조선은 작은 칸 열여섯, 다른 테마는 이름이 적힌 큰 칸이다 */
+  $('themes').innerHTML = Object.entries(THEMES).map(([k, t]) => `<button role="tab" id="theme-${k}" data-theme="${k}" aria-selected="${k === shelf}" class="${k === shelf ? 'now' : ''}${HEROES.some(h => h.theme === k && save.fresh.includes(h.id)) ? ' fresh' : ''}">${small(k, 28)}${t.name}</button>`).join('');
+  const list = HEROES.filter(h => h.theme === shelf), few = list.length <= 4;
+  $('all').className = few ? 'few' : '';
+  $('all').innerHTML = list.map(h => {
     const lv = save.lv[h.id], cls = ['tool stone', h.role, h.id === sel ? 'sel' : '', lv ? '' : 'shut', save.deck.includes(h.id) ? 'in' : '', save.fresh.includes(h.id) ? 'fresh' : '', !lv && h.at <= save.top + 1 ? 'near' : ''].join(' ');
-    return `<button class="${cls}" id="all-${h.id}" data-id="${h.id}" aria-label="${labelOf(h, lv)}">${lv ? `${toolPic(h.id, 150, 100, 'on', '', undefined, form2wide(lv))}<span class="lv">${lv}</span>` : `${toolPic(h.id, 60, 42, 'shut')}<small>${h.at}층</small>`}</button>`;
-  }).join('');
+    const face = few ? toolPic(h.id, 74, 74, lv ? 'on' : 'shut', '', undefined, 70) : lv ? toolPic(h.id, 150, 100, 'on', '', undefined, form2wide(lv)) : toolPic(h.id, 60, 42, 'shut');
+    return `<button class="${cls}" id="all-${h.id}" data-id="${h.id}" aria-label="${labelOf(h, lv)}">${face}${lv ? `<span class="lv">${lv}</span>` : ''}${few ? `<b>${h.name}</b>` : ''}${lv ? '' : `<small>${few ? '지하 ' : ''}${h.at}층</small>`}</button>`;
+  }).join('') + powerOf(shelf);
   info();
 }
+/* 테마의 힘. 데려가는 수만큼 불이 켜지고, 다 켜지면 칸이 금빛이 된다 */
+const teamOf = (k, deck = save.deck) => deck.filter(id => heroOf(id).theme === k).length;
+const powerOf = k => { const n = teamOf(k), on = n >= TEAM; return `<div id="power" class="${on ? 'on' : ''}" role="img" aria-label="${THEMES[k].name} 연장 ${TEAM}개를 데려가면 ${THEMES[k].text.join(' ')}. ${on ? '켜졌다' : `지금은 ${n}개`}"><span class="pips">${Array.from({ length: TEAM }, (_, i) => `<i class="${i < n ? 'lit' : ''}"></i>`).join('')}</span><p>${THEMES[k].text.map(t => `<span>${t}</span>`).join(' ')}</p></div>`; };
 /* 이름표와 두 줄 설명. 연장통과 멈춤 창이 함께 쓴다. 첫 줄은 눌러서 쓰는 스킬, 둘째 줄은 알아서 하는 일이다 */
 const tagOf = h => `<span>${h.name}</span><i>${ROLES[h.role].name}</i>`;
 const tellOf = h => `<b>${textOf(h, save.lv[h.id])}</b><span>${h.self}</span>`;
@@ -195,9 +206,9 @@ $('room').addEventListener('click', e => {
   const b = sceneCv.getBoundingClientRect(), x = (e.clientX - b.left) * dpr / hall.k - hall.x, y = (e.clientY - b.top) * dpr / hall.k - hall.y, off = a => Math.hypot(a.x - x, (a.y - 13 - y) * 0.8);
   const a = [...hall.who].sort((a, b) => off(a) - off(b))[0];
   if (off(a) > 16) return;
-  wake(); play('tick'); sel = a.id; tab = 'box'; lobby(); fit();
+  wake(); play('tick'); sel = a.id; shelf = heroOf(sel).theme; tab = 'box'; lobby(); fit();
 });
-const choose = id => { sel = id; if (save.fresh.includes(id)) { save.fresh = save.fresh.filter(k => k !== id); keep(); } lobby(); if (tab === 'box') stand(); };
+const choose = id => { sel = id; shelf = heroOf(id).theme; if (save.fresh.includes(id)) { save.fresh = save.fresh.filter(k => k !== id); keep(); } lobby(); if (tab === 'box') stand(); };
 $('deck').addEventListener('click', e => {
   if (e.target.closest('[data-do=seat]')) return seat();
   const id = e.target.closest('[data-id]')?.dataset.id;
@@ -219,6 +230,12 @@ function seat() {
   play('seat'); keep(); choose(sel);
   if (id) flare($('deck-' + id));
 }
+$('themes').addEventListener('click', e => {
+  const k = e.target.closest('[data-theme]')?.dataset.theme;
+  if (!k) return;
+  wake(); play('tick'); shelf = k; lobby();
+  $('theme-' + k).focus({ preventScroll: true });
+});
 $('all').addEventListener('click', e => {
   const id = e.target.closest('[data-id]')?.dataset.id;
   if (!id) return;
@@ -284,6 +301,13 @@ function scene(t) {
     const face = i > (n - 1) / 2 ? -1 : 1, q = Math.sin(t * 0.8 + i * 2.1) > 0.25 && !calm ? Math.abs(Math.sin(t * 5.2 + i)) : 0;
     return { id, face, up: q * 2, x: 56 + (i - (n - 1) / 2) * (many ? 84 / n : 27), y: many ? (i % 2 ? 33 : 47) : 40 + (i % 2 ? 4 : 0), sy: q ? 0.95 + q * 0.09 : 1 + Math.sin(t * 2.4 + i) * 0.012, s: { ...inks(colorOf(id), look), form: formOf(save.lv[id]), t: t + i, wind: 0.15, flip: face < 0, look: [Math.sin(t * 0.6 + i * 1.7) * 0.9, 0.08], lid: Math.sin(t * 1.2 + i * 2) > 0.985 ? 1 : 0 } };
   }).sort((a, b) => a.y - b.y);
+  /* 한 테마로 넷을 채웠으면 그 테마의 깃발이 서 있다 */
+  const power = rally(save.deck);
+  if (power) {
+    g.save(); g.translate(17, 27); cut(g, blob(1.5, 0.6, 4.4, 8, 0, 0.4), DIM); cut(g, [-1.2, 0, -1.4, -31, 1.2, -31.4, 1.4, 0], '#7a4a22'); cut(g, [-1.2, 0, -1.4, -31, -0.2, -31.2, 0, 0], '#b97a3c'); cut(g, blob(0, -32, 2.2, 7), GOLD);
+    const w = i => Math.sin(t * 2.6 - i * 0.9) * (i * 0.42), up = [], lo = []; for (let i = 0; i <= 4; i++) { up.push(1.2 + i * 5, -29.6 + w(i)); lo.unshift(1.2 + i * 5 + (i === 4 ? -3 : 0), -12.6 + w(i) + (i === 4 ? 1.4 : 0)); }
+    const cloth = [...up, 17.4, -21 + w(4), ...lo]; cut(g, cloth, INK, 0.8, 1.1); cut(g, cloth, GOLD); g.translate(9.4, -21 + w(2)); g.scale(0.68, 0.68); SMALL[power](g); g.restore();
+  }
   for (const b of hall.who) { g.save(); g.translate(b.x + b.up * SUN[0], b.y + b.up * SUN[1]); g.scale(k, k * b.sy); castTool(g, b.id, b.s, DIM); g.restore(); cut(g, TREAD, DIM, b.x, b.y, k); }
   for (const a of hall.who) { g.save(); g.translate(a.x, a.y - a.up); g.scale(a.face * k * (2 - a.sy), k * a.sy); drawTool(g, a.id, a.s); g.restore(); }
 }
@@ -307,7 +331,7 @@ const born = (id, lv, form = formOf(lv)) => {
   return {
     id, h, lv, form, x: 0, y: 0, r: 6, hp: h.hp * g, max: h.hp * g, atk: h.atk * g, mine: h.mine * g, heal: (h.heal || 0) * g, speed: h.speed, val: skillVal(h, lv),
     full, cool: full * 0.3, think: rnd(0, 0.3), path: [], go: [0, 0], foe: null, pal: null, ore: -1, spot: -1, swing: 0, act: '', aim: 0,
-    down: false, away: 0, trip: false, rush: 0, taunt: 0, spin: 0, flash: 0, moving: false, free: false,
+    down: false, away: 0, trip: false, rush: 0, taunt: 0, spin: 0, flash: 0, moving: false, free: false, air: !!h.air, halo: 0, grace: 0,
     /* 아래는 그림에만 쓴다 */
     face: 1, t: rnd(0, 9), gait: 0, work: 0, glow: 0, joy: 0, snap: 0, duck: 0, tag: 0, wind: 0, turn: 0, up: 0, fell: 0, eye: [0.5, 0], blink: rnd(1, 4),
   };
@@ -324,6 +348,7 @@ function newRun(f = save.floor, show = null) {
     heroes: show ? show.deck.map(id => born(id, 1, formOf(save.lv[id] || 1))) : save.deck.map(id => born(id, save.lv[id])),
     mon: [], pack: show ? 0 : CFG.pack(f), wave: 0, last: false, nextAt: CFG.first, door: -1, burst: [], boss: !show && f % CFG.boss === 0, nests: [], spree: 0, spreeT: 0,
     shots: [], trips: [], later: [], bits: [], notes: [], rings: [], loot: [], scraps: [], halves: [],
+    fires: [], rifts: [], bolts: [], pages: [], smites: [], holy: null, recent: null, again: null, power: null, zest: 0, mana: 0, badge: 0,
     cage: null, freed: '', hide: 0, sweep: null, frozen: 0, shake: 0, slow: 0, gust: 0, nap: 0, intro: show ? 1 : 0, wide: null, end: null, focus: null, beam: null, hint: null, finger: null, card: null,
   }, show ? show.view : main);
   if (!show) lens();
@@ -361,6 +386,7 @@ function newRun(f = save.floor, show = null) {
   });
   const who = show ? show.held : heldAt(f)?.id;
   if (who) trap(who);
+  run.power = show ? show.power : rally(run.heroes.map(u => u.id));
   drawMap();
   if (show) return;
   /* 처음 가 보는 넓은 굴이면 둘레가 무너지며 넓어진다 */
@@ -404,6 +430,9 @@ function free(i) {
   leap(u, { x: to.x, y: to.y + 2 }, () => { run.shake = 0.12; ring(u.x, u.y, 18, u.skin.lit); chips(u.x, u.y, dirt(), 8, 60); }, 0, 0.4);
   run.slow = 0.35; run.shake = 0.35; play('free'); say(`${eul(u.h.name)} 캐냈다`);
   if (run.toy) return;
+  /* 캐낸 연장까지 한 테마 넷이 되면 그 자리에서 힘이 켜진다 */
+  const was = run.power; run.power = rally(team.map(w => w.id));
+  if (run.power && !was) later(1.2, () => { run.badge = 1.8; play('power'); say(`${THEMES[run.power].name}의 힘이 켜졌다`); });
   save.lv[id] = lv; save.fresh.push(id); keep();
   $('hand').insertAdjacentHTML('beforeend', cardOf(id, lv)); flare($('hand-' + id));
 }
@@ -451,7 +480,7 @@ function scout(u) {
     for (const d of run.sides) {
       const j = i + d, k = run.kind[j];
       if (k === BED || k === undefined || seen[j] || (k === ORE && u.k) || (k === CAGE && !u.free)) continue;
-      const v = b + pace + busy[j] + (k === FLOOR ? 0 : run.hp[j] / dig);
+      const v = b + pace + busy[j] + (k === FLOOR || (u.air && k !== CAGE) ? 0 : run.hp[j] / dig);
       if (v < cost[j]) { cost[j] = v; prev[j] = i; }
     }
   }
@@ -461,7 +490,7 @@ const route = i => { const p = []; while (i >= 0 && prev[i] >= 0) { p.push(i); i
 /* 벽에 막히며 걷기 */
 const BODY = 3.4;
 function walk(u, dx, dy) {
-  const wall = (x, y) => u.fly ? at(Math.floor(x / T), Math.floor(y / T)) === BED : solid(Math.floor(x / T), Math.floor(y / T));
+  const wall = (x, y) => u.fly || u.air ? at(Math.floor(x / T), Math.floor(y / T)) === BED : solid(Math.floor(x / T), Math.floor(y / T));
   if (dx) {
     const x = u.x + dx, e = x + Math.sign(dx) * BODY;
     if (!wall(e, u.y - BODY) && !wall(e, u.y + BODY)) u.x = x;
@@ -475,12 +504,13 @@ function walk(u, dx, dy) {
 }
 /* 정해 둔 길을 따라간다. 앞이 막혀 있으면 부순다 */
 const CHIP = 0.36;
-const hurry = u => u.rush > 0 ? 1.6 : 1;   // 곡괭이는 빨리 캐는 동안 걸음도 빠르다
+const lively = u => !u.k && run.zest > 0 ? POWER.zest.fast : 1;   // 조선의 힘으로 신이 났다
+const hurry = u => (u.rush > 0 ? 1.6 : 1) * lively(u);   // 곡괭이는 빨리 캐는 동안 걸음도 빠르다
 function follow(u, dt) {
   const i = u.path[0];
   if (i === undefined) return;
   const p = midOf(i), dx = p.x - u.x, dy = p.y - u.y, d = Math.hypot(dx, dy), now = cellOf(u);
-  if (run.kind[i] === FLOOR || u.fly) {
+  if (run.kind[i] === FLOOR || u.fly || (u.air && i !== u.ore)) {
     if (d < 2.5) { u.path.shift(); return; }
     /* 같은 쪽으로 가는 동료가 바로 앞에 있으면 천천히 뒤따른다 */
     const near = !u.k && run.heroes.some(w => w !== u && here(w) && w.moving && far(u, w) < 19 && (w.x - u.x) * dx + (w.y - u.y) * dy > 0 && w.go[0] * dx + w.go[1] * dy > 0);
@@ -500,6 +530,8 @@ function follow(u, dt) {
   if (u.swing > 0) return;
   u.swing = CHIP; u.work = 0.45;
   hitTile(i, u.mine * CHIP, u);
+  /* 삼지창은 갈래가 셋이라 붙어 있는 광물도 함께 찌른다 */
+  if (u.h?.fork) for (const j of run.sides.map(k => i + k).filter(j => run.kind[j] === ORE).slice(0, 2)) hitTile(j, u.mine * CHIP * u.h.fork, u);
 }
 /* 서로 겹치면 조금씩 밀어낸다. 같은 편끼리는 한 칸 넘게 떨어져 서야 누가 누군지 보인다.
    걷는 중에는 살짝만 밀어서 좁은 길에서도 서로 지나갈 수 있다. 밤벌레는 땅에 박혀 있어 밀리지 않는다 */
@@ -577,16 +609,28 @@ function hurtMon(m, dmg, from) {
   if (big) { run.shake = 0.6; run.slow = 0.4; ring(m.x, m.y, 60, RED, 0.5); play('boom'); say(`${BOSS.name}를 잡았다`); }
 }
 function hurtHero(u, dmg) {
-  if (u.down || u.away > 0 || u.trip || run.hide > 0) return;
+  if (u.down || u.away > 0 || u.trip || run.hide > 0 || u.grace > 0) return;
+  if (blest(u)) { chips(u.x + rnd(-6, 6), u.y - 8, [GOLD, PAPER], 2, 44); return; }
   if (u.h.dodge && Math.random() < u.h.dodge) { u.duck = 0.24; play('duck'); return; }
   u.hp -= u.taunt > 0 ? dmg * 0.3 : dmg;
   u.flash = 0.12;
   play('hurt');
   if (u.hp > 0) return;
+  if (u.halo) return stir(u);
   Object.assign(u, { hp: 0, down: true, rush: 0, taunt: 0, spin: 0, ore: -1, foe: null, pal: null, path: [], act: '', work: 0, fell: 0 });
   chips(u.x, u.y - 4, [u.skin.col, u.skin.lit], 10, 70);
   run.shake = 0.2;
   play('fall'); say(`${u.h.name}, 쓰러졌다`);
+}
+
+/* 대천사의 빛기둥 안에 서 있는가 */
+const blest = (u, o = run.holy) => o && Math.hypot(u.x - o.x, (u.y - o.y) / SQUASH) < o.r;
+/* 후광이 터지며 다시 일어난다. 둘레의 몬스터는 밀려난다 */
+function stir(u) {
+  Object.assign(u, { hp: u.max * u.halo / 100, halo: 0, grace: 1.2, joy: 0.9 });
+  for (const m of foes()) if (m.k !== GRUB && m.k !== BOSS && far(m, u) < 34) { const d = far(m, u) || 1; m.kt = 0.2; m.kx = (m.x - u.x) / d * 110; m.ky = (m.y - u.y) / d * 110; }
+  chips(u.x, u.y - 8, [GOLD, PAPER, '#ffe58c'], 20, 120); ring(u.x, u.y, 34, GOLD, 0.45); ring(u.x, u.y, 46, PAPER, 0.55, 0.08);
+  run.shake = 0.2; play('stir'); say(`${u.h.name}, 다시 일어났다`);
 }
 
 /* ================= 연장 ================= */
@@ -629,7 +673,7 @@ function plan(u) {
       return others.reduce((s, [o, q]) => { const d = far(p, q); return s + (o === i ? 2 : 0) + (d < 8 ? 6 : d < 20 ? 3.5 : d < 28 ? 1.8 : d < 36 ? 0.6 : 0); }, 0);
     };
     for (let i = 0; i < N; i++) {
-      if (run.kind[i] !== ORE) continue;
+      if (run.kind[i] !== ORE || (u.air && i === cellOf(u))) continue;   // 날아다니는 연장은 제 발밑의 광물을 못 캔다
       const s = cost[i] - run.what[i].gold * 0.03 - (i === u.ore ? 0.8 : 0)
         + (prev[i] === i + W ? 0.7 : 0)                                            // 밑에서 캐면 몸이 광물을 가리므로 조금 꺼린다
         + crowded(i);
@@ -648,12 +692,14 @@ function plan(u) {
   u.foe = null;
   u.ore = nearOre();
   u.path = u.ore < 0 ? [] : route(u.ore);
+  /* 광물 위에 떠 있고 남은 것이 그것뿐이면 비켜선다 */
+  if (u.air && u.ore < 0 && run.kind[cellOf(u)] === ORE) u.path = route(cells(i => run.kind[i] === FLOOR).sort((a, b) => cost[a] - cost[b])[0]);
   u.spot = u.ore < 0 ? -1 : prev[u.ore];   // 서서 캘 칸
 }
 /* 걸은 만큼 콩콩 뛰고, 보는 것 쪽으로 눈을 돌린다. 그림에만 쓴다 */
 function liven(u, dt, went) {
   u.t += dt;
-  for (const k of ['flash', 'work', 'glow', 'joy', 'snap', 'duck', 'tag']) u[k] = Math.max(0, u[k] - dt);
+  for (const k of ['flash', 'work', 'glow', 'joy', 'snap', 'duck', 'tag', 'grace']) u[k] = Math.max(0, u[k] - dt);
   u.fell = u.down ? Math.min(1, u.fell + dt / 0.22) : 0;
   if (went > 0.05) u.gait += went / 11;
   else if (u.gait % 1) u.gait = Math.min(Math.ceil(u.gait), u.gait + dt * 4.5);
@@ -664,6 +710,7 @@ function liven(u, dt, went) {
   u.eye[0] += ((p ? (p.x - u.x) / d : u.face * 0.5) - u.eye[0]) * w;
   u.eye[1] += ((p ? (p.y - u.y) / d : 0) - u.eye[1]) * w;
 }
+const AURA = 48;   // 성배의 빛이 닿는 거리
 function stepHero(u, dt) {
   u.moving = false;
   if (u.down) return;
@@ -671,7 +718,11 @@ function stepHero(u, dt) {
   if (u.trip) return;
   if (u.away > 0) { u.away -= dt; return; }
   for (const k of ['rush', 'taunt', 'spin']) u[k] = Math.max(0, u[k] - dt);
-  u.swing = Math.max(0, u.swing - dt * (u.rush > 0 && u.act === 'dig' ? 3 : 1));
+  if (u.h.aura) for (const w of run.heroes) if (w !== u && here(w) && w.hp < w.max && far(w, u) < AURA) {
+    w.hp = Math.min(w.max, w.hp + u.h.aura * grow(u.lv) * dt);
+    if (Math.random() < dt * 2.4) run.bits.push({ x: w.x + rnd(-6, 6), y: w.y, z: rnd(6, 16), vx: 0, vy: 0, vz: rnd(12, 24), up: true, life: rnd(0.35, 0.6), col: pickOne([GOLD, PAPER]), s: rnd(0.8, 1.5), a: rnd(0, 6), va: rnd(-6, 6) });
+  }
+  u.swing = Math.max(0, u.swing - dt * (u.rush > 0 && u.act === 'dig' ? 3 : 1) * lively(u));
   if ((u.think -= dt) <= 0) { u.think = rnd(0.2, 0.35); plan(u); if (u.trip) return; }
 
   if (u.pal && !u.pal.down && far(u, u.pal) <= u.h.range) {
@@ -929,7 +980,7 @@ const SKILLS = {
   miner(u, v, lit) {
     if (!ores().length) return 'gold';
     if (u.ore >= 0) lit.push({ i: u.ore });
-    u.rush = v; u.think = 0;
+    u.rush += v; u.think = 0;
     ring(u.x, u.y, 20, u.skin.lit);
     play('card');
   },
@@ -977,7 +1028,7 @@ const SKILLS = {
   shield(u, v, lit) {
     if (!foes().length) return 'spider';
     for (const m of foes()) lit.push({ on: m });
-    u.taunt = v;
+    u.taunt += v;
     for (let n = 0; n < 3; n++) ring(u.x, u.y, 74, u.skin.lit, 0.55, n * 0.12);
     for (const m of foes()) m.think = 0;
     play('gong');
@@ -1007,7 +1058,7 @@ const SKILLS = {
   mage(u, v, lit) {
     if (!foes().length) return 'spider';
     for (const m of foes()) lit.push({ on: m });
-    run.frozen = v; run.gust = 0.7;
+    run.frozen = Math.max(0, run.frozen) + v; run.gust = 0.7;
     play('wind');
   },
   healer(u, v, lit) {
@@ -1066,7 +1117,7 @@ Object.assign(SKILLS, {
   hat(u, v, lit) {
     if (!foes().length) return 'spider';
     for (const w of run.heroes) if (w !== u && !w.down) lit.push({ on: w });
-    run.hide = v;
+    run.hide = Math.max(0, run.hide) + v;
     for (const w of run.heroes) if (!w.down) chips(w.x, w.y, [PAPER, w.skin.lit], 7, 60);
     for (const m of run.mon) if (m.k !== GRUB) { m.foe = null; m.path = []; m.think = rnd(0, 0.2); }
     ring(u.x, u.y, 60, PAPER, 0.5);
@@ -1126,6 +1177,119 @@ Object.assign(SKILLS, {
     run.shake = 0.2; play('sweep');
   },
 });
+/* 불이 붙은 몬스터는 세 번에 걸쳐 데인다 */
+const ignite = (m, dmg) => run.fires.push({ m, x: m.x, y: m.y, up: 0, size: m.k.size, t: 0, left: 3, dmg: dmg / 3, seed: rnd(0, 9) });
+/* (p에서 a 쪽으로 뿜는) 불길 안에 있는가 */
+const inFlame = (p, a, o) => { const d = far(p, o), e = Math.atan2(o.y - p.y, o.x - p.x) - a; return d < 9 || (d < CFG.flame.long + 5 && Math.abs(Math.atan2(Math.sin(e), Math.cos(e))) < CFG.flame.wide); };
+const reachOf = m => { const q = stateOf(m); return m.k === GRUB ? { x: m.x, y: m.y - 8 } : { x: q.x, y: q.y - q.up - 3 }; };
+Object.assign(SKILLS, {
+  /* 연장들이 가장 시달리는 자리에 빛기둥을 세운다. 안에 든 몬스터는 데인다 */
+  angel(u, v, lit) {
+    if (!foes().length) return 'spider';
+    const { r, burn } = CFG.holy, team = run.heroes.filter(here), need = w => 1 + foes().filter(m => m.foe === w || far(m, w) < 26).length * 0.7 + (1 - w.hp / w.max) * 2, want = new Map(team.map(w => [w, need(w)]));
+    let p = u, top = -1e9;
+    for (const q of cells(i => run.kind[i] === FLOOR).map(midOf)) { const s = team.reduce((n, w) => n + (blest(w, { ...q, r: r * 0.86 }) ? want.get(w) : 0) - far(w, q) * 0.002, 0); if (s > top) { top = s; p = q; } }
+    const more = run.holy ? run.holy.dur - run.holy.t : 0;
+    run.holy = { x: p.x, y: p.y, r, t: 0, dur: v + more, next: 0.25, pow: u.atk * burn };
+    for (const w of team) if (blest(w)) lit.push({ on: w });
+    u.snap = 0.7;
+    for (let n = 0; n < 3; n++) ring(p.x, p.y - 4, r + 6 + n * 16, n % 2 ? PAPER : GOLD, 0.6, n * 0.1);
+    play('holy');
+  },
+  /* 시계에서 세 조각을 뜯어 삼키고 그 힘으로 모두 태운다 */
+  demon(u, v, lit) {
+    if (!foes().length) return 'spider';
+    if (run.time < CFG.pact + 1) return 'tick';
+    for (const m of foes()) lit.push({ on: m });
+    const n = Math.round(CFG.pact);
+    run.time -= CFG.pact; if (!run.toy) nip(CFG.pact);
+    for (let i = 0; i < n; i++) run.scraps.push({ u, t: -i * 0.09, turn: rnd(0, 6) });
+    u.snap = 1.1; play('rip');
+    later(n * 0.09 + 0.26, () => {
+      foes().forEach((m, k) => later(k * 0.03, () => { if (m.hp > 0) ignite(m, v); }));
+      for (let k = 0; k < 2; k++) ring(u.x, u.y, 70 + k * 40, k ? GOLD : RED, 0.5, k * 0.08);
+      run.shake = 0.4; play('burn');
+    });
+  },
+  /* 땅의 금이 가까운 광물부터 가지를 치며 번진다 */
+  trident(u, v, lit) {
+    const left = ores().map(i => ({ i, ...midOf(i) })), done = [{ x: u.x, y: u.y + 3, at: 0 }];
+    if (!left.length) return 'gold';
+    for (const o of left) lit.push({ i: o.i });
+    while (left.length) {
+      let a, b, low = 1e9;
+      for (const p of done) for (const q of left) { const d = far(p, q) + p.at * 70; if (d < low) { low = d; a = p; b = q; } }
+      left.splice(left.indexOf(b), 1); done.push(b);
+      const grow = far(a, b) / 380; b.at = a.at + grow;
+      run.rifts.push({ x0: a.x, y0: a.y, x1: b.x, y1: b.y, t: -a.at, grow, seed: b.i });
+      later(b.at + 0.03, () => { if (run.kind[b.i] !== ORE) return; chips(b.x, b.y, [RED, GOLD, INK], 5, 80); hitTile(b.i, run.max[b.i] * v / 100); });
+    }
+    Object.assign(u, { act: 'dig', aim: Math.PI / 2, work: 0, swing: CHIP, snap: 0.6 });
+    run.shake = 0.5; play('crack');
+  },
+  /* 서 있는 연장 모두에게 후광을 씌운다. 쓰러지면 한 번 다시 일어난다 */
+  grail(u, v, lit) {
+    const list = run.heroes.filter(w => !w.down && !w.halo);
+    if (!list.length) return 'heart';
+    list.forEach((w, n) => { lit.push({ on: w }); later(0.04 + n * 0.07, () => { if (w.down) return; w.halo = v; ring(w.x, w.y - 8, 18, GOLD, 0.4); chips(w.x, w.y - 14, [GOLD, PAPER], 5, 46); }); });
+    u.snap = 0.6;
+    play('halo');
+  },
+  /* 가장 많이 태울 수 있는 자리로 뛰어가 한쪽으로 불을 뿜는다 */
+  egg(u, v, lit) {
+    const all = [...ores().map(i => ({ ...midOf(i), i, w: 1 + run.what[i].gold * 0.01 })), ...foes().map(m => ({ x: m.x, y: m.y, m, w: 0.9 }))];
+    if (!all.length) return 'gold';
+    let best = null, top = -1e9;
+    for (const p of cells(i => run.kind[i] === FLOOR).map(midOf)) {
+      const list = all.filter(o => far(o, p) < CFG.flame.long + 5).map(o => ({ w: o.w, d: far(o, p), a: Math.atan2(o.y - p.y, o.x - p.x) })), off = far(p, u) * 0.008 + (run.heroes.some(w => w !== u && here(w) && far(w, p) < 15) ? 1.5 : 0);
+      for (let k = 0; k < 16; k++) { const a = k / 8 * Math.PI, s = list.reduce((n, o) => n + (o.d < 9 || Math.cos(o.a - a) > Math.cos(CFG.flame.wide) ? o.w : 0), -off); if (s > top) { top = s; best = { p, a }; } }
+    }
+    for (const o of all) if (inFlame(best.p, best.a, o)) lit.push(o.m ? { on: o.m } : { i: o.i });
+    u.ore = -1;
+    leap(u, best.p, () => { u.trip = true; if (Math.abs(Math.cos(best.a)) > 0.2) u.face = Math.sign(Math.cos(best.a)); run.trips.push({ kind: 'breath', u, x0: u.x, y0: u.y, a: best.a, t: 0, n: 0, dmg: v }); run.shake = 0.3; play('breath'); }, CFG.focus * SLOW, 0.18);
+  },
+  /* 번개가 가까운 몬스터로 옮겨 다닌다. 혼자 남은 몬스터는 두 번까지만 맞는다 */
+  staff(u, v, lit) {
+    if (!foes().length) return 'spider';
+    for (const m of foes()) lit.push({ on: m });
+    const pow = u.atk * CFG.zap, seen = new Map(), score = (m, p) => (seen.get(m) || 0) * 80 + far(m, p);
+    let left = Math.floor(v + 0.001);
+    const hop = (p, was) => {
+      const others = foes().filter(m => m !== was), m = others.length ? others.sort((a, b) => score(a, p) - score(b, p))[0] : was?.hp > 0 && seen.get(was) < 2 ? was : null;
+      if (!m || left-- <= 0) return;
+      const q = reachOf(m); seen.set(m, (seen.get(m) || 0) + 1);
+      run.bolts.push({ x0: p.x, y0: p.y, x1: q.x, y1: m === was ? q.y - 16 : q.y, t: 0, seed: rnd(0, 99) });
+      hurtMon(m, pow); chips(q.x, q.y, ['#8fe6fb', PAPER, FIRE], 5, 90); run.shake = Math.max(run.shake, 0.1); play('zap');
+      later(0.1, () => hop(m.hp > 0 ? reachOf(m) : q, m));
+    };
+    u.snap = 0.8;
+    later(CFG.focus * SLOW, () => hop({ x: u.x, y: u.y - 20 }, null));
+  },
+  /* 몬스터가 가장 많이 늘어선 쪽으로 곧게 달린다. 길을 막는 바위도 부순다 */
+  helm(u, v, lit) {
+    const list = foes();
+    if (!list.length) return 'spider';
+    const lane = a => { let l = 0; while (l < CFG.charge && at(Math.floor((u.x + Math.cos(a) * (l + 6)) / T), Math.floor((u.y + Math.sin(a) * (l + 6)) / T)) !== BED) l += 4; return l; };
+    const on = (m, a, l) => { const dx = m.x - u.x, dy = m.y - u.y, s = dx * Math.cos(a) + dy * Math.sin(a); return s > -4 && s < l + 18 && Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) < 9 + m.k.size; };
+    let best = null, top = -1;
+    for (const a of [...list.map(m => Math.atan2(m.y - u.y, m.x - u.x)), ...Array.from({ length: 24 }, (_, k) => k / 12 * Math.PI)]) { const l = lane(a), s = list.reduce((n, m) => n + (on(m, a, l) ? 1 : 0), 0) + l * 0.0005; if (s > top) { top = s; best = { a, l }; } }
+    for (const m of list) if (on(m, best.a, best.l)) lit.push({ on: m });
+    u.trip = true; u.ore = -1; u.path = []; u.think = 0;
+    if (Math.abs(Math.cos(best.a)) > 0.15) u.face = Math.sign(Math.cos(best.a));
+    run.trips.push({ kind: 'charge', u, x0: u.x, y0: u.y, a: best.a, len: best.l, pos: 0, hit: new Set(), dmg: v, t: -CFG.focus * SLOW });
+    play('charge');
+  },
+  /* 책장이 날아가 붙으면 그 연장이 방금 쓴 스킬을 다시 쓴다. 아직 몸을 쓰는 중이면 끝날 때까지 기다린다 */
+  tome(u, v, lit) {
+    const w = run.recent;
+    if (!w || w.down) return 'card';
+    if (here(w)) { const lack = SKILLS[w.id](w, w.val, lit); if (lack) return lack; } else run.again = { u, w };
+    lit.push({ on: w });
+    for (let n = 0; n < 7; n++) run.pages.push({ x: u.x, y: u.y - 14, u: w, t: -n * 0.035, turn: rnd(0, 6), side: rnd(-24, 24) });
+    u.snap = 0.8; ring(w.x, w.y, 22, u.skin.lit, 0.5);
+    play('page');
+  },
+});
 const TEA = ['#c8813a', '#8f5520'];
 const steam = p => { for (let i = 0; i < 6; i++) run.bits.push({ x: p.x + rnd(-7, 7), y: p.y, z: rnd(4, 16), vx: 0, vy: 0, vz: rnd(14, 30), up: true, life: rnd(0.35, 0.7), col: pickOne([PAPER, TEA[0]]), s: rnd(1, 2), a: rnd(0, 6), va: rnd(-6, 6) }); };
 /* 카드에서 그 연장으로 도깨비불이 날아간다 */
@@ -1145,9 +1309,39 @@ function use(id) {
   /* 잠깐 시간을 늦추고, 쓴 연장과 스킬이 닿는 것만 밝힌다 */
   run.focus = { u, lit, t: CFG.focus }; beam(u);
   u.cool = u.full; run.used++;
+  if (id !== 'tome') run.recent = u;
+  if (run.power) POWERS[run.power](u);
   if (!run.toy && save.know < KNOW) { save.know = KNOW; keep(); }
   return true;
 }
+
+/* ================= 테마의 힘 =================
+   한 테마 연장을 TEAM만큼 데려가면 켜진다. 셋 다 스킬을 쓰는 순간에 나온다 */
+const rally = ids => Object.keys(THEMES).find(k => teamOf(k, ids) >= TEAM) || null;
+const FIVE = ['#d8402a', '#2f6fd0', '#f2b41c', '#fff6e0', '#17191c'];   // 오방색
+const POWERS = {
+  /* 신이 나서 모두 빨라진다 */
+  joseon(u) {
+    run.zest = Math.max(run.zest, POWER.zest.time);
+    for (const w of run.heroes) if (here(w)) { chips(w.x, w.y - 6, FIVE, 6, 70); w.joy = Math.max(w.joy, 0.5); }
+    ring(u.x, u.y, 80, FIVE[2], 0.5); play('zest');
+  },
+  /* 하늘의 빛이 가장 센 몬스터를 내리친다 */
+  divine() {
+    later(0.16, () => {
+      const m = foes().filter(o => o.k !== GRUB).sort((a, b) => b.hp - a.hp)[0];
+      if (!m) return;
+      const team = run.heroes, pow = team.reduce((n, w) => n + w.atk, 0) / team.length * POWER.smite;
+      run.smites.push({ x: m.x, y: m.y + 3, t: 0 }); ring(m.x, m.y, 24, GOLD, 0.35); chips(m.x, m.y - 4, [GOLD, PAPER], 9, 100);
+      run.shake = Math.max(run.shake, 0.16); hurtMon(m, pow); play('smite');
+    });
+  },
+  /* 셋째로 쓴 스킬이 바로 다시 찬다 */
+  fantasy(u) {
+    if (++run.mana < POWER.third) return;
+    later(0.4, () => { run.mana = 0; if (u.down) return; u.cool = 0.0001; for (let n = 0; n < 2; n++) ring(u.x, u.y - 4, 24 + n * 14, n ? PAPER : FIRE, 0.45, n * 0.08); chips(u.x, u.y - 10, [FIRE, '#8fe6fb', PAPER], 12, 100); play('mana'); });
+  },
+};
 
 /* ================= 한 판 진행 ================= */
 function step(dt) {
@@ -1162,6 +1356,8 @@ function step(dt) {
     return;
   }
   if (run.beam && (run.beam.t += dt) > 0.3) run.beam = null;
+  for (const o of run.pages) o.t += dt / 0.32;   // 책장은 시간이 느려진 동안에도 날아간다
+  run.pages = run.pages.filter(o => o.t < 1);
   if (run.focus) { if ((run.focus.t -= dt) <= 0) run.focus = null; else dt *= SLOW; }
   if (run.slow > 0) { run.slow -= dt; dt *= 0.2; }
   if (run.hint) { run.hint.t += dt; if (run.hint.t < CFG.wait) dt *= 0.06; }   // 처음 하는 사람에게 누를 곳을 가리키는 동안에는 거의 멈춰 있다
@@ -1182,6 +1378,17 @@ function step(dt) {
   if (run.frozen > 0) run.frozen -= dt; else for (const m of run.mon) stepMon(m, dt);
   if (run.hide > 0 && (run.hide -= dt) <= 0) { for (const m of run.mon) if (m.k !== GRUB) { m.path = []; m.think = rnd(0, 0.25); } for (const u of run.heroes) if (here(u)) chips(u.x, u.y, [PAPER, u.skin.lit], 5, 50); }
   if (run.cage) peer(run.cage, dt);
+  if (run.zest > 0) { run.zest -= dt; for (const u of run.heroes) if (here(u) && Math.random() < dt * 9) run.bits.push({ x: u.x + rnd(-7, 7), y: u.y + 2, z: rnd(2, 12), vx: 0, vy: 0, vz: rnd(18, 36), up: true, life: rnd(0.3, 0.55), col: pickOne(FIVE), s: rnd(1, 1.8), a: rnd(0, 6), va: rnd(-9, 9) }); }
+  if (run.holy) {
+    const o = run.holy; o.t += dt;
+    if ((o.next -= dt) <= 0) { o.next += CFG.holy.gap; for (const m of foes()) if (blest(m)) { hurtMon(m, o.pow); chips(m.x, m.y - 4, [GOLD, PAPER], 3, 50); } }
+    if (o.t >= o.dur) run.holy = null;
+  }
+  if (run.again && here(run.again.w)) { const { u, w } = run.again; run.again = null; if (SKILLS[w.id](w, w.val, [])) u.cool = Math.min(u.cool, 1); }
+  for (const f of run.fires) {
+    f.t += dt; if (f.m.hp > 0) { f.x = f.m.x; f.y = f.m.y; f.up = f.m.fly ? 11 : 0; }
+    while (f.left && f.t > 0.1 + (3 - f.left) * 0.24) { f.left--; if (f.m.hp > 0) hurtMon(f.m, f.dmg); }
+  }
   for (const m of run.mon) m.flash = Math.max(0, m.flash - dt);
   hunt();
   apart(dt);
@@ -1208,7 +1415,7 @@ function step(dt) {
   /* 뜯겨 가는 시간과 돌아오는 시간 */
   for (const s of run.scraps) if ((s.t += dt / FLIGHT) >= 1) {
     s.done = true;
-    if (s.back) { run.time += s.d; play('back'); if (!run.toy) mend(); } else if (s.m.hp > 0) { s.m.fed++; s.m.chew = run.clock; run.shake = Math.max(run.shake, 0.1); play('gulp'); }
+    if (s.back) { run.time += s.d; play('back'); if (!run.toy) mend(); } else if (s.u) { play('gulp'); s.u.gulp = run.clock; } else if (s.m.hp > 0) { s.m.fed++; s.m.chew = run.clock; run.shake = Math.max(run.shake, 0.1); play('gulp'); }
   }
   for (const l of [...run.later]) if ((l.t -= dt) <= 0) { l.done = true; l.f(); }
   for (const k of ['shots', 'trips', 'later', 'scraps']) run[k] = run[k].filter(s => !s.done);
@@ -1268,6 +1475,31 @@ function travel(t, dt) {
     hurtMon(m, t.dmg); m.flat = m.k === BOSS ? 0.7 : 1.5; m.path = []; run.shake = Math.max(run.shake, 0.14); play('flat');
     return;
   }
+  /* 용의 알: 제자리에서 다섯 번에 걸쳐 태운다 */
+  if (t.kind === 'breath') {
+    while (t.n < 5 && t.t > 0.16 + t.n * 0.15) {
+      t.n++;
+      for (const i of ores()) if (inFlame(t.u, t.a, midOf(i))) hitTile(i, t.dmg * TILE / 5);
+      for (const m of foes()) if (inFlame(t.u, t.a, m)) hurtMon(m, t.dmg / 5);
+    }
+    if (t.t >= CFG.flame.dur) land();
+    return;
+  }
+  /* 기사 투구: 곧게 달리며 차례로 꿰뚫는다 */
+  if (t.kind === 'charge') {
+    if (t.t < 0) return;
+    t.pos = Math.min(t.len, t.pos + 300 * dt); u.x = t.x0 + Math.cos(t.a) * t.pos; u.y = t.y0 + Math.sin(t.a) * t.pos; u.up = Math.abs(Math.sin(t.t * 20)) * 2.6;
+    const i = cellOf(u), tip = { x: u.x + Math.cos(t.a) * 9, y: u.y + Math.sin(t.a) * 9 };
+    if (Math.random() < dt * 40) chips(u.x, u.y + 3, dirt(), 1, 50);
+    if (run.kind[i] === ROCK) { hitTile(i, 9999); run.shake = Math.max(run.shake, 0.16); }
+    else if (run.kind[i] === ORE && !t.hit.has(i)) { t.hit.add(i); hitTile(i, t.dmg * TILE); }
+    for (const m of foes()) if (!t.hit.has(m) && far(m, tip) < 12 + m.k.size) {
+      t.hit.add(m); hurtMon(m, t.dmg, u); m.kt = 0; if (m.k !== GRUB) m.flat = m.k === BOSS ? 0.5 : 0.9;
+      const q = reachOf(m); ring(q.x, q.y, 13, PAPER, 0.22); run.shake = Math.max(run.shake, 0.16); play('pierce');
+    }
+    if (t.pos >= t.len) { land(); if (solid(cellOf(u) % W, cellOf(u) / W | 0)) leap(u, beside(u, u), null); }
+    return;
+  }
   /* 드릴 */
   if (t.back !== undefined) { go(t.x1, t.y1, t.x0, t.y0, (t.t - t.back) / HOME); if (t.t >= t.back + HOME) land(); return; }
   if (t.t < 0.2) return go(t.x0, t.y0, t.across ? t.pos : (t.k + 0.5) * T, t.across ? (t.k + 0.5) * T : t.pos, t.t / 0.2);
@@ -1286,7 +1518,7 @@ function over(win, why = '') {
   if (win) run.slow = 0.45;   // 마지막 한 대가 들어가는 순간 시간이 늦어진다
   /* 폭탄이나 드릴이 떠 있던 중이면 제자리로 돌려놓는다 */
   for (const t of run.trips) Object.assign(t.u, { x: t.x0, y: t.y0, up: 0, trip: false });
-  run.trips = []; run.scraps = [];
+  run.trips = []; run.scraps = []; run.again = null;
   if (win) for (const u of run.heroes) u.joy = 99;
   say(win ? '해냈다' : why === 'dawn' ? '날이 밝았다' : '모두 쓰러졌다');
   play(win ? 'win' : why === 'dawn' ? 'crow' : 'over');
@@ -1328,9 +1560,18 @@ function spread(dt) {
   for (let i = 0; i < N; i++) if (o.gone[i] > was && o.gone[i] <= o.t) { const p = midOf(i); chips(p.x, p.y, [run.th.rock, run.th.edge, run.th.face], 7, 80); play('crash'); }
   if (o.t >= WIDE) { run.wide = null; for (const u of run.heroes) u.joy = 0.6; play('open'); }
 }
+const RIFT = 1.1;   // 땅의 금이 식을 때까지(초)
 function fx(dt) {
   for (const k of ['shake', 'gust', 'nap']) run[k] = Math.max(0, run[k] - dt);
   if (run.sweep && (run.sweep.t += dt / 0.5) >= 1) run.sweep = null;
+  for (const o of run.rifts) o.t += dt;
+  run.rifts = run.rifts.filter(o => o.t < o.grow + RIFT);
+  run.badge = Math.max(0, run.badge - dt);
+  for (const o of run.smites) o.t += dt / 0.5;
+  run.smites = run.smites.filter(o => o.t < 1);
+  for (const o of run.bolts) o.t += dt / 0.26;
+  run.bolts = run.bolts.filter(o => o.t < 1);
+  run.fires = run.fires.filter(f => f.t < 0.95);
   for (const o of run.halves) o.t += dt / 0.8;
   run.halves = run.halves.filter(o => o.t < 1);
   for (let i = 0; i < N; i++) if (run.jolt[i] > 0) run.jolt[i] -= dt;
@@ -1357,7 +1598,7 @@ const size = (cv, w, h) => { cv.width = Math.round(w * dpr); cv.height = Math.ro
 function frame(v, w, h, cols, rows, top = 0, low = 0) {
   const room = v.room = h - top - low;
   v.d = dpr; v.k = Math.min(w / ((cols - 1) * T), room / ((rows - 1.25) * T));
-  v.w = w / v.k; v.h = h / v.k; v.mid = [w / 2, top + room / 2]; v.x = (v.w - cols * T) / 2; v.y = (top + room / 2) / v.k - rows * T / 2 - 1; v.roof = top / v.k - v.y;
+  v.w = w / v.k; v.h = h / v.k; v.mid = [w / 2, top + room / 2]; v.x = (v.w - cols * T) / 2; v.y = (top + room / 2) / v.k - rows * T / 2 - 1; v.roof = top / v.k - v.y; v.low = (h - low) / v.k - v.y;   // roof와 low는 위쪽 막대와 아래쪽 카드에 가리지 않는 자리의 끝
   size(v.cv, w, h);
 }
 const bag = { ore: { x: 0, y: 0 }, mon: { x: 0, y: 0 } }, clock = { x: 0, y: 0, w: 0 };   // 날아가는 광물과 몬스터가 닿는 자리, 시계 막대의 자리
@@ -1434,6 +1675,15 @@ function poseOf(u) {
   }
   if (u.id === 'snips') s.open = u.trip ? 0.5 : u.snap > 0 ? -0.1 : (1 - hit) * w * 0.36;   /* 가위는 벌렸다가 싹둑 다문다 */
   if (u.id === 'gong') s.hit = u.snap > 0 ? 1 : hit;
+  /* 신성과 판타지 연장이 스킬을 쓰는 몸짓 */
+  if (u.id === 'egg') s.open = run.trips.some(t => t.u === u && t.kind === 'breath') ? 4.4 : hit * 1.6;
+  if (u.id === 'staff') { s.zap = u.snap > 0 ? 1 : hit; if (u.snap > 0) p.tilt = 0; }
+  for (const t of run.trips) if (t.u === u && t.kind === 'charge') p.tilt = u.face * Math.asin(Math.sin(t.a)) * 0.9;
+  if (u.id === 'helm') s.long = run.trips.some(t => t.u === u && t.kind === 'charge') ? 8 : hit * 8;
+  if (u.id === 'tome') s.fan = u.snap > 0 ? Math.abs(Math.sin(u.snap * 22)) : hit;
+  if (u.id === 'trident' && u.snap > 0) { const z = 1 - u.snap / 0.6; p.up += z < 0.4 ? Math.sin(z / 0.4 * Math.PI) * 13 : 0; p.tilt = z < 0.4 ? 0 : Math.sin(z * 30) * 0.05 * (1 - z); }
+  if (u.air || u.id === 'grail') p.up += u.snap > 0 ? Math.sin(Math.min(1, u.snap / 0.7) * Math.PI) * 7 : 0;
+  p.soar = TOOLS[u.id].float && !u.down && !(end && end.why === 'dawn') ? 5 + (calm ? 0 : Math.sin(u.t * 2.7) * 1.3) : 0; p.up += p.soar;
   if (u.duck > 0) { p.x -= u.face * Math.sin(u.duck / 0.24 * Math.PI) * 6; p.tilt -= u.face * 0.3; }
   const dawn = end && end.why === 'dawn' ? ease((1.5 - end.t) / 0.4) : 0, lie = u.down ? ease(u.fell) : dawn;
   if (lie > 0) { p.tilt = u.face * 1.42 * lie; p.up = Math.sin(lie * Math.PI) * 5; p.sx = p.sy = 1; if (u.down) Object.assign(s, u.cold); }
@@ -1456,13 +1706,16 @@ function castHero(g, u, p) {
   g.save(); g.translate(p.x + p.up * SUN[0], p.y + p.up * SUN[1]); g.scale(k, k * p.sy);
   castTool(g, u.id, { ...p.s, tilt: p.tilt }, DIM);
   g.restore();
-  if (!u.down && p.up < 6) cut(g, TREAD, DIM, p.x, p.y, k);
+  if (!u.down && p.up - p.soar < 6) cut(g, TREAD, DIM, p.x, p.y, k * (p.soar ? 0.8 : 1));
 }
 function drawHero(g, u, p) {
   const k = CFG.size.tool;
   g.save(); g.translate(p.x, p.y - p.up); g.rotate(p.tilt); g.scale(k * p.sx * (p.s.flip ? -1 : 1), k * p.sy);
   if (veiled(u)) { g.globalAlpha = 0.2; drawTool(g, u.id, { ...p.s, fire: 0 }); g.globalAlpha = run.hide < 0.7 && !calm && run.hide % 0.2 < 0.1 ? 0.4 : 1; drawVeil(g, u.id, u.form); } else drawTool(g, u.id, p.s);
   g.restore();
+  /* 신이 난 연장은 머리 위에서 상모를 돌린다 */
+  if (run.zest > 0 && here(u) && !run.end) { const a = calm ? 0.6 : run.clock * 13 + u.x, y = p.y - p.up + u.top * k * p.sy - 4, q = Math.min(1, run.zest * 4); cut(g, halo(p.x, y, 11.5 * q, 4.2 * q, 1.7, 13, a, a + 4.3), PAPER); cut(g, halo(p.x, y, 11.5 * q, 4.2 * q, 2.4, 3, a + 4.3, a + 4.9), FIVE[Math.round(u.x) % 3]); }
+  if (u.halo && !u.down) drawHalo(g, p.x, p.y - p.up + u.top * k * p.sy - (TOOLS[u.id].float ? 0 : 3), 0.95, calm ? 0 : run.clock + u.x);
   /* 낫이 도는 자국 */
   if (u.spin > 0) for (let n = 0; n < 3; n++) {
     const a = u.face * (1 - u.spin / 0.42) * Math.PI * 4 + n * 2.1, pts = [], r = 25;
@@ -1530,6 +1783,9 @@ function drawShot(g, s) {
   }
   g.save(); g.translate(s.x, s.y);
   if (s.id === 'mage') { g.rotate(s.a || 0); for (const [y, l] of [[-2.4, 7], [0, 10], [2.6, 6]]) cut(g, nick(l * 0.4, y, -l, y * 1.4, 1.6), PAPER); }
+  else if (s.id === 'staff') { for (let n = 3; n > 0; n--) { g.globalAlpha = 0.75 - n * 0.2; cut(g, blob(-Math.cos(s.a || 0) * n * 3.6, -Math.sin(s.a || 0) * n * 3.6, 3 - n * 0.55, 7), '#7fe0f7'); } g.globalAlpha = 1; cut(g, blob(0, 0, 3.6, 8), '#0b5f7d'); cut(g, blob(0, 0, 2.8, 8), FIRE); cut(g, blob(-0.6, -0.7, 1.3, 6), PAPER); }
+  else if (s.id === 'tome') drawPage(g, 0, 0, (s.a || 0) + s.x * 0.12 + s.y * 0.12, 0.92);
+  else if (s.id === 'grail') { for (let n = 2; n > 0; n--) cut(g, star4(-Math.cos(s.a || 0) * n * 4, -Math.sin(s.a || 0) * n * 4, 1.7 - n * 0.4), '#ffe58c'); cut(g, star4(0, 0, 3), GOLD); cut(g, star4(0, 0, 1.6), PAPER); }
   else if (s.id === 'clock') for (let n = 0; n < 3; n++) cut(g, blob(-Math.cos(s.a || 0) * n * 3, -Math.sin(s.a || 0) * n * 3 + (n % 2 ? 1.2 : -0.8), 1.9 - n * 0.4, 5), GOLD);
   else if (s.id === 'healer') { cut(g, [-2.6, 1, -1.6, -1.8, 0.4, -5, 2.2, -1.4, 2.6, 1.2, 0.8, 3, -1.4, 2.8], TEA[1]); cut(g, [-2.6, 1, -1.6, -1.8, 0.4, -5, 0.6, 0.6, -0.6, 2.2], TEA[0]); }
   else { cut(g, blob(0, 0, 2.7, 7), run.th.face); cut(g, blob(-0.6, -0.7, 1.7, 6), run.th.edge); }
@@ -1581,11 +1837,19 @@ function drawName(g, u) {
   if (q <= 0) return;
   g.save(); g.translate(x, y); g.scale(q, q); cut(g, block(-w, -7.4, w, 8.4, 2.4), u.skin.dark || INK); cut(g, block(-w, -7.4, w, 6.8, 2.4), u.skin.col); g.fillStyle = PAPER; g.fillText(u.h.name, 0, 0.4); g.restore();
 }
+/* 켜진 테마의 표시. 금빛 둥근 판에 새겨 띠 위에 붙인다 */
+function drawBadge(g, x, y, q) {
+  if (q <= 0) return;
+  g.save(); g.translate(x, y); g.scale(1.5 * q, 1.5 * q);
+  if (!calm) { g.save(); g.rotate(run.clock * 0.6); for (let n = 0; n < 12; n++) { g.rotate(Math.PI / 6); cut(g, [-2.2, -22 - n % 2 * 4, 0, -11, 2.2, -22 - n % 2 * 4], '#ffe58c'); } g.restore(); }
+  cut(g, blob(0, 0, 15.6, 12), INK); cut(g, blob(0, 0, 14.2, 12), GOLD); cut(g, blob(0, 0.4, 11.6, 12), look.floor); g.scale(0.92, 0.92); SMALL[run.power](g); g.restore();
+}
 /* 층 이름과 채워야 하는 수를 알리는 띠. 글은 층 이름뿐이고 나머지는 그림이다 */
 function drawBand(g, q) {
   const l = -win.x - 2, r = win.w - win.x + 2, x = W * T / 2, y = win.mid[1] / win.k - win.y, slide = (1 - ease(q * 4)) * -win.w, list = [['gold', run.need.ore], ['spider', run.need.mon]], k = 9.5;
   g.save(); g.translate(slide, 0);
   cut(g, block(l, y - 22, r, y + 27), run.th.face); cut(g, block(l, y - 22, r, y + 24), run.th.rock); cut(g, block(l, y - 22, r, y - 20.8), run.th.edge);
+  if (run.power) drawBadge(g, x, y - 45, 1);
   carve(g, `지하 ${run.floor}층`, x, y - 7.6, 17, PAPER, run.th.face);
   g.font = `800 ${k * 1.25}px Yeonjang,sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
   const wide = list.map(([, n]) => k * 1.5 + g.measureText(n).width), boss = run.boss || run.cage ? k * 3 : 0; let at = x - (wide[0] + wide[1] + k * 1.5 + boss) / 2;
@@ -1633,15 +1897,25 @@ function drawRun() {
     const q = m.st === 'warn' ? clamp(m.t / GRUB.warn, 0, 1) * 0.8 : m.st === 'flee' ? clamp(1.6 - m.t / 0.22, 0, 1) : 1, z = CFG.size.bug * 1.1 * q;
     if (q > 0) { g.save(); g.translate(m.x + (m.st === 'warn' && !calm ? Math.sin(run.clock * 70 + m.wob) * 0.6 : 0), m.y); g.scale(z, z); drawPit(g, 0, 0, th); g.restore(); }
   }
+  for (const o of run.rifts) if (o.t > 0) drawRift(g, o.x0, o.y0, o.x1, o.y1, o.t / Math.max(0.01, o.grow), clamp((o.t - o.grow - 0.35) / (RIFT - 0.35), 0, 1), o.seed);
+  const pillar = run.holy && (o => Math.min(1, o.t / 0.16, (o.dur - o.t) / 0.4))(run.holy);
+  if (run.holy) drawPillarFoot(g, run.holy.x, run.holy.y, run.holy.r, pillar, calm ? 0 : run.clock);
   for (const o of run.rings) if (!o.burst) drawRing(g, o);
   /* 두 동강 난 몬스터가 갈라져 미끄러진다 */
   for (const o of run.halves) { g.save(); g.globalAlpha = clamp((1 - o.t) * 3, 0, 1); g.translate(o.x, o.y); g.scale(o.k, o.k); drawSplit(g, o.id, { ...FOE, turn: o.turn, run: o.run, bite: 0.8 }, 1.5 + ease(o.t * 1.6) * 9); const q = o.t * 5; if (q < 1) cut(g, nick(-22, 17.6, 22, -17.6, 4 * (1 - q)), PAPER); g.restore(); }
 
   /* 그림자를 모두 깐 다음, 뒤에 있는 것부터 세운다 */
-  const cast = [...run.heroes.filter(showing).map(u => ({ u, y: u.down ? -99 : u.y, p: poseOf(u) })), ...run.mon.map(m => ({ m, y: m.fly ? m.y + 60 : m.y, p: stateOf(m) }))].sort((a, b) => a.y + a.p.up * 9 - b.y - b.p.up * 9);
+  const cast = [...run.heroes.filter(showing).map(u => ({ u, y: u.down ? -99 : u.y, p: poseOf(u) })), ...run.mon.map(m => ({ m, y: m.fly ? m.y + 60 : m.y, p: stateOf(m) }))].sort((a, b) => a.y + (a.p.up - (a.p.soar || 0)) * 9 - b.y - (b.p.up - (b.p.soar || 0)) * 9);
   const put1 = c => c.u ? drawHero(g, c.u, c.p) : drawMon(g, c.m, c.p);
+  /* 용의 알이 뿜는 불. 위로 뿜을 때는 몸 뒤에, 아래나 옆으로 뿜을 때는 몸 앞에 그린다 */
+  const gushes = run.trips.filter(t => t.kind === 'breath'), gush = t => drawBreath(g, t.u.x + Math.cos(t.a) * 8, t.u.y - 8 + Math.sin(t.a) * 5, t.a, CFG.flame.long, CFG.flame.long * Math.sin(CFG.flame.wide), Math.min(1, t.t / 0.16, (CFG.flame.dur - t.t) / 0.14), calm ? 0 : run.clock);
   for (const c of cast) c.u ? castHero(g, c.u, c.p) : castMon(g, c.m, c.p);
+  if (run.holy) drawPillar(g, run.holy.x, run.holy.y, run.holy.r, t - 6, pillar, calm ? 0 : run.clock);
+  for (const t of gushes) if (Math.sin(t.a) < -0.3) gush(t);
   for (const c of cast) put1(c);
+  for (const t of gushes) if (Math.sin(t.a) >= -0.3) gush(t);
+  for (const f of run.fires) if (f.t > 0) { const z = Math.min(1, f.t / 0.08, (0.95 - f.t) / 0.25) * (0.8 + f.size * 0.07); for (const [dx, dy, n] of [[-5, 0, 0], [5, 0.6, 1], [0, 3, 2]]) drawEmber(g, f.x + dx * f.size / 6, f.y + 5 + dy - f.up, z * (n === 2 ? 1 : 0.76), calm ? 0 : f.t + f.seed + n); }
+  if (run.holy) drawPillar(g, run.holy.x, run.holy.y, run.holy.r, t - 6, pillar * 0.24, calm ? 0 : run.clock);
   for (const m of run.mon) if (m.k === GRUB && (m.call || m.due > 0)) drawMark(g, m.x, m.y - 8, run.clock);
   if (run.cage?.call) { const p = midOf(run.cage.i); drawMark(g, p.x, p.y + 1, run.clock, 14); }
   for (const s of run.shots) drawShot(g, s);
@@ -1650,6 +1924,14 @@ function drawRun() {
     const s = b.s, c = Math.cos(b.a) * s, d = Math.sin(b.a) * s;
     cut(g, [c * 1.3, d * 1.3, -d, c, -c, -d, d * 0.8, -c * 0.8], b.col, b.x, b.y + 4 - b.z);
   }
+  for (const o of run.smites) { const q = Math.min(1, (1 - o.t) * 2.2), w = 15 * (o.t < 0.12 ? 0.4 + o.t * 6 : 1.12 - o.t * 0.5); drawPillarFoot(g, o.x, o.y, w, q, o.t * 3); for (let n = 0; n < 3; n++) drawPillar(g, o.x, o.y, w * (1 - n * 0.2), t - 6, q, o.t * 2 + n); }
+  /* 판타지의 힘. 스킬을 몇 번 썼는지 별로 센다 */
+  if (run.power === 'fantasy' && !end && !run.toy && run.intro >= 1) for (let n = 0; n < POWER.third; n++) {
+    const on = n < run.mana, x = (l + r) / 2 + (n - (POWER.third - 1) / 2) * 15, y = win.low - 9, z = on ? 1 + (calm ? 0 : Math.sin(run.clock * 5 + n) * 0.08) : 0.86;
+    cut(g, star4(x, y, 5.4 * z), INK); cut(g, star4(x, y, 3.9 * z), on ? FIRE : th.mark); if (on) cut(g, star4(x - 0.5, y - 0.6, 1.8 * z), PAPER);
+  }
+  if (run.badge > 0) drawBadge(g, (l + r) / 2, win.mid[1] / win.k - win.y, Math.min(1, run.badge * 4, (1.8 - run.badge) * 5));
+  for (const o of run.bolts) { g.globalAlpha = Math.min(1, (1 - o.t) * 2.4); drawBolt(g, [o.x0, o.y0, o.x1, o.y1], 2.4 * (1.2 - o.t * 0.7), calm ? o.seed : o.seed + Math.floor(o.t * 5) * 7); g.globalAlpha = 1; }
   /* 부채가 일으킨 바람 */
   if (run.gust > 0) for (let n = 0; n < 16; n++) {
     const q = (0.7 - run.gust) / 0.7, x = l - 60 + ((spot(n, 1) * 0.5 + q * 1.3) * (win.w + 90)), y = 14 + spot(n, 2) * (H - 2) * T, w = 16 + spot(n, 3) * 26;
@@ -1693,7 +1975,7 @@ function drawRun() {
   /* 뜯겨 가는 시간과 돌아가는 시간 */
   const tip = tipOf();
   for (const s of run.scraps) if (s.t > 0) {
-    const a = s.back ? s : tip, z = s.back ? tip : mouthOf(s.m), q = s.back ? ease(s.t) : s.t * s.t, x = a.x + (z.x - a.x) * q, y = a.y + (z.y - a.y) * q - Math.sin(q * Math.PI) * (s.back ? 16 : 5);
+    const a = s.back ? s : tip, z = s.back ? tip : s.u ? { x: s.u.x, y: s.u.y - 17 } : mouthOf(s.m), q = s.back ? ease(s.t) : s.t * s.t, x = a.x + (z.x - a.x) * q, y = a.y + (z.y - a.y) * q - Math.sin(q * Math.PI) * (s.back ? 16 : 5);
     if (!s.back) { const d = Math.hypot(z.x - a.x, z.y - a.y) || 1, nx = (z.x - a.x) / d, ny = (z.y - a.y) / d; for (let n = 0; n < 3; n++) { const w = (n - 1) * 5 * (1 - q); cut(g, nick(x - ny * w, y + nx * w, x - nx * d * 0.22 - ny * w * 2, y - ny * d * 0.22 + nx * w * 2, 2.2), n % 2 ? PAPER : RED); } }
     drawTick(g, x, y, s.back ? 0.95 : 1.15 - q * 0.45, s.t * (s.back ? -2 : 1.4));
   }
@@ -1710,6 +1992,8 @@ function drawRun() {
     }
     for (const c of cast) if (lit.has(c.u || c.m)) { if (c.m && c.m.k !== GRUB) Object.assign(c.p.s, STRUCK, { eye: RED }); put1(c); }   // 몬스터는 먹빛이라 어둠 속에서는 밝게 그린다
   }
+  /* 마도서에서 방금 스킬을 쓴 연장으로 날아가는 책장 */
+  for (const o of run.pages) if (o.t > 0) { const q = o.t * o.t * (3 - 2 * o.t), x = o.x + (o.u.x - o.x) * q, y = o.y + (o.u.y - 12 - o.y) * q + Math.sin(q * Math.PI) * (o.side - 10); drawPage(g, x, y, o.turn + o.t * 7, 1 - q * 0.3); }
   /* 누른 카드에서 그 연장으로 날아가는 도깨비불 */
   if (run.beam) {
     const b = run.beam, q = b.t / 0.17, y = b.u.y - 12;
@@ -1754,7 +2038,7 @@ function drawToy(g) {
     const u = run.heroes.find(v => v.id === run.card), on = u.cool <= 0, col = ROLES[u.h.role].color, x = win.w - win.x - 33, y = win.h - win.y - 35, press = run.finger?.press ? 1.4 : 0;
     g.save(); g.translate(x, y + press); cut(g, block(0, 0, 30, 32, 3), mix(on ? col : look.rock, look.face, 0.5)); cut(g, block(0, 0, 30, 29.5 - press, 3), on ? col : look.rock);
     if (!on) { g.save(); trace(g, block(0, 0, 30, 29.5, 3)); g.clip(); const h = 29.5 * (1 - u.cool / u.full); cut(g, block(0, 29.5 - h, 30, 30), look.mark); g.restore(); } else cut(g, block(2, 2.4, 28, 26.6, 2), look.floor);
-    g.save(); trace(g, block(2, 2.4, 28, 26.6, 2)); g.clip(); g.translate(15, 21.6); g.scale(0.6, 0.6); const a = ACTS[u.id], s = { ...inks(col, look, look.face, on ? 0 : 0.5), form: u.form, look: [0.7, 0], lid: on ? 0 : 1, slant: on ? 0.3 : 0 };
+    g.save(); trace(g, block(2, 2.4, 28, 26.6, 2)); g.clip(); g.translate(15, 21.6); g.scale(0.6, 0.6); const a = ACTS[u.id], s = { ...inks(col, look, look.face, on ? 0 : 0.5), form: u.form, look: [0.7, 0], lid: on ? 0 : 1, slant: on ? 0.3 : 0, ...(on ? a.pose : null) };
     if (on) a.back?.(g, s); g.save(); g.translate(on ? a.dx : 0, 0); g.rotate(on ? a.tilt : 0); drawTool(g, u.id, s); g.restore(); if (on) a.front(g, s); g.restore(); g.restore();
   }
   if (run.finger) drawHand(g, run.finger.x, run.finger.y + (run.finger.press ? 0 : 5), 1.1);
@@ -1979,6 +2263,14 @@ const SHOWS = {
   mill: skillShow('mill', ['#.......#', '.1.......', '#.......#'], {}, [['spider', 3, 2], ['spider', 5, 1], ['bat', 6, 2], ['spider', 7, 1]], { hush: true, long: 3 }),
   gong: { deck: ['gong', 'sword', 'mole'], map: ['##.....##', '.1..2..3.', '##.....##'], ores: {}, mon: [], *acts() { for (const u of run.heroes.slice(1)) u.cool = u.full; yield* idle(1); use('gong'); for (const u of run.heroes.slice(1)) u.show = true; yield* idle(2.4); } },
   broom: skillShow('broom', ['#........', '.1.......', '#........'], {}, [['spider', 3, 0], ['spider', 3, 2], ['spider', 4, 1], ['bat', 2, 0]], { hush: true, long: 2.8 }),
+  angel: { deck: ['angel', 'miner', 'sword'], map: ['#.......#', '...213...', '#.......#'], ores: {}, mon: [['spider', 1, 0], ['spider', 7, 0], ['bat', 8, 1], ['spider', 1, 2], ['spider', 7, 2]], *acts() { yield 1; use('angel'); yield 4.2; } },
+  demon: { deck: ['demon'], time: 34, clocked: true, map: ['#........', '.........', '.1.......', '#........'], ores: {}, mon: [['spider', 4, 1], ['spider', 6, 2], ['bat', 7, 1], ['spider', 5, 3], ['spider', 8, 3]], *acts() { yield* idle(1); use('demon'); yield* idle(2.4); } },
+  trident: skillShow('trident', ['aa.#.bb#c', '...1....c', '#bb.#.aa.'], { a: 'copper', b: 'iron', c: 'gold' }, [], { hush: true, long: 2.4 }),
+  grail: { deck: ['grail', 'sword', 'miner'], map: ['##.....##', '.1..2..3.', '##.....##'], ores: {}, mon: [['beetle', 5, 1]], *acts() { const [, w] = run.heroes, m = run.mon[0]; m.hp = m.max = 900; m.atk = 0; yield* idle(0.8); use('grail'); yield* idle(1); m.atk = 999; m.swing = 0; yield () => w.grace > 0; m.atk = 0; yield* idle(1.8); } },
+  egg: skillShow('egg', ['#....#aa.', '.1...ab..', '#.....bb#'], { a: 'copper', b: 'iron' }, [['spider', 5, 0], ['spider', 5, 2]], { hush: true, long: 2.8 }),
+  staff: skillShow('staff', ['#........', '.1.......', '#........'], {}, [['spider', 4, 0], ['spider', 6, 1], ['bat', 8, 0], ['spider', 7, 2], ['spider', 5, 2]], { hush: true, long: 2.2 }),
+  helm: skillShow('helm', ['#........', '.1..#....', '#........'], {}, [['spider', 3, 1], ['spider', 5, 1], ['bat', 6, 1], ['spider', 7, 1]], { hush: true, long: 2.4 }),
+  tome: { deck: ['tome', 'archer'], map: ['#........', '.1.2.....', '#........'], ores: {}, mon: [['beetle', 6, 1], ['spider', 7, 0], ['spider', 8, 2]], *acts() { yield* idle(0.7); use('archer'); yield* idle(1.3); use('tome'); yield* idle(2.2); } },
   how: [
     /* 연장은 알아서 캐고 싸운다. 떼가 몰려오면 밝아진 카드를 누른다 */
     { deck: ['sword', 'miner', 'shield'], card: 'sword', clocked: true, time: 40, map: ['aa...b', '#....b', '.2...#', '...1..', '.3....', '#...cc', '##..c#'], ores: { a: 'copper', b: 'gold', c: 'iron' }, mon: [],

@@ -126,8 +126,32 @@ b,h1,h2,h3{font-weight:800}
 .pow i{display:block;flex:1;height:16px;background:linear-gradient(90deg,var(--ink) calc(var(--n)*100%),var(--gold) 0 calc(var(--m)*100%),#d9ceb0 0)}
 #about .btn{min-height:50px;height:50px;font-size:21px;grid-column:1}
 .lift{display:inline-flex;align-items:center;gap:3px;margin-right:4px}
+/* 테마를 고르는 책갈피. 고른 것은 아래 칸들과 이어져 보인다 */
+#shelf{--low:50px;--tab:36px;flex:1 1 0;min-height:calc(var(--tab) + var(--low)*3 + 22px);max-height:340px;display:flex;flex-direction:column}
+#themes{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;height:var(--tab);border-bottom:4px solid var(--floor)}
+#themes button{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;font-size:18px;font-weight:800;line-height:1;color:var(--lamp);background:linear-gradient(var(--edge) 2px,var(--mark) 2px);clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 100%,0 100%)}
+#themes button img{opacity:.85}
+#themes .now{background:var(--floor);color:var(--ink)}
+#themes .now img{opacity:1}
+#themes .fresh::before{content:'';position:absolute;right:9px;top:3px;width:15px;height:15px;background:var(--gold);clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)}
 /* 역할끼리 모아 여섯 칸 세 줄. 어두운 칸은 아직 바위에 갇힌 연장이고, 몇 층인지 적혀 있다 */
-#all{--low:52px;flex:1 1 0;min-height:calc(var(--low)*3 + 12px);display:grid;grid-template-columns:repeat(6,1fr);gap:6px;grid-auto-rows:minmax(var(--low),1fr);max-height:300px}
+#all{flex:1;min-height:0;margin-top:6px;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;grid-auto-rows:minmax(0,1fr)}
+#all.few{grid-template-columns:repeat(4,1fr);grid-template-rows:minmax(0,1fr) 42px}
+.few .tool{align-content:end;gap:2px;padding-bottom:14px;color:var(--ink)}
+#all.few .tool img{position:static;height:auto;max-height:calc(100% - 4px);max-width:100%;min-height:0;transform:none;object-fit:contain}
+.few .tool b{font-size:min(15px,4.1vw);line-height:1;white-space:nowrap;letter-spacing:-.5px}
+.few .tool.shut b{color:var(--paper)}
+.few .tool .lv{left:6px;top:6px;bottom:auto;font-size:18px}
+/* 테마의 힘. 넷을 채우면 켜진다 */
+#power{grid-column:span 2;display:grid;align-content:center;justify-items:center;gap:4px;color:var(--lamp);border:2px dashed var(--edge);min-width:0;overflow:hidden}
+#power p{display:grid;justify-items:center;font-size:min(14px,3.8vw);font-weight:800;line-height:1.12;white-space:nowrap;letter-spacing:-.4px}
+.pips{display:flex;gap:4px}
+.pips i{width:11px;height:11px;background:var(--face);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.pips .lit{background:var(--gold)}
+#power.on{border:2px solid var(--gold);color:var(--gold)}
+.few #power{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px}
+.few .pips{gap:5px}.few .pips i{width:14px;height:14px}
+.few #power p{justify-items:start;font-size:min(15px,4.1vw)}
 .tool{position:relative;overflow:hidden;height:100%;display:grid;justify-items:center;align-content:end;padding-bottom:9px}
 .tool.shut{--c:var(--mark);--l:var(--edge);--d:var(--face);color:var(--paper);align-content:center;padding-bottom:4px}
 .tool.shut img{height:min(34px,calc(100cqh - 26px));width:auto}
@@ -227,9 +251,9 @@ b,h1,h2,h3{font-weight:800}
 #sheet .four{grid-template-columns:58px 54px 54px 1fr;gap:8px}
 #sheet .btn{min-height:74px;font-size:30px}
 
-@media(max-height:700px){#box{gap:7px;padding-top:7px}.slot{height:88px}#info{height:276px}#all{--low:49px}#home{padding-top:12px}#go{gap:10px;padding:10px var(--side)}#enter{min-height:60px}#bar button{height:60px}#hand{--card:112px}}
-@media(max-height:650px){#info{height:273px}}
-@media(max-height:600px){#home h1{font-size:min(60px,16vw)}#home p{margin-top:8px}#floor{font-size:28px;line-height:30px}#goal{height:36px;font-size:21px}#hand{--card:98px}#box{gap:5px;padding-top:6px}#info{height:252px}.slot{height:70px}#all{--low:46px}#enter{min-height:54px}#bar button{height:54px}#top{height:calc(var(--st) + 46px)}}
+@media(max-height:700px){#box{gap:7px;padding-top:7px}.slot{height:82px}#info{height:262px}#shelf{--low:44px;--tab:33px}#home{padding-top:12px}#go{gap:10px;padding:10px var(--side)}#enter{min-height:60px}#bar button{height:60px}#hand{--card:112px}}
+@media(max-height:650px){#info{height:258px}.slot{height:74px}}
+@media(max-height:600px){#home h1{font-size:min(60px,16vw)}#home p{margin-top:8px}#floor{font-size:28px;line-height:30px}#goal{height:36px;font-size:21px}#hand{--card:98px}#box{gap:5px;padding-top:6px}#info{height:252px}.slot{height:66px}#shelf{--low:42px;--tab:31px}#enter{min-height:54px}#bar button{height:54px}#top{height:calc(var(--st) + 46px)}}
 @media(min-height:780px){#hand{--card:140px}.slot{height:118px}#info{height:334px}#home{padding-top:26px}#enter{min-height:76px}#bar button{height:70px}}
 @media(min-height:860px){#hand{--card:158px}}
 @media(max-width:374px){#cock{width:38px;height:38px}#sec{font-size:46px}#hud .aim{font-size:27px}#hud .goal{padding:0 8px 0 6px}}
@@ -251,7 +275,7 @@ b,h1,h2,h3{font-weight:800}
     <section id="box" hidden>
       <div id="deck"></div>
       <div id="info" class="stone white"><div class="show"><canvas id="demo" role="img"></canvas><h3 id="name" class="tag"></h3></div><div id="about" aria-live="polite"></div></div>
-      <div id="all"></div>
+      <div id="shelf"><div id="themes" role="tablist" aria-label="테마"></div><div id="all" role="tabpanel"></div></div>
     </section>
     <footer id="dock" class="rail">
       <div id="go">
@@ -289,6 +313,7 @@ b,h1,h2,h3{font-weight:800}
 </div>
 <script src="config.js"></script>
 <script src="art.js"></script>
+<script src="legend.js"></script>
 <script src="sound.js"></script>
 <script src="music.js"></script>
 <script src="band.js"></script>

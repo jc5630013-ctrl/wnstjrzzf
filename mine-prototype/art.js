@@ -271,11 +271,25 @@ const GROWN = {
 };
 for (const list of [TOOLS, GROWN]) for (const k in list) for (const w of ['body', 'edge', 'more']) if (list[k][w]) list[k][w] = list[k][w].map(wind);
 const eyeOf = (id, form = 0) => form > 1 && GROWN[id].eye || TOOLS[id].eye;
-/* 상태에 맞는 몸과 홈 */
+/* 상태에 맞는 몸과 홈. 신성과 판타지 연장은 몸과 색이 다른 조각도 함께 준다. back은 몸 뒤, front는 몸 앞, top은 눈보다도 앞에 놓인다.
+   한 조각은 { p 점들(여럿이면 묶어서), c 색, x 여기서부터 오른쪽이 어둡다(없으면 한 색으로 칠한다), lit와 shade 밝은 면과 어두운 면의 색, air 그림자가 없다 } */
+const NONE = [];
 const bodyOf = (id, s = {}) => {
   const a = s.form > 1 ? { ...TOOLS[id], ...GROWN[id] } : TOOLS[id], v = a.live ? a.live(s, s.form > 1 ? GROWN[id] : {}) : {};
-  return [v.body ? [...a.body, ...v.body.map(wind)] : a.body, v.cuts ? [...a.cuts, ...v.cuts] : a.cuts];
+  return [v.body ? [...a.body, ...v.body.map(wind)] : a.body, v.cuts ? [...a.cuts, ...v.cuts] : a.cuts, v.back || NONE, v.front || NONE, v.top || NONE];
 };
+const partsOf = L => typeof L.p[0] === 'number' ? [L.p] : L.p;
+/* 몸과 조각을 모두 합친 것. 그림자와 윤곽에 쓴다 */
+const wholeOf = (id, s) => { const [body, , ...more] = bodyOf(id, s), extra = more.flat().filter(L => !L.air); return extra.length ? [...body, ...extra.flatMap(partsOf).map(wind)] : body; };
+/* 조각 하나를 칠한다. 뒤집어 그릴 때도 빛은 왼쪽 위에서 온다 */
+function paint(g, L, s, dye) {
+  const list = partsOf(L).map(wind), k = s.flip ? -1 : 1, c = dye(L.c);
+  if (L.a) g.globalAlpha *= L.a;
+  if (L.x !== undefined) { shapes(g, list, -0.5 * k, -1.1); g.fillStyle = dye(L.lit || mix(L.c, PAPER, 0.46)); g.fill(); }
+  shapes(g, list); g.fillStyle = c; g.fill();
+  if (L.x !== undefined) { g.save(); g.clip(); cut(g, [L.x * k, -60, 60 * k, -60, 60 * k, 20, (L.x - 4.8) * k, 20], dye(L.shade || mix(L.c, s.dark, 0.42))); g.restore(); }
+  if (L.a) g.globalAlpha /= L.a;
+}
 const EYE = blob(0, 0, 1, 9, 0.2), PUPIL = blob(0, 0, 1, 7, 0.6);
 /* 눈이 표정의 전부다. look 보는 쪽(-1~1), lid 감긴 정도(0 뜸, 1 감음), slant 눈꺼풀 기울기(+면 성남), fire 눈에 붙은 파란 불(스킬을 쓸 수 있다. 값은 시각), joy 웃는 눈 */
 function drawEye(g, x, y, r, s) {
@@ -309,7 +323,7 @@ const cloth = (x, y, a, l, w, sag, t) => {
 /* 띠와 상모. s.t는 나부끼는 시각, s.wind는 달리는 정도(0~1) */
 function drawBack(g, id, s, dye) {
   const o = GROWN[id], [x, y, w] = o.neck, t = s.t || 0.7, wind = s.wind || 0, k = s.flip ? -1 : 1;
-  if (s.form > 2) {
+  if (s.form > 2 && o.crest) {
     /* 상모: 꼭대기에서 솟았다가 뒤로 길게 물결치며 흐른다. 갈수록 가늘고 끝이 갈라져 있다 */
     const [cx, cy] = o.crest, top = [], low = [], n = 12;
     for (let i = 0; i <= n; i++) {
@@ -341,7 +355,8 @@ function drawTrim(g, id, s, dye) {
 /* 연장 하나. s는 inks()에 눈 상태를 더한 것이다. form은 자란 모습(0~3)이고, flip이면 뒤집어 그리는 중이므로 어두운 면을 반대로 둔다.
    still이면 도깨비가 떠난 그냥 연장이라 눈이 없다 */
 function drawTool(g, id, s) {
-  const [body, cuts] = bodyOf(id, s), k = s.flip ? -1 : 1, dye = c => s.q ? mix(c, s.to, s.q) : c;
+  const [body, cuts, back, front, top] = bodyOf(id, s), k = s.flip ? -1 : 1, dye = c => s.q ? mix(c, s.to, s.q) : c;
+  for (const L of back) paint(g, L, s, dye);
   if (s.form) drawBack(g, id, s, dye);
   shapes(g, body, -0.5 * k, -1.1); g.fillStyle = s.lit; g.fill();
   shapes(g, body); g.fillStyle = s.col; g.fill();
@@ -350,8 +365,10 @@ function drawTool(g, id, s) {
   g.restore();
   if (s.form) drawTrim(g, id, s, dye);
   for (const p of cuts) cut(g, p, s.deep);
+  for (const L of front) paint(g, L, s, dye);
   if (s.form > 2 && !s.still) { const [x, y, r] = eyeOf(id, 3); cut(g, EYE, dye(GILT[2]), x + 0.3, y + 0.3, r * 1.46); cut(g, EYE, dye(GILT[1]), x, y, r * 1.4); }
-  if (!s.still) drawEye(g, ...eyeOf(id, s.form), s);
+  if (!s.still) drawEye(g, ...eyeOf(id, s.form), TOOLS[id].gaze ? { ...s, ...TOOLS[id].gaze } : s);
+  for (const L of top) paint(g, L, s, dye);
 }
 /* 발이 닿는 자리. 가장 짙어서 떠 보이지 않게 붙잡아 준다 */
 const TREAD = blob(0.4, -0.2, 4.4, 8, 0.2, 0.4);
@@ -360,12 +377,12 @@ function castTool(g, id, s, col) {
   g.save(); g.transform(1, 0, -SUN[0], -SUN[1], 0, 0);
   if (s.tilt) g.rotate(s.tilt);
   if (s.flip) g.scale(-1, 1);
-  shapes(g, bodyOf(id, s)[0]); g.fillStyle = col; g.fill();
+  shapes(g, wholeOf(id, s)); g.fillStyle = col; g.fill();
   g.restore();
 }
 /* 그림이 차지하는 자리 [왼쪽, 위, 오른쪽, 아래] */
 const roomOf = (id, form = 0) => {
-  const all = bodyOf(id, { form })[0].flat(), xs = all.filter((_, i) => i % 2 === 0), ys = all.filter((_, i) => i % 2);
+  const all = wholeOf(id, { form }).flat(), xs = all.filter((_, i) => i % 2 === 0), ys = all.filter((_, i) => i % 2);
   return [Math.min(...xs), Math.min(...ys) - 1.5, Math.max(...xs), Math.max(...ys)];
 };
 /* 왕관과 상모까지 넣은 맨 꼭대기. 그리는 시늉만 해서 가장 높은 점을 찾는다. 작은 그림에서 머리가 잘리지 않게 한다 */
@@ -829,7 +846,7 @@ const ASK = [strip([-2.4, -3, -1.6, -5, 1.4, -5, 2.4, -3.2, 1.6, -1.6, 0, -0.6, 
 const VEIL = { q: 5, w: 64, h: 60, x: 32, y: 52 };
 function drawVeil(g, id, form) {
   const { q, w, h, x, y } = VEIL, cv = once(`veil ${id} ${form}`, () => {
-    const c = document.createElement('canvas'), v = c.getContext('2d'), list = bodyOf(id, { form })[0]; c.width = w * q; c.height = h * q;
+    const c = document.createElement('canvas'), v = c.getContext('2d'), list = wholeOf(id, { form }); c.width = w * q; c.height = h * q;
     v.scale(q, q); v.translate(x, y); v.lineJoin = 'round';
     for (const [col, wide, o] of [['rgba(23,25,28,.55)', 2, 0.7], [PAPER, 1.7, 0]]) { v.strokeStyle = col; v.lineWidth = wide; v.setLineDash([3, 1.7]); for (const p of list) { trace(v, p, o, o); v.stroke(); } }
     v.globalCompositeOperation = 'destination-out'; shapes(v, list); v.fill();

@@ -31,6 +31,11 @@ const CFG = {
   gild: { hp: 12, gold: 22 },                      // 방망이가 바위를 바꾼 금의 단단함과 값(냥)
   rolls: 6,                                        // 맷돌이 한 번에 깔아뭉개는 몬스터 수
   snipBoss: 0.3,                                   // 엿가위가 왕지네에게 내는 상처. 다 자란 체력에서 차지하는 비율
+  holy: { r: 38, burn: 0.9, gap: 0.5 },            // 대천사의 빛기둥. 반지름, 안에 든 몬스터가 gap초마다 입는 피해(공격의 몇 배)
+  pact: 2,                                         // 대악마가 불을 지르려고 바치는 시간(초)
+  zap: 2.4,                                        // 마법 지팡이의 번개가 한 번에 주는 피해(공격의 몇 배)
+  flame: { long: 62, wide: 0.48, dur: 1 },         // 용의 알이 뿜는 불의 길이, 한쪽으로 벌어진 각(라디안), 뿜는 시간(초)
+  charge: 112,                                     // 기사 투구가 달려 나가는 거리
   size: { tool: 0.8, bug: 0.82 },                  // 화면에 보이는 연장과 몬스터의 크기 배수
   focus: 0.3,                                      // 스킬을 쓸 때 시간이 느려지는 길이(초)
   wait: 5,                                         // 처음 하는 사람에게 누를 곳을 가리키며 멈춰 있는 길이(초)
@@ -213,10 +218,25 @@ const ROLES = {
   help:  { name: '돕기',   color: '#3a9430' },   // 다른 연장을 돕는다
 };
 
+/* 테마. 연장통이 이 차례로 나뉜다. 연장마다 theme에 어느 테마인지 적고, 적지 않으면 첫 테마다.
+   한 테마로 TEAM만큼 데려가면 그 테마의 힘이 켜지고 광산의 노래가 바뀐다. text는 연장통에 두 줄로 나오는 힘의 설명이다 */
+const TEAM = 4;
+const POWER = {
+  zest: { time: 2, fast: 1.3 },   // 조선: 스킬을 쓰면 이 시간(초) 동안 모두 이 배수로 빨리 걷고 캐고 때린다
+  smite: 2.2,                     // 신성: 스킬을 쓸 때마다 내리치는 빛의 피해(데려간 연장들의 평균 공격의 몇 배)
+  third: 3,                       // 판타지: 스킬을 몇 번 쓸 때마다 마지막에 쓴 것이 바로 다시 차는가
+};
+const THEMES = {
+  joseon:  { name: '조선',   text: ['스킬을 쓰면', '모두 빨라진다'] },
+  divine:  { name: '신성',   text: ['스킬을 쓸 때마다 하늘의 빛이', '가장 센 몬스터를 내리친다'] },
+  fantasy: { name: '판타지', text: ['스킬을 세 번 쓸 때마다', '마지막에 쓴 스킬이 바로 다시 찬다'] },
+};
+
 /* hp 체력, atk 공격, gap 때리는 간격(초), range 닿는 거리, mine 1초에 캐는 힘, speed 걷는 속도, heal 한 번에 채워 주는 체력
    cool 스킬을 다시 쓰기까지 걸리는 시간(초), val 스킬 세기 [1단계 값, 한 단계마다 더하는 값], quick 한 단계마다 줄어드는 cool
    at 몇 층 바위에 갇혀 있는가(없으면 처음부터 함께한다). 그 층에서 캐내면 데려온다
    big 센 몬스터부터 고른다, dodge 맞지 않고 피할 확률, rich 캔 광물 값의 배수, push 때린 몬스터를 밀어내는 힘의 배수, blow 맞은 몬스터 둘레 이만큼 안의 몬스터도 함께 맞는다
+   air 바위 위로 날아다닌다, fork 붙어 있는 광물도 함께 캐는 힘(제 힘의 몇 배), aura 가까운 연장의 체력을 1초에 이만큼 채운다
    text는 눌러서 쓰는 스킬, self는 알아서 하는 일이다. 연장통과 멈춤 창에 한 줄씩 나오므로 스무 자 안쪽으로 짧게 쓴다 */
 const HEROES = [
   { id: 'miner',  name: '곡괭이',   role: 'dig',   hp: 70,  atk: 4,  gap: 0.8,  range: 15, mine: 7.6, speed: 36,
@@ -251,4 +271,25 @@ const HEROES = [
     cool: 27, val: [5.5, 0.3],   text: v => `남은 시간을 ${v}초 늘린다`, self: '멀리서 싸우고 광물도 캔다' },
   { id: 'gong',   name: '징',       role: 'help',  hp: 80,  atk: 7,  gap: 0.95, range: 38, mine: 3.4, speed: 32, at: 13,
     cool: 30, quick: 1, val: [1, 0], text: () => '다른 스킬을 모두 다시 채운다', self: '소리로 때리고 광물도 캔다' },
+
+  /* ---- 신성 ---- */
+  { id: 'angel',  theme: 'divine',  name: '대천사', role: 'guard', hp: 180, atk: 9,  gap: 0.9,  range: 16, mine: 2.6, speed: 35, air: true, at: 5,
+    cool: 15, val: [4, 0.3], text: v => `${v}초 동안 빛기둥 안에서는 다치지 않는다`, self: '바위를 넘어 날아와 막는다' },
+  { id: 'demon',  theme: 'divine',  name: '대악마', role: 'fight', hp: 105, atk: 16, gap: 0.8,  range: 17, mine: 2.8, speed: 38, air: true, at: 10,
+    cool: 14, val: [84, 17], text: () => `${CFG.pact}초를 바치고 몬스터를 모두 태운다`, self: '바위를 넘어 날아가 싸운다' },
+  { id: 'trident', theme: 'divine', name: '삼지창', role: 'dig',   hp: 90,  atk: 9,  gap: 0.85, range: 18, mine: 5.6, speed: 34, fork: 0.35, at: 16,
+    cool: 16, val: [14, 1.4], text: v => `땅을 갈라 모든 광물을 ${Math.round(v)}% 부순다`, self: '붙어 있는 광물도 함께 캔다' },
+  { id: 'grail',  theme: 'divine',  name: '성배',   role: 'help',  hp: 90,  atk: 9,  gap: 0.95, range: 38, mine: 3.6, speed: 33, aura: 1.6, at: 18,
+    cool: 22, quick: 0.5, val: [45, 5], text: () => '쓰러져도 한 번 일어나는 후광을 준다', self: '가까운 연장의 체력을 채워 준다' },
+
+  /* ---- 판타지 ---- */
+  { id: 'staff',  theme: 'fantasy', name: '마법 지팡이', role: 'fight', hp: 75, atk: 13, gap: 0.8, range: 56, mine: 2.8, speed: 33, at: 2,
+    cool: 12, val: [5, 0.5], text: v => `번개가 몬스터 사이를 ${Math.floor(v)}번 튄다`, self: '멀리서 빛 구슬을 쏜다' },
+  { id: 'egg',    theme: 'fantasy', name: '용의 알', role: 'dig',   hp: 150, atk: 8,  gap: 1,    range: 15, mine: 6.8, speed: 26, at: 15,
+    cool: 14, val: [52, 9],  text: () => '불을 뿜어 광물과 몬스터를 태운다', self: '걸음은 느리지만 튼튼하다' },
+  { id: 'helm',   theme: 'fantasy', name: '기사 투구', role: 'guard', hp: 190, atk: 11, gap: 0.95, range: 24, mine: 2.8, speed: 32, at: 17,
+    cool: 12, val: [52, 10], text: () => '창을 들고 달려 몬스터를 꿰뚫는다', self: '긴 창으로 찌르며 막는다' },
+  { id: 'tome',   theme: 'fantasy', name: '마도서', role: 'help',  hp: 80,  atk: 9,  gap: 0.95, range: 40, mine: 3.8, speed: 33, at: 19,
+    cool: 21, quick: 0.6, val: [1, 0], text: () => '방금 쓴 스킬을 한 번 더 쓴다', self: '책장을 날려 싸우고 캐기도 한다' },
 ];
+for (const h of HEROES) h.theme = h.theme || Object.keys(THEMES)[0];
