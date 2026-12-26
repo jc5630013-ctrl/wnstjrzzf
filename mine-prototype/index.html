@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>60초 광산</title>
-<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러. 곡괭이, 낫, 솥뚜껑, 엿가위, 도깨비방망이 같은 연장 열여섯 가운데 셋에서 다섯을 골라 덱을 짜고, 닭이 울기 전 60초 안에 광물과 몬스터 목표를 채운다. 스킬은 직접 누른다. 바위에 갇힌 연장을 캐내면 동료가 된다. 몬스터는 구멍에서 떼로 튀어나오고, 밤벌레는 시계를 뜯어 먹어 시간을 줄인다. 다섯 층마다 굴이 넓어지고, 강화하면 연장의 겉모습이 바뀐다. One-eyed Korean folk-goblin tools mine ore and fight packs of black bugs in a top-down 60-second auto battler with a hand-picked deck, tap-to-use skills and clock-eating grubs.">
+<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러. 조선(곡괭이, 낫, 솥뚜껑, 도깨비방망이), 신성(대천사, 대악마, 삼지창, 성배), 판타지(마법 지팡이, 용의 알, 기사 투구, 마도서) 세 테마의 연장 스물넷 가운데 셋에서 다섯을 골라 덱을 짜고, 닭이 울기 전 60초 안에 광물과 몬스터 목표를 채우며 스킬은 직접 누른다. 한 테마로 넷을 데려가면 그 테마의 힘이 켜지고 노래가 바뀌며, 바위에 갇힌 연장을 캐내면 동료가 되고, 몬스터 떼와 시계를 뜯어 먹는 밤벌레가 방해한다. One-eyed goblin tools of three themes (Korean folk, divine, fantasy) mine ore and fight packs of black bugs in a top-down 60-second auto battler with a hand-picked deck and tap-to-use skills.">
 <style>
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Text.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Heavy.woff2) format('woff2');font-weight:800;font-display:swap}
@@ -137,10 +137,10 @@ b,h1,h2,h3{font-weight:800}
 /* 역할끼리 모아 여섯 칸 세 줄. 어두운 칸은 아직 바위에 갇힌 연장이고, 몇 층인지 적혀 있다 */
 #all{flex:1;min-height:0;margin-top:6px;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;grid-auto-rows:minmax(0,1fr)}
 #all.few{grid-template-columns:repeat(4,1fr);grid-template-rows:minmax(0,1fr) 42px}
-.few .tool{align-content:end;gap:2px;padding-bottom:14px;color:var(--ink)}
+.few .tool{align-content:center;gap:2px;padding-bottom:14px;color:var(--ink)}
 #all.few .tool img{position:static;height:auto;max-height:calc(100% - 4px);max-width:100%;min-height:0;transform:none;object-fit:contain}
 .few .tool b{font-size:min(15px,4.1vw);line-height:1;white-space:nowrap;letter-spacing:-.5px}
-.few .tool.shut b{color:var(--paper)}
+.few .tool.shut b{color:var(--paper)}.few .tool.shut.sel b{color:var(--ink)}
 .few .tool .lv{left:6px;top:6px;bottom:auto;font-size:18px}
 /* 테마의 힘. 넷을 채우면 켜진다 */
 #power{grid-column:span 2;display:grid;align-content:center;justify-items:center;gap:4px;color:var(--lamp);border:2px dashed var(--edge);min-width:0;overflow:hidden}

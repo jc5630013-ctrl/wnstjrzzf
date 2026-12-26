@@ -343,7 +343,7 @@ function newRun(f = save.floor, show = null) {
   const m = show ? show.map : pickOne(MAPS[tierOf(f)].maps), w = m[0].length + 2, h = m.length + 2, n = w * h, zero = () => new Float32Array(n);
   enter({
     W: w, H: h, sides: [1, -1, w, -w], toy: !!show, floor: f, th: caveOf(f), clock: 0, past: 0, time: show?.time || CFG.time, late: false, gold: 0, ore: {}, kills: 0, used: 0,
-    kind: new Uint8Array(n).fill(BED), what: new Array(n).fill(null), hp: zero(), max: zero(), jolt: zero(), pits: [],
+    kind: new Uint8Array(n).fill(BED), what: new Array(n).fill(null), hp: zero(), max: zero(), jolt: zero(), loose: zero(), pits: [],
     need: show ? { ore: 99, mon: 99, ...show.need } : { ore: CFG.ore(f), mon: CFG.mon(f) }, got: { ore: 0, mon: 0 },
     heroes: show ? show.deck.map(id => born(id, 1, formOf(save.lv[id] || 1))) : save.deck.map(id => born(id, save.lv[id])),
     mon: [], pack: show ? 0 : CFG.pack(f), wave: 0, last: false, nextAt: CFG.first, door: -1, burst: [], boss: !show && f % CFG.boss === 0, nests: [], spree: 0, spreeT: 0,
@@ -437,16 +437,16 @@ function free(i) {
   $('hand').insertAdjacentHTML('beforeend', cardOf(id, lv)); flare($('hand-' + id));
 }
 
-/* 굴과 가만히 있는 광물은 한 번 그려 두고, 달라진 칸 둘레만 다시 그린다. 캐기 시작한 광물은 흔들리고 줄어들므로 매번 따로 그린다 */
+/* 굴과 가만히 있는 광물은 한 번 그려 두고, 달라진 칸 둘레만 다시 그린다. 맞고 있는 광물은 흔들리고 줄어들므로 매번 따로 그리다가, 잠잠해지면(loose) 줄어든 모습 그대로 다시 박아 둔다 */
 const oreId = (c, r) => at(c, r) === ORE ? run.what[r * W + c].id : '';
-const hurtOre = (c, r) => at(c, r) === ORE && run.hp[r * W + c] < run.max[r * W + c];
+const looseOre = (c, r) => at(c, r) === ORE && run.loose[r * W + c] > 0;
 const restOf = i => lumpsLeft(run.what[i].id, run.hp[i] / run.max[i]);
 const drawOres = (g, list, holes) => drawVeins(g, list, oreId, run.th, { holes, left: (c, r) => restOf(r * W + c), sway: (c, r) => { const j = run.jolt[r * W + c]; return j > 0 && !calm ? Math.sin(j * 80) * 1.3 : 0; } });
 function drawGround(g, box) {
   drawCave(g, W, H, (c, r) => at(c, r) === FLOOR, run.th, box);
   for (const i of run.pits) { const p = midOf(i); drawPit(g, p.x, p.y + 3.4, run.th); }
   const list = cells(i => { const c = i % W, r = i / W | 0; return run.kind[i] === ORE && (c + 1.5) * T > box[0] && (c - 0.5) * T < box[0] + box[2] && (r + 1.5) * T > box[1] && (r - 0.5) * T < box[1] + box[3]; }).map(i => [i % W, i / W | 0]);
-  drawVeins(g, list, oreId, run.th, { face: (c, r) => at(c, r + 1) === FLOOR, left: (c, r) => hurtOre(c, r) ? 0 : 9, joint: (c, r, down) => !hurtOre(c, r) && !hurtOre(down ? c : c + 1, down ? r + 1 : r) });
+  drawVeins(g, list, oreId, run.th, { face: (c, r) => at(c, r + 1) === FLOOR, left: (c, r) => looseOre(c, r) ? 0 : restOf(r * W + c), joint: (c, r, down) => !looseOre(c, r) && !looseOre(down ? c : c + 1, down ? r + 1 : r) });
 }
 function drawMap() {
   run.map = canvas(win.cv.width, win.cv.height);
@@ -489,8 +489,25 @@ const route = i => { const p = []; while (i >= 0 && prev[i] >= 0) { p.push(i); i
 
 /* 벽에 막히며 걷기 */
 const BODY = 3.4;
+/* 뛰거나 달려서 내린 자리는 벽에 딱 붙어 있을 수 있다. 몸이 벽에 걸쳐 있으면 제 칸 안으로 조금씩 빼내고 true를 준다 */
+function unpin(u, wall) {
+  let x = 0, y = 0;
+  if (wall(u.x, u.y)) {
+    const i = cellOf(u), out = run.sides.map(d => midOf(i + d)).filter(p => !wall(p.x, p.y)).sort((a, b) => far(a, u) - far(b, u))[0];
+    if (out) { x = out.x - u.x; y = out.y - u.y; }
+  } else for (const a of [-1, 1]) for (const b of [-1, 1]) {
+    const cx = u.x + a * BODY, cy = u.y + b * BODY;
+    if (!wall(cx, cy)) continue;
+    const ox = a > 0 ? cx % T : T - cx % T, oy = b > 0 ? cy % T : T - cy % T, side = wall(cx, u.y), end = wall(u.x, cy);
+    if (side || (!end && ox < oy)) x = -a * (ox + 0.01); else y = -b * (oy + 0.01);
+    if (side && end) y = -b * (oy + 0.01);
+  }
+  u.x += clamp(x, -0.9, 0.9); u.y += clamp(y, -0.9, 0.9);
+  return !!(x || y);
+}
 function walk(u, dx, dy) {
   const wall = (x, y) => u.fly || u.air ? at(Math.floor(x / T), Math.floor(y / T)) === BED : solid(Math.floor(x / T), Math.floor(y / T));
+  if (unpin(u, wall)) return;
   if (dx) {
     const x = u.x + dx, e = x + Math.sign(dx) * BODY;
     if (!wall(e, u.y - BODY) && !wall(e, u.y + BODY)) u.x = x;
@@ -571,10 +588,11 @@ function hitTile(i, pow, u) {
   const k = run.kind[i];
   if (k === FLOOR || k === BED || k === undefined) return;
   const cols = k === ORE ? GEMS[run.what[i].id].cols.slice(0, 3) : [run.th.rock, run.th.edge, run.th.face], p = midOf(i);
-  const first = k === ORE && run.hp[i] === run.max[i], had = k === ORE ? restOf(i) : 0;
-  run.hp[i] -= pow; run.jolt[i] = 0.14;
+  const first = k === ORE && run.loose[i] <= 0, had = k === ORE ? restOf(i) : 0;
+  run.hp[i] -= pow; run.jolt[i] = 0.14; if (k === ORE && u) run.loose[i] = 0.9;
   if (run.hp[i] > 0.01) {
-    if (first) repaint(i);
+    /* 스킬에 맞은 광물은 덩이 수가 줄었을 때만 다시 그린다 */
+    if (first && (u || had !== restOf(i))) repaint(i);
     if (k === ORE || Math.random() < 0.6) chips(p.x - (u ? Math.cos(u.aim) * 7 : 0), p.y - (u ? Math.sin(u.aim) * 7 : 0), cols, k === ORE ? 2 + (had - restOf(i)) * 3 : 1, 40);
     play('tick');
     return;
@@ -717,6 +735,8 @@ function stepHero(u, dt) {
   if (u.cool > 0 && (u.cool -= dt) <= 0) { u.cool = 0; u.glow = 1; play('ready'); }
   if (u.trip) return;
   if (u.away > 0) { u.away -= dt; return; }
+  /* 바위나 광물 속에 서게 되면 가장 가까운 바닥으로 뛰어나온다 */
+  if (!u.air && solid(cellOf(u) % W, cellOf(u) / W | 0)) return leap(u, beside(u, u), null);
   for (const k of ['rush', 'taunt', 'spin']) u[k] = Math.max(0, u[k] - dt);
   if (u.h.aura) for (const w of run.heroes) if (w !== u && here(w) && w.hp < w.max && far(w, u) < AURA) {
     w.hp = Math.min(w.max, w.hp + u.h.aura * grow(u.lv) * dt);
@@ -753,8 +773,8 @@ const RISE = 0.36;   // 구멍에서 튀어나와 땅에 닿기까지(초)
 const live = () => run.mon.filter(m => m.k !== GRUB);
 function spawn(k, i, n = 0, of = 1) {
   const f = run.floor, p = midOf(i), hp = k.hp * (run.toy ? 1 : CFG.monHp(f)), way = Math.atan2(H * T / 2 - p.y, W * T / 2 - p.x) + (n - (of - 1) / 2) * 0.9;
-  let d = k === BOSS ? 6 : 13;
-  if (k.dig && solid(Math.floor((p.x + Math.cos(way) * (d + BODY)) / T), Math.floor((p.y + Math.sin(way) * (d + BODY)) / T))) d = 3.5;
+  const fits = d => [-BODY, BODY].every(a => [-BODY, BODY].every(b => !solid(Math.floor((p.x + Math.cos(way) * d + a) / T), Math.floor((p.y + Math.sin(way) * d + b) / T))));
+  const d = k === BOSS ? 6 : !k.dig || fits(13) ? 13 : 3.5;
   run.mon.push({
     k, x: p.x, y: p.y, from: p, to: { x: p.x + Math.cos(way) * d, y: p.y + Math.sin(way) * d }, r: k.size, hp, max: hp, atk: k.atk * (run.toy ? 1 : CFG.monAtk(f)), mine: k.dig, speed: k.speed, fly: !k.dig,
     think: 0, path: [], foe: null, perch: 0, swing: 0.3, t: rnd(0, 9), rise: RISE, flat: 0, fling: null, up: 0, flash: 0, jolt: 0, kt: 0, kx: 0, ky: 0, lunge: 0, moving: false, aim: way,
@@ -1426,10 +1446,10 @@ function step(dt) {
   else if (run.heroes.every(u => u.down)) over(false, 'down');
   else if (run.time <= 0 && !run.scraps.some(s => s.back)) over(false, 'dawn');
 }
-/* 처음 하는 사람에게는 글 대신 손가락이 누를 곳을 가리킨다. 싸울 떼가 나왔을 때의 스킬 카드와 처음 솟은 밤벌레다 */
+/* 처음 하는 사람에게는 글 대신 손가락이 누를 곳을 가리킨다. 싸울 떼가 나왔을 때의 스킬 카드, 갇힌 연장, 처음 솟은 밤벌레다. 밤벌레가 가장 급하다 */
 function teach() {
   const h = run.hint, u = h?.id && run.heroes.find(v => v.id === h.id);
-  if (h && (h.id ? save.know >= KNOW || !here(u) || u.cool > 0 : h.cage ? !run.cage || run.cage.call : save.met || !run.mon.some(biting))) run.hint = null;
+  if (h && (h.id ? save.know >= KNOW || !here(u) || u.cool > 0 : h.cage ? !run.cage || run.cage.call || (!save.met && run.mon.some(biting)) : save.met || !run.mon.some(biting))) run.hint = null;
   if (run.hint || run.focus) return;
   if (!save.met && run.mon.some(biting)) run.hint = { t: 0 };
   else if (run.cage && !save.poke && !run.cage.call && run.past > 1) run.hint = { cage: true, t: 0 };
@@ -1574,7 +1594,12 @@ function fx(dt) {
   run.fires = run.fires.filter(f => f.t < 0.95);
   for (const o of run.halves) o.t += dt / 0.8;
   run.halves = run.halves.filter(o => o.t < 1);
-  for (let i = 0; i < N; i++) if (run.jolt[i] > 0) run.jolt[i] -= dt;
+  let set = false;
+  for (let i = 0; i < N; i++) {
+    if (run.jolt[i] > 0) run.jolt[i] -= dt;
+    /* 한동안 안 맞은 광물은 한 번에 하나씩 굴 그림에 다시 박는다 */
+    if (run.loose[i] > 0 && (run.loose[i] -= dt) <= 0 && run.kind[i] === ORE) { if (set) run.loose[i] = 0.001; else { set = true; repaint(i); } }
+  }
   for (const b of run.bits) {
     b.life -= dt; b.a += b.va * dt;
     if (b.up) { b.z += b.vz * dt; continue; }
@@ -1877,7 +1902,7 @@ function drawRun() {
   for (const o of run.trips) if (o.area && (o.kind === 'bore' ? !o.back : o.t < FUSE)) zone(g, o.area, o.u.skin.col, 0.42);
   const worn = [];
   for (let i = 0; i < N; i++) {
-    if (hurtOre(i % W, i / W | 0)) worn.push([i % W, i / W | 0]);
+    if (looseOre(i % W, i / W | 0)) worn.push([i % W, i / W | 0]);
     else if (run.kind[i] === ROCK && run.hp[i] < run.max[i]) drawCrack(g, i % W, i / W | 0, 1 - run.hp[i] / run.max[i], th.face);
   }
   if (worn.length) drawOres(g, worn, false);
