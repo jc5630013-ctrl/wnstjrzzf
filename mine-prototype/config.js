@@ -29,13 +29,13 @@ const CFG = {
   cage: f => 44 + f * 7,                            // 연장을 가둔 바위의 단단함. 줄이면 금방 캐낸다
   hire: f => 40 + f * 40,                          // 지하 f층 바위에서 꺼낸 연장을 데려오는 값(냥). 꺼낸 판에는 값을 받지 않고 함께 싸운다
   join: lv => Math.max(1, Math.floor(lv) - 1),     // 꺼낸 연장이 몇 단계인가. lv는 지금 데려가는 연장들의 평균 단계다
-  gild: { hp: 12, gold: 22 },                      // 방망이가 바위를 바꾼 금의 단단함과 값(냥)
+  gild: { hp: 12, gold: 22 },                      // 방망이가 만든 무른 금의 단단함과 값(냥)
   rolls: 6,                                        // 맷돌이 한 번에 깔아뭉개는 몬스터 수
   snipBoss: 0.3,                                   // 엿가위가 왕지네에게 내는 상처. 다 자란 체력에서 차지하는 비율
   holy: { r: 38, burn: 0.9, gap: 0.5 },            // 대천사의 빛기둥. 반지름, 안에 든 몬스터가 gap초마다 입는 피해(공격의 몇 배)
   pact: 2,                                         // 대악마가 불을 지르려고 바치는 시간(초)
   zap: 2.4,                                        // 마법 지팡이의 번개가 한 번에 주는 피해(공격의 몇 배)
-  flame: { long: 62, wide: 0.48, dur: 1 },         // 용의 알이 뿜는 불의 길이, 한쪽으로 벌어진 각(라디안), 뿜는 시간(초)
+  dragon: { speed: 150, wide: 17, many: 3, ore: 3.6, mon: 2.6 },   // 용의 알에서 나온 용. 나는 빠르기, 불이 닿는 반지름, 한꺼번에 태우는 광물 수, 1초에 광물을 태우는 힘(캐기의 몇 배), 몬스터를 태우는 힘(공격의 몇 배)
   charge: 112,                                     // 기사 투구가 달려 나가는 거리
   size: { tool: 0.8, bug: 0.82 },                  // 화면에 보이는 연장과 몬스터의 크기 배수
   focus: 0.3,                                      // 스킬을 쓸 때 시간이 느려지는 길이(초)
@@ -252,33 +252,33 @@ const THEMES = {
    air 바위 위로 날아다닌다, fork 붙어 있는 광물도 함께 캐는 힘(제 힘의 몇 배), aura 가까운 연장의 체력을 1초에 이만큼 채운다
    text는 눌러서 쓰는 스킬, self는 알아서 하는 일이다. 연장통과 멈춤 창에 한 줄씩 나오므로 스무 자 안쪽으로 짧게 쓴다 */
 const HEROES = [
-  { id: 'miner',  name: '곡괭이',   role: 'dig',   hp: 70,  atk: 4,  gap: 0.8,  range: 15, mine: 7.6, speed: 36,
+  { id: 'miner',  name: '곡괭이',   role: 'dig',   hp: 70,  atk: 4,  gap: 0.8,  range: 15, mine: 8.2, speed: 36,
     cool: 14, val: [5, 0.7],  text: v => `${v}초 동안 세 배로 빨리 캔다`, self: '가까운 광물을 알아서 캔다' },
   { id: 'bomber', name: '폭탄',     role: 'dig',   hp: 65,  atk: 5,  gap: 0.9,  range: 15, mine: 4.5, speed: 34,
-    cool: 15, quick: 0.5, val: [62, 7],  text: () => '광물이 몰린 아홉 칸을 터뜨린다', self: '가까운 광물을 알아서 캔다' },
+    cool: 15, quick: 0.5, val: [70, 15],  text: () => '광물이 몰린 아홉 칸을 터뜨린다', self: '가까운 광물을 알아서 캔다' },
   { id: 'mole',   name: '삽',       role: 'dig',   hp: 60,  atk: 4,  gap: 0.7,  range: 15, mine: 5.6, speed: 44, at: 4,
     cool: 13, quick: 0.3, val: [2, 0], text: v => `가장 비싼 광물 ${Math.floor(v)}개를 바로 캐 온다`, self: '빨라서 먼 광물도 금방 캔다' },
   { id: 'club',   name: '방망이',   role: 'dig',   hp: 95,  atk: 7,  gap: 0.9,  range: 16, mine: 5.6, speed: 32, rich: 1.4, at: 7,
-    cool: 15, val: [3, 0.3], text: v => `둘레의 바위 ${Math.floor(v)}개를 금으로 바꾼다`, self: '광물을 캐면 엽전을 더 번다' },
+    cool: 15, val: [4, 0.34], text: v => `광물 ${Math.floor(v)}개를 무른 금으로 바꾼다`, self: '광물을 캐면 엽전을 더 번다' },
   { id: 'robot',  name: '드릴',     role: 'dig',   hp: 110, atk: 6,  gap: 1,    range: 16, mine: 8.4, speed: 20, at: 19,
-    cool: 17, val: [58, 8],  text: () => '광물이 많은 한 줄을 끝까지 뚫는다', self: '가장 잘 캐지만 걸음이 느리다' },
+    cool: 17, val: [62, 12],  text: () => '광물이 많은 한 줄을 끝까지 뚫는다', self: '가장 잘 캐지만 걸음이 느리다' },
   { id: 'sword',  name: '낫',       role: 'fight', hp: 115, atk: 11, gap: 0.65, range: 16, mine: 2.9, speed: 38,
     cool: 10, val: [36, 7],   text: () => '뛰어들어 둘레의 몬스터를 벤다', self: '몬스터를 쫓아가서 싸운다' },
   { id: 'archer', name: '새총',     role: 'fight', hp: 80,  atk: 12, gap: 0.72, range: 62, mine: 2.8, speed: 34,
     cool: 12, val: [38, 9],   text: () => '모든 몬스터에게 돌을 퍼붓는다', self: '멀리서 몬스터를 쏜다' },
   { id: 'snips',  name: '엿가위',   role: 'fight', hp: 100, atk: 16, gap: 0.85, range: 16, mine: 2.9, speed: 38, big: true, at: 3,
     cool: 11, val: [1, 0.3],  text: v => `가장 센 몬스터 ${Math.floor(v)}마리를 두 동강 낸다`, self: '센 몬스터부터 쫓아가 싸운다' },
-  { id: 'mage',   name: '부채',     role: 'fight', hp: 70,  atk: 28, gap: 1.35, range: 54, mine: 2.8, speed: 30, blow: 17, at: 8,
+  { id: 'mage',   name: '부채',     role: 'fight', hp: 75,  atk: 31, gap: 1.35, range: 54, mine: 2.8, speed: 30, blow: 17, at: 8,
     cool: 14, val: [3.5, 0.3], text: v => `모든 몬스터를 ${v}초 동안 얼린다`, self: '바람으로 여럿을 함께 때린다' },
   { id: 'shield', name: '솥뚜껑',   role: 'guard', hp: 210, atk: 6,  gap: 0.9,  range: 15, mine: 2.9, speed: 32,
     cool: 15, val: [5, 0.35], text: v => `${v}초 동안 몬스터를 다 끌어모은다`, self: '앞에서 몬스터를 막아 준다' },
   { id: 'hat',    name: '갓',       role: 'guard', hp: 150, atk: 8,  gap: 0.85, range: 15, mine: 2.9, speed: 34, dodge: 0.35, at: 11,
     cool: 17, val: [4, 0.3],  text: v => `몬스터가 ${v}초 동안 아무도 못 찾는다`, self: '앞에서 막고 가끔 피한다' },
-  { id: 'mill',   name: '맷돌',     role: 'guard', hp: 260, atk: 12, gap: 1.2,  range: 17, mine: 2.4, speed: 23, at: 16,
+  { id: 'mill',   name: '맷돌',     role: 'guard', hp: 260, atk: 14, gap: 1.2,  range: 17, mine: 2.4, speed: 23, at: 16,
     cool: 13, val: [42, 9],   text: () => '굴러가서 몬스터를 깔아뭉갠다', self: '느리지만 가장 튼튼하게 막는다' },
-  { id: 'healer', name: '주전자',   role: 'help',  hp: 75,  atk: 4,  gap: 1,    range: 34, mine: 3.4, speed: 34, heal: 7,
-    cool: 17, val: [35, 4],   text: v => `모두 ${Math.round(v)}% 회복, 쓰러진 하나를 깨운다`, self: '다친 연장의 체력을 채워 준다' },
-  { id: 'broom',  name: '빗자루',   role: 'help',  hp: 85,  atk: 7,  gap: 0.8,  range: 19, mine: 3.4, speed: 36, push: 2.4, at: 14,
+  { id: 'healer', name: '주전자',   role: 'help',  hp: 85,  atk: 6,  gap: 0.9,  range: 34, mine: 4.4, speed: 34, heal: 7,
+    cool: 16, val: [38, 4],   text: v => `모두 ${Math.round(v)}% 회복, 쓰러진 하나를 깨운다`, self: '다친 연장의 체력을 채워 준다' },
+  { id: 'broom',  name: '빗자루',   role: 'help',  hp: 90,  atk: 8,  gap: 0.8,  range: 19, mine: 4,   speed: 36, push: 2.4, at: 14,
     cool: 14, val: [18, 5],   text: () => '몬스터와 밤벌레를 다 쓸어 낸다', self: '때릴 때마다 몬스터를 밀어낸다' },
   { id: 'clock',  name: '모래시계', role: 'help',  hp: 85,  atk: 10, gap: 0.9,  range: 40, mine: 4.4, speed: 34, at: 17,
     cool: 27, val: [5.5, 0.3],   text: v => `남은 시간을 ${v}초 늘린다`, self: '멀리서 싸우고 광물도 캔다' },
@@ -289,20 +289,20 @@ const HEROES = [
   { id: 'angel',  theme: 'divine',  name: '대천사', role: 'guard', hp: 185, atk: 10, gap: 0.9,  range: 16, mine: 2.6, speed: 36, air: true, at: 5,
     cool: 15, val: [4, 0.3], text: v => `${v}초 동안 빛기둥 안에서는 다치지 않는다`, self: '바위를 넘어 날아와 막는다' },
   { id: 'demon',  theme: 'divine',  name: '대악마', role: 'fight', hp: 105, atk: 16, gap: 0.8,  range: 17, mine: 2.8, speed: 38, air: true, at: 10,
-    cool: 13, val: [92, 19], text: () => `${CFG.pact}초를 바치고 몬스터를 모두 태운다`, self: '바위를 넘어 날아가 싸운다' },
+    cool: 13, val: [98, 21], text: () => `${CFG.pact}초를 바치고 몬스터를 모두 태운다`, self: '바위를 넘어 날아가 싸운다' },
   { id: 'trident', theme: 'divine', name: '삼지창', role: 'dig',   hp: 90,  atk: 9,  gap: 0.85, range: 18, mine: 5.6, speed: 34, fork: 0.35, at: 13,
-    cool: 16, val: [14, 1.4], text: v => `땅을 갈라 모든 광물을 ${Math.round(v)}% 부순다`, self: '붙어 있는 광물도 함께 캔다' },
-  { id: 'grail',  theme: 'divine',  name: '성배',   role: 'help',  hp: 90,  atk: 9,  gap: 0.95, range: 38, mine: 3.6, speed: 33, aura: 2, at: 15,
+    cool: 30, quick: 0.8, val: [50, 0], text: () => '땅을 갈라 모든 광물을 반으로 쪼갠다', self: '붙어 있는 광물도 함께 캔다' },
+  { id: 'grail',  theme: 'divine',  name: '성배',   role: 'help',  hp: 95,  atk: 10, gap: 0.95, range: 38, mine: 4,   speed: 33, aura: 2.4, at: 15,
     cool: 20, quick: 0.5, val: [45, 5], text: () => '쓰러져도 한 번 일어나는 후광을 준다', self: '가까운 연장의 체력을 채워 준다' },
 
   /* ---- 판타지 ---- */
   { id: 'staff',  theme: 'fantasy', name: '마법 지팡이', role: 'fight', hp: 75, atk: 12, gap: 0.82, range: 56, mine: 2.8, speed: 33, at: 2,
     cool: 12, val: [5, 0.5], text: v => `번개가 몬스터 사이를 ${Math.floor(v)}번 튄다`, self: '멀리서 빛 구슬을 쏜다' },
   { id: 'egg',    theme: 'fantasy', name: '용의 알', role: 'dig',   hp: 140, atk: 8,  gap: 1,    range: 15, mine: 6.6, speed: 26, at: 9,
-    cool: 15, val: [50, 9],  text: () => '불을 뿜어 광물과 몬스터를 태운다', self: '걸음은 느리지만 튼튼하다' },
+    cool: 18, val: [5, 0.1], text: v => `용이 깨어나 ${v}초 동안 광물을 태운다`, self: '걸음은 느리지만 튼튼하다' },
   { id: 'helm',   theme: 'fantasy', name: '기사 투구', role: 'guard', hp: 180, atk: 8,  gap: 0.95, range: 24, mine: 2.4, speed: 32, at: 6,
     cool: 14, val: [40, 8],  text: () => '창을 들고 달려 몬스터를 꿰뚫는다', self: '긴 창으로 찌르며 막는다' },
-  { id: 'tome',   theme: 'fantasy', name: '마도서', role: 'help',  hp: 80,  atk: 8,  gap: 0.95, range: 40, mine: 3.6, speed: 33, at: 12,
+  { id: 'tome',   theme: 'fantasy', name: '마도서', role: 'help',  hp: 80,  atk: 8,  gap: 0.95, range: 40, mine: 4,   speed: 33, at: 12,
     cool: 23, quick: 0.6, val: [1, 0], text: () => '방금 쓴 스킬을 한 번 더 쓴다', self: '책장을 날려 싸우고 캐기도 한다' },
 ];
 for (const h of HEROES) h.theme = h.theme || Object.keys(THEMES)[0];

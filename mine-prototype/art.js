@@ -272,15 +272,17 @@ const GROWN = {
 for (const list of [TOOLS, GROWN]) for (const k in list) for (const w of ['body', 'edge', 'more']) if (list[k][w]) list[k][w] = list[k][w].map(wind);
 const eyeOf = (id, form = 0) => form > 1 && GROWN[id].eye || TOOLS[id].eye;
 /* 상태에 맞는 몸과 홈. 신성과 판타지 연장은 몸과 색이 다른 조각도 함께 준다. back은 몸 뒤, front는 몸 앞, top은 눈보다도 앞에 놓인다.
+   live가 whole을 주면 몸이 통째로 바뀐 것이다(알에서 나온 용). 그때는 눈의 자리(eye)와 그늘이 지는 자리(dark)도 함께 준다. 빈 껍데기는 눈이 없다
    한 조각은 { p 점들(여럿이면 묶어서), c 색, x 여기서부터 오른쪽이 어둡다(없으면 한 색으로 칠한다), lit와 shade 밝은 면과 어두운 면의 색, air 그림자가 없다 } */
 const NONE = [];
 const bodyOf = (id, s = {}) => {
   const a = s.form > 1 ? { ...TOOLS[id], ...GROWN[id] } : TOOLS[id], v = a.live ? a.live(s, s.form > 1 ? GROWN[id] : {}) : {};
+  if (v.whole) return [v.whole.map(wind), v.cuts || NONE, v.back || NONE, v.front || NONE, v.top || NONE, v.eye || NONE, v.dark];
   return [v.body ? [...a.body, ...v.body.map(wind)] : a.body, v.cuts ? [...a.cuts, ...v.cuts] : a.cuts, v.back || NONE, v.front || NONE, v.top || NONE];
 };
 const partsOf = L => typeof L.p[0] === 'number' ? [L.p] : L.p;
 /* 몸과 조각을 모두 합친 것. 그림자와 윤곽에 쓴다 */
-const wholeOf = (id, s) => { const [body, , ...more] = bodyOf(id, s), extra = more.flat().filter(L => !L.air); return extra.length ? [...body, ...extra.flatMap(partsOf).map(wind)] : body; };
+const wholeOf = (id, s) => { const [body, , back, front, top] = bodyOf(id, s), extra = [...back, ...front, ...top].filter(L => !L.air); return extra.length ? [...body, ...extra.flatMap(partsOf).map(wind)] : body; };
 /* 조각 하나를 칠한다. 뒤집어 그릴 때도 빛은 왼쪽 위에서 온다 */
 function paint(g, L, s, dye) {
   const list = partsOf(L).map(wind), k = s.flip ? -1 : 1, c = dye(L.c);
@@ -290,7 +292,7 @@ function paint(g, L, s, dye) {
   if (L.x !== undefined) { g.save(); g.clip(); cut(g, [L.x * k, -60, 60 * k, -60, 60 * k, 20, (L.x - 4.8) * k, 20], dye(L.shade || mix(L.c, s.dark, 0.42))); g.restore(); }
   if (L.a) g.globalAlpha /= L.a;
 }
-const EYE = blob(0, 0, 1, 9, 0.2), PUPIL = blob(0, 0, 1, 7, 0.6);
+const EYE = blob(0, 0, 1, 9, 0.2), PUPIL = blob(0, 0, 1, 7, 0.6), SLIT = [0, -1.62, 0.62, -0.5, 0.66, 0.4, 0, 1.62, -0.62, 0.46, -0.6, -0.5];
 /* 눈이 표정의 전부다. look 보는 쪽(-1~1), lid 감긴 정도(0 뜸, 1 감음), slant 눈꺼풀 기울기(+면 성남), fire 눈에 붙은 파란 불(스킬을 쓸 수 있다. 값은 시각), joy 웃는 눈 */
 function drawEye(g, x, y, r, s) {
   const lid = s.lid || 0;
@@ -307,7 +309,7 @@ function drawEye(g, x, y, r, s) {
   cut(g, EYE, s.white || PAPER, x, y, r);
   g.save(); trace(g, EYE, x, y, r); g.clip();
   const lx = (s.look ? s.look[0] : 0.5) * r * 0.42, ly = (s.look ? s.look[1] : 0) * r * 0.42;
-  cut(g, PUPIL, s.iris || INK, x + lx, y + ly, r * 0.55);
+  cut(g, s.slit ? SLIT : PUPIL, s.iris || INK, x + lx, y + ly, r * 0.55);
   cut(g, PUPIL, PAPER, x + lx - r * 0.2, y + ly - r * 0.2, r * 0.14);
   const down = lid * 2 + 0.22, t = s.slant || 0;
   cut(g, [-1.3, -1.6, 1.3, -1.6, 1.3, -1 + down + t, -1.3, -1 + down - t], s.shade, x, y, r);
@@ -355,19 +357,19 @@ function drawTrim(g, id, s, dye) {
 /* 연장 하나. s는 inks()에 눈 상태를 더한 것이다. form은 자란 모습(0~3)이고, flip이면 뒤집어 그리는 중이므로 어두운 면을 반대로 둔다.
    still이면 도깨비가 떠난 그냥 연장이라 눈이 없다 */
 function drawTool(g, id, s) {
-  const [body, cuts, back, front, top] = bodyOf(id, s), k = s.flip ? -1 : 1, dye = c => s.q ? mix(c, s.to, s.q) : c;
+  const [body, cuts, back, front, top, eye, dark = 3.4] = bodyOf(id, s), k = s.flip ? -1 : 1, dye = c => s.q ? mix(c, s.to, s.q) : c;
   for (const L of back) paint(g, L, s, dye);
-  if (s.form) drawBack(g, id, s, dye);
+  if (s.form && !eye) drawBack(g, id, s, dye);
   shapes(g, body, -0.5 * k, -1.1); g.fillStyle = s.lit; g.fill();
   shapes(g, body); g.fillStyle = s.col; g.fill();
   g.save(); g.clip();
-  cut(g, [3.4 * k, -30, 30 * k, -30, 30 * k, 4, -1.4 * k, 4], s.shade);
+  cut(g, [dark * k, -30, 40 * k, -30, 40 * k, 4, (dark - 4.8) * k, 4], s.shade);
   g.restore();
-  if (s.form) drawTrim(g, id, s, dye);
+  if (s.form && !eye) drawTrim(g, id, s, dye);
   for (const p of cuts) cut(g, p, s.deep);
   for (const L of front) paint(g, L, s, dye);
-  if (s.form > 2 && !s.still) { const [x, y, r] = eyeOf(id, 3); cut(g, EYE, dye(GILT[2]), x + 0.3, y + 0.3, r * 1.46); cut(g, EYE, dye(GILT[1]), x, y, r * 1.4); }
-  if (!s.still) drawEye(g, ...eyeOf(id, s.form), TOOLS[id].gaze ? { ...s, ...TOOLS[id].gaze } : s);
+  if (s.form > 2 && !s.still && !(eye && !eye.length)) { const [x, y, r] = eye || eyeOf(id, 3); cut(g, EYE, dye(GILT[2]), x + 0.3, y + 0.3, r * 1.46); cut(g, EYE, dye(GILT[1]), x, y, r * 1.4); }
+  if (!s.still && !(eye && !eye.length)) drawEye(g, ...(eye || eyeOf(id, s.form)), TOOLS[id].gaze ? { ...s, ...TOOLS[id].gaze } : s);
   for (const L of top) paint(g, L, s, dye);
 }
 /* 발이 닿는 자리. 가장 짙어서 떠 보이지 않게 붙잡아 준다 */
@@ -715,7 +717,7 @@ function drawCrack(g, c, r, q, col) {
 
 /* ---------- 광물 ----------
    바위 틈에 박힌 덩어리들이다. 같은 광물이 이웃하면 틈이 이어져 한 줄기가 되고, 덩어리 모양은 칸마다 다르다.
-   캐는 만큼 작은 덩어리부터 떨어져 나간다 */
+   캐는 만큼 작은 덩어리부터 떨어져 나가고, 남은 덩어리에는 금이 간다. 마지막 덩어리는 쪼개진 채 흔들린다 */
 const LIGHT = [-0.6, -0.8];
 /* 깎인 덩어리. 변마다 빛을 받는 만큼 네 단계로 칠한다. cols는 밝은 색부터 어두운 색까지 */
 const chunk = (x, y, rx, ry, seed, cols, n = 7) => {
@@ -777,6 +779,25 @@ const made = new Map();
 const once = (key, f) => { if (!made.has(key)) made.set(key, f()); return made.get(key); };
 const lumpOf = (id, s) => once(`${id} ${s}`, () => GEMS[id].lump(s));
 const pour = (g, list, x = 0, y = 0, dark = null) => { for (const [p, col] of list) cut(g, p, dark ? mix(col, dark, 0.42) : col, x, y); };
+/* 얼마나 캤는지에 따라 남은 덩이에 가는 금의 수. 캘수록 늘어난다 */
+const cracksOf = wear => wear < 0.06 ? 0 : wear < 0.45 ? 1 : 2;
+/* 금이 간 덩이 하나. 금은 틈과 같은 색이라 덩이 밖으로 조금 나가도 보이지 않는다. 마지막 덩이(last)는 아예 둘로 쪼개져 벌어진다. key가 같으면 한 번 잰 것을 다시 쓴다 */
+const flawOf = (key, list, many, last, seed) => once(key, () => {
+  const xs = [], ys = []; for (const [p] of list) p.forEach((v, i) => (i % 2 ? ys : xs).push(v));
+  const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys), cx = (l + r) / 2, cy = (t + b) / 2, R = Math.max(r - l, b - t) / 2 + 0.4, a = 1.1 + spot(seed, 3, 60) * 0.9, c = Math.cos(a), s = Math.sin(a), lines = [];
+  for (let n = last ? 1 : 0; n < (R > 3.6 ? many : 1); n++) {
+    const e = a + n * 1.15, p = Math.cos(e), q = Math.sin(e), o = (spot(seed, n, 61) - 0.5) * R * 0.5, k = R * 0.3;
+    lines.push(strip([cx - p * R - q * o, cy - q * R + p * o, cx - p * R * 0.34 - q * (o + k), cy - q * R * 0.34 + p * (o + k), cx + p * R * 0.3 - q * (o - k * 0.7), cy + q * R * 0.3 + p * (o - k * 0.7), cx + p * R - q * o, cy + q * R + p * o], 1.25 - n * 0.15));
+  }
+  /* 쪼개진 두 쪽: 어디로 벌어지는가와, 그 쪽만 남기는 가위 자리 */
+  const half = [-1, 1].map(m => { const x = -s * m, y = c * m, k = 30, j = 0.3 * R; return { x: x * 1.2, y: y * 1.2, p: [cx - c * k, cy - s * k, cx - c * j - s * 1.1, cy - s * j + c * 1.1, cx + c * j + s * 1.1, cy + s * j - c * 1.1, cx + c * k, cy + s * k, cx + c * k + x * k, cy + s * k + y * k, cx - c * k + x * k, cy - s * k + y * k] }; });
+  return { lines, half };
+});
+function pourWorn(g, list, x, y, many, last, seed, col, key) {
+  const o = flawOf(`${key} ${many} ${last ? 1 : 0}`, list, many, last, seed), body = () => { pour(g, list, x, y); for (const p of o.lines) cut(g, p, col, x, y); };
+  if (!last) return body();
+  for (const h of o.half) { g.save(); g.translate(h.x, h.y); trace(g, h.p, x, y); g.clip(); body(); g.restore(); }
+}
 /* 단추와 숫자 옆에 쓰는 광물 하나 */
 const drawGem = (g, id) => { for (const p of lumpOf(id, GEMS[id].icon)) pour(g, p); };
 /* 남은 양이 rate(0~1)일 때 몇 덩어리가 남는가 */
@@ -814,12 +835,13 @@ function drawVeinFace(g, id, c, r, th) {
   [[0.3 + spot(c, r, 140) * 0.12, 3.2, 0], [0.62 + spot(c, r, 141) * 0.14, 5.4, 7]].forEach(([t, y, n]) => pour(g, once(`${id} bit ${s + n}`, () => GEMS[id].bit(s + n, GEMS[id].cols)), a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + y, th.face));
   g.restore();
 }
-/* 한 칸의 덩어리들. 위로는 솟아도 되지만 옆과 아래는 바위에 가려진다. n은 남은 덩어리 수 */
-function drawLump(g, id, c, r, gap, same, n = 9, dx = 0) {
+/* 한 칸의 덩어리들. 위로는 솟아도 되지만 옆과 아래는 바위에 가려진다. n은 남은 덩어리 수, wear는 캔 정도, dark는 금의 색 */
+function drawLump(g, id, c, r, gap, same, n = 9, dx = 0, wear = 0, dark = INK) {
   const x = c * 16 + 8, y = r * 16 + 8, up = same(c, r - 1) ? 0 : 5, keep = LAST[id].slice(0, n);
   g.save(); g.beginPath();
   ringOf(g, gap.map(p => [p[0], p[1] - (p[1] < y - 3 ? up : 0)])); g.clip();
-  lumpOf(id, (c * 31 + r * 17) % 40).forEach((p, i) => { if (keep.includes(i)) pour(g, p, x + dx, y); });
+  const many = cracksOf(wear), s = (c * 31 + r * 17) % 40;
+  lumpOf(id, s).forEach((p, i) => { if (keep.includes(i)) many ? pourWorn(g, p, x + dx, y, many, n === 1, s * 7 + i, dark, `${id} ${s} ${i}`) : pour(g, p, x + dx, y); });
   g.restore();
 }
 /* 오른쪽이나 아래 칸과 이어 주는 작은 조각. gaps는 두 칸의 틈이고, 그 밖으로 나가면 자른다 */
@@ -828,11 +850,11 @@ function drawJoint(g, id, c, r, down, gaps) {
   g.save(); g.beginPath(); for (const q of gaps) ringOf(g, q); g.clip();
   pour(g, once(`${id} bit ${s}`, () => GEMS[id].bit(s, GEMS[id].cols)), p[0], p[1] + (down ? 0 : 1.4)); g.restore();
 }
-/* idAt(c, r)는 그 칸의 광물 이름이나 빈 값이다. cells의 칸들만 그린다. left(c, r)는 남은 덩어리 수(0이면 틈만), sway(c, r)는 옆으로 흔들린 거리, face(c, r)는 벽 앞면이 보이는 칸인가 */
-function drawVeins(g, cells, idAt, th, { holes = true, left = () => 9, sway = () => 0, joint = () => true, face = () => false } = {}) {
+/* idAt(c, r)는 그 칸의 광물 이름이나 빈 값이다. cells의 칸들만 그린다. left(c, r)는 남은 덩어리 수(0이면 틈만), wear(c, r)는 캔 정도(0~1), sway(c, r)는 옆으로 흔들린 거리, face(c, r)는 벽 앞면이 보이는 칸인가 */
+function drawVeins(g, cells, idAt, th, { holes = true, left = () => 9, wear = () => 0, sway = () => 0, joint = () => true, face = () => false } = {}) {
   const list = cells.map(([c, r]) => { const id = idAt(c, r), same = (a, b) => idAt(a, b) === id; return { c, r, id, same, gap: gapOf(c, r, same) }; });
   if (holes) { drawGaps(g, list.map(o => o.gap), th); for (const o of list) if (face(o.c, o.r)) drawVeinFace(g, o.id, o.c, o.r, th); }
-  for (const o of list) { const n = left(o.c, o.r); if (n) drawLump(g, o.id, o.c, o.r, o.gap, o.same, n, sway(o.c, o.r)); }
+  for (const o of list) { const n = left(o.c, o.r); if (n) drawLump(g, o.id, o.c, o.r, o.gap, o.same, n, sway(o.c, o.r), wear(o.c, o.r), th.face); }
   for (const { c, r, id, same } of list) for (const [a, b, down] of [[c, r, 0], [c, r, 1], [c - 1, r, 0], [c, r - 1, 1]]) if (same(a, b) && same(down ? a : a + 1, down ? b + 1 : b) && joint(a, b, down)) drawJoint(g, id, a, b, down, [gapOf(a, b, same), gapOf(down ? a : a + 1, down ? b + 1 : b, same)]);
 }
 
