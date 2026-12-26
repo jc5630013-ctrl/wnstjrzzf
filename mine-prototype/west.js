@@ -1,79 +1,109 @@
-/* 서부 테마 연장의 그림. 그림 규칙과 좌표는 art.js와 같고(발끝이 (0,0), 위가 -, 오른쪽을 본다), legend.js의 도구를 함께 쓴다 */
+/* 서부 테마 연장의 그림과 연출. 자라면 카우보이 모자를 쓴다.
+   그림 규칙과 좌표는 art.js와 같고(발끝이 (0,0), 위가 -, 오른쪽을 본다), legend.js의 도구를 함께 쓴다 */
 
 /* 고리 모양으로 늘어선 점들 */
 const orbit = (x, y, r, n, t = 0) => Array.from({ length: n }, (_, i) => { const a = t + i / n * Math.PI * 2; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; });
-/* 음표. 꼬리가 하나 달렸다 */
-const NOTE = [-2.6, 2.2, -1.4, 0.8, 0.4, 0.6, 0.4, -6.4, 4, -4.8, 3.6, -2.4, 1.8, -3.4, 1.8, 2.4, 0.2, 3.8, -2, 3.6];
-/* 바퀴. a만큼 구른 모습이고 살은 여덟이다 */
-const SPOKES = 8;
-const tyreOf = (y, r, w) => [halo(0, y, r, r, w, 16), blob(0, y, 6, 10)], spokesOf = (y, r, a = 0) => orbit(0, y, 1, SPOKES, a).map(([c, v]) => strip([c * 4.4, y + (v - y) * 4.4, c * (r - 0.4), y + (v - y) * (r - 0.4)], 2.3));
-/* 사금 접시의 옆모습. 넓고 얕은 그릇이다 */
-const BOWL = [-13.4, -21, -12.6, -15.6, -9.2, -10.4, -4.4, -7.8, 4.6, -7.9, 9.3, -10.5, 12.7, -15.8, 13.6, -21.2];
-const GRIP = [-4, 0, 3.6, 0, 3, -2.6, 4.4, -8.4, 3.4, -11, -3.2, -10.6, -2.8, -7, -4.6, -2.4];
-const BARREL = [4.6, -21.6, 19.6, -21.4, 19.8, -16, 5.6, -15.2];
-const HARP = [-13.6, -21.8, -12.4, -23, 12.6, -23.4, 13.8, -22.2, 13.6, -8.6, 12.4, -7.6, -12.6, -7.4, -13.7, -8.4];
-
+const WOOD = ['#c98a4e', '#8a4f26', '#5c3015', '#3b1d0c'], HATS = ['#a8632a', '#7c4318', '#c98a4e', '#4a2610'], BONE = ['#fffaf0', '#efe2c4', '#c3ae86', '#7d6a48'], ROPE = ['#f0cf8e', '#c99a50', '#8f6426'];
+/* 카우보이 모자의 조각들. (x, y)는 챙의 가운데, a는 기울기, k는 크기 */
+const hatOf = (x, y, k = 1, a = 0, cols = HATS, star = true) => {
+  const at = p => turned(p, x, y, a, k), brim = [-12.4, -2.6, -10.4, 1.4, -5, 3.2, 5, 3.2, 10.4, 1.4, 12.4, -2.8, 8.4, -0.6, 5.4, -0.2, -5.4, -0.2, -8.4, -0.6], top = [-6.2, 0.4, -5.6, -7.6, -3.6, -10.8, -0.8, -9.2, 1.4, -9.3, 4, -11, 5.8, -7.6, 6.4, 0.4];
+  return [{ p: at(top.map((v, i) => v - (i % 2 ? 0.8 : 0.4))), c: cols[2] }, { p: at(top), c: cols[0] }, { p: at([1.8, 0.4, 2, -9.2, 4, -11, 5.8, -7.6, 6.4, 0.4]), c: cols[1] }, { p: at([-6.1, -0.4, -5.9, -3.4, 6, -3.5, 6.3, -0.4]), c: cols[3] },
+    { p: at(brim), c: cols[1] }, { p: at([-12.4, -2.6, -8.4, -0.6, -5.4, -0.2, 5.4, -0.2, 8.4, -0.6, 12.4, -2.8, 9.6, 0.4, 4.6, 1.5, -4.6, 1.5, -9.6, 0.4]), c: cols[2] },
+    ...(star ? [{ p: at(orbit(0, 0, 1, 10, -Math.PI / 2).flatMap(([u, v], i) => { const r = i % 2 ? 1.1 : 2.6; return [u * r, -2 + v * r]; })), c: GOLD }] : [])];
+};
+const COLT = {
+  grip: [-1.6, -13.4, -2.2, -9.6, -3.5, -5.6, -2.8, -2.6, -0.2, 0, -10.8, 0, -11.4, -2.8, -10.4, -6.8, -8.9, -10.6, -9.3, -14.4],
+  frame: [-9.4, -14.6, -9.4, -19.6, -7.6, -22.6, -4.6, -24, 8.6, -24, 8.6, -12.8, 3.4, -11.8, -1.4, -12.2, -8.6, -13],
+  drum: [-5.4, -23.4, -4, -24.9, 6.6, -24.9, 8.2, -23.2, 8.2, -13.4, 6.6, -11.8, -4, -11.8, -5.4, -13.4],
+  barrel: [8.2, -23.4, 27.6, -23.4, 27.6, -18.6, 8.2, -18.4], rod: [8.2, -18.8, 20.6, -19, 21.4, -17.6, 20.4, -16, 8.2, -15.8],
+  sight: [23, -23, 24, -26.4, 26.4, -26.4, 26.6, -23], hammer: [-8.8, -19, -10.4, -22.2, -13.2, -24, -14, -26.4, -11.4, -26.6, -9.2, -24.8, -6.6, -22.6],
+};
+/* 별. 한 뿔을 밝은 면과 어두운 면 둘로 나눠 깎는다 */
+const starOf = (x, y, R, r, a = -Math.PI / 2, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const b = a + i / n * Math.PI, q = i % 2 ? r : R; return [x + Math.cos(b) * q, y + Math.sin(b) * q]; });
+const DOME = [-16.8, -23.2, -16.2, -25.8, -4.2, -26.4, -3, -23.6];
+/* 천 띠를 두르지 않는 연장. 자란 모습은 live가 그린다 */
+const BARE = [0, 4000, 0.01], plainOf = id => ({ sash: GOLD, neck: BARE, eye: TOOLS[id].eye, body: TOOLS[id].body, cuts: TOOLS[id].cuts, edge: [], more: [] });
+/* 덩치가 큰 연장을 줄여서 다른 연장과 크기를 맞춘다. fit은 [크기 배수, 옆으로 옮기는 길이]다 */
+const refit = id => {
+  const T = TOOLS[id], [k, dx] = T.fit, live = T.live, at = p => typeof p[0] === 'number' ? p.map((v, i) => i % 2 ? v * k : v * k + dx) : p.map(at), part = L => ({ ...L, p: at(L.p), ...(L.x === undefined ? null : { x: L.x * k + dx }) });
+  Object.assign(T, { body: at(T.body), cuts: at(T.cuts), eye: [T.eye[0] * k + dx, T.eye[1] * k, T.eye[2] * k], top: T.top * k });
+  if (live) T.live = (s, o) => { const v = live(s, o); for (const w in v) v[w] = w === 'body' || w === 'cuts' ? at(v[w]) : v[w].map(part); return v; };
+};
 Object.assign(TOOLS, {
-  /* 사금 접시. 물과 금가루가 담겨 출렁인다. slosh는 물이 넘치는 정도 */
-  pan: { act: 'bump', eye: [0.4, -14, 4], top: -26,
-    body: [FOOT, stick(-6), BOWL], cuts: [nick(-9.4, -11.2, -5.4, -9, 1), nick(5.8, -9.2, 9.8, -11.6, 1)],
+  /* 육혈포 */
+  gun: { act: 'aim', eye: [0.4, -18.3, 4.5], top: -28, fit: [0.86, -4.6],
+    body: [COLT.frame, COLT.barrel, COLT.rod, COLT.sight, COLT.hammer, halo(2.4, -9.6, 4.6, 4, 1.5, 12), COLT.grip],
+    cuts: [nick(1.9, -12.4, 0.9, -7.4, 1.6)],
     live(s) {
-      const g = s.form > 1, z = g ? 1.12 : 1, m = metal(s), t = beatOf(s), v = Math.sin(t * 5) * 0.8, up = (s.slosh || 0) * 7;
-      const water = big([-11.8, -21.4, -8, -22.8 - v - up * 0.5, -3.4, -21.8 + v - up, 1.6, -23 - v * 0.6 - up * 0.7, 6.8, -22 + v - up, 11.8, -22.2 - up * 0.3, 11.4, -19.6, -11.2, -19.4], z);
+      const g = s.form > 1, top3 = s.form > 2, m = metal(s), lo = s.shade || '#7d1a31', dk = s.dark || INK, lit = s.lit || '#f0a0ae';
+      const drum = COLT.drum, hi = g ? m[0] : lit, mid = g ? m[1] : mix(s.col || '#c2284a', lit, 0.36), low = g ? m[2] : lo;
       return {
-        back: [{ p: big([-13.2, -20.8, -8, -24, 8.4, -24.2, 13.4, -21, 8, -18.4, -8, -18.2], z), c: s.deep || '#7a2f06' }, { p: water, c: '#8fd8ee' }, { p: big([-9.8, -21.2, -5.6, -22 - up * 0.6, -1, -21.4 - up * 0.4, -5, -20.4], z), c: '#e4f7fb' },
-          { p: [[-5.6, -22.6], [2.2, -23.2], [7.6, -22.4]].map(([x, y], i) => blob(x * z, (y - up + Math.sin(t * 6 + i * 2) * 0.7) * z, 1.5, 6, 0.3)), c: GOLD }, ...(s.form > 2 ? [{ p: orbit(0, -27, 13, 5, 3.5 + t * 0.4).map(([x, y]) => star4(x, -30 + (y + 27) * 0.3, 1.7)), c: '#ffe58c', air: true }] : [])],
-        front: [{ p: big([-14.2, -21.8, 14.4, -22, 13.8, -18.8, -13.6, -18.6], z), c: g ? m[1] : '#f6b27a' }, { p: big([4, -21.9, 14.4, -22, 13.8, -18.8, 3.4, -18.7], z), c: g ? m[2] : '#b8541a' }, { p: big([-14.2, -21.8, 14.4, -22, 14.2, -21, -14, -20.8], z), c: g ? m[0] : '#ffd9b4' }],
+        front: [
+          { p: COLT.grip, c: WOOD[1] }, { p: [-9.3, -14.4, -5.8, -14, -6.4, -10.4, -7.8, -6.4, -8.6, -2.6, -8.4, 0, -10.8, 0, -11.4, -2.8, -10.4, -6.8, -8.9, -10.6], c: WOOD[0] }, { p: [-1.6, -13.4, -2.2, -9.6, -3.5, -5.6, -2.8, -2.6, -0.2, 0, -4, 0, -5, -3, -5, -6.4, -3.8, -10, -3.6, -13.6], c: WOOD[2] },
+          { p: blob(-6.4, -7.4, 1.4, 7), c: GOLD }, { p: [-11.6, -1.7, -1.2, -1.7, -0.2, 0, -11.2, 0], c: g ? m[2] : WOOD[3] },
+          { p: [8.2, -23.4, 27.6, -23.4, 27.6, -21.8, 8.2, -21.8], c: lit }, { p: [8.2, -19.6, 27.6, -19.8, 27.6, -18.4, 8.2, -18.2], c: lo }, { p: block(25, -24, 28, -18, 0.4), c: g ? m[1] : lo }, { p: block(25, -24, 28, -22.2, 0.4), c: hi }, { p: block(27.2, -22.4, 28.2, -19.4, 0.3), c: dk },
+          { p: drum, c: mid }, { p: [-4.6, -24.2, -4, -24.9, 6.6, -24.9, 8.2, -23.2, 8.2, -22, -5.4, -22.2, -5.4, -23.4], c: hi }, { p: [-5.4, -14.8, 8.2, -14.8, 8.2, -13.4, 6.6, -11.8, -4, -11.8, -5.4, -13.4], c: low },
+          { p: [[5, -21.6, 5.8, -22.4, 8.2, -22.4, 8.2, -20.4, 5.8, -20.4], [5.6, -19, 6.4, -19.6, 8.2, -19.6, 8.2, -17.2, 6.4, -17.2, 5.6, -18], [5, -15.4, 5.8, -16.2, 8.2, -16.2, 8.2, -14.4, 5.8, -14.4]], c: dk },
+          ...(top3 ? [{ p: [star4(16.4, -20.7, 1.6), star4(20.8, -20.7, 1.1), star4(12.2, -20.7, 1.1)], c: GOLD }] : []),
+        ],
+        top: g ? hatOf(-0.6, -23.6, top3 ? 1.02 : 0.94, -0.1, top3 ? ['#33363d', '#1d1f24', '#5a606b', GOLD] : HATS, !top3) : [],
       };
     } },
-  /* 육혈포. 눈 둘레에 총알 여섯 발이 꽂혀 있다. load는 남은 총알 수, kick은 반동 */
-  gun: { act: 'aim', eye: [-0.6, -16.4, 3.9], top: -27,
-    body: [FOOT, GRIP, halo(5.6, -9.4, 3.8, 3.4, 1.5, 9), BARREL, blob(-0.6, -16.4, 9.4, 12), [-6.4, -20.8, -11.4, -26, -13.6, -24.6, -12, -21.6, -8.4, -17]],
-    cuts: [nick(-2.6, -8.4, 1.8, -8.6, 0.9), nick(-2.8, -5.6, 1.6, -5.8, 0.9)],
+  /* 기관차 */
+  pan: { act: 'bump', eye: [3.4, -13.2, 4.4], top: -30, fit: [0.86, -2.2],
+    body: [block(-15, -24, -4.6, -7, 0.6), block(-5.4, -18.6, 13, -7, 1.6), [15, -8, 24.6, 0, 11.8, 0, 12.4, -8]], cuts: [],
     live(s) {
-      const g = s.form > 1, m = metal(s), z = g ? 1.1 : 1, n = s.load ?? 6, holes = orbit(-0.6, -16.4, 6.7, 6, -Math.PI / 2 + (6 - n) * Math.PI / 3), far1 = s.form > 2 ? 4 : g ? 2 : 0;
+      const g = s.form > 1, m = metal(s), t = beatOf(s), dk = s.dark || INK, lit = s.lit || '#f6b27a', lo = s.shade || '#8a3c10', deep = s.deep || '#5a2608', a = t * 5;
+      const wheel = (x, y, r) => [{ p: blob(x, y, r + 0.6, 12), c: dk }, { p: blob(x, y, r - 0.7, 12), c: g ? m[1] : lo }, { p: [0, 1, 2].map(n => strip([x - Math.cos(a + n * 1.047) * (r - 1), y - Math.sin(a + n * 1.047) * (r - 1), x + Math.cos(a + n * 1.047) * (r - 1), y + Math.sin(a + n * 1.047) * (r - 1)], 1.1)), c: dk }, { p: blob(x, y, 1.3, 7), c: GOLD }];
+      const puff = [0, 1, 2, 3].map(i => { const q = (t * 0.5 + i / 4) % 1; return blob(14.2 - q * (s.trail || 17), -31 - q * (s.puff ?? 11), 1.8 + q * 4.6, 8, i); });
       return {
-        front: [{ p: holes.map(([x, y]) => blob(x * z, y * z, 1.8, 7, 0.2)), c: s.dark || INK }, ...(n ? [{ p: holes.slice(0, n).map(([x, y]) => blob(x * z, y * z, 1.25, 6, 0.2)), c: GOLD }] : []),
-          { p: big([9, -21.8, 19.8, -21.6, 19.9, -19.8, 9.2, -19.9], z), c: g ? m[0] : s.lit || '#f0a0ae' }],
-        top: [{ p: [big([17.4, -22.8, 21.6 + far1, -22.8, 21.8 + far1, -14.8, 17.6, -14.9], z)], c: g ? m[1] : s.shade || '#7d1a31' }, { p: big([17.4, -17.4, 21.7 + far1, -17.2, 21.8 + far1, -14.8, 17.6, -14.9], z), c: g ? m[2] : s.deep || '#5a1020' }, { p: blob((21.4 + far1) * z, -18.8 * z, 1.5, 7), c: s.dark || INK }],
+        back: s.still ? [] : [{ p: puff, c: '#d9d2c4', air: true }, { p: puff.map(p => p.map((v, i) => i % 2 ? v - 0.8 : v - 0.6)), c: '#fbf6ea', air: true }],
+        front: [
+          { p: block(-15, -8.8, 16.4, -5.8, 0.5), c: deep }, { p: block(-12.6, -20.8, -7.2, -14.6, 0.5), c: dk }, { p: block(-12, -20.2, -7.8, -15.2, 0.4), c: GOLD }, { p: [-12, -20.2, -9.4, -20.2, -11, -15.2, -12, -15.2], c: '#fff0a8' },
+          { p: DOME, c: g ? m[2] : deep }, { p: [-16.8, -23.9, -16.2, -25.8, -4.2, -26.4, -3, -24.3], c: g ? m[1] : lo },
+          { p: [-4.6, -18.6, 12.4, -18.6, 13, -17, -5.4, -17], c: lit }, { p: [block(-3.6, -18.8, -1.9, -7.2), block(8.2, -18.8, 9.9, -7.2)], c: g ? m[1] : GOLD }, { p: [-1.6, -18.6, -1.2, -21.4, 0.6, -22.8, 3, -22.8, 4.6, -21.4, 5, -18.6], c: g ? m[1] : GOLD }, { p: [2, -22.8, 3, -22.8, 4.6, -21.4, 5, -18.6, 2.6, -18.6], c: g ? m[2] : '#c47c0c' },
+          { p: block(12, -19.6, 16.6, -6.4, 0.8), c: dk }, { p: block(12, -19.6, 13.4, -6.4, 0.5), c: '#4a5058' },
+          { p: [12.2, -19.4, 12.2, -22.6, 8.6, -28.4, 19.4, -28.4, 15.8, -22.6, 15.8, -19.4], c: dk }, { p: [12.2, -19.4, 12.2, -22.6, 8.6, -28.4, 11.4, -28.4, 13.4, -22.6, 13.4, -19.4], c: '#4a5058' }, { p: block(7.8, -30, 20.2, -27.8, 0.6), c: g ? m[1] : lo }, { p: block(7.8, -30, 20.2, -29, 0.4), c: g ? m[0] : lit },
+          { p: block(16.6, -18.6, 20.6, -13.4, 0.6), c: g ? m[2] : deep }, { p: blob(20, -16, 2.5, 9), c: GOLD }, { p: blob(20.2, -16.2, 1.4, 8), c: '#fff6d0' },
+          { p: [16, -7.2, 18.4, -5.2, 17.4, -0.6, 14.4, -0.6], c: lit }, { p: [nick(17.4, -6.4, 15.8, 0.2, 1.1), nick(19.8, -4.4, 18.6, 0.2, 1.1), nick(22, -2.6, 21.4, 0.2, 1)], c: deep }, { p: [12, -1.4, 24.8, -1.4, 25.4, 0, 11.6, 0], c: g ? m[1] : dk },
+          ...wheel(-9.4, -4.6, 4.8), ...wheel(1.2, -4.6, 4.8), ...wheel(9.8, -3, 3.1),
+          { p: strip([-9.4 + Math.cos(a) * 2.2, -4.6 + Math.sin(a) * 2.2, 1.2 + Math.cos(a) * 2.2, -4.6 + Math.sin(a) * 2.2], 1.7), c: g ? m[0] : '#f0d79e' },
+        ],
       };
     } },
-  /* 마차 바퀴. 가운데 바퀴통에 눈이 있다. roll은 구른 각도 */
-  wheel: { act: 'bump', eye: [0.2, -15.2, 4], top: -30,
-    body: [FOOT, ...tyreOf(-15, 13, 3.6)], cuts: [],
+  /* 보안관 별 */
+  wheel: { act: 'bump', eye: [0, -14, 4.6], top: -30, fit: [0.94, 0],
+    body: [starOf(0, -14, 15.2, 7.4).flat(), ...starOf(0, -14, 15, 7).filter((_, i) => !(i % 2)).map(([x, y]) => blob(x, y, 2.7, 9))], cuts: [],
     live(s) {
-      const g = s.form > 1, m = metal(s), a = s.roll || 0, y = g ? -16.4 : -15, r = g ? 14.4 : 13;
+      const g = s.form > 1, top3 = s.form > 2, m = metal(s), R = 13.6, r = 6.2, pts = starOf(0, -14, R, r), lit = s.lit || '#9fc0ff', col = s.col || '#2f64c8', lo = s.shade || '#1d3f8c', deep = s.deep || '#142c62', rim = top3 ? GILT : g ? STEEL : [GOLD, '#e0a010', '#a86a08'];
+      const face = pts.map(([x, y], i) => { const [u, v] = pts[(i + 1) % 10], mx = (x + u) / 2, my = (y + v) / 2 + 14, d = -mx * 0.75 - my; return { p: [0, -14, x, y, u, v], c: d > 5 ? mix(lit, PAPER, 0.25) : d > 0.5 ? lit : d > -5 ? col : lo }; });
       return {
-        body: spokesOf(y, r, a),
-        back: s.form > 2 ? [{ p: orbit(0, y, r + 0.6, 8, a + 0.39).map(([x, v]) => { const c = x / (r + 0.6), q = (v - y) / (r + 0.6); return [x - q * 2.6, v + c * 2.6, x + c * 5.4, v + q * 5.4, x + q * 2.6, v - c * 2.6]; }), c: m[1] }] : [],
-        front: [{ p: halo(0, y, r + 0.4, r + 0.4, 1.7, 16), c: g ? m[1] : '#9fc0ff' }, { p: halo(0, y, r + 0.4, r + 0.4, 1.7, 8, -0.7, 2.1), c: g ? m[2] : s.shade || '#1d3f8c' }, { p: orbit(0, y, r - 1.6, SPOKES, a).map(([x, v]) => blob(x, v, 0.95, 6)), c: g ? m[0] : '#dbe7ff' }, { p: halo(0, y, 6, 6, 1.1, 12), c: g ? m[1] : '#9fc0ff' }],
+        front: [{ p: starOf(0, -14, 15.4, 7.6).flat(), c: rim[1] }, { p: starOf(-0.5, -14.7, 15, 7.3).flat(), c: rim[0] }, { p: starOf(0.5, -13.6, 14.6, 7.2).flat(), c: rim[2] }, ...face,
+          { p: starOf(0, -14, 15.1, 7).filter((_, i) => !(i % 2)).map(([x, y]) => blob(x, y, 2.6, 9)), c: rim[1] }, { p: starOf(-0.5, -14.6, 15.1, 7).filter((_, i) => !(i % 2)).map(([x, y]) => blob(x, y, 1.6, 8)), c: rim[0] },
+          { p: blob(0, -14, 7, 14), c: rim[2] }, { p: blob(-0.3, -14.3, 6.5, 14), c: rim[0] }, { p: blob(0, -14, 5.8, 14), c: deep }],
+        top: g ? hatOf(-1.4, -25.2, 0.86, -0.16, top3 ? ['#33363d', '#1d1f24', '#5a606b', GOLD] : HATS, false) : [],
       };
     } },
-  /* 하모니카. 구멍 줄이 입처럼 보인다. blow는 불고 있는 정도 */
-  harp: { act: 'wave', eye: [0.2, -17.8, 3.9], top: -27,
-    body: [FOOT, stick(-6), HARP], cuts: [],
+  /* 현상 수배지. 게시판에 단검으로 꽂혀 있고, 제 얼굴이 걸려 있다 */
+  harp: { act: 'wave', eye: [-0.2, -15, 4.9], top: -38, fit: [0.88, 0],
+    body: [[-2.6, 0, 5, 0, 4.6, -2, 2.6, -3.4, 2.6, -8, -2.6, -8, -2.4, -3], [-12.4, -5.4, -12.8, -18, -12.4, -31, 0, -31.8, 12.6, -31, 12.9, -18, 12.4, -5.2, 0, -4.6]], cuts: [],
     live(s) {
-      const g = s.form > 1, m = metal(s), z = g ? 1.1 : 1, t = beatOf(s), v = s.blow || 0;
-      return {
-        front: [{ p: big([-13.6, -13, 13.7, -13.2, 13.6, -8.6, -13.7, -8.4], z), c: '#f3e6c0' }, { p: [-10.4, -6.2, -2, 2.2, 6.4, 10.6].map((x, i) => big(block(x - 1.4, -12.2 - (v ? Math.max(0, Math.sin(t * 16 + i * 1.3)) * 0.5 : 0), x + 1.4, -9.4, 0.5), z)), c: s.dark || INK },
-          { p: [big([-13.8, -23.2, -10.4, -23.4, -10.6, -7.2, -13.9, -7.2], z), big([10.6, -23.6, 13.9, -23.4, 14, -7.4, 10.8, -7.4], z)], c: g ? m[1] : '#a8e29a' }, { p: [big([12.4, -23.6, 13.9, -23.4, 14, -7.4, 12.6, -7.4], z), big([-11.6, -23.4, -10.4, -23.4, -10.6, -7.2, -11.8, -7.2], z)], c: g ? m[2] : '#2a7a22' }],
-        top: [...(v || s.form > 2 ? [{ p: [0, 1, 2].map(i => { const q = (t * 0.7 + i / 3) % 1; return turned(NOTE, (i - 1) * 9 + Math.sin(q * 6 + i) * 2.4, (-27 - q * 11) * z, Math.sin(q * 5 + i) * 0.3, (0.62 + (v ? 0.16 : 0)) * Math.min(1, (1 - q) * 4)); }), c: s.form > 2 ? GOLD : PAPER, air: true }] : [])],
-      };
+      const g = s.form > 1, m = metal(s), v = Math.sin((s.t || 0) * 3) * 0.5, ink = '#5a1a12',
+        paper = [-10, -29.4, -5, -30, 0.4, -29.4, 5.6, -30, 10, -29.2, 10.4, -21, 9.8, -14, 10.4 + v, -9.6, 7.4 + v, -6.6 + v * 0.4, 3.4, -6.9, -0.4, -5.8, -4.6, -6.8, -9.8, -6, -10.4, -13, -9.8, -21];
+      const say = (x, y, k) => [strip([x + 3.4 * k, y, x + 2.2 * k, y + 2.4 * k, x, y + 4 * k], 1.5 * k), strip([x + 3.4 * k, y + 0.4 * k, x + 4.6 * k, y + 2.6 * k, x + 6.8 * k, y + 4 * k], 1.5 * k), block(x - 0.4 * k, y + 4.9 * k, x + 7.2 * k, y + 6.3 * k), block(x + 2.7 * k, y + 5.6 * k, x + 4.1 * k, y + 8.8 * k),
+        block(x + 9 * k, y - 0.4 * k, x + 10.4 * k, y + 7.8 * k), block(x + 12.4 * k, y - 0.4 * k, x + 13.8 * k, y + 7.8 * k), block(x + 9.4 * k, y + 2.8 * k, x + 13.4 * k, y + 4.1 * k), block(x + 9.4 * k, y + 6.5 * k, x + 13.4 * k, y + 7.8 * k), block(x + 14.9 * k, y - 0.2 * k, x + 16.2 * k, y + 8.2 * k), block(x + 15.4 * k, y + 3.4 * k, x + 18.2 * k, y + 4.7 * k), block(x + 17.6 * k, y - 0.8 * k, x + 18.9 * k, y + 8.8 * k)];
+      return { front: [
+        { p: [nick(-12, -18.4, 12.4, -18.2, 0.8)], c: s.deep || INK }, { p: paper.map((q, i) => i % 2 ? q + 1 : q + 0.8), c: s.deep || INK }, { p: paper, c: g ? '#f6e4b4' : BONE[1] }, { p: [5.6, -30, 10, -29.2, 10.4, -21, 9.8, -14, 10.4 + v, -9.6, 7.4 + v, -6.6 + v * 0.4, 5, -6.8, 7.6, -14, 6.8, -22], c: BONE[2] },
+        { p: [10.4 + v, -9.6, 7.4 + v, -6.6 + v * 0.4, 6.6, -9.8], c: BONE[0] }, { p: say(-8.3, -28, 0.76), c: ink },
+        { p: blob(-6.2, -8.8, 1.7, 8), c: '#a86a08' }, { p: blob(-6.4, -9, 1.1, 7), c: GOLD }, { p: [block(-3.4, -9.6, 5.4, -8, 0.3)], c: ink }, { p: [blob(7.6, -19.6, 1, 6), blob(-7.8, -13.4, 0.9, 6)], c: INK }],
+        top: [{ p: [8.2, -28.8, 10.8, -28.2, 8.2, -24], c: STEEL[1], air: true }, { p: [9.8, -28.4, 10.8, -28.2, 8.2, -24], c: STEEL[2], air: true }, { p: [6.9, -30.2, 12.1, -29.2, 11.8, -27.8, 6.8, -28.6], c: g ? m[1] : GOLD, air: true }, { p: [8.7, -29.7, 11, -29.3, 13.2, -35.6, 10.9, -36.3], c: WOOD[1], air: true }, { p: [8.7, -29.7, 9.6, -29.5, 11.9, -36, 10.9, -36.3], c: WOOD[0], air: true },
+          ...(g ? hatOf(-6.4, -30.6, 0.62, -0.26, s.form > 2 ? ['#33363d', '#1d1f24', '#5a606b', GOLD] : HATS, false) : [])] };
     } },
 });
+for (const id of ['pan', 'gun', 'wheel', 'harp']) { refit(id); TOOLS[id].body = TOOLS[id].body.map(wind); GROWN[id] = plainOf(id); }
 
-Object.assign(GROWN, {
-  pan: { sash: BLUE, neck: [0, -6.2, 3.4], eye: [0.5, -15.6, 4.4], wide: 1.1,
-    body: [FOOT, stick(-6), big(BOWL, 1.12)], cuts: [nick(-10.4, -12.6, -6, -10, 1.1), nick(6.4, -10.2, 11, -13, 1.1)],
-    edge: [[-10.4, -11.8, -5, -8.8, 5.2, -8.9, 10.5, -11.9, 6, -11.2, -5.8, -11.1]], more: [[-15, -23.4, -20.4, -22, -19.4, -17.6, -14.4, -18.6], [15.2, -23.6, 20.6, -22.2, 19.6, -17.8, 14.6, -18.8]] },
-  gun: { sash: GOLD, neck: [-0.2, -8.8, 4.4], eye: [-0.6, -18, 4.3],
-    body: [FOOT, ...[GRIP, halo(5.6, -9.4, 3.8, 3.4, 1.5, 9), BARREL, blob(-0.6, -16.4, 9.4, 12), [-6.4, -20.8, -11.4, -26, -13.6, -24.6, -12, -21.6, -8.4, -17]].map(p => big(p, 1.1))],
-    cuts: [], edge: [big([-4, 0, 3.6, 0, 3, -2.6, -4.4, -2.4], 1.1)], more: [[-8.4, -23.6, -14.4, -29.6, -16.4, -27.4, -13.4, -23.4, -10, -20.4], [8.6, -23.8, 11.6, -28.4, 14.2, -23.8]] },
-  wheel: { sash: ROSE, neck: [0, -2.6, 4], eye: [0.2, -16.6, 4.4], body: [FOOT, ...tyreOf(-16.4, 14.4, 4)], cuts: [], edge: [], more: [] },
-  harp: { sash: PAPER, neck: [0, -6.4, 3.4], eye: [0.2, -19.6, 4.3], wide: 1.1,
-    body: [FOOT, stick(-6), big(HARP, 1.1)], cuts: [], edge: [], more: [[-6.8, -25.4, -4.4, -30.4, -1.6, -25.6], [-2.6, -25.6, 0.4, -33, 3.4, -25.8], [2.2, -25.8, 5.2, -30.8, 7.6, -25.8]] },
-});
-for (const id of ['pan', 'gun', 'wheel', 'harp']) for (const list of [TOOLS, GROWN]) for (const w of ['body', 'edge', 'more']) if (list[id][w]) list[id][w] = list[id][w].map(wind);
+/* 총구와 포구의 자리. 쏘는 연장이 겨눈 쪽으로 기울면 함께 돈다 */
+const MUZZLE = { gun: [19.6, -18.1] };
 
 /* ---------- 테마의 표시 ---------- 서부는 별을 단 카우보이 모자 */
 EMBLEM.west = g => {
@@ -84,19 +114,19 @@ EMBLEM.west = g => {
 };
 
 /* ---------- 스킬 연출 ---------- */
-const WATER = ['#8fd8ee', '#e4f7fb', '#3f9cc0'], TRACK = ['#8a5a30', '#4a2c14', '#c9d3d8'];
+const STEAM = ['#fbf6ea', '#d9d2c4', '#a9a294'], TRACK = ['#8a5a30', '#4a2c14', '#c9d3d8'];
 /* 작은 마차 바퀴. (x, y)는 가운데, k는 크기(1이면 반지름 8), a는 구른 각도 */
 function drawRim(g, x, y, k, a, skin) {
   cut(g, halo(0, 0, 8.7, 8.7, 3.4, 12), skin.dark || INK, x, y, k); cut(g, blob(0, 0, 3.4, 8), skin.dark || INK, x, y, k);
   for (let n = 0; n < 3; n++) { const c = Math.cos(a + n * 1.047) * 7, s = Math.sin(a + n * 1.047) * 7; cut(g, strip([-c, -s, c, s], 2), skin.col, x, y, k); }
   cut(g, halo(0, 0, 8, 8, 2.3, 12), skin.lit, x, y, k); cut(g, halo(0, 0, 8, 8, 2.3, 7, -0.6, 2.1), skin.col, x, y, k); cut(g, blob(0, 0, 2.4, 8), GOLD, x, y, k);
 }
-/* 둘러선 바퀴들이 바닥에 남기는 자국. q는 세워진 정도 */
+/* 둘러선 별들이 바닥에 남기는 자국. q는 세워진 정도 */
 function drawFortFoot(g, x, y, r, q, skin) {
   const k = r * (0.5 + q * 0.5);
   g.globalAlpha = 0.18 * q; cut(g, blob(x, y, k, 20, 0.1, SQUASH), skin.lit); g.globalAlpha = 0.9 * q; cut(g, halo(x, y, k, k * SQUASH, 2.8, 24), skin.deep || INK); cut(g, halo(x, y, k - 0.8, (k - 0.8) * SQUASH, 1.1, 24), skin.lit); g.globalAlpha = 1;
 }
-/* 둘러선 바퀴 하나하나의 자리 [x, y, 크기, 구른 각도]. 연장과 몬스터 사이에 앞뒤 차례대로 세운다 */
+/* 둘러선 별 하나하나의 자리 [x, y, 크기, 돈 각도]. 연장과 몬스터 사이에 앞뒤 차례대로 세운다 */
 const rimsAt = (x, y, r, t) => { const big1 = r > 26, n = big1 ? 9 : 3, k = big1 ? 0.74 : 0.5; return Array.from({ length: n }, (_, i) => { const a = i / n * 6.283 + t * (big1 ? 0.9 : 2.4); return [x + Math.cos(a) * r, y + Math.sin(a) * r * SQUASH, k, a * r / 8]; }); };
 /* 뾰족뾰족한 불꽃. n은 뿔의 수, dip은 뿔 사이가 들어간 정도 */
 const flareOf = (x, y, r, n, dip, a = 0) => { const p = []; for (let i = 0; i < n * 2; i++) { const b = a + i / n * Math.PI, l = r * (i % 2 ? dip : i % 4 ? 0.72 : 1); p.push(x + Math.cos(b) * l, y + Math.sin(b) * l); } return p; };
@@ -113,27 +143,6 @@ function drawSight(g, x, y, q, a = 1) {
   const r = 8.4 + (1 - q) * 16; g.globalAlpha = a;
   for (const [w, col] of [[3, INK], [1.5, RED]]) { cut(g, halo(x, y, r + w / 2 - 1, r + w / 2 - 1, w, 18), col); for (const [c, s] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) cut(g, strip([x + c * (r - 3.6), y + s * (r - 3.6), x + c * (r + 3.8 + w * 0.2), y + s * (r + 3.8 + w * 0.2)], w), col); }
   g.globalAlpha = 1;
-}
-/* 하모니카에서 나온 음표 */
-const drawNote = (g, x, y, k, a, col) => { cut(g, turned(NOTE, x + 0.9, y + 1, a, k), 'rgba(15,17,20,.45)'); cut(g, turned(NOTE, x, y, a, k), col); };
-/* 잠든 몬스터 위로 떠오르는 숨. deep이면 맞아도 깨지 않는 잠이라 금빛이다 */
-function drawSnooze(g, x, y, t, deep) {
-  for (let n = 0; n < 2; n++) { const q = (t * 0.55 + n / 2) % 1, k = (0.42 + q * 0.42) * Math.min(1, (1 - q) * 5, q * 8), px = x + 3 + Math.sin(q * 5 + n * 2) * 2.6 + q * 5, py = y - q * 13; if (k < 0.05) continue; for (const [d, col] of [[0.9, INK], [0, deep ? GOLD : PAPER]]) cut(g, ZED, col, px + d, py + d, k); }
-}
-/* 굴을 휩쓰는 강물. x는 앞머리, way는 흐르는 쪽, [l, t0, r, b0]은 굴의 안쪽 */
-function drawRiver(g, o, [l, t0, r, b0], t) {
-  const n = 9, L = 132, edge = (x, f) => Array.from({ length: n + 1 }, (_, i) => [x + Math.sin(i * 1.9 + t * 9 + f) * 4 + Math.sin(i * 0.7 + f) * 5, t0 + (b0 - t0) * i / n]);
-  g.save(); g.beginPath(); g.rect(l, t0, r - l, b0 - t0); g.clip();
-  const a = edge(o.x, 0), b = edge(o.x - o.way * L, 2).reverse();
-  g.globalAlpha = 0.86; cut(g, [...a, ...b].flat(), WATER[2]); g.globalAlpha = 0.7; cut(g, [...a, ...edge(o.x - o.way * L * 0.45, 1).reverse()].flat(), WATER[0]); g.globalAlpha = 1;
-  for (let i = 0; i < 16; i++) { const y = t0 + (b0 - t0) * ((i * 0.618) % 1), x = o.x - o.way * (12 + ((i * 47 + t * 120) % L) * 0.9), w = 14 + i % 4 * 5; cut(g, nick(x, y, x - o.way * w, y + 1, 2.2), i % 3 ? WATER[1] : '#ffffff'); }
-  g.restore();
-}
-/* 강물의 앞머리. 물마루가 연장과 몬스터 앞을 지난다 */
-function drawCrest(g, o, [l, t0, r, b0], t) {
-  g.save(); g.beginPath(); g.rect(l, t0 - 10, r - l, b0 - t0 + 12); g.clip();
-  for (let i = 0; i < 10; i++) { const y = t0 + (b0 - t0) * (i + 0.5) / 10, x = o.x + Math.sin(i * 1.9 + t * 9) * 5, h = 9 + Math.sin(i * 2.3 + t * 14) * 3; cut(g, [x - o.way * 15, y + 5, x - o.way * 9, y - h * 0.7, x + o.way * 2, y - h, x + o.way * 8, y - h * 0.3, x + o.way * 3, y - h * 0.2, x + o.way * 5, y + 5], i % 2 ? WATER[0] : '#6fc4de'); cut(g, [x - o.way * 9, y - h * 0.7, x + o.way * 2, y - h, x + o.way * 8, y - h * 0.3, x - o.way * 1, y - h * 0.62], '#ffffff'); }
-  g.restore();
 }
 /* 철길. q만큼 깔렸다. x0에서 x1 쪽으로 깔린다 */
 function drawTrack(g, y, x0, x1, q, a) {
@@ -165,11 +174,41 @@ function drawTrain(g, x, y, way, t, skin) {
   for (let i = 0; i < 5; i++) { const q = (t * 2.2 + i / 5) % 1; g.globalAlpha = (1 - q) * 0.85; cut(g, blob(-15 - q * 46 - i, h - 33 - q * 15, 3.4 + q * 7, 8, i), i % 2 ? PAPER : '#d3cbb8'); }
   g.globalAlpha = 1; g.restore();
 }
+/* 보안관 별 하나. 박차처럼 돌면서 구른다. (x, y)는 가운데, k는 크기(1이면 반지름 9), a는 돈 각도 */
+function drawStarlet(g, x, y, k, a, skin) {
+  const pts = (R, r) => Array.from({ length: 10 }, (_, i) => { const w = a + i / 5 * Math.PI, q = i % 2 ? r : R; return [Math.cos(w) * q, Math.sin(w) * q]; }).flat();
+  cut(g, pts(11, 5.8), skin.dark || INK, x, y, k); for (let i = 0; i < 5; i++) cut(g, blob(Math.cos(a + i * 1.2566) * 9, Math.sin(a + i * 1.2566) * 9, 2.2, 7), GOLD, x, y, k);
+  cut(g, pts(9.4, 4.6), GOLD, x, y, k); cut(g, pts(6.4, 3.3), skin.col, x, y, k); cut(g, blob(-0.6, -0.8, 1.9, 7), skin.lit, x, y, k);
+}
+/* 굴을 가로질러 구르는 커다란 별. 보안관 별의 몸을 그대로 키운 것이라 눈이 없다. R은 반지름, a는 구른 각도 */
+function drawRoller(g, x, y, R, a, skin) {
+  const k = R / 15; cut(g, blob(x + 4, y + R * 0.62, R * 0.96, 16, 0.2, 0.34), 'rgba(15,17,20,.34)');
+  g.save(); g.translate(x, y - R * 0.3); g.rotate(a); g.scale(k, k); g.translate(0, 13.2); drawTool(g, 'wheel', { ...skin, form: 1, still: true }); cut(g, blob(0, -13.2, 4.7, 9), GOLD); cut(g, blob(-0.8, -14, 2.6, 7), '#fff0a8'); g.restore();
+}
+/* 현상 수배 전단. (x, y)는 가운데, a는 기울기. 다른 연장을 부를 때와 몬스터를 묶을 때 날아간다 */
+const BILL = [-4.6, -6, 0, -6.5, 4.7, -5.8, 4.4, 0, 4.8, 5.8, 1.4, 5.2, -1.6, 6.2, -4.8, 5.6, -4.4, 0];
+function drawBill(g, x, y, k, a) {
+  cut(g, turned(BILL, x + 0.9, y + 1.1, a, k), 'rgba(15,17,20,.4)'); cut(g, turned(BILL, x, y, a, k), BONE[1]); cut(g, turned([1.8, -6.1, 4.7, -5.8, 4.4, 0, 4.8, 5.8, 2.4, 5.4, 2.8, 0], x, y, a, k), BONE[2]);
+  cut(g, turned(block(-3.2, -4.8, 3, -3.4, 0.3), x, y, a, k), '#5a1a12'); cut(g, turned(blob(0, 0.2, 2.5, 8), x, y, a, k), '#5a1a12'); cut(g, turned(blob(0.4, 0, 1, 6), x, y, a, k), BONE[1]); cut(g, turned(block(-2.4, 3.6, 2.4, 4.6, 0.2), x, y, a, k), GOLD);
+}
+/* 던진 단검. 오른쪽을 겨눈다 */
+function drawKnife(g, a = 0, k = 1) {
+  g.save(); g.rotate(a); g.scale(k, k); cut(g, nick(-6, 0, -15, 0, 1.8), PAPER); cut(g, [7.4, 0, 1.4, -2.1, -0.6, -2, -0.6, 2, 1.4, 2.1], INK, 0.4, 0.5); cut(g, [7.4, 0, 1.4, -1.8, -0.6, -1.7, -0.6, 0], STEEL[0]); cut(g, [7.4, 0, 1.4, 1.8, -0.6, 1.7, -0.6, 0], STEEL[1]); cut(g, block(-1.5, -3, 0, 3, 0.4), GOLD); cut(g, block(-6, -1.1, -1.4, 1.1, 0.5), WOOD[1]); g.restore();
+}
+/* 밧줄에 묶인 몬스터. (x, y)는 몸의 가운데, r은 몸 크기, t는 시각. tight이면 맞아도 안 풀려서 밧줄이 세 겹이고 별이 달린다 */
+function drawBind(g, x, y, r, t, tight) {
+  const w = r * 1.18 + 1.4, n = tight ? 3 : 2, v = Math.sin(t * 9) * 0.5;
+  for (let i = 0; i < n; i++) {
+    const b = y + (i - (n - 1) / 2) * r * 0.66 - 1, p = [x - w, b - 1 + v, x - w * 0.52, b + r * 0.26, x, b + r * 0.34, x + w * 0.52, b + r * 0.26, x + w, b - 1 - v];
+    cut(g, strip(p, 3.7), INK); cut(g, strip(p, 2.3), ROPE[1]); for (const q of [-0.62, -0.2, 0.24, 0.66]) cut(g, nick(x + w * q - 0.9, b + r * 0.34 * (1 - q * q) + 1.3, x + w * q + 0.9, b + r * 0.34 * (1 - q * q) - 1.3, 1), ROPE[0]);
+  }
+  const X = x + w * 0.3, Y = y + r * 0.2; cut(g, strip([X, Y, X + 4.4, Y + 4.6 + v], 2.6), INK); cut(g, strip([X, Y, X + 4.4, Y + 4.6 + v], 1.4), ROPE[0]); cut(g, blob(X, Y, 2.9, 8), INK); cut(g, blob(X, Y, 2, 8), tight ? GOLD : ROPE[0]);
+}
 
 /* ---------- 카드 그림 ---------- */
 Object.assign(ACTS, {
-  pan: { tilt: -0.14, dx: -7, pose: { slosh: 1 }, front(g) { for (const [x, y, r] of [[6, -30, 1.7], [12.6, -25, 2], [16, -11, 1.5], [3, -34, 1.2]]) { cut(g, blob(x, y, r + 0.8, 7), WATER[2]); cut(g, blob(x - 0.3, y - 0.3, r, 7), WATER[0]); } gemAt(g, 'gold', 13.4, -17.6, 1.1); gemAt(g, 'gold', 15.4, 0.6, 1.14); gemAt(g, 'copper', 7, 5, 0.76); drawGlint(g, 18.4, -23, 4.4, PAPER); } },
-  gun: { tilt: -0.05, dx: -12, pose: { load: 3 }, front(g) { bugAt(g, 'spider', 16.6, -24.4, 0.66, 2.6); bugAt(g, 'spider', 17, -2.6, 0.72, 3.3); for (const [x, y] of [[16.6, -24.4], [17, -3.4]]) { cut(g, nick(6, -17, x, y, 3.6), INK); cut(g, nick(6, -17, x, y, 2.2), GOLD); cut(g, star4(x, y, 5.4), PAPER); } for (const [r, col] of [[9, '#ff8a1e'], [6.4, GOLD], [3.4, PAPER]]) cut(g, star4(9.4, -17.6, r), col); } },
-  wheel: { tilt: 0, dx: 0, pose: { roll: 0.3 }, back(g, s) { cut(g, halo(0, -3, 21, 9, 2, 20), s.lit); bugAt(g, 'spider', -16.6, -27, 0.7, 0.9); bugAt(g, 'spider', 16.8, -27.4, 0.7, 2.3); }, front(g, s) { for (const [x, y, a] of [[-15.6, 1, 0.2], [-0.4, 6, 0.6], [15.4, 1, 0.9]]) drawRim(g, x, y, 0.72, a, s); for (const [x, y] of [[-14.4, -17], [14.6, -17.4]]) drawGlint(g, x, y, 4, PAPER); } },
-  harp: { tilt: -0.1, dx: -9, pose: { blow: 1 }, front(g) { bugAt(g, 'spider', 13, 1.6, 0.88, 2.9); for (const [x, y, k] of [[13, -13, 0.72], [18, -21, 0.52]]) { cut(g, ZED, INK, x + 0.9, y + 0.9, k); cut(g, ZED, PAPER, x, y, k); } drawNote(g, 6.6, -29, 0.86, 0.2, GOLD); drawNote(g, 16.6, -32, 0.6, -0.2, PAPER); } },
+  pan: { tilt: -0.05, dx: -3, front(g) { for (const [x, y, r] of [[-15, 1.4, 1], [15.6, -1.4, 0.92]]) gemAt(g, 'gold', x, y, r); gemAt(g, 'copper', 9.6, 5.4, 0.74); gemAt(g, 'gold', -9, -26.6, 0.8); drawGlint(g, 19.6, -10, 4.4, PAPER); gusts(g, [[-13, -11, -23, -11, 2.6], [-13, -5, -21, -5, 2.2]]); } },
+  gun: { tilt: -0.05, dx: -8, front(g) { bugAt(g, 'spider', 16.6, -27, 0.66, 2.6); bugAt(g, 'spider', 17, -1.6, 0.72, 3.3); for (const [x, y] of [[16.6, -27], [17, -2.4]]) { cut(g, nick(11, -18, x, y, 3.6), INK); cut(g, nick(11, -18, x, y, 2.2), GOLD); } for (const [r, col] of [[8.6, '#ff8a1e'], [6.2, GOLD], [3.4, PAPER]]) cut(g, flareOf(14.6 + r * 0.24, -18.4, r, 6, 0.44, 0), col); } },
+  wheel: { tilt: 0, dx: 0, back(g, s) { cut(g, halo(0, -3, 21, 9, 2, 20), s.lit); bugAt(g, 'spider', -16.6, -27, 0.7, 0.9); bugAt(g, 'spider', 16.8, -27.4, 0.7, 2.3); }, front(g, s) { for (const [x, y, a] of [[-15.6, 1, 0.2], [-0.4, 6.4, 0.9], [15.4, 1, 0.6]]) drawStarlet(g, x, y, 0.66, a, s); for (const [x, y] of [[-14.4, -17], [14.6, -17.4]]) drawGlint(g, x, y, 4, PAPER); } },
+  harp: { tilt: -0.1, dx: -9, front(g) { bugAt(g, 'spider', 12.4, 1.2, 1, 2.9); drawBind(g, 12.4, 0.2, 7.4, 0, false); drawBill(g, 9.4, -26.4, 0.92, 0.3); drawBill(g, 18, -17.6, 0.74, -0.24); } },
 });
