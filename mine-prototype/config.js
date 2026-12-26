@@ -2,26 +2,37 @@
    f는 지하 몇 층인지를 뜻한다. 길이는 한 칸이 16이다. */
 const cave = f => Math.min(Math.floor((f - 1) / 5), 4);   // 몇 번째 굴인가(0부터 4). 다섯 층마다 다음 굴로 넘어간다
 const deep = f => f - 1 - cave(f) * 5;                    // 그 굴에 들어와서 몇 층을 더 내려왔는가(0부터)
+/* 첫 세 층은 데려가는 연장이 하나, 둘, 셋뿐이라 숫자를 따로 적는다. 1층은 곡괭이 혼자 캐기만 하므로 몬스터가 없고 시간도 짧다.
+   time 시간(초), ore 광물, mon 몬스터, pack 한꺼번에 튀어나오는 수, crowd 한꺼번에 나와 있는 수 */
+const EARLY = {
+  1: { time: 30, ore: 5, mon: 0, pack: 0, crowd: 0 },
+  2: { ore: 8, mon: 8, pack: 2, crowd: 3 },
+  3: { ore: 11, mon: 13 },
+};
+const early = (f, k, v) => EARLY[f]?.[k] ?? v;
+/* 5층을 지나면 몬스터 수를 줄이는 대신 한 마리를 더 단단하게 한다. 그래야 깊은 층에서도 누가 무엇을 하는지 보인다. 6층부터 15층까지 0에서 1로 서서히 바뀐다 */
+const few = f => Math.max(0, Math.min(1, (f - 5) / 10));
 const CFG = {
   link: 'https://claude.ai/artifact/ASUAJh5bu5e5ywR5iUe52g',   // 이 게임의 주소. 도전장에 붙는다. 게임을 다른 곳에 올리면 여기를 바꾼다
   /* ---- 시간 ---- */
   time: 60,          // 닭이 울 때까지 걸리는 시간(초). 줄이면 더 쫓긴다
+  timeOf: f => early(f, 'time', CFG.time),   // 그 층의 시간(초). 첫 층만 짧다
   warn: 10,          // 이 시간부터 닭이 깨고, 새벽빛이 새어 들고, 음악이 몰아친다(초)
 
   /* ---- 이기려면 채워야 하는 수. 대괄호 안은 굴마다 정한 수다(이끼굴, 얼음굴, 불굴, 숯굴, 자수정굴 차례) ---- */
-  ore: f => [12, 15, 18, 20, 22][cave(f)] + Math.floor(deep(f) * 0.5),  // 캐야 하는 광물 수
+  ore: f => early(f, 'ore', [12, 15, 18, 20, 22][cave(f)] + Math.floor(deep(f) * 0.5)),  // 캐야 하는 광물 수
   extraOre: 2,                                                         // 목표보다 더 묻혀 있는 광물 수
-  mon: f => [15, 25, 32, 37, 41][cave(f)] + Math.floor(deep(f) * 0.8) - (f % 5 ? 0 : 5 + Math.round(f / 3.4)),   // 잡아야 하는 몬스터 수. 왕이 나오는 층에는 밤벌레와 창살거미가 없으니 그만큼 덜 잡아도 된다
+  mon: f => early(f, 'mon', Math.round(([15, 25, 32, 37, 41][cave(f)] + Math.floor(deep(f) * 0.8) - (f % 5 ? 0 : 5 + Math.round(f / 3.4))) * (1 - 0.48 * few(f)))),   // 잡아야 하는 몬스터 수. 왕이 나오는 층에는 밤벌레와 창살거미가 없으니 그만큼 덜 잡아도 된다
 
   /* ---- 몬스터 떼. 닭이 울 때까지 끝없이 온다 ---- */
-  pack: f => Math.min(3 + Math.floor((f - 1) / 5), 6),   // 한꺼번에 튀어나오는 수
+  pack: f => early(f, 'pack', 3),                  // 한꺼번에 튀어나오는 수
   first: 4,                                        // 첫 떼가 나오는 때(초)
   wave: f => Math.max(8, 11 - f * 0.15),           // 다음 떼가 나올 때까지(초). 줄이면 더 몰아친다
   hush: 3.4,                                       // 다 잡으면 이만큼만 쉬고 다음 떼가 나온다(초)
-  crowd: f => Math.min(4 + Math.floor((f - 1) / 5), 8),  // 한꺼번에 나와 있을 수 있는 수. 늘리면 보기 힘들어진다
+  crowd: f => early(f, 'crowd', 4),                // 한꺼번에 나와 있을 수 있는 수. 늘리면 보기 힘들어진다
   peek: 1.3,                                       // 구멍에 눈이 뜨고 나서 튀어나오기까지(초)
-  monHp: f => (1.15 + (f - 1) * 0.114) * (1 + Math.max(0, f - 8) * 0.046) * (1 + Math.max(0, f - 8) ** 2 * 0.0022),   // 층마다 몬스터 체력 배수. 8층부터는 더 가파르게 단단해진다. 0.046을 줄이면 깊은 층이 쉬워진다
-  monAtk: f => 1 + (f - 1) * 0.062,                // 층마다 몬스터 공격 배수
+  monHp: f => (1.15 + (f - 1) * 0.114) * (1 + Math.max(0, f - 8) * 0.046) * (1 + Math.max(0, f - 8) ** 2 * 0.0022) * (1 + 0.5 * few(f)),   // 층마다 몬스터 체력 배수. 8층부터는 더 가파르게 단단해진다. 0.046을 줄이면 깊은 층이 쉬워진다
+  monAtk: f => (1 + (f - 1) * 0.062) * (1 + 0.3 * few(f)),   // 층마다 몬스터 공격 배수
   odd: f => Math.min(0.3 + (f - 3) * 0.07, 0.9),   // 한 떼에 별난 몬스터(ODD)가 하나 섞일 확률. 앞의 것이나 밤벌레, 창살거미가 아직 있으면 나오지 않는다
   boss: 5,                                         // 몇 층마다 왕(KINGS)이 나오는가
 
@@ -31,7 +42,7 @@ const CFG = {
   cage: f => 44 + f * 7,                            // 연장을 가둔 바위의 단단함. 줄이면 금방 캐낸다
   hire: f => 40 + f * 40,                          // 지하 f층 바위에서 꺼낸 연장을 데려오는 값(냥). 꺼낸 판에는 값을 받지 않고 함께 싸운다
   join: lv => Math.max(1, Math.floor(lv) - 1),     // 꺼낸 연장이 몇 단계인가. lv는 지금 데려가는 연장들의 평균 단계다
-  gild: { hp: 12, gold: 22 },                      // 방망이가 만든 무른 금의 단단함과 값(냥)
+  gild: { hp: 12, gold: 7 },                      // 방망이가 만든 무른 금의 단단함과 값(냥)
   rolls: 6,                                        // 닻이 한 번에 깔아뭉개는 몬스터 수
   snipBoss: 0.3,                                   // 엿가위가 왕에게 내는 상처. 다 자란 체력에서 차지하는 비율
   holy: { r: 42, burn: 1.15, gap: 0.5 },            // 대천사의 빛기둥. 반지름, 안에 든 몬스터가 gap초마다 입는 피해(공격의 몇 배)
@@ -41,16 +52,19 @@ const CFG = {
   charge: 112,                                     // 기사 투구가 달려 나가는 거리
   fort: 46,                                        // 보안관 별이 도는 고리의 반지름
   size: { tool: 0.8, bug: 0.82 },                  // 화면에 보이는 연장과 몬스터의 크기 배수
+  wide: 2,                                         // 굴이 넓어지는 끝(MAPS의 몇 번째 크기까지 쓰는가). 더 넓히면 연장이 작아져서 보기 힘들다
   focus: 0.3,                                      // 스킬을 쓸 때 시간이 느려지는 길이(초)
   wait: 5,                                         // 처음 하는 사람에게 누를 곳을 가리키며 멈춰 있는 길이(초)
 
   /* ---- 연장통 ---- */
-  deck: { size: 3, start: ['miner', 'sword', 'shield'], price: [600, 1500] },   // 데려가는 연장 수, 처음 연장통, 넷째와 다섯째 자리의 값(냥)
+  deck: { size: 4, start: ['miner'] },   // 데려가는 연장 수, 처음 연장통. 자리는 하나로 시작해서 첫 세 층을 깰 때마다 하나씩 는다
   maxLv: 10,
   forms: [3, 6, 10],               // 이 단계가 되면 겉모습이 바뀐다. 띠, 쇠날, 금빛 날과 상모 차례다
   grow: 0.13,                      // 1단계 오를 때마다 체력, 공격, 캐기가 13%씩 는다
   upCost: lv => 40 + lv * 20 + lv * lv * 10,   // lv단계에서 다음 단계로 올리는 값(냥). 70, 120, 190, 280, 390처럼 오른다
   firstClear: f => 20 + f * 10,    // 처음 깬 층에서 더 받는 값(냥)
+  trial: f => 30 + f * 10,         // 시련 하나를 처음 깼을 때 받는 값(냥)
+  bud: [100, 300, 800],            // 성장 나무에서 갈래를 처음 여는 값(냥). 3단계, 6단계, 초월 차례다. 이미 고른 갈래를 바꿀 때는 교체권을 한 장 쓴다
   fit: lv => Math.max(1, Math.round(lv * 2.6 - 3.5)),   // 연장이 평균 lv단계일 때 알맞은 층. 다른 규칙으로 하던 저장을 옮겨 올 때 여기서 시작한다
 };
 
@@ -182,37 +196,37 @@ h#....jj.   .j.##.h.i   ..j.h...i   #.h#..i.j
 /* 광물. hp 단단함, gold 값(냥), from 나오기 시작하는 층,
    many 처음 나오는 비율, more 한 층마다 바뀌는 비율 */
 const ORES = [
-  { id: 'copper',  name: '구리',       gold: 6,  hp: 28, from: 1, many: 60, more: -5 },
-  { id: 'iron',    name: '철',         gold: 12, hp: 40, from: 1, many: 30, more: 1 },
-  { id: 'gold',    name: '금',         gold: 24, hp: 52, from: 1, many: 6,  more: 4 },
-  { id: 'diamond', name: '다이아몬드', gold: 50, hp: 72, from: 3, many: 3,  more: 2.5 },
+  { id: 'copper',  name: '구리',       gold: 2,  hp: 28, from: 1, many: 60, more: -5 },
+  { id: 'iron',    name: '철',         gold: 4,  hp: 40, from: 1, many: 30, more: 1 },
+  { id: 'gold',    name: '금',         gold: 8,  hp: 52, from: 1, many: 6,  more: 4 },
+  { id: 'diamond', name: '다이아몬드', gold: 16, hp: 72, from: 3, many: 3,  more: 2.5 },
 ];
 
 /* 몬스터. 한 떼는 모두 같은 구멍에서 한꺼번에 튀어나온다.
    atk 한 번에 주는 피해, gap 때리는 간격(초), speed 걷는 속도(한 칸이 16), dig 바위를 부수는 힘(0이면 날아다닌다),
    size 몸 크기, gold 잡으면 받는 값(냥) */
 const MONS = [
-  { id: 'spider', name: '거미',     hp: 40,  atk: 5,  gap: 1,   speed: 26, dig: 2, size: 6, gold: 5,  from: 1, many: 60, more: -1 },
-  { id: 'bat',    name: '박쥐',     hp: 27,  atk: 4,  gap: 0.9, speed: 34, dig: 0, size: 5, gold: 6,  from: 2, many: 30, more: 1 },
+  { id: 'spider', name: '거미',     hp: 40,  atk: 5,  gap: 1,   speed: 26, dig: 2, size: 6, gold: 2,  from: 1, many: 60, more: -1 },
+  { id: 'bat',    name: '박쥐',     hp: 27,  atk: 4,  gap: 0.9, speed: 34, dig: 0, size: 5, gold: 2,  from: 2, many: 30, more: 1 },
 ];
 
 /* 별난 몬스터. 저마다 하는 짓이 다르고, 한 떼에 하나까지만 섞여 나온다. 하는 짓은 game.js의 HABIT에 적혀 있다.
    text는 처음 만날 때와 첫 화면에서 그림을 눌렀을 때 나오는 두 줄이다. 첫 줄은 하는 짓, 둘째 줄은 상대하는 법 */
 const ODD = {
   /* 사슴벌레. 느리고 단단하고 세게 문다 */
-  beetle:  { text: ['느리지만 단단하고 세게 문다', '공격이 센 연장으로 잡아라'], id: 'beetle',  name: '사슴벌레', hp: 130, atk: 13, gap: 1.5, speed: 15, dig: 8, size: 9, gold: 15 },
+  beetle:  { text: ['느리지만 단단하고 세게 문다', '공격이 센 연장으로 잡아라'], id: 'beetle',  name: '사슴벌레', hp: 130, atk: 13, gap: 1.5, speed: 15, dig: 8, size: 9, gold: 5 },
   /* 도둑개미. 문에 박힌 광물을 grab초 동안 당겨 빼서 구멍으로 달아난다. 이고 갈 때는 load배로 느리다. 놓치면 광물이 다른 바위에 도로 묻힌다 */
-  ant:     { text: ['문에 박힌 광물을 빼서 달아난다', '구멍에 닿기 전에 잡으면 돌아온다'], id: 'ant',     name: '도둑개미', hp: 84,  atk: 5,  gap: 1,   speed: 36, dig: 2, size: 6, gold: 10, grab: 0.6, load: 0.56 },
+  ant:     { text: ['문에 박힌 광물을 빼서 달아난다', '구멍에 닿기 전에 잡으면 돌아온다'], id: 'ant',     name: '도둑개미', hp: 84,  atk: 5,  gap: 1,   speed: 36, dig: 2, size: 6, gold: 3, grab: 0.6, load: 0.56 },
   /* 폭탄벌레. 연장 곁에서 fuse초 동안 부풀다가 터진다. blast 안의 연장, 몬스터, 바위, 광물이 모두 다친다. 터지기 전에 잡으면 그냥 꺼진다 */
-  fuse:    { text: ['연장 곁에서 부풀다가 터진다', '터지기 전에 잡으면 그냥 꺼진다'], id: 'fuse',    name: '폭탄벌레', hp: 74,  atk: 25, gap: 1,   speed: 23, dig: 3, size: 7, gold: 11, fuse: 1.7, blast: 31, hurt: 60, ore: 0.5 },
+  fuse:    { text: ['연장 곁에서 부풀다가 터진다', '터지기 전에 잡으면 그냥 꺼진다'], id: 'fuse',    name: '폭탄벌레', hp: 74,  atk: 25, gap: 1,   speed: 23, dig: 3, size: 7, gold: 4, fuse: 1.7, blast: 31, hurt: 60, ore: 0.5 },
   /* 불나방. 스킬이 준비된 연장에게 날아가 sip초 동안 파란 불꽃을 먹는다. 먹힌 스킬은 snuff만큼 다시 기다려야 한다. 잡으면 불꽃이 돌아온다 */
-  moth:    { text: ['준비된 스킬의 파란 불꽃을 먹는다', '오기 전에 쓰거나, 잡아서 되찾아라'], id: 'moth',    name: '불나방',   hp: 58,  atk: 4,  gap: 1,   speed: 38, dig: 0, size: 6, gold: 10, sip: 0.9, snuff: 0.6 },
+  moth:    { text: ['준비된 스킬의 파란 불꽃을 먹는다', '오기 전에 쓰거나, 잡아서 되찾아라'], id: 'moth',    name: '불나방',   hp: 58,  atk: 4,  gap: 1,   speed: 38, dig: 0, size: 6, gold: 3, sip: 0.9, snuff: 0.6 },
   /* 땅강아지. 땅속으로 deep의 빠르기로 다니다가 가장 약한 연장 곁에서 솟아 문다. stay초 싸우고 다시 들어간다 */
-  cricket: { text: ['땅속으로 다니다 약한 연장을 덮친다', '땅 위에 있는 동안 잡아라'], id: 'cricket', name: '땅강아지', hp: 78,  atk: 9,  gap: 1.1, speed: 24, dig: 6, size: 7, gold: 12, deep: 58, stay: 6, first: 1.7 },
+  cricket: { text: ['땅속으로 다니다 약한 연장을 덮친다', '땅 위에 있는 동안 잡아라'], id: 'cricket', name: '땅강아지', hp: 78,  atk: 9,  gap: 1.1, speed: 24, dig: 6, size: 7, gold: 4, deep: 58, stay: 6, first: 1.7 },
   /* 무당벌레. 몬스터 뒤에 숨어 rite초마다 굿을 해서 wide 안의 몬스터 체력을 mend만큼 채운다 */
-  shaman:  { text: ['뒤에 숨어 몬스터의 체력을 채운다', '무당벌레부터 잡아라'], id: 'shaman',  name: '무당벌레', hp: 66,  atk: 4,  gap: 1.2, speed: 23, dig: 3, size: 7, gold: 13, rite: 2.8, mend: 0.24, wide: 62 },
+  shaman:  { text: ['뒤에 숨어 몬스터의 체력을 채운다', '무당벌레부터 잡아라'], id: 'shaman',  name: '무당벌레', hp: 66,  atk: 4,  gap: 1.2, speed: 23, dig: 3, size: 7, gold: 4, rite: 2.8, mend: 0.24, wide: 62 },
   /* 쇠똥구리. 바위를 앞세우고 온다. 바위(ball)부터 깨야 다친다. 앞이 트이면 wait초 겨누다가 roll의 빠르기로 굴려 친다 */
-  roller:  { text: ['바위를 앞세우고 와서 굴려 친다', '바위를 깨야 몸이 다친다'], id: 'roller',  name: '쇠똥구리', hp: 60,  atk: 10, gap: 1.2, speed: 18, dig: 6, size: 8, gold: 14, ball: 70, wait: 1, roll: 150, smash: 1.7 },
+  roller:  { text: ['바위를 앞세우고 와서 굴려 친다', '바위를 깨야 몸이 다친다'], id: 'roller',  name: '쇠똥구리', hp: 60,  atk: 10, gap: 1.2, speed: 18, dig: 6, size: 8, gold: 5, ball: 70, wait: 1, roll: 150, smash: 1.7 },
 };
 /* 어느 층에 어떤 별난 몬스터가 나오는지. 층마다 정해져 있어서 덱을 맞춰 갈 수 있고, 첫 화면에도 그림으로 보인다. 표에 없는 깊은 층은 16층부터 25층까지를 되풀이한다 */
 const CAST = {
@@ -223,28 +237,29 @@ const CAST = {
 /* 왕. boss층마다 차례로 하나씩 둘째 떼를 이끌고 나온다. 모두 잡으면 다시 왕지네부터 나온다. king이면 밀리지도 한 번에 죽지도 않는다 */
 const KINGS = [
   /* 왕지네. 지나가는 자리의 바위를 부순다 */
-  { text: ['지나가는 자리의 바위를 부순다', '체력이 많으니 센 스킬을 모아 써라'], id: 'centipede',  name: '왕지네',     king: true, hp: 230, atk: 12, gap: 1.7, speed: 14, dig: 14, size: 12, gold: 60 },
+  { text: ['지나가는 자리의 바위를 부순다', '체력이 많으니 센 스킬을 모아 써라'], id: 'centipede',  name: '왕지네',     king: true, hp: 230, atk: 12, gap: 1.7, speed: 14, dig: 14, size: 12, gold: 20 },
   /* 왕거미. every초마다 연장이 모인 곳에 거미줄을 뱉는다. 줄에 걸리면 dur초 동안 slow배로 느려진다. 줄은 누르면 찢어진다 */
-  { text: ['거미줄을 뱉어 연장의 발을 묶는다', '거미줄은 누르면 찢어진다'], id: 'kingspider', name: '왕거미',     king: true, hp: 240, atk: 11, gap: 1.6, speed: 17, dig: 10, size: 12, gold: 80, web: { first: 1.6, every: 4.6, wait: 0.7, r: 25, dur: 8, most: 3, slow: 0.12 } },
+  { text: ['거미줄을 뱉어 연장의 발을 묶는다', '거미줄은 누르면 찢어진다'], id: 'kingspider', name: '왕거미',     king: true, hp: 240, atk: 11, gap: 1.6, speed: 17, dig: 10, size: 12, gold: 27, web: { first: 1.6, every: 4.6, wait: 0.7, r: 25, dur: 8, most: 3, slow: 0.12 } },
   /* 왕박쥐. every초마다 굴을 가로질러 날며 gap 간격으로 불을 떨군다. 불은 dur초 타고, 닿은 연장은 0.5초마다 공격의 burn배로 데인다 */
-  { text: ['굴을 가로질러 날며 불을 떨군다', '주전자와 부채의 스킬은 불을 끈다'], id: 'kingbat',    name: '왕박쥐',     king: true, hp: 215, atk: 11, gap: 1.3, speed: 38, dig: 0,  size: 11, gold: 90, rain: { first: 2.5, every: 6.5, wait: 1, fast: 165, gap: 17, dur: 4.2, burn: 0.42 } },
+  { text: ['굴을 가로질러 날며 불을 떨군다', '주전자와 부채의 스킬은 불을 끈다'], id: 'kingbat',    name: '왕박쥐',     king: true, hp: 215, atk: 11, gap: 1.3, speed: 38, dig: 0,  size: 11, gold: 30, rain: { first: 2.5, every: 6.5, wait: 1, fast: 165, gap: 17, dur: 4.2, burn: 0.42 } },
   /* 왕사슴벌레. 등딱지 때문에 피해를 armor배만 입는다. every초마다 wait초 겨누다가 fast의 빠르기로 들이받는다. 벽에 뿔이 박히면 stuck초 동안 등딱지가 벌어져 soft배로 다친다 */
-  { text: ['등딱지가 단단하고 곧게 들이받는다', '벽에 뿔이 박히면 등딱지가 벌어진다'], id: 'kingbeetle', name: '왕사슴벌레', king: true, hp: 250, atk: 16, gap: 1.7, speed: 13, dig: 14, size: 13, gold: 100, rush: { first: 2, every: 4.5, wait: 1.1, fast: 200, stuck: 3.2, armor: 0.4, soft: 1.7, ore: 0.4 } },
+  { text: ['등딱지가 단단하고 곧게 들이받는다', '벽에 뿔이 박히면 등딱지가 벌어진다'], id: 'kingbeetle', name: '왕사슴벌레', king: true, hp: 250, atk: 16, gap: 1.7, speed: 13, dig: 14, size: 13, gold: 33, rush: { first: 2, every: 4.5, wait: 1.1, fast: 200, stuck: 3.2, armor: 0.4, soft: 1.7, ore: 0.4 } },
   /* 왕밤벌레. 시계를 bite초씩 뜯어 먹고, bites번 먹을 때마다 gone초 숨었다가 다른 데서 솟는다. 다칠 때마다(체력의 spit만큼) 한 입씩 토해 낸다. 달아나지 않는다 */
-  { text: ['시계를 뜯어 먹고 달아나지 않는다', '때리면 먹은 시간을 토해 낸다'], id: 'kinggrub',   name: '왕밤벌레',   king: true, hp: 170, atk: 0,  gap: 1,   speed: 0,  dig: 0,  size: 12, gold: 120, gulp: { first: 1.2, again: 1.9, bite: 1.3, bites: 3, gone: 1.4, spit: 0.12 } },
+  { text: ['시계를 뜯어 먹고 달아나지 않는다', '때리면 먹은 시간을 토해 낸다'], id: 'kinggrub',   name: '왕밤벌레',   king: true, hp: 170, atk: 0,  gap: 1,   speed: 0,  dig: 0,  size: 12, gold: 40, gulp: { first: 1.2, again: 1.9, bite: 1.3, bites: 3, gone: 1.4, spit: 0.12 } },
 ];
 
 /* 밤벌레. 시간을 뜯어 먹는 몬스터다. 땅이 울리고 나서 떼로 솟아 시계를 한 입씩 뜯어 먹고, 배가 부르면 달아난다.
    누르면 가까운 연장이 덮친다. 달아나기 전에 잡으면 먹은 시간을 도로 토해 낸다. 잡은 수는 몬스터 목표에도 들어간다 */
 const GRUB = {
-  id: 'grub', name: '밤벌레', size: 7, dig: 0, hp: 24, gold: 8,
+  id: 'grub', name: '밤벌레', size: 7, dig: 0, hp: 24, gold: 3,
   from: 2,                                         // 나오기 시작하는 층(왕이 나오는 층에는 나오지 않는다)
-  many: f => Math.min(2 + Math.floor(f / 5), 6),   // 한꺼번에 솟는 수
+  many: f => Math.min(2 + Math.floor(f / 5), 3),   // 한꺼번에 솟는 수
   when: f => f < 7 ? [[16, 30]] : [[14, 24], [36, 46]],   // 몇 초에서 몇 초 사이에 솟는가. 하나 더 적으면 한 번 더 솟는다
   warn: 0.9,         // 땅이 울리기 시작해서 솟기까지(초)
   first: 1.1,        // 솟아서 처음 한 입 먹기까지(초)
   again: 1.3,        // 다음 한 입까지(초)
-  bite: 1,           // 한 입에 없어지는 시간(초)
+  bite: f => f < 10 ? 1 : 2,   // 한 입에 없어지는 시간(초)
+  tough: f => 1 + 0.6 * few(f),   // 수가 적어진 만큼 단단해지는 배수
   bites: 3,          // 몇 입 먹으면 배가 불러 달아나는가
   sense: 26,         // 한 입 먹은 밤벌레가 이 거리 안에 있으면 연장이 알아서 덮친다
   pounce: 2.2,       // 덮칠 때의 힘(공격과 캐기를 더한 것의 몇 배)
@@ -253,7 +268,7 @@ const GRUB = {
 /* 창살거미. 천장에서 줄을 타고 내려와 연장 하나를 쇠창살 다리로 가둔다. 갇힌 연장은 움직이지도 스킬을 쓰지도 못한다.
    손으로 두드릴 때마다 창살이 하나씩 부러지고, 동료가 때려도 부러진다. 다 부러지면 잡은 것으로 센다 */
 const JAIL = {
-  id: 'jail', name: '창살거미', size: 10, dig: 0, hp: 110, gold: 20,
+  id: 'jail', name: '창살거미', size: 10, dig: 0, hp: 110, gold: 7,
   from: 4,                                         // 나오기 시작하는 층(왕이 나오는 층에는 나오지 않는다)
   many: f => f < 21 ? 1 : 2,                       // 한꺼번에 내려오는 수
   when: f => f < 9 ? [[32, 42]] : [[26, 33], [48, 53]],   // 몇 초에서 몇 초 사이에 내려오는가. 하나 더 적으면 한 번 더 내려온다
@@ -267,8 +282,8 @@ const JAIL = {
    pow 몬스터에게 주는 피해(그 층 거미 체력의 몇 배. 적지 않으면 바로 잡는다), king 왕에게 주는 피해(다 자란 체력에서 차지하는 비율)
    text는 처음 볼 때 나오는 두 줄이다. 첫 줄은 누르면 되는 일, 둘째 줄은 요령 */
 const THINGS = {
-  /* 이끼굴. 덩굴이 끊기고 fall초 뒤에 바닥에 닿는다 */
-  boulder: { text: ['누르면 떨어져 몬스터를 깔아뭉갠다', '그림자 안에 모였을 때 눌러라'], cave: 0, from: 2, many: 2, r: 21, pow: 2.6, king: 0.22, fall: 0.3, name: '매달린 바위' },
+  /* 이끼굴. 버팀목이 부러지고 fall초 뒤에 바위가 바닥에 닿는다 */
+  boulder: { text: ['누르면 부러져 바위가 쏟아진다', '밑에 몬스터가 모였을 때 눌러라'], cave: 0, from: 2, many: 2, r: 21, pow: 2.6, king: 0.22, fall: 0.3, name: '버팀목' },
   /* 얼음굴. 구멍은 open초 뒤에 도로 언다. 그동안 들어온 몬스터도 빠진다. 나는 몬스터는 안 빠지고, 왕은 hold초 동안 허우적거린다 */
   ice:     { text: ['누르면 깨져 몬스터가 물에 빠진다', '얼음 위에 모였을 때 눌러라'], cave: 1, from: 6, many: 2, r: 22, king: 0.2, hold: 2.5, open: 2.6, name: '살얼음' },
   /* 불굴. fuse초 뒤에 터진다. 둘레의 바위는 부서지고 광물은 ore만큼 깎인다. 가까운 화약통도 잇달아 터진다 */
@@ -283,7 +298,7 @@ const THINGS = {
    hp와 gold는 금 한 칸의 체력과 값(냥), gem은 다이아몬드가 섞이는 비율과 금의 몇 배인가, cool은 스킬이 몇 배 빨리 차는가, rush는 캐기가 아닌 연장이 스킬을 쓰면 세 배로 빨리 캐는 시간(초) */
 const LODE = {
   text: ['온통 금이다. 30초 동안 캔 만큼 번다', '몬스터가 없으니 스킬을 아끼지 마라'], name: '황금굴', tag: '보너스',
-  wait: 4, odds: 0.34, time: 30, hp: f => 13 + f * 1.1, gold: f => Math.min(12, 5.6 + f * 0.42), gem: [0.07, 5], cool: 3, rush: 3,
+  wait: 4, odds: 0.34, time: 30, hp: f => 13 + f * 1.1, gold: f => Math.min(4, 1.9 + f * 0.14), gem: [0.07, 5], cool: 3, rush: 3,
   rock: '#c08a1c', edge: '#ffe28a', face: '#5c3606', floor: '#f0dca6', shade: '#b8924a', glow: '#fff6cc',
 };
 
@@ -313,6 +328,42 @@ const THEMES = {
   west:    { name: '서부',   text: ['광물을 캘 때마다', '스킬이 조금씩 찬다'] },
   fantasy: { name: '판타지', text: ['스킬을 네 번 쓰면', '하나가 바로 다시 찬다'] },
   divine:  { name: '신성',   text: ['스킬을 쓸 때마다', '하늘의 빛이 내리친다'] },
+};
+
+/* 시련. 층마다 셋씩 붙어 있고, 조건을 지켜 깨면 하나마다 한 번 엽전(CFG.trial)을 받는다. 이미 깬 층에 다시 가서 해도 된다.
+   첫째 줄은 테마, 둘째 줄은 덱, 셋째 줄은 손으로 하는 것이다. 줄마다 길이가 달라서 층마다 다른 셋이 묶인다.
+   only 이 테마의 연장만, few 이 수까지만, less 이 역할 없이, safe 아무도 쓰러지지 않고, left 이만큼 남기고(초), cast 스킬을 이만큼만 쓰고 */
+const TRIALS = [
+  Object.keys(THEMES).map(k => ({ id: 'only', theme: k, text: `${THEMES[k].name} 연장만 데려가서 깬다` })),
+  [{ id: 'few', n: 3, text: '연장을 셋만 데려가서 깬다' }, { id: 'less', role: 'guard', text: '막기 연장 없이 깬다' }, { id: 'less', role: 'help', text: '돕기 연장 없이 깬다' }, { id: 'few', n: 2, text: '연장을 둘만 데려가서 깬다' }, { id: 'less', role: 'fight', text: '싸우기 연장 없이 깬다' }],
+  [{ id: 'safe', text: '아무도 쓰러지지 않고 깬다' }, { id: 'left', sec: 15, text: '15초 넘게 남기고 깬다' }, { id: 'cast', n: 5, text: '스킬을 다섯 번까지만 쓰고 깬다' }],
+];
+const trialsOf = f => TRIALS.map((list, i) => list[(f - 1 + (i ? cave(f) : 0)) % list.length]);
+
+/* 성장 나무의 업적. n은 채워야 하는 수, swap은 받는 교체권, gold는 받는 엽전(냥)이다. 무엇을 세는지는 game.js의 COUNT에 있다 */
+const FEATS = [
+  { id: 'first',  n: 1,  swap: 1,    text: '갈래를 하나 고른다' },
+  { id: 'both',   n: 2,  gold: 150,  text: '한 연장의 갈래를 둘 다 고른다' },
+  { id: 'up',     n: 5,  gold: 200,  text: '강화 갈래를 다섯 개 고른다' },
+  { id: 'other',  n: 5,  gold: 200,  text: '교체 갈래를 다섯 개 고른다' },
+  { id: 'change', n: 1,  gold: 200,  text: '교체권으로 갈래를 바꾼다' },
+  { id: 'peak',   n: 1,  swap: 1,    text: '초월을 하나 연다' },
+  { id: 'solid',  n: 1,  gold: 300,  text: '강화 갈래만 고른 덱으로 이긴다' },
+  { id: 'pure',   n: 1,  gold: 300,  text: '교체 갈래만 고른 덱으로 이긴다' },
+  { id: 'zenith', n: 10, swap: 2,    text: '초월을 쓰고 열 판을 이긴다' },
+  { id: 'team',   n: 8,  swap: 2,    text: '한 테마 넷의 갈래를 모두 고른다' },
+  { id: 'roles',  n: 4,  gold: 1000, text: '네 역할의 초월을 하나씩 연다' },
+  { id: 'forest', n: 30, swap: 3,    text: '갈래를 서른 개 고른다' },
+];
+
+/* 가게. 교체권과 모자는 엽전으로 사고, 엽전 묶음과 VIP는 앱으로 나왔을 때 진짜 돈으로 파는 것이다. won은 원, gold는 냥이다.
+   지금은 돈을 받지 않는다. 묶음은 하나씩 시험 삼아 받아 볼 수 있고 VIP는 켜고 끌 수 있다.
+   겨루기는 모두 같은 단계로 내려가므로 무엇을 사도 겨루기에서는 세지지 않는다 */
+const SHOP = {
+  swap: 250,
+  hats: [{ id: 'lamp', name: '안전모', gold: 300 }, { id: 'straw', name: '밀짚모자', gold: 300 }, { id: 'wool', name: '털모자', gold: 500 }, { id: 'gat', name: '갓', gold: 500 }, { id: 'party', name: '고깔', gold: 800 }, { id: 'crown', name: '금관', gold: 1500 }],
+  packs: [{ id: 'hand', name: '한 줌', gold: 1500, won: 1200 }, { id: 'sack', name: '한 자루', gold: 9000, won: 5900 }, { id: 'chest', name: '한 궤짝', gold: 20000, won: 12000 }],
+  vip: { won: 4900, daily: 300, more: 1.5, swap: 2 },   // 한 달 값, 날마다 받는 엽전, 광산에서 버는 엽전의 배수, 달마다 받는 교체권
 };
 
 /* 연장. 테마마다 넷(캐기, 싸우기, 막기, 돕기 하나씩)이다. 차례는 도전장의 암호에 쓰이니 바꾸지 말고, 새 연장은 맨 끝에 더한다.

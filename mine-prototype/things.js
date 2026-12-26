@@ -1,7 +1,7 @@
-/* 굴마다 누르는 물건의 그림. 매달린 바위, 살얼음, 화약통, 등불, 수정, 그리고 숯굴의 어둠.
+/* 굴마다 누르는 물건의 그림. 버팀목, 살얼음, 화약통, 등불, 수정, 그리고 숯굴의 어둠.
    그리는 규칙은 art.js 맨 위와 같다. 물건은 (x, y)가 바닥에 닿는 자리이고, 숫자와 설명은 config.js의 THINGS에, 하는 일은 game.js에 있다 */
 'use strict';
-const VINE = '#7a5a2a', LEAF = '#6f9a4e', IRON = '#2b2320';
+const LEAF = '#6f9a4e', IRON = '#2b2320';
 /* 고르지 않은 둥근 띠. a0에서 a1까지 */
 const arc = (x, y, rx, ry, w, n, a0 = 0, a1 = Math.PI * 2) => {
   const p = [], q = [];
@@ -16,8 +16,8 @@ function drawReach(g, x, y, r, q, t = 0) {
   g.globalAlpha = 1;
 }
 
-/* ---------- 매달린 바위 ---------- */
-/* 바닥에 진 그림자. 떨어질수록 짙어진다. 여기 있는 몬스터가 깔린다 */
+/* ---------- 버팀목 ---------- */
+/* 바닥에 진 그림자. 바위가 내려올수록 짙어진다. 여기 있는 몬스터가 깔린다 */
 function drawUnder(g, x, y, r, near) {
   g.globalAlpha = 0.2 + near * 0.4; cut(g, blob(x, y, r, 13, 0.2, SQUASH), '#14180c');
   g.globalAlpha = 0.16 + near * 0.3; cut(g, blob(x, y, r * 0.68, 11, 0.5, SQUASH), '#14180c'); g.globalAlpha = 1;
@@ -32,21 +32,28 @@ function drawBoulder(g, x, y, r, th, moss = true) {
   cut(g, nick(x - r * 0.1, y + r * 0.1, x + r * 0.36, y + r * 0.62, r * 0.13), th.face);
   if (moss) for (const [a, h, w] of [[-0.78, 0.42, 0.2], [-0.36, 0.62, 0.22], [0.16, 0.5, 0.2], [0.56, 0.4, 0.18]]) cut(g, nick(x + a * r, y - r * 0.72, x + a * r + r * 0.05, y - r * 0.72 + h * r, w * r), LEAF);
 }
-/* 덩굴에 매달린 모습. up은 바닥에서 바위 밑까지의 높이, hang은 떨어지기 전의 높이, cutq는 덩굴이 끊긴 정도(0에서 1), sway는 흔들림 */
-function drawHung(g, x, y, r, up, hang, th, cutq = 0, sway = 0) {
-  const cx = x + sway, cy = y - up - r * 0.9, top = y - hang - r * 1.8 - 13;
-  for (const [dx, w] of [[-r * 0.62, 1.7], [0, 2], [r * 0.6, 1.7]]) {
-    const x0 = x + dx * 1.25, x1 = cx + dx, y1 = cy - r * 0.7, my = top + (y1 - top) * 0.5;
-    if (cutq <= 0) { cut(g, strip([x0, top, x0 + w * 0.8, my, x1, y1], w + 1.1), INK); cut(g, strip([x0, top, x0 + w * 0.8, my, x1, y1], w), VINE); cut(g, nick(x0 + 0.4, top + 4, x0 + 4.2, top + 7.4, 2.2), LEAF); }
-    else if (cutq < 1) { const l = 9 * (1 - cutq); cut(g, strip([x0, top, x0 + w, top + l], w), VINE); cut(g, strip([x1, y1, x1 + dx * 0.24, y1 - l], w), VINE); }
-  }
-  drawBoulder(g, cx, cy, r, th);
+/* 버팀목 하나로 굴을 떠받친 자리. 기둥 둘에 들보를 걸치고 그 위에 바위가 얹혀 있다.
+   up은 바닥에서 들보까지의 높이, q는 무너지는 정도(0에서 1), shake는 흔들림. 무너지면 기둥이 바깥으로 꺾이고 들보가 가운데에서 부러진다 */
+const PILE = [[-10.4, -5.6, 6.2, 0.5], [10.6, -5.8, 6.6, 1.3], [0.4, -7.2, 8.2, 0], [-4.6, -13.6, 4.8, 0.8]], PINE = [['#c98a4a', '#8f5a2a', '#eab472'], ['#b87a3c', '#80501f', '#d9a463']];
+/* 나무 하나. 왼쪽 위가 밝고 오른쪽 아래가 어둡다 */
+const timber = (g, x0, y0, x1, y1, w, [c, d, l]) => { const flat = Math.abs(x1 - x0) > Math.abs(y1 - y0), m = w * 0.28, l0 = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / l0, uy = (y1 - y0) / l0; cut(g, strip([x0 - ux, y0 - uy, x1 + ux, y1 + uy], w + 2), INK); cut(g, strip([x0, y0, x1, y1], w), c); cut(g, strip(flat ? [x0, y0 + m, x1, y1 + m] : [x0 + m, y0, x1 + m, y1], w * 0.44), d); cut(g, strip(flat ? [x0, y0 - m * 1.3, x1, y1 - m * 1.3] : [x0 - m * 1.3, y0, x1 - m * 1.3, y1], w * 0.2), l); };
+function drawProp(g, x, y, up, th, q = 0, shake = 0) {
+  const e = q * q, top = y - up + shake * 0.4, w = 17, sag = up * e, out = 15 * e;
+  /* 기둥. 아래는 그대로 서 있고 위가 바깥으로 넘어진다 */
+  for (const m of [-1, 1]) { timber(g, x + m * w, y + 2, x + m * (w + out) + shake, top + 2 + up * e * 0.72, 4.2, PINE[m > 0 ? 1 : 0]); if (q < 0.25 && up > 14) timber(g, x + m * w, y - up * 0.6, x + m * (w - 7) + shake, top + 1, 2.3, PINE[1]); }
+  /* 들보. 다친 자리에 금이 가 있다 */
+  if (q <= 0) { timber(g, x - w - 5 + shake, top, x + w + 5 + shake, top, 5.4, PINE[0]); cut(g, nick(x - 1 + shake, top - 2.6, x + 2.4 + shake, top + 2.8, 1.5), INK); cut(g, nick(x + 2 + shake, top - 0.4, x + 5.4 + shake, top + 0.8, 1), INK); }
+  else for (const m of [-1, 1]) timber(g, x + m * (w + 5 + out * 0.6), top + sag * 0.5, x + m * 1.6, top + sag * 1.02, 5.2, PINE[m > 0 ? 1 : 0]);
+  /* 얹힌 바위. 떨어지면서 조금씩 흩어진다 */
+  for (const [dx, dy, r, a] of PILE) { g.save(); g.translate(x + dx * (1 + e * 0.35) + shake * 1.2, top + dy + 2.6 + sag * 0.94); g.rotate(a * 0.3 + e * (dx > 0 ? 0.9 : -0.8)); drawBoulder(g, 0, 0, r, th, r > 6); g.restore(); }
 }
 /* 떨어져 부서진 돌. q가 1이 되면 사라진다 */
 function drawRubble(g, x, y, r, q, th) {
   g.globalAlpha = Math.min(1, (1 - q) * 2.4);
   cut(g, blob(x, y + 1, r * 0.98, 12, 0.3, 0.6), 'rgba(20,24,12,.34)');
   for (const [a, d, s] of [[0.3, 0.6, 0.36], [1.6, 0.44, 0.42], [2.7, 0.66, 0.34], [3.9, 0.5, 0.44], [5.2, 0.62, 0.36]]) { const px = x + Math.cos(a) * r * d, py = y + Math.sin(a) * r * d * 0.62 - 2; cut(g, blob(px + 0.6, py + 0.8, r * s, 6, a), INK); cut(g, blob(px, py, r * s, 6, a), mix(th.rock, th.face, 0.3)); cut(g, blob(px - r * s * 0.2, py - r * s * 0.26, r * s * 0.62, 5, a), mix(th.rock, th.edge, 0.62)); }
+  /* 부러진 나무 */
+  for (const [dx, dy, a, l] of [[-0.62, 0.3, 0.5, 9], [0.56, 0.42, -0.35, 11], [0.1, -0.44, 0.12, 8], [0.86, -0.12, 1.2, 7]]) timber(g, x + dx * r, y + dy * r * 0.7 - 2, x + dx * r + Math.cos(a) * l, y + dy * r * 0.7 - 2 + Math.sin(a) * l, 3, PINE[dx > 0 ? 0 : 1]);
   g.globalAlpha = 1;
 }
 
@@ -172,7 +179,7 @@ function drawRay(g, x0, y0, x1, y1, q) {
 
 /* ---------- 이름 옆과 띠에 붙는 작은 그림 ---------- */
 const THINGPIC = {
-  boulder: g => { const th = CAVES[0]; cut(g, strip([-3, -10.4, -2.4, -6], 1.9), VINE); cut(g, strip([3.6, -10.4, 3, -6], 1.9), VINE); drawBoulder(g, 0, 1.4, 8.4, th); },
+  boulder: g => { const th = CAVES[0]; g.translate(0, 0.6); for (const m of [-1, 1]) timber(g, m * 6.6, 9, m * 6.6, 0.4, 2.7, PINE[m > 0 ? 1 : 0]); timber(g, -9.4, 0.2, 9.4, 0.2, 3, PINE[0]); for (const [x, y, r, a] of [[-5, -3.2, 3.7, 0.3], [5.2, -3.4, 3.9, 0.9], [0.2, -5.2, 4.9, 0]]) { g.save(); g.translate(x, y); g.rotate(a * 0.3); drawBoulder(g, 0, 0, r, th, r > 4); g.restore(); } },
   ice: g => { cut(g, blob(0, 0.6, 10.2, 11, 0.4, 0.8), INK); cut(g, blob(0, 0, 9.4, 11, 0.4, 0.8), '#f5fdff'); cut(g, blob(0.4, 0.4, 7, 11, 0.4, 0.8), '#7fc4d8'); cut(g, blob(0.6, 1.2, 4.6, 9, 0.2, 0.74), '#2d7d9c'); for (const [a, b, c, d] of [[-8, -3, -3, -1], [6.6, -4.6, 2.6, -2], [5.4, 5.4, 2.4, 2.6]]) cut(g, nick(a, b, c, d, 1.7), '#f5fdff'); },
   keg: g => { g.scale(1.02, 1.02); drawKeg(g, -0.8, 9, CAVES[2], 0.01, 0.4); },
   lamp: g => { g.scale(1.06, 1.06); drawLamp(g, 0, 9.2, true, 0); },

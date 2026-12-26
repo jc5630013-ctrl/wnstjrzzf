@@ -158,7 +158,7 @@ const SOUND = (() => {
     smite: () => { hiss(0.06, 4600, { vol: 0.2 }); hiss(0.3, 300, { vol: 0.34, at: 0.02 }); tone(1568, 0.3, { to: 392, type: 'triangle', vol: 0.09 }); tone(98, 0.3, { to: 44, type: 'triangle', vol: 0.18, at: 0.02 }); },
     mana: () => [659, 988, 1319, 1760, 2349].forEach((f, i) => tone(f, 0.22, { type: 'sine', vol: 0.075, at: i * 0.04 })),
     power: () => { hiss(0.4, 3000, { vol: 0.12 }); [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.4, { type: 'triangle', vol: 0.1, at: i * 0.05 })); tone(196, 0.9, { to: 192, type: 'triangle', vol: 0.14 }); },
-    /* 굴마다 누르는 물건: 덩굴이 끊긴다, 바위가 떨어졌다, 얼음이 깨지고 물이 튄다, 심지가 탄다, 등불이 켜진다, 빛이 수정에 부딪친다 */
+    /* 굴마다 누르는 물건: 버팀목이 부러진다, 바위가 떨어졌다, 얼음이 깨지고 물이 튄다, 심지가 탄다, 등불이 켜진다, 빛이 수정에 부딪친다 */
     snap: () => { hiss(0.04, 3400, { vol: 0.3 }); tone(520, 0.09, { to: 190, type: 'triangle', vol: 0.14 }); hiss(0.05, 2300, { vol: 0.2, at: 0.05 }); hiss(0.24, 700, { vol: 0.16, at: 0.06 }); },
     slam: () => { hiss(0.12, 520, { vol: 0.5 }); hiss(0.5, 170, { vol: 0.5, at: 0.02 }); tone(104, 0.42, { to: 34, type: 'triangle', vol: 0.3 }); for (let i = 0; i < 5; i++) hiss(0.04, rnd(600, 1700), { vol: 0.15, at: 0.12 + i * 0.06 }); },
     splash: () => { for (let i = 0; i < 4; i++) hiss(0.04, 3600 + i * 900, { vol: 0.24, at: i * 0.03 }); [2093, 2637, 1760].forEach((f, i) => tone(f, 0.12, { type: 'sine', vol: 0.05, at: i * 0.035 })); hiss(0.34, 1100, { vol: 0.34, at: 0.08 }); hiss(0.5, 480, { vol: 0.22, at: 0.12 }); for (let i = 0; i < 4; i++) tone(230 + i * 70, 0.09, { to: 460 + i * 120, type: 'sine', vol: 0.09, at: 0.3 + i * 0.1 }); },

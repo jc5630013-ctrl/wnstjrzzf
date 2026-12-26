@@ -6,8 +6,9 @@
 'use strict';
 const LETTER = (() => {
   const ABC = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', NAME = 6;   // NAME은 이름의 가장 긴 글자 수
-  /* 형식마다 굴에 나오는 연장의 수. 새 연장을 붙이면 맨 뒤에 하나를 더 적는다. 그래야 예전 도전장을 열었을 때 그때와 같은 굴이 나온다 */
-  const POOL = [0, 24, 28], FORM = POOL.length - 1;
+  /* 형식마다 굴에 나오는 연장의 수. 새 연장을 붙이면 맨 뒤에 하나를 더 적는다. 그래야 예전 도전장을 열었을 때 그때와 같은 굴이 나온다.
+     앞의 두 형식은 연장이 스물여덟이던 예전 판의 것이다. 하는 일이 바뀐 연장이 있어서 견줄 수 없으므로 0으로 두고 읽지 않는다 */
+  const POOL = [0, 0, 0, 28], FORM = POOL.length - 1;
   const clip = (n, bits) => BigInt(Math.max(0, Math.min(2 ** bits - 1, Math.round(n) || 0)));
   /* 앞의 값들을 다 섞은 12비트. 한 글자라도 바뀌면 달라진다 */
   const seal = n => { let h = 2166136261; for (; n > 0n; n >>= 16n) { h = Math.imul(h ^ Number(n & 0xffffn), 16777619); h ^= h >>> 13; } return BigInt((h ^ h >>> 12) & 0xfff); };

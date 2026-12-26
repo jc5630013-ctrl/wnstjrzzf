@@ -325,7 +325,7 @@ const cloth = (x, y, a, l, w, sag, t) => {
 /* 띠와 상모. s.t는 나부끼는 시각, s.wind는 달리는 정도(0~1) */
 function drawBack(g, id, s, dye) {
   const o = GROWN[id], [x, y, w] = o.neck, t = s.t || 0.7, wind = s.wind || 0, k = s.flip ? -1 : 1;
-  if (s.form > 2 && o.crest) {
+  if (s.form > 2 && o.crest && !s.bald) {   // 판 안에서는 여럿의 흰 끈이 얽혀 눈이 어지러우므로 떼고 그린다
     /* 상모: 꼭대기에서 솟았다가 뒤로 길게 물결치며 흐른다. 갈수록 가늘고 끝이 갈라져 있다 */
     const [cx, cy] = o.crest, top = [], low = [], n = 12;
     for (let i = 0; i <= n; i++) {
@@ -354,11 +354,13 @@ function drawTrim(g, id, s, dye) {
   cut(g, b, dye(o.sash)); cut(g, block(x + (k > 0 ? w * 0.2 : -w), y - 1.5, x + (k > 0 ? w : -w * 0.2), y + 1.5, 0.4), dye(mix(o.sash, s.dark, 0.34)));
   cut(g, blob(x - w * 0.9, y + 0.2, 1.7, 6), dye(o.sash));
 }
+/* 어느 연장이 어느 모자를 쓰고 있는가. 모자 그림은 hats.js에 있다 */
+const WEAR = {};
 /* 연장 하나. s는 inks()에 눈 상태를 더한 것이다. form은 자란 모습(0~3)이고, flip이면 뒤집어 그리는 중이므로 어두운 면을 반대로 둔다.
-   still이면 도깨비가 떠난 그냥 연장이라 눈이 없다 */
+   still이면 도깨비가 떠난 그냥 연장이라 눈이 없다. hat을 주면 그 모자를 쓰고, 빈 글자를 주면 맨머리다 */
 function drawTool(g, id, s) {
-  const [body, cuts, back, front, top, eye, dark = 3.4] = bodyOf(id, s), k = s.flip ? -1 : 1, dye = c => s.q ? mix(c, s.to, s.q) : c;
-  for (const L of back) paint(g, L, s, dye);
+  const [body, cuts, back, front, top, eye, dark = 3.4] = bodyOf(id, s), k = s.flip ? -1 : 1, dye = c => s.q ? mix(c, s.to, s.q) : c, hat = s.hat ?? WEAR[id], bare = L => !(hat && L.hat);
+  for (const L of back) if (bare(L)) paint(g, L, s, dye);
   if (s.form && !eye) drawBack(g, id, s, dye);
   shapes(g, body, -0.5 * k, -1.1); g.fillStyle = s.lit; g.fill();
   shapes(g, body); g.fillStyle = s.col; g.fill();
@@ -367,10 +369,11 @@ function drawTool(g, id, s) {
   g.restore();
   if (s.form && !eye) drawTrim(g, id, s, dye);
   for (const p of cuts) cut(g, p, s.deep);
-  for (const L of front) paint(g, L, s, dye);
+  for (const L of front) if (bare(L)) paint(g, L, s, dye);
   if (s.form > 2 && !s.still && !(eye && !eye.length)) { const [x, y, r] = eye || eyeOf(id, 3); cut(g, EYE, dye(GILT[2]), x + 0.3, y + 0.3, r * 1.46); cut(g, EYE, dye(GILT[1]), x, y, r * 1.4); }
   if (!s.still && !(eye && !eye.length)) drawEye(g, ...(eye || eyeOf(id, s.form)), TOOLS[id].gaze ? { ...s, ...TOOLS[id].gaze } : s);
-  for (const L of top) paint(g, L, s, dye);
+  for (const L of top) if (bare(L)) paint(g, L, s, dye);
+  if (hat) wearHat(g, id, hat, s, dye);
 }
 /* 발이 닿는 자리. 가장 짙어서 떠 보이지 않게 붙잡아 준다 */
 const TREAD = blob(0.4, -0.2, 4.4, 8, 0.2, 0.4);
@@ -388,11 +391,11 @@ const roomOf = (id, form = 0) => {
   return [Math.min(...xs), Math.min(...ys) - 1.5, Math.max(...xs), Math.max(...ys)];
 };
 /* 왕관과 상모까지 넣은 맨 꼭대기. 그리는 시늉만 해서 가장 높은 점을 찾는다. 작은 그림에서 머리가 잘리지 않게 한다 */
-const headOf = (id, form = 0) => {
+const headOf = (id, form = 0, hat = WEAR[id]) => {
   let y = roomOf(id, form)[1], inside = 0;
   const see = (_, v) => { if (!inside) y = Math.min(y, v); }, none = () => {}, g = { beginPath: none, closePath: none, fill: none, save: none, moveTo: see, lineTo: see, clip: () => { inside = 1; }, restore: () => { inside = 0; } };
   if (form) { const s = { form, dark: INK }; drawBack(g, id, s, c => c); drawTrim(g, id, s, c => c); }
-  return y;
+  return hat ? Math.min(y, crownOf(id, { form }, hat)) : y;
 };
 
 /* ---------- 몬스터 ----------
@@ -888,6 +891,11 @@ const ICONS = {
   up: [[0, -9.2, 8.4, 0, 3.4, 0, 3.4, 8.8, -3.4, 8.8, -3.4, 0, -8.4, 0]],
   down: [[0, 9.2, -8.4, 0, -3.4, 0, -3.4, -8.8, 3.4, -8.8, 3.4, 0, 8.4, 0]],
   swap: [[-9.4, -6.6, 2.6, -6.6, 2.6, -9.8, 9.4, -5, 2.6, -0.4, 2.6, -3.4, -9.4, -3.4], [9.4, 3.4, -2.6, 3.4, -2.6, 0.4, -9.4, 5, -2.6, 9.8, -2.6, 6.6, 9.4, 6.6]],
+  minus: [block(-9.2, -2.6, 9.2, 2.6, 0.6)],
+  /* 메뉴 줄: 모드, 겨루기, 가게 */
+  grid: [block(-9.4, -9.4, -1.2, -1.2, 1), block(1.2, -9.4, 9.4, -1.2, 1), block(-9.4, 1.2, -1.2, 9.4, 1), block(1.2, 1.2, 9.4, 9.4, 1)],
+  cross: [[-8.6, 9.6, -9.6, 8.6, -5.4, 3.6, -7.8, 1.2, -5.8, -0.8, -3.2, 1.6, 6, -8.4, 9.6, -9.6, 8.4, -6, -1.6, 3.2, 0.8, 5.8, -1.2, 7.8, -3.6, 5.4], [8.6, 9.6, 9.6, 8.6, 5.4, 3.6, 7.8, 1.2, 5.8, -0.8, 3.2, 1.6, -6, -8.4, -9.6, -9.6, -8.4, -6, 1.6, 3.2, -0.8, 5.8, 1.2, 7.8, 3.6, 5.4]],
+  stall: [[-9.6, -3.4, -7, -9, 7, -9, 9.6, -3.4, 9.6, -1, 6.4, 1, 3.2, -1, 0, 1, -3.2, -1, -6.4, 1, -9.6, -1], [-7.8, 2.6, -5.2, 2.6, -5.2, 6.6, 0.6, 6.6, 0.6, 2.6, 3, 2.6, 3, 9.2, -7.8, 9.2], [4.6, 2.6, 7.8, 2.6, 7.8, 9.2, 4.6, 9.2]],
 };
 /* 엽전 */
 function drawCoin(g) { cut(g, blob(0, 0, 9.6, 11, 0.1), '#8a5200'); cut(g, blob(-0.5, -0.7, 7.8, 10, 0.3), '#ffdc6e'); cut(g, [-2.8, -3, 2.8, -2.8, 2.6, 2.8, -2.8, 2.6], '#8a5200'); }
