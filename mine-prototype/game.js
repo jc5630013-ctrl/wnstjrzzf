@@ -45,7 +45,7 @@ const play = (...a) => { if (!run?.toy) SOUND.play(...a); };
 const wake = SOUND.wake;
 
 /* ================= 저장 =================
-   저장은 두 권이다. 하나는 하던 것이고 하나는 맨 처음부터 새로 해 보는 것이다. 보는 법 창에서 바꿔 들고, 서로 건드리지 않는다.
+   저장은 네 권까지다. 하던 것을 두고 맨 처음부터 새로 해 볼 수 있다. 하는 법 창에서 바꿔 들고, 서로 건드리지 않는다.
    BEFORE는 연장이 스물여덟이던 예전 판의 저장이다. 처음 한 번 읽어서 옮겨 적기만 하고 고치지 않는다 */
 const KEY = 'sixty-mine-3', BEFORE = 'sixty-mine-2', BOOK = 'sixty-mine-book', RULE = 6, KNOW = 4;   // KNOW는 손가락 안내를 몇 번째 판까지 보았는지. 하는 법이 바뀌면 1을 더한다
 const CREW = HEROES.filter(h => !h.rest);   // 지금 쓰는 연장. 쉬는 연장은 그림과 규칙만 남아 있다
@@ -114,13 +114,15 @@ const tidy = s => {
   return o;
 };
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장이 막힌 브라우저 */ } };
-const pageOf = n => n ? KEY + '-b' : KEY, open3 = n => tidy(read(pageOf(n)) || (n ? null : read(BEFORE)));
-let book = read(BOOK) === 1 ? 1 : 0, save = open3(book);
+const PAGES = ['', '-b', '-c', '-d'], pageOf = n => KEY + PAGES[n], open3 = n => tidy(read(pageOf(n)) || (n ? null : read(BEFORE)));
+let book = PAGES.indexOf(PAGES[read(BOOK)] ?? ''), save = open3(book);
 party = () => [save.seat, save.top];   // 층의 세기를 자리 수에 맞춘다(config.js)
 const keep = () => write(pageOf(book), save);
-/* 다른 저장을 편다. 소리는 지금 듣던 대로 둔다 */
-function flipBook() {
-  const { mute, hush } = save; keep(); book = 1 - book; write(BOOK, book); save = Object.assign(open3(book), { mute, hush }); keep();
+/* used는 그 저장으로 한 판이라도 했는가, spare는 비어 있는 첫 권이다(없으면 -1) */
+const used = (n = book) => { const s = n === book ? save : read(pageOf(n)); return !!s && (s.runs > 0 || s.top > 0); }, spare = () => PAGES.findIndex((_, n) => n !== book && !used(n));
+/* 다른 저장을 편다. anew면 맨 처음부터 새로 시작한다. 소리는 지금 듣던 대로 두고, 달라진 것은 이미 보았으므로 또 알리지 않는다 */
+function openBook(n, anew) {
+  const { mute, hush } = save; keep(); book = n; write(BOOK, n); save = Object.assign(anew ? fresh() : open3(n), { mute, hush, news: null }); keep();
   sel = save.deck[0]; shelf = heroOf(sel).theme; dressUp(); home('home');
 }
 /* 바위에서 꺼낸 연장은 엽전을 내야 데려온다. 그때 단계는 데려가는 연장들의 평균에 맞춘다 */
@@ -4616,7 +4618,16 @@ function closeSheet() { $('panel').hidden = true; $('sheet').innerHTML = ''; sta
 /* 하는 법. 글은 두 줄뿐이고, 작은 광산에서 한 판이 되풀이된다 */
 const MOVIE = '<canvas class="movie" role="img" aria-label="연장은 알아서 캐고 싸운다. 캔 광물은 가운데 문에 박히고, 광물과 몬스터를 다 채우면 문이 열린다. 카드가 밝아지면 눌러서 스킬을 쓴다. 밤벌레가 시계를 뜯어 먹거나 창살거미가 연장을 가두면 두드려서 잡는다. 시간이 다 되면 닭이 울고 도깨비는 그냥 연장이 된다."></canvas>';
 const TELL = '<b>닭이 울기 전에 광물과 몬스터를 다 채워라</b><span>연장은 알아서 움직이고, 스킬은 직접 누른다</span>';
-const guide = () => sheet(`${MOVIE}<p class="tell">${TELL}</p><div class="act">${book || save.top > 2 ? `<button class="stone dark btn2" data-do="book">${book ? '하던 저장으로 돌아가기' : '맨 처음부터 새로 해 보기'}</button>` : ''}<button class="stone btn" data-do="resume" aria-label="닫기">${small('check', 40)}</button></div>`, '[data-do=resume]', '하는 법');
+const guide = () => sheet(`${MOVIE}<p class="tell">${TELL}</p><div class="act">${pageKey(save.top > 2)}<button class="stone btn" data-do="resume" aria-label="닫기">${small('check', 40)}</button></div>`, '[data-do=resume]', '하는 법');
+/* 저장을 바꾸는 단추. 다른 저장이 없으면 바로 새로 시작하고, 있으면 저장 창을 연다 */
+const pageKey = on => PAGES.some((_, n) => n !== book && used(n)) ? '<button class="stone dark btn2" data-do="books">저장 바꾸기</button>' : on ? '<button class="stone dark btn2" data-do="begin">맨 처음부터 새로 해 보기</button>' : '';
+/* 저장 창. 권마다 데려가는 연장과 깬 층과 엽전이 보인다. 누르면 그 저장을 편다 */
+function books() {
+  const crew = s => { dressUp(s.hat); const out = s.deck.map(id => toolPic(id, 40, 36, 'on', '', formOf(s.lv[id] || 1))).join(''); dressUp(); return `<span class="set">${out}</span>`; };
+  const rows = PAGES.map((_, n) => n).filter(n => n === book || used(n)).map(n => { const here = n === book, s = here ? save : open3(n), at = s.top ? `지하 ${s.top}층까지 깼다` : '아직 1층이다'; return `<button class="${here ? 'here' : ''}" data-book="${n}" aria-label="${here ? '지금 저장' : '이 저장으로 바꾸기'}. ${at}. ${s.gold}냥">${crew(s)}${here ? small('check', 30) : '<i></i>'}<p>${at}</p><b>${small('coin', 20)}${comma(s.gold)}</b></button>`; });
+  if (used() && spare() >= 0) rows.push(`<button data-do="begin">${small('add', 40)}<p>맨 처음부터 새로 해 보기</p></button>`);
+  sheet(`<h2 class="cap">저장</h2><div class="rows saves">${rows.join('')}</div><div class="act"><button class="stone btn" data-do="resume" aria-label="닫기">${small('check', 40)}</button></div>`, '[data-do=resume]', '저장');
+}
 /* 멈춤 창. 데려온 연장을 눌러 보면 무슨 일을 하는지 나온다. 첫 칸은 하는 법이다 */
 let peek = '';
 function pause() {
@@ -4977,7 +4988,9 @@ $('sheet').addEventListener('click', e => {
   if (other) { play('tick'); meet(other, !!$('sheet').querySelector('[data-do=met]')); }
   if (what === 'box') home('box');
   if (what === 'pay') payWare();
-  if (what === 'book') { play('card'); closeSheet(); flipBook(); }
+  if (what === 'books') { play('tick'); books(); }
+  if (what === 'begin' && spare() >= 0) { play('card'); closeSheet(); openBook(spare(), true); }
+  if (on('book')) { const n = +on('book'); play('card'); closeSheet(); if (n !== book) openBook(n); }
   if (on('feat')) award(on('feat'));
   if (on('wear')) { const id = on('wear'); wear(id, ware); keep(); play('card'); lobby(); goods(ware); $('sheet').querySelector(`[data-wear=${id}]`)?.focus({ preventScroll: true }); }
   if (what === 'mate') { sel = run.freed; shelf = heroOf(sel).theme; home('box'); choose(sel); }   // 꺼낸 연장이 무엇을 하는지 보고 산다
@@ -5116,7 +5129,7 @@ function payWare() {
 }
 /* 모자를 씌우거나 벗긴다. 모자 하나는 한 연장만 쓴다 */
 function wear(id, hat) { const on = save.hat[id] === hat; for (const k in save.hat) if (save.hat[k] === hat) delete save.hat[k]; if (!on) save.hat[id] = hat; dressUp(); }
-const dressUp = () => { for (const k in WEAR) delete WEAR[k]; Object.assign(WEAR, save.hat); };
+const dressUp = (hat = save.hat) => { for (const k in WEAR) delete WEAR[k]; Object.assign(WEAR, hat); };
 $('stall').addEventListener('click', e => { const id = e.target.closest('[data-ware]')?.dataset.ware; if (!id) return; wake(); play('tick'); goods(id); });
 
 /* 저장의 규칙이 바뀐 사람에게 한 번 보여 준다. 무엇이 달라졌고, 그대로인 것과 돌려받은 것은 무엇인지 */
@@ -5125,7 +5138,7 @@ function news() {
   const rows = seat ? [[small('box', 40), '연장통이 다시 넓어졌다. 갈래는 성장 나무 안에서 미리 본다'], [small('add', 40), `자리는 5층마다 하나씩 산다. 이미 연 ${josa(NUM[seat], '은', '는')} 그대로다`], [small('mine', 40), '15층까지는 데려가는 연장 수에 맞춰 새로 맞췄다']]
     : [[`<span class="set">${ORDER.map(k => small(k, 26)).join('')}</span>`, '여섯 테마에 연장이 넷씩이다'], [small('box', 40), `데려가는 자리는 넷이다${back ? `. 쉬는 연장과 다섯째 자리 값 <b>${comma(back)}냥</b>을 돌려받았다` : ''}`], [small('coin', 40), '버는 엽전이 줄고, 깬 층마다 시련이 셋씩 생겼다'], [small('pass', 40), `갈래는 엽전으로 열고 교체권으로 바꾼다. <b>${save.swap}장</b>을 받았다`]];
   sheet(`<h2 class="cap">달라진 것</h2><div class="rows six">${rows.map(([p, t]) => `<div>${p}<p>${t}</p></div>`).join('')}</div>
-    <div class="act"><button class="stone dark btn2" data-do="book">맨 처음부터 새로 해 보기</button><button class="stone btn" data-do="resume" aria-label="하던 대로 계속하기">${small('go', 44)}</button></div>`, '[data-do=resume]', '달라진 것');
+    <div class="act">${spare() < 0 ? pageKey() : '<button class="stone dark btn2" data-do="begin">맨 처음부터 새로 해 보기</button>'}<button class="stone btn" data-do="resume" aria-label="하던 대로 계속하기">${small('go', 44)}</button></div>`, '[data-do=resume]', '달라진 것');
 }
 
 /* ================= 움직이는 그림 =================
@@ -5418,5 +5431,5 @@ hot?.snapshot?.(() => ({ save }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 
 /* 시험용: 콘솔에서 MINE.run.time = 999 처럼 쓴다 */
-window.MINE = { sit, chair, roomy, seats, plate, plotOf, inside, tellOf, plant, graft, budPick, prune, unpicked, ascend, growOf, budded, born, touch, strew, hit: hitTile, gainOf, dive, trios, offers, take, plunge, landed, pick, deal, gather, arena, perish, goTab, choose, goods, payWare, wear, medals, award, trial, tried, trialsOf, TRY, COUNT, countOf, prizes, seats, tidy, moved, flipBook, news, finish, CREW, rest, adopt, comrade, deckFit, lead, handOf, luck, withDice, might, has, wildOf, monOf, kingOf, castOf, sly, tear, meet, goIn, foes, hurtMon, stud, hire, priceOf, joinLv, levelOf, rap, descend, poke, heldAt, spawn, get run() { return run; }, get save() { return save; }, get W() { return W; }, get H() { return H; }, T, main, step, use, call, tap, nest, heat, start, home, lobby, newRun, drawRun, hud, roll, stage, song, pause, biting, live, get stages() { return stages; } };
+window.MINE = { sit, chair, roomy, seats, plate, plotOf, inside, tellOf, plant, graft, budPick, prune, unpicked, ascend, growOf, budded, born, touch, strew, hit: hitTile, gainOf, dive, trios, offers, take, plunge, landed, pick, deal, gather, arena, perish, goTab, choose, goods, payWare, wear, medals, award, trial, tried, trialsOf, TRY, COUNT, countOf, prizes, seats, tidy, moved, openBook, news, finish, CREW, rest, adopt, comrade, deckFit, lead, handOf, luck, withDice, might, has, wildOf, monOf, kingOf, castOf, sly, tear, meet, goIn, foes, hurtMon, stud, hire, priceOf, joinLv, levelOf, rap, descend, poke, heldAt, spawn, get run() { return run; }, get save() { return save; }, get W() { return W; }, get H() { return H; }, T, main, step, use, call, tap, nest, heat, start, home, lobby, newRun, drawRun, hud, roll, stage, song, pause, biting, live, get stages() { return stages; } };
 }

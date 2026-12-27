@@ -377,10 +377,11 @@ b,h1,h2,h3{font-weight:800}
 /* 시련, 가게, 달라진 것을 알리는 창 */
 .cap{flex:none;padding:7px 0 5px;text-align:center;font-size:min(28px,7.6vw);line-height:1}
 .rows{flex:1;min-height:0;display:grid;grid-auto-rows:minmax(0,1fr);gap:8px}
-.rows>div{display:grid;grid-template-columns:58px 1fr auto;align-items:center;gap:11px;padding:0 11px 0 9px;font-size:min(18px,4.9vw);line-height:1.22;background:#efe4c8;--q:7px;clip-path:var(--cut)}
-.rows>div>img:first-child{justify-self:center}
+.rows>div,.rows>button{display:grid;grid-template-columns:58px 1fr auto;align-items:center;gap:11px;padding:0 11px 0 9px;font-size:min(18px,4.9vw);line-height:1.22;background:#efe4c8;--q:7px;clip-path:var(--cut)}
+.rows>*>img:first-child{justify-self:center}.rows>button{text-align:left}
 .rows b{display:inline-flex;align-items:center;gap:4px;font-size:min(23px,6.2vw);line-height:1}.rows p b{display:inline;font-size:1em;color:#b3401c}
 .rows .done{background:#dcebc6}
+.saves>[data-book]{grid-template-columns:1fr auto;align-content:center;justify-items:start;gap:5px 8px;padding:0 13px 0 11px}.saves .set{display:flex;gap:3px}.saves .here{background:#ffd75e}.saves b,.saves>*>img,.saves>*>i{justify-self:end}
 .six>div{font-size:min(16.5px,4.5vw)}.six .set{display:grid;grid-template-columns:repeat(3,1fr);gap:0;width:58px}.six .set img{width:20px;height:20px}
 .low+.rows>div,#letters .rows>div{grid-template-columns:46px 1fr}
 #letters>.btn{flex:none;min-height:56px}
