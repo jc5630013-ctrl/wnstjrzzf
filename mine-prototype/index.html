@@ -103,15 +103,16 @@ b,h1,h2,h3{font-weight:800}
 
 /* 연장통은 밀리지 않는다. 화면이 짧으면 고른 연장의 그림과 아래 풍경이 함께 줄어든다 */
 #box{flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;padding:7px var(--side) 22px;overflow:hidden}
-/* 데려가는 자리 넷. 열린 자리는 더하기, 아직인 자리는 자물쇠다 */
-#deck{flex:none;height:70px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:100%;gap:7px}
+/* 데려가는 자리 넷. 빈자리는 더하기, 살 수 있는 자리는 더하기와 값, 아직인 자리는 자물쇠와 층이다 */
+#deck{flex:none;height:78px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:100%;gap:7px}
 .slot{position:relative;min-height:0;display:grid;justify-items:center;align-content:end}
 .slot>img,.tool:not(.shut) img{position:absolute;left:50%;width:auto;max-width:none;transform:translateX(-50%)}
 .slot>img{bottom:10px;height:calc(100% - 15px)}.tool:not(.shut) img{bottom:9px;height:min(calc(100% - 16px),76px)}
 .slot::after{content:'';position:absolute;left:0;right:0;bottom:0;height:9px;background:var(--rc)}
 .slot.sel{--c:#fffdf4;--l:var(--gold)}
-.slot.hole,.slot.shut{align-content:center;gap:3px;padding-bottom:7px;--c:var(--face);--l:var(--mark);--d:#0008}.slot.hole::after,.slot.shut::after{display:none}
-.slot.hole>img,.slot.shut>img{position:static;transform:none;width:30px;height:auto}.slot.shut>img{width:24px}
+.slot.hole,.slot.shut,.slot.sale{align-content:center;gap:3px;padding-bottom:7px;--c:var(--face);--l:var(--mark);--d:#0008}.slot.hole::after,.slot.shut::after,.slot.sale::after{display:none}
+.slot.hole>img,.slot.shut>img,.slot.sale>img{position:static;transform:none;width:30px;height:auto}.slot.shut>img{width:24px}.slot.sale>img{width:26px}
+.slot.sale small{display:flex;align-items:center;gap:3px;font-size:18px;font-weight:800;line-height:1;color:var(--paper)}.slot.sale{--l:var(--gold)}.slot.poor{--l:var(--mark)}.slot.poor small{opacity:.75}
 .slot.shut small{font-size:14px;font-weight:800;line-height:1;opacity:.8}.slot.call{--l:var(--gold);animation:shiver .32s steps(2) infinite}
 .dig{--rc:var(--dig)}.fight{--rc:var(--fight)}.guard{--rc:var(--guard)}.help{--rc:var(--help)}
 .slot.stone:not(.dark):not(.sel),.tool.stone{--c:var(--floor);--l:var(--lamp);--d:var(--shade)}
@@ -120,24 +121,20 @@ b,h1,h2,h3{font-weight:800}
 .put>img{width:72%;height:auto}.put.off{width:26px;height:26px;background:var(--face)}
 .swap .slot[data-id]{animation:shiver .32s steps(2) infinite}
 @keyframes shiver{0%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg)}}
-/* 고른 연장. 위에서는 스킬을 쓰는 모습이 돌아가고, 아래에 갈래 그림 다섯과 막대 셋과 값이 있다 */
+/* 고른 연장. 위에서는 스킬을 쓰는 모습이 돌아가고, 아래에 성장 나무 단추와 막대 셋과 값이 있다 */
 #info{position:relative;flex:3 1 auto;height:304px;min-height:0;padding:7px 7px 14px;display:flex;flex-direction:column;gap:6px}
 #demo{flex:1;width:100%;min-height:0;--q:5px;clip-path:var(--cut)}
 #info .show{width:100%}
 #about{flex:none;display:grid;grid-template-columns:1fr 1.05fr;gap:7px 10px;align-items:center;padding:0 4px}
-/* 갈래 그림. 고른 것은 금빛, 이제 고를 수 있는 것은 깜박이고, 누르면 위에서 움직인다 */
-.twigs{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) repeat(5,47px);gap:4px;height:42px}
-.twigs>button{position:relative;height:100%;--q:5px;clip-path:var(--cut);overflow:hidden}
-.twigs .stone{--h:5px;display:grid;justify-items:center;align-content:center;gap:1px;padding-bottom:4px}
-.twigs b{font-size:11.5px;line-height:1;white-space:nowrap;letter-spacing:-.4px}
-.twigs>button:not(.stone){--f:#b9ad8b;padding:3px;background:var(--f)}
-.twigs canvas{--q:3px;clip-path:var(--cut);filter:none}
-.twigs img{position:absolute;right:2px;top:2px}.twigs .stone img{position:static}
-.twigs .up::after,.twigs .swap::after,.twigs .top::after{content:'';position:absolute;left:3px;right:3px;bottom:3px;height:5px;background:#3a9430}.twigs .swap::after{background:#2f64c8}.twigs .top::after{background:#c47a0c}
-.twigs>.on{--f:var(--gold)!important}.twigs>.ripe:not(.stone){animation:lure .9s steps(2) infinite}.twigs>.live{--f:var(--ink)!important;animation:none!important}
-.twigs .stone.ripe b{color:var(--gold)}
-@keyframes lure{50%{--f:var(--red)}}
-@media(max-width:345px){.twigs{grid-template-columns:minmax(0,1fr) repeat(5,39px);gap:3px}.twigs b{font-size:10.5px}#about .many{font-size:14.5px!important;gap:2px!important;padding-left:2px;padding-right:2px}.many>img{width:17px;height:17px}#power{gap:6px!important;padding-left:7px!important}.pips{gap:2px!important}.try{gap:3px}.try b{font-size:17.5px;gap:2px}#tree header{padding-left:12px}#tree h2{font-size:18.5px}#tree h2 img{display:none}#worth{font-size:16px;gap:6px}#medal{width:40px}}
+/* 성장 나무로 가는 단추. 구슬 셋은 3, 6, 10단계의 갈래다 */
+.buds{--h:5px!important;--q:5px;display:flex;align-items:center;gap:5px;height:42px;padding:0 8px 4px 5px}
+.buds b{font-size:min(16.5px,4.5vw);white-space:nowrap;line-height:1}
+.buds span{display:flex;gap:4px;margin-left:auto}
+.buds i{width:12px;height:12px;background:var(--face);clip-path:polygon(30% 0,72% 4%,100% 34%,96% 74%,66% 100%,24% 94%,0 62%,4% 24%)}
+.buds .up{background:#58b84c}.buds .swap{background:#5d92f0}.buds .top{background:var(--gold)}
+.buds .ripe{background:var(--paper);animation:ripe .9s steps(2) infinite}
+@keyframes ripe{50%{background:var(--red)}}
+@media(max-width:345px){.buds{gap:3px;padding:0 5px 4px 3px}.buds b{font-size:12.5px}.buds span{gap:2px}.buds i{width:9px;height:9px}#about .many{font-size:14.5px!important;gap:2px!important;padding-left:2px;padding-right:2px}.many>img{width:17px;height:17px}#power{gap:6px!important;padding-left:7px!important}.pips{gap:2px!important}.try{gap:3px}.try b{font-size:17.5px;gap:2px}#tree header{padding-left:12px}#tree h2{font-size:18.5px}#tree h2 img{display:none}#worth{font-size:16px;gap:6px}#medal{width:40px}}
 .try img,#tree header img,.mine>b img{flex:none}
 /* 이름표. 이름 뒤에 역할이 그 색으로 붙는다 */
 .tag{position:absolute;left:-1px;bottom:-1px;display:flex;line-height:1;color:var(--ink)}
@@ -180,10 +177,10 @@ b,h1,h2,h3{font-weight:800}
 .rung{position:absolute;width:calc(32px*var(--k));height:calc(32px*var(--k));transform:translate(-50%,-50%);display:grid;place-items:center;padding-top:2px;font-style:normal;font-weight:800;font-size:calc(17px*var(--k));line-height:1;background:#45655a;color:#c5d3cc;clip-path:polygon(35% 1%,68% 2%,93% 24%,100% 55%,86% 86%,56% 100%,24% 93%,2% 67%,3% 32%)}
 .rung.on{background:var(--gold);color:var(--ink)}
 #tip{position:absolute;left:0;right:0;bottom:calc(var(--sb) + 7px);text-align:center;font-size:min(16.5px,4.5vw);line-height:1.2;color:#dfe7e2}
-.pow{grid-row:3;grid-column:2;display:grid;gap:4px}
+.pow{grid-row:2/4;grid-column:2;display:grid;gap:8px}
 .pow span{display:flex;align-items:center;gap:7px}
 .pow i{display:block;flex:1;height:16px;background:linear-gradient(90deg,var(--ink) calc(var(--n)*100%),var(--gold) 0 calc(var(--m)*100%),#d9ceb0 0)}
-#about .btn{grid-row:3;grid-column:1;min-height:52px;height:52px;font-size:21px}#about .btn img{flex:none}
+#about .btn{grid-column:1;min-height:52px;height:52px;font-size:21px}#about .btn img{flex:none}
 .lift{display:inline-flex;align-items:center;gap:3px;margin-right:4px}
 #about .many{font-size:min(17.5px,4.86vw);gap:3px}.many .lift{gap:2px}
 /* 테마를 고르는 책갈피와, 옆으로 밀어서 넘기는 풍경. 풍경 하나에 한 테마의 넷이 서 있다 */
@@ -229,7 +226,7 @@ b,h1,h2,h3{font-weight:800}
 /* 모드 창. 카드마다 그 놀이가 움직인다. 아직 만드는 중인 것은 자물쇠가 달려 있다 */
 #mode{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,2fr) minmax(0,1.42fr) minmax(0,1.3fr);gap:8px}
 #mode button{position:relative;overflow:hidden;background:var(--paper);padding:4px;--q:9px;clip-path:var(--cut)}
-#mode button:first-child{grid-column:1/-1;background:var(--gold)}
+#mode button:first-child,#mode button:last-child{grid-column:1/-1}#mode button:first-child{background:var(--gold)}
 #mode canvas{width:100%;height:100%;--q:7px;clip-path:var(--cut)}
 #mode b{position:absolute;left:4px;top:4px;padding:8px 15px 6px 10px;font-size:min(19px,5.2vw);line-height:1;color:var(--ink);background:var(--paper);clip-path:polygon(7px 0,100% 0,calc(100% - 9px) 100%,0 100%,0 7px)}
 #mode button:first-child b{font-size:min(25px,6.8vw);background:var(--gold)}
@@ -263,10 +260,6 @@ b,h1,h2,h3{font-weight:800}
 .cash .crown span{display:grid;gap:3px;text-align:left}.cash .crown b{font-size:min(21px,5.7vw);color:var(--gold)}.cash .crown i{font-size:min(14.5px,4vw);font-style:normal;line-height:1;white-space:nowrap}
 .cash .crown em{height:30px;padding:1px 10px 0;font-size:min(16px,4.4vw);color:var(--ink);background:var(--gold)}
 #stall>p{text-align:center;font-size:min(13px,3.6vw);line-height:1.1;color:var(--lamp)}
-/* 예전 판을 이 화면 위에 그대로 연다 */
-#past{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:var(--ink)}
-#past iframe{flex:1;width:100%;min-height:0;border:0}
-#leave{flex:none;height:calc(var(--st) + 42px);padding:var(--st) 14px 0;display:flex;align-items:center;gap:9px;font-size:18px;font-weight:800;line-height:1;color:var(--gold)}
 
 .side{display:grid;place-items:center;padding-bottom:7px}
 .side.sale{align-content:center;gap:1px;padding:4px 0 9px}
@@ -471,7 +464,7 @@ p.note{flex:none;min-height:20px;margin:-5px 2px;text-align:center;font-size:min
 @media(max-width:374px){#cock{width:38px;height:38px}#sec{font-size:46px}#hud .aim{font-size:27px}#hud .goal{padding:0 8px 0 6px}}
 @media(max-width:350px){#floor.many{font-size:23px}#floor.most{font-size:19px;gap:3px}#floor.most .foe{height:32px;padding:3px 1px}#floor.most .foe img{width:26px;height:26px}#floor.most .held img{width:28px;height:28px}#sheet ul{gap:4px 12px}#sheet li{gap:6px;font-size:23px}.picks{gap:4px}#cock{width:36px;height:36px}#sec{font-size:42px}#hud .aim{height:40px;font-size:25px}#hud .goal{min-width:60px;padding:0 6px}#hud .goal img{width:25px;height:25px}.tag>*{font-size:18px}.tag i{font-size:15px}.looks img{height:28px}#about .btn{font-size:18px;gap:4px}#enter{font-size:28px}#floor,#floor.many{font-size:25px;gap:4px}#floor .foe{height:34px;padding:2px}#floor .foe img{width:28px;height:28px}.held img{height:32px}#sign{grid-template-columns:42px 1fr 42px;gap:4px}.deep h2{font-size:23px}}
 @media(orientation:landscape) and (max-height:480px) and (pointer:coarse){#app{max-width:none}#turn{display:grid}}
-@media(prefers-reduced-motion:reduce){.swap .slot,.card.ready,.card.low .hp,.hot #hud,.stolen #gauge,#finger,.leaf.ripe,.twigs .ripe,.slot.call,.peak{animation:none}}
+@media(prefers-reduced-motion:reduce){.swap .slot,.card.ready,.card.low .hp,.hot #hud,.stolen #gauge,#finger,.leaf.ripe,.buds .ripe,.slot.call,.peak{animation:none}}
 </style>
 </head>
 <body>
@@ -537,7 +530,6 @@ p.note{flex:none;min-height:20px;margin:-5px 2px;text-align:center;font-size:min
 
   <div id="turn">화면을 세로로 세워라</div>
   <div id="tree" role="dialog" aria-modal="true" aria-labelledby="whose" hidden><canvas id="boughs" aria-hidden="true"></canvas><header><h2 id="whose"></h2><span id="worth"></span><button id="medal" class="icon" data-do="medals" aria-label="성장 나무 업적"></button><button class="icon" data-do="shut" aria-label="닫기"><img data-pic="close" width="30" height="30" alt=""></button></header><div id="leaves"></div><p id="tip" role="status"></p></div>
-  <div id="past" hidden><button id="leave"><img data-pic="prev" width="22" height="22" data-col="#ffc526" alt="">새 판으로 돌아가기</button></div>
   <div id="panel" hidden><div id="sheet" class="stone white" role="dialog" aria-modal="true"></div></div>
 </div>
 <script src="config.js"></script>
