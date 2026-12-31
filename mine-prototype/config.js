@@ -41,7 +41,7 @@ const share = (k, f) => { const [n, top] = party(); return SHARE[k][Math.max(han
 const few = f => Math.max(0, Math.min(1, (f - 5) / 10));
 const CFG = {
   link: 'https://claude.ai/artifact/ASUAJh5bu5e5ywR5iUe52g',   // 이 게임의 주소. 도전장에 붙는다. 게임을 다른 곳에 올리면 여기를 바꾼다
-  light: '',   // 빛 피하기 광산의 주소. 컴퓨터로 하는 별도 게임이다. 모드 창의 빛 피하기 칸을 누르면 여기로 간다. 비워 두면 만드는 중이라고 나온다
+  light: 'https://claude.ai/artifact/JkAUJZ2owwJtr4Qt5ZrF4w',   // 빛 피하기 광산의 주소. 컴퓨터로 하는 별도 게임이다. 모드 창의 빛 피하기 칸을 누르면 여기로 간다. 비워 두면 만드는 중이라고 나온다
   /* ---- 시간 ---- */
   time: 60,          // 닭이 울 때까지 걸리는 시간(초). 줄이면 더 쫓긴다
   timeOf: f => early(f, 'time', CFG.time),   // 그 층의 시간(초). 앞의 두 층만 짧다
