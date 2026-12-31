@@ -47,11 +47,11 @@ const wake = SOUND.wake;
 /* ================= 저장 =================
    저장은 네 권까지다. 하던 것을 두고 맨 처음부터 새로 해 볼 수 있다. 하는 법 창에서 바꿔 들고, 서로 건드리지 않는다.
    BEFORE는 연장이 스물여덟이던 예전 판의 저장이다. 처음 한 번 읽어서 옮겨 적기만 하고 고치지 않는다 */
-const KEY = 'sixty-mine-3', BEFORE = 'sixty-mine-2', BOOK = 'sixty-mine-book', RULE = 6, KNOW = 4;   // KNOW는 손가락 안내를 몇 번째 판까지 보았는지. 하는 법이 바뀌면 1을 더한다
+const KEY = 'sixty-mine-3', BEFORE = 'sixty-mine-2', BOOK = 'sixty-mine-book', RULE = 7, KNOW = 4;   // KNOW는 손가락 안내를 몇 번째 판까지 보았는지. 하는 법이 바뀌면 1을 더한다
 const CREW = HEROES.filter(h => !h.rest);   // 지금 쓰는 연장. 쉬는 연장은 그림과 규칙만 남아 있다
 const fresh = () => ({
   v: 3, rule: RULE, gold: 0, lv: Object.fromEntries(CREW.filter(h => h.join === 0).map(h => [h.id, 1])),
-  did: [], rich: false, lode: 0, deck: [...CFG.deck.start], seat: 1, top: 0, floor: 1, mute: false, hush: false, runs: 0, pending: 0, know: 0, met: 0, poke: 0, bars: 0, open: [], fresh: [], seen: [], pick: {}, deep: blank(),
+  did: [], rich: false, lode: 0, deck: [...CFG.deck.start], seat: 1, top: 0, floor: 1, mute: false, hush: false, runs: 0, pending: 0, know: 0, met: 0, poke: 0, bars: 0, epic: 0, open: [], fresh: [], seen: [], pick: {}, deep: blank(),
   swap: 0, badge: {}, feat: [], tally: {}, hats: [], hat: {}, bought: [], vip: false, day: '', month: '', news: null,
 });
 /* 끝없는 굴의 저장. best 가장 깊이 내려간 층, was 끝난 판 가운데 가장 깊은 층, now 하다 만 굴, last 마지막 판의 도전장, rivals 받은 도전장 */
@@ -80,16 +80,17 @@ function moved(s) {
   return { ...o, gold: (+o.gold || 0) + back, seat: CFG.deck.size, swap: 3, deep: { ...deepOf(s.deep), now: null, last: '', rivals: [] }, news: { back } };
 }
 /* 자리. save.seat는 지금까지 연 자리 수고, chair는 다음에 살 자리의 [열리는 층, 값]이다. 다 열었으면 없다 */
-const NUM = ['', '하나', '둘', '셋', '넷'], seats = () => save.seat, chair = () => CFG.seats[save.seat - 1], roomy = () => { const c = chair(); return !!c && save.top >= c[0]; };   // roomy는 지금 살 수 있는 자리가 있는가
+const seats = () => save.seat, chair = () => CFG.seats[save.seat - 1], roomy = () => { const c = chair(); return !!c && save.top >= c[0]; };   // roomy는 지금 살 수 있는 자리가 있는가
 const tidy = s => {
-  const f = fresh(), list = v => Array.isArray(v) ? [...new Set(v)] : [];
+  const f = fresh(), list = v => Array.isArray(v) ? [...new Set(v)] : [], old = !(s?.v === 3 && s.rule >= 7);   // 앞 세 층과 이끼굴의 바위가 바뀌기 전의 저장인가
   if (s?.v === 2) s = moved(s);
   if (!s || s.v !== 3) return f;
   const o = { ...f, ...s, rule: RULE, lv: {} }, mine = id => CREW.some(h => h.id === id);
-  for (const k of ['gold', 'top', 'runs', 'pending', 'know', 'met', 'poke', 'bars', 'lode', 'swap', 'seat']) o[k] = Math.max(0, Math.floor(+o[k]) || 0);
+  for (const k of ['gold', 'top', 'runs', 'pending', 'know', 'met', 'poke', 'bars', 'lode', 'swap', 'seat', 'epic']) o[k] = Math.max(0, Math.floor(+o[k]) || 0);
   o.seat = clamp(o.seat, 1, CFG.deck.size);
   /* 첫 세 층을 깨면 자리가 거저 늘던 때의 저장이다. 이미 연 자리는 그대로 둔다 */
-  if (!(s.rule >= 6)) { o.seat = Math.max(o.seat, clamp(o.top + 1, 1, CFG.deck.size)); if (o.top && !o.news) o.news = { seat: o.seat }; }
+  if (!(s.rule >= 6)) o.seat = Math.max(o.seat, clamp(o.top + 1, 1, CFG.deck.size));
+  if (old && (o.runs || o.top)) { o.epic = 1; if (o.top && !o.news) o.news = { road: true }; }
   for (const h of CREW) { const lv = clamp(Math.floor(+s.lv?.[h.id]) || 0, h.join <= o.top ? 1 : 0, CFG.maxLv); if (lv) o.lv[h.id] = lv; }
   /* 데려가는 연장이 자리보다 많으면 역할이 겹치지 않게 고르고, 하나도 없으면 곡괭이가 간다 */
   const have = list(o.deck).filter(id => o.lv[id]), size = o.seat, pick = have.length > size ? Object.keys(ROLES).map(r => have.find(id => heroOf(id).role === r)).filter(Boolean) : [];
@@ -99,6 +100,7 @@ const tidy = s => {
   /* 이미 만난 별난 몬스터와 왕. 처음 만나는 것은 들어가기 전에 그림으로 보여 준다 */
   o.seen = Array.isArray(s.seen) ? list(s.seen).filter(id => THINGS[id] || id === 'lode' || monOf(id)) : [...(o.top >= 3 ? ['beetle'] : []), ...(o.top >= CFG.boss ? [BOSS.id] : [])];
   o.did = list(s.did).filter(id => THINGS[id] || id === 'apex');   // 한 번이라도 눌러 본 물건과 초월
+  if (old) for (const k of ['seen', 'did']) o[k] = o[k].filter(id => id !== 'boulder');
   o.pick = {}; for (const id in s.pick || {}) if (mine(id) && Array.isArray(s.pick[id])) o.pick[id] = [0, 1, 2].map(n => { const v = s.pick[id][n]; return n > 1 ? v ? 1 : 0 : [1, 2].includes(v) ? v : 0; });   // 성장 나무에서 연 갈래. 3단계와 6단계에서 1은 강화, 2는 교체, 0은 아직 안 고름. 셋째는 초월을 열었는가
   o.rich = s.rich === true;   // 다음 판이 황금굴인가
   o.badge = {}; for (const k in s.badge || {}) if (+k >= 1) o.badge[k] = s.badge[k] & 7;   // 층마다 깬 시련. 1, 2, 4가 차례로 첫째, 둘째, 셋째다
@@ -228,7 +230,7 @@ const BEST = STATS.map(([, f]) => Math.max(...CREW.map(f)));
 const TABS = [['box', 'box', '연장통'], ['mode', 'grid', '모드'], ['home', 'mine', '광산'], ['duel', 'cross', '겨루기'], ['shop', 'stall', '가게']], ROOMS = [...TABS.map(t => t[0]), 'deep'];
 const ORDER = Object.keys(THEMES), four = k => Object.keys(ROLES).map(r => CREW.find(h => h.theme === k && h.role === r));   // 한 테마의 넷. 캐기, 싸우기, 막기, 돕기 차례다
 const textOf = (h, lv) => h.text(Math.round(skillVal(h, lv || 1) * 10) / 10);   // 스킬 설명. 숫자는 소수 첫째 자리까지만 보인다
-const farOf = h => h.join === undefined ? `지하 ${h.at}층 바위에 갇혀 있다` : `지하 ${h.join}층을 깨면 함께한다`;
+const farOf = h => `지하 ${h.at ?? h.join}층 바위에 갇혀 있다`;
 const labelOf = (h, lv) => `${h.name}, ${THEMES[h.theme].name}, ${ROLES[h.role].name}, ${lv ? `${lv}단계` : save.open.includes(h.id) ? `${priceOf(h.id)}냥이면 데려온다` : farOf(h)}, ${textOf(h, lv)}`;
 /* 채워야 하는 것. 다 채운 것은 표시로 바뀌고, 그 층에 없는 것(null)은 적지 않는다 */
 const goals = (ore, mon, w = 28) => [['gold', ore, '광물', '개'], ['spider', mon, '몬스터', '마리']].filter(o => o[1] !== null).map(([p, n, name, u]) => `<span class="goal" aria-label="${name} ${n ? n + u : '다 채웠다'}">${small(p, w)}${n || small('check', w - 4)}</span>`).join('');
@@ -259,7 +261,7 @@ function lobby() {
 }
 /* 광산 화면. 층 이름, 만날 것들, 목표, 시련 셋 */
 function porch(f) {
-  $('floor').innerHTML = `${save.rich ? LODE.name : `지하 ${f}층`}${foesOf(f).map(whoOf).map(k => `<button class="foe ${k.king ? 'king' : ''}" data-foe="${k.id}" aria-label="${k.name}, ${k.text[0]}">${small(k.id, 34)}</button>`).join('')}${heldAt(f) && !save.rich ? `<span class="held" role="img" aria-label="갇힌 연장이 있다">${small('held', 36)}</span>` : ''}`;
+  $('floor').innerHTML = `${save.rich ? LODE.name : `지하 ${f}층`}${foesOf(f).map(whoOf).map(k => `<button class="foe ${k.king ? 'king' : ''}" data-foe="${k.id}" aria-label="${k.name}, ${k.text[0]}">${small(k.id, 34)}</button>`).join('')}${heldAt(f) && !save.rich && save.epic ? `<span class="held" role="img" aria-label="갇힌 연장이 있다">${small('held', 36)}</span>` : ''}`;
   $('floor').className = ['', '', '', 'many', 'most'][Math.min(4, $('floor').childElementCount)];   // 그림이 많으면 글자를 줄여 한 줄에 다 담는다
   $('goal').innerHTML = save.rich ? `<span class="goal" aria-label="${LODE.time}초">${small('tick', 28)}${LODE.time}</span><span class="goal" aria-label="캔 만큼 번다">${small('coin', 28)}${small('coin', 28)}</span>` : goals(CFG.ore(f), CFG.mon(f) || null);
   $('up').disabled = f <= 1 || save.rich; $('down').disabled = f > save.top || save.rich;
@@ -331,7 +333,7 @@ function info() {
   $('about').innerHTML = `<p class="tell">${tellOf(h)}</p><button class="stone dark buds" data-do="tree" aria-label="성장 나무 보기${need.length ? '. 고를 갈래가 있다' : ''}">${small('tree', 26)}<b>성장 나무</b><span>${buds}</span></button><div class="pow">${bars}</div>${full ? `<span class="btn stone max" aria-label="다 자랐다">${small('check', 30)}</span>`
     : lv && !own ? `<button class="stone btn" data-do="hire" ${save.gold < price ? 'disabled' : ''} aria-label="데려오기, ${price}냥">${small('add', 24)}${small('coin', 24)}${price}</button>`
     : own ? `<button class="stone btn ${price > 999 ? 'many' : ''}" data-do="buy" ${save.gold < price ? 'disabled' : ''} aria-label="강화하기, ${price}냥"><span class="lift">${lv}${small('go', price > 999 ? 12 : 14)}${lv + 1}</span>${small('coin', price > 999 ? 20 : 24)}${price}</button>`
-    : `<button class="stone btn" data-do="seek" ${wait ? 'disabled' : ''} aria-label="${farOf(h)}. ${h.join === undefined ? '캐러 가기' : '깨러 가기'}">${small(wait ? 'lock' : h.join === undefined ? 'pick' : 'mine', 24)}지하 ${at}층</button>`}`;
+    : `<button class="stone btn" data-do="seek" ${wait ? 'disabled' : ''} aria-label="${farOf(h)}. 캐러 가기">${small(wait ? 'lock' : 'pick', 24)}지하 ${at}층</button>`}`;
 }
 /* 첫 화면에 서 있는 연장을 누르면 연장통에서 그 연장을 보여 준다 */
 $('room').addEventListener('click', e => {
@@ -443,20 +445,21 @@ function paintHung(t, dt) {
 }
 
 /* ---------- 모드 창 ----------
-   끝없는 굴은 지금 할 수 있다. 셋은 아직 만드는 중이라 그림만 움직이고 잠겨 있다 */
+   끝없는 굴은 지금 할 수 있다. 빛 피하기는 컴퓨터로 하는 별도 게임이라 그 주소(CFG.light)로 보낸다. 나머지 둘은 아직 만드는 중이라 그림만 움직이고 잠겨 있다 */
 const wellArt = { w: 112, look: () => caveOf(layer(wellAt())), tick: () => wellAt(), bake: (g, w, h) => { const y = h / 2 - 53; g.translate(0, y); drawWell(g, [0, -y, w, h]); }, live: (g, w, h, t) => { g.translate(0, h / 2 - 53); fallWell(g, t); } };
 const MODES = [['deep', '끝없는 굴', () => wellArt], ['light', '빛 피하기', HALLS.light], ['cross', '굴 건너기', HALLS.cross], ['cart', '광차 지키기', HALLS.cart]];
 function plaza() {
   const el = $('mode'), d = save.deep.now;
-  if (!el.firstChild) { el.innerHTML = MODES.map(([id, name]) => `<button data-mode="${id}"><canvas></canvas><b>${name}</b><i></i></button>`).join(''); MODES.forEach(([, , art], i) => hang(el.children[i].firstChild, art(), () => tab === 'mode')); }
+  if (!el.firstChild) { el.innerHTML = MODES.map(([id, name]) => { const out = id === 'light' && CFG.light; return `<${out ? `a href="${CFG.light}" target="_blank" rel="noopener"` : 'button'} data-mode="${id}"><canvas></canvas><b>${name}</b><i></i></${out ? 'a' : 'button'}>`; }).join(''); MODES.forEach(([, , art], i) => hang(el.children[i].firstChild, art(), () => tab === 'mode')); }
   MODES.forEach(([id, name], i) => {
-    const b = el.children[i], open = id === 'deep', say = open ? d ? `지하 ${d.floor}층 이어 하기` : save.deep.best ? `가장 깊이 지하 ${save.deep.best}층` : '문이 열리면 바로 아래층' : '만드는 중';
+    const b = el.children[i], light = id === 'light', open = id === 'deep' || (light && !!CFG.light), say = light ? '컴퓨터로 하는 게임' : open ? d ? `지하 ${d.floor}층 이어 하기` : save.deep.best ? `가장 깊이 지하 ${save.deep.best}층` : '문이 열리면 바로 아래층' : '만드는 중';
     b.className = open ? '' : 'shut'; b.setAttribute('aria-label', `${name}. ${say}`); b.lastChild.innerHTML = open ? say : small('lock', 15, look.edge) + say;
   });
 }
 $('mode').addEventListener('click', e => {
   const b = e.target.closest('[data-mode]'), k = b?.dataset.mode; if (!k) return; wake();
   if (k === 'deep') { play('tick'); return goTab('deep'); }
+  if (b.href) return play('tick');
   play('no'); shiver(b);
 });
 $('back').addEventListener('click', () => { wake(); play('tick'); goTab('mode'); });
@@ -491,14 +494,14 @@ function scene(t) {
   /* 잠든 닭. 숨을 쉬며 조금씩 부푼다 */
   g.save(); g.translate(84, 12); g.scale(0.72, 0.72 * (1 + Math.sin(t * 1.6) * 0.03));
   cut(g, [-8, 0, 12, -0.4, 21, 3.4, 4, 4.6], look.face); drawCock(g, 0, PAPER, mix(PAPER, look.face, 0.35)); g.restore();
-  /* 넷이 넘으면 앞줄과 뒷줄로 나눠 선다 */
-  const n = save.deck.length, many = n > 3, k = many ? 0.88 : 0.98;
-  hall.who = save.deck.map((id, i) => {
+  /* 넷이면 앞줄과 뒷줄로 나눠 선다. 다 자란 연장은 넓으니 조금 줄여 가운데로 모은다 */
+  const team = save.epic ? crewOf(save.floor) : TALE.deck, n = team.length, many = n > 3, big = id => formOf(save.epic ? save.lv[id] : TALE.lv), wide = many && team.some(id => big(id) > 2), k = wide ? 0.78 : many ? 0.88 : 0.98;
+  hall.who = team.map((id, i) => {
     const face = i > (n - 1) / 2 ? -1 : 1, q = Math.sin(t * 0.8 + i * 2.1) > 0.25 && !calm ? Math.abs(Math.sin(t * 5.2 + i)) : 0;
-    return { id, face, up: q * 2, x: 56 + (i - (n - 1) / 2) * (many ? 84 / n : 27), y: many ? (i % 2 ? 33 : 47) : 40 + (i % 2 ? 4 : 0), sy: q ? 0.95 + q * 0.09 : 1 + Math.sin(t * 2.4 + i) * 0.012, s: { ...inks(colorOf(id), look), form: formOf(save.lv[id]), t: t + i, wind: 0.15, flip: face < 0, look: [Math.sin(t * 0.6 + i * 1.7) * 0.9, 0.08], lid: Math.sin(t * 1.2 + i * 2) > 0.985 ? 1 : 0 } };
+    return { id, face, up: q * 2, x: 56 + (i - (n - 1) / 2) * (wide ? 18.4 : many ? 84 / n : 27), y: many ? (i % 2 ? 33 : 47) : 40 + (i % 2 ? 4 : 0), sy: q ? 0.95 + q * 0.09 : 1 + Math.sin(t * 2.4 + i) * 0.012, s: { ...inks(colorOf(id), look), form: big(id), t: t + i, wind: 0.15, flip: face < 0, look: [Math.sin(t * 0.6 + i * 1.7) * 0.9, 0.08], lid: Math.sin(t * 1.2 + i * 2) > 0.985 ? 1 : 0 } };
   }).sort((a, b) => a.y - b.y);
   /* 한 테마로 넷을 채웠으면 그 테마의 깃발이 서 있다 */
-  const power = rally(save.deck);
+  const power = rally(team);
   if (power) {
     g.save(); g.translate(17, 27); cut(g, blob(1.5, 0.6, 4.4, 8, 0, 0.4), DIM); cut(g, [-1.2, 0, -1.4, -31, 1.2, -31.4, 1.4, 0], '#7a4a22'); cut(g, [-1.2, 0, -1.4, -31, -0.2, -31.2, 0, 0], '#b97a3c'); cut(g, blob(0, -32, 2.2, 7), GOLD);
     const w = i => Math.sin(t * 2.6 - i * 0.9) * (i * 0.42), up = [], lo = []; for (let i = 0; i <= 4; i++) { up.push(1.2 + i * 5, -29.6 + w(i)); lo.unshift(1.2 + i * 5 + (i === 4 ? -3 : 0), -12.6 + w(i) + (i === 4 ? 1.4 : 0)); }
@@ -581,19 +584,22 @@ function lend() {
   const n = run.crew.length - 1, no = r => !n || !run.heroes.some(u => u.h.role === r), dig = no('dig'), hit = no('fight');
   for (const u of run.heroes) { const g = grow(u.lv); if (dig) u.mine = Math.max(u.mine, (LEND.mine[n] || 0) * g); if (hit) u.atk = Math.max(u.atk, (LEND.hit[n] || 0) * u.h.gap * g); }
 }
+/* 처음 내려가는 앞의 세 층인가(config.js의 ROAD). 그동안은 꺼낸 친구가 자리와 상관없이 다 함께 간다 */
+const onRoad = f => f <= ROAD && f > save.top && !save.rich, crewOf = f => onRoad(f) ? CREW.filter(h => h.join !== undefined && save.lv[h.id]).map(h => h.id) : [...save.deck];
 /* 새 판. show는 움직이는 그림이 정해 준 판이고, dive는 끝없는 굴을 내려가는 중인 한 사람의 모든 것이다 */
-const newRun = (f = save.floor, show = null, dive = null) => dive ? withDice(luck(dive.seed, f, 1), () => layout(f, null, dive)) : layout(f, show, null);
-function layout(f, show, dive) {
-  const rich = !show && !dive && save.rich; if (rich) { save.rich = false; save.lode = 0; }
-  const law = dive ? lawOf(dive) : CFG, tier = tierOf(f), full = rich ? LODE.time : show || dive ? CFG.time : CFG.timeOf(f);
-  const m = show ? show.map : pickOne(MAPS[tier].maps), w = m[0].length + 2, h = m.length + 2, n = w * h, zero = () => new Float32Array(n);
+const newRun = (f = save.floor, show = null, dive = null, tale = null) => dive ? withDice(luck(dive.seed, f, 1), () => layout(f, null, dive)) : layout(f, show, null, tale);
+/* tale은 맨 처음의 20초다(config.js의 TALE) */
+function layout(f, show, dive, tale) {
+  const road = !show && !dive && !tale && onRoad(f), team = tale ? tale.deck : crewOf(f), rich = !show && !dive && !tale && save.rich; if (rich) { save.rich = false; save.lode = 0; }
+  const law = dive ? lawOf(dive) : tale || CFG, tier = tierOf(f), full = rich ? LODE.time : tale ? tale.time : show || dive ? CFG.time : CFG.timeOf(f);
+  const m = show ? show.map : tale ? tale.map : pickOne(MAPS[tier].maps), w = m[0].length + 2, h = m.length + 2, n = w * h, zero = () => new Float32Array(n);
   enter({
-    W: w, H: h, sides: [1, -1, w, -w], toy: !!show, floor: f, th: rich || show?.rich ? LODE : caveOf(dive ? layer(f) : f), clock: 0, past: 0, time: show?.time || dive?.time || full, most: full, rich, late: false, size: SIZES[!show && tier > 1 ? 1 : 0], crew: show || dive ? [] : [...save.deck], small: !show && !dive && save.deck.length < CFG.deck.size, solo: !show && !dive && save.deck.length === 1, fell: 0,
-    law, dive, cards: dive ? new Set(dive.cards) : null, roll: dive ? luck(dive.seed, f, 2) : Math.random, lap: 0, pets: [], nails: [], falls: [], flung: [], echoes: [], maw: null, next: 0, tally: 0, hunted: 0, creep: 1.5, gold: 0, ore: {}, kills: 0, used: 0,
+    W: w, H: h, sides: [1, -1, w, -w], toy: !!show, floor: f, th: rich || show?.rich ? LODE : tale ? CAVES[tale.cave] : caveOf(dive ? layer(f) : f), clock: 0, past: 0, time: show?.time || dive?.time || full, most: full, rich, late: false, size: SIZES[!show && tier > 1 ? 1 : 0], crew: show || dive ? [] : team, small: !show && !dive && team.length < CFG.deck.size, solo: !show && !dive && team.length === 1, road, slip: road && f < ROAD, fall: !!dive, lull: false, sack: null, fell: 0,
+    law, dive, tale, cards: dive ? new Set(dive.cards) : null, roll: dive ? luck(dive.seed, f, 2) : Math.random, lap: 0, pets: [], nails: [], falls: [], flung: [], echoes: [], maw: null, next: 0, tally: 0, hunted: 0, creep: 1.5, gold: 0, ore: {}, kills: 0, used: 0,
     kind: new Uint8Array(n).fill(BED), what: new Array(n).fill(null), hp: zero(), max: zero(), jolt: zero(), loose: zero(), pits: [],
-    need: show ? { ore: 99, mon: 99, ...show.need } : { ore: law.ore(f), mon: law.mon(f) }, got: { ore: 0, mon: 0 },
-    heroes: show ? show.deck.map(id => budded(born(id, 1, show.form ?? formOf(save.lv[id] || 1)), show.buds?.[id])) : dive ? withDice(Math.random, () => crew(dive)) : save.deck.map(id => budded(born(id, save.lv[id]), growOf(id, save.lv[id]))),
-    mon: [], pack: show || rich ? 0 : law.pack(f), wave: 0, last: false, nextAt: law.first, door: -1, burst: [], boss: show || rich ? null : kingOf(f), cast: show || rich ? [] : dive ? wildOf(dive.seed, f) : castOf(f), turn: 0, nests: [], drops: [], spree: 0, spreeT: 0,
+    need: show || tale ? { ore: 99, mon: 99, ...show?.need } : { ore: law.ore(f), mon: law.mon(f) }, got: { ore: 0, mon: 0 },
+    heroes: show ? show.deck.map(id => budded(born(id, 1, show.form ?? formOf(save.lv[id] || 1)), show.buds?.[id])) : dive ? withDice(Math.random, () => crew(dive)) : tale ? team.map(id => Object.assign(born(id, tale.lv), { cool: 0 })) : team.map(id => budded(born(id, save.lv[id]), growOf(id, save.lv[id]))),
+    mon: [], pack: show || rich ? 0 : law.pack(f), wave: 0, last: false, nextAt: law.first, door: -1, burst: [], boss: show || rich || tale ? null : kingOf(f), cast: show || rich || tale ? [] : dive ? wildOf(dive.seed, f) : castOf(f), turn: 0, nests: [], drops: [], spree: 0, spreeT: 0,
     shots: [], trips: [], later: [], bits: [], notes: [], rings: [], loot: [], scraps: [], halves: [], balls: [], globs: [], webs: [], blazes: [], wisps: [],
     things: [], rays: [], bangs: [], fires: [], rifts: [], bolts: [], pages: [], smites: [], holy: null, recent: null, before: null, again: [],
     tosses: [], pyres: [], burns: new Map(), rails: [], blades: [], riders: [], ghosts: [], cuts: [], spears: [], sweeps: [], decoy: null, twist: null, shears: null, storm: null, still: 0, stop: 0, ward: 0, safe: 0, brawl: 0, wild: 1, quick: 0, rapid: 1, brittle: 1, thaw: 0, jump: 0, tops: 0,   /* 성장 나무의 갈래와 초월이 쓰는 것 */
@@ -604,13 +610,13 @@ function layout(f, show, dive) {
   if (rich) for (const u of run.heroes) if (!RICHES.has(u.id)) u.apex = false;
   if (run.small) lend();
   if (!show) lens();
-  if (!show && !dive && !rich && f >= GRUB.from && !run.boss) run.nests = GRUB.when(f).map(v => rnd(...v));
-  if (!show && !dive && !rich && f >= JAIL.from && !run.boss) run.drops = JAIL.when(f).map(v => rnd(...v));
+  if (!show && !dive && !rich && !tale && f >= GRUB.from && !run.boss) run.nests = GRUB.when(f).map(v => rnd(...v));
+  if (!show && !dive && !rich && !tale && f >= JAIL.from && !run.boss) run.drops = JAIL.when(f).map(v => rnd(...v));
   if (dive && !run.boss) for (const [k, to] of [['grub', 'nests'], ['jail', 'drops']]) if (f >= law[k].from && dice() < law[k].odds) run[to] = [rnd(...law[k].when)];
   /* 지도 하나를 골라 좌우나 위아래로 뒤집는다 */
-  const turnX = !show && dice() < 0.5, turnY = !show && dice() < 0.5, veins = {}, stand = [];
+  const still = !!show || !!tale, turnX = !still && dice() < 0.5, turnY = !still && dice() < 0.5, veins = {}, stand = [];
   /* 굴 한가운데에는 문이 누워 있다. 문에 걸리는 바위는 치우고, 거기 있던 광물은 아래에서 다른 바위에 묻는다 */
-  const plate = (!show && !rich) || show?.hatch ? hatchOf(run.need.ore) : null, mid = { x: W * T / 2, y: H * T / 2 + 3 };
+  const plate = (!still && !rich) || show?.hatch ? hatchOf(run.need.ore) : null, mid = { x: W * T / 2, y: H * T / 2 + 3 };
   const under = i => !!plate && Math.abs(midOf(i).x - mid.x) < T / 2 + plate.w + RIM + 2.5 && midOf(i).y + T / 2 + WALL + 2 > mid.y - plate.h - RIM && midOf(i).y - T / 2 - 2 < mid.y + plate.h + RIM;
   for (let r = 0; r < H - 2; r++) for (let c = 0; c < W - 2; c++) {
     const i = (r + 1) * W + c + 1, was = m[turnY ? H - 3 - r : r][turnX ? W - 3 - c : c], ch = under(i) && !/[1-9]/.test(was) ? '.' : was;
@@ -633,9 +639,9 @@ function layout(f, show, dive) {
   }
   if (has('onepit')) run.pits.length = 1;
   /* 줄기마다 광물 하나를 정해 목표 수에 여분을 더한 만큼만 채운다. 지도에 줄기가 모자라면 아무 바위에나 묻는다 */
-  let left = show ? 99 : run.need.ore + law.extraOre;
+  let left = still ? 99 : run.need.ore + law.extraOre;
   const bury = (i, o) => { if (left > 0 && run.kind[i] === ROCK) { run.kind[i] = ORE; run.what[i] = o; left--; } };
-  if (show) for (const ch in veins) for (const i of veins[ch]) bury(i, ORES.find(o => o.id === show.ores[ch]));
+  if (still) for (const ch in veins) for (const i of veins[ch]) bury(i, ORES.find(o => o.id === (show || tale).ores[ch]));
   else if (!rich) {
     for (const v of shuffle(Object.values(veins))) { const o = draw1(ORES, f); for (const i of v) bury(i, o); }
     for (const i of shuffle([...Array(N).keys()])) if (left > 0) bury(i, draw1(ORES, f));
@@ -649,21 +655,23 @@ function layout(f, show, dive) {
     const p = midOf(open[k % open.length]);
     Object.assign(suit(u), { x: p.x, y: p.y, face: p.x > W * T / 2 ? -1 : 1 });
   });
-  const who = show ? show.held : dive || rich ? null : heldAt(f)?.id;
+  const who = show ? show.held : dive || rich || tale ? null : heldAt(f)?.id;
   if (who) trap(who);
-  if (show) for (const id in show.things) strew(id, show.things[id]); else if (!rich) { const id = thingAt(dive ? layer(f) : f); if (id) strew(id); }
+  run.lull = road && f === 1 && !!run.cage;   // 첫 층의 몬스터는 친구를 꺼낸 다음에 나온다
+  if (show) for (const id in show.things) strew(id, show.things[id]); else if (!rich && !tale) { const id = thingAt(dive ? layer(f) : f); if (id) { strew(id); if (!dive && f < CFG.boss && !save.seen.includes(id)) save.seen.push(id); } }
   run.power = show ? show.power : rally([...new Set(run.heroes.map(u => u.id))]);
   drawMap();
   if (show) return;
   if (dive) withDice(Math.random, () => { for (const id of dive.cards) if (CARDS[id].kind === 'tame') adopt(id, run.hatch.x + rnd(-6, 6), run.hatch.y + rnd(-4, 4)); });
   /* 처음 가 보는 넓은 굴이면 둘레가 무너지며 넓어진다 */
+  if (tale) return say('다 자란 연장 넷이 캐고 싸운다');
   if (!dive && !rich && tierOf(f) && MAPS[tierOf(f)].from === f && f > save.top) { const old = MAPS[tierOf(f) - 1].maps[0]; widen(old[0].length + 2, old.length + 2); }
   save.pending = 0; keep();
   if (rich) say(LODE.name, LODE.text[0]); else say(`지하 ${f}층`, `광물 ${run.need.ore}개`, ...(run.need.mon ? [`몬스터 ${run.need.mon}마리`] : []));
 }
 
 /* 연장을 바위 하나에 가둔다. 앞이 트이고 둘레가 막힌 바위 가운데, 연장들에게서 조금 떨어지고 몬스터 구멍에서는 먼 곳을 고른다 */
-const heldAt = f => CREW.find(h => h.at === f && !levelOf(h.id));
+const heldAt = f => CREW.find(h => (h.at ?? h.join) === f && !levelOf(h.id));
 function trap(id) {
   const wall = i => run.kind[i] === ROCK || run.kind[i] === BED, score = i => {
     const p = midOf(i), home = Math.min(...run.heroes.map(u => far(u, p))), pit = Math.min(99, ...run.pits.map(j => far(midOf(j), p)));
@@ -686,11 +694,11 @@ function poke() {
   if (!run.toy && !save.poke) { save.poke = 1; keep(); }
   play('mark'); for (const u of run.heroes) u.think = 0;
 }
-/* 꺼냈다. 고마워서 이번 판은 그냥 함께 싸우고, 카드가 하나 늘어 바로 스킬을 쓸 수 있다. 판을 지더라도 연장통에서 살 수 있게 된다 */
+/* 꺼냈다. 카드가 하나 늘어 바로 스킬을 쓸 수 있다. 앞 세 층의 친구는 그 자리에서 식구가 되고, 새 연장은 이번 판만 그냥 함께 싸운 뒤 연장통에서 살 수 있게 된다. 판을 지더라도 그대로다 */
 function free(i) {
   const { id } = run.cage, p = midOf(i), team = run.heroes, lv = CFG.join(team.reduce((n, u) => n + u.lv, 0) / team.length), u = suit(born(id, lv)), to = midOf(i + W);
   run.cage = null; run.freed = id;
-  Object.assign(u, { x: p.x, y: p.y, cool: 0, glow: 1.6, joy: 1.9, tag: 2.2, face: p.x > W * T / 2 ? -1 : 1 });
+  Object.assign(u, { x: p.x, y: p.y, cool: 0, glow: 1.6, joy: 1.9, tag: TAG[0], face: p.x > W * T / 2 ? -1 : 1 });
   team.push(u);
   chips(p.x, p.y, [run.th.rock, run.th.edge, run.th.face, PAPER], 26, 130);
   for (let n = 0; n < 2; n++) ring(p.x, p.y, 34 + n * 16, n ? PAPER : GOLD, 0.45, n * 0.08);
@@ -700,7 +708,9 @@ function free(i) {
   /* 캐낸 연장까지 한 테마 넷이 되면 그 자리에서 힘이 켜진다 */
   const was = run.power; run.power = rally(team.map(w => w.id));
   if (run.power && !was) later(1.2, () => { run.badge = 1.8; play('power'); say(`${THEMES[run.power].name}의 힘이 켜졌다`); });
-  save.open.push(id); save.fresh.push(id); keep();
+  if (heroOf(id).join !== undefined) { save.lv[id] = lv; if (save.deck.length < seats()) save.deck.push(id); } else save.open.push(id);
+  save.fresh.push(id); keep();
+  if (run.lull) { run.lull = false; run.nextAt = CFG.peek + 0.5; }
   $('hand').insertAdjacentHTML('beforeend', cardOf(id, lv)); $('hand').style.setProperty('--of', run.heroes.length); if (run.heroes.length < 4) $('hand').dataset.n = run.heroes.length; flare($('hand-' + id));
 }
 
@@ -736,31 +746,32 @@ function redraw(box) {
 
 /* ================= 굴마다 누르는 물건 =================
    굴마다 한 가지씩 있다(config.js의 THINGS). 안 눌러도 이길 수 있지만 몬스터가 모였을 때 누르면 크게 남는다. 하나마다 한 번씩만 쓴다.
-   바위와 얼음은 바닥에 놓이고, 화약통과 등불과 수정은 바위 하나가 빠진 자리(POST)에 서 있어서 원래 있던 길을 막지 않는다 */
-const LOFT = 25, hangOf = o => clamp(o.y - win.roof - 21, 12, LOFT);   // 버팀목의 높이. 화면 위로 잘릴 자리면 낮게 세운다
+   얼음은 바닥에 깔리고, 나머지는 벽 앞이나 바위 하나가 빠진 자리(POST)에 서 있어서 원래 있던 길을 막지 않는다 */
 const thingAt = f => Object.keys(THINGS).find(id => CAVES[THINGS[id].cave] === caveOf(f) && f >= THINGS[id].from) || '';
 /* 점 p가 a와 b를 잇는 금에서 얼마나 떨어져 있는가 */
 const aside = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, q = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(p.x - a.x - dx * q, p.y - a.y - dy * q); };
+/* 둥근 바위가 구를 길. i에서 d쪽으로 벽이나 광물이 나올 때까지의 칸들이다. 바위는 부수고 지나간다 */
+const rollWay = (i, d) => { const l = []; for (let j = i + d; run.kind[j] === FLOOR || run.kind[j] === ROCK; j += d) l.push(j); return l; };
 /* 물건을 놓는다. spots는 시범 그림에서만 쓰는 정해진 자리다 */
 function strew(id, spots) {
-  const k = THINGS[id], lie = id === 'boulder' || id === 'ice', o = run.hatch, door = o && hatchOf(o.need), list = run.things;
+  const k = THINGS[id], lie = id === 'ice', o = run.hatch, door = o && hatchOf(o.need), list = run.things;
   if (id === 'lamp') run.dark = true;
-  const put = (i, p = midOf(i)) => {
+  /* d는 둥근 바위가 구를 쪽이다. 오른쪽 1, 왼쪽 -1, 아래 W */
+  const put = (i, p = midOf(i), d = 0) => {
     if (!lie) { run.kind[i] = POST; run.what[i] = null; }
-    list.push({ id, k, i, post: !lie, x: p.x, y: p.y + (lie ? 0 : 5), used: false, t: 0, on: 0, show: 0, shine: 0, seed: list.length * 3.1 });
+    list.push({ id, k, i, post: !lie, x: p.x, y: p.y + (lie ? 0 : 5), d, way: d === W ? [0, 1] : [d, 0], lane: [], used: false, t: 0, on: 0, show: 0, shine: 0, seed: list.length * 3.1 });
   };
-  if (spots) { for (const [c, r] of spots) put(cellAt(c, r)); return; }
+  if (spots) { for (const [c, r, d] of spots) put(cellAt(c, r), undefined, d); return; }
   const floor = cells(i => run.kind[i] === FLOOR), near = (p, r) => floor.reduce((n, j) => n + (far(midOf(j), p) < r ? 1 : 0), 0), jail = run.cage && midOf(run.cage.i);
   const mate = p => Math.min(90, ...list.map(v => far(v, p))), pit = p => Math.min(99, ...run.pits.map(j => far(midOf(j), p)));
-  /* 문과 바위에 갇힌 연장을 가리지 않는 자리인가. 버팀목은 바닥보다 위로 솟는다 */
-  const tall = id === 'boulder', clear = p => (!o || Math.abs(p.x - o.x) > door.w + (tall ? 22 : 15) || p.y - (tall ? LOFT + 18 : 17) > o.y + door.h || p.y + 17 < o.y - door.h) && !(jail && tall && Math.abs(jail.x - p.x) < 26 && jail.y < p.y + 8 && jail.y > p.y - LOFT - 30);
-  const feet = p => tall ? [-17, 17].filter(d => at(Math.floor((p.x + d) / T), Math.floor((p.y + 1) / T)) !== FLOOR).length : 0;   // 기둥이 벽을 딛는 수
   if (lie) {
+    /* 문을 가리지 않는 자리인가 */
+    const clear = p => !o || Math.abs(p.x - o.x) > door.w + 15 || p.y - 17 > o.y + door.h || p.y + 17 < o.y - door.h;
     /* 몬스터가 튀어나오는 구멍 바로 앞에 놓는다. 튀어나오는 순간을 노리면 한 떼를 다 잡는다. 벽을 되도록 덮지 않는 쪽을 고른다 */
     const cover = p => { let n = 0; for (let a = 0; a < 12; a++) for (const q of [0.5, 0.95]) if (at(Math.floor((p.x + Math.cos(a * 0.5236) * k.r * q) / T), Math.floor((p.y + Math.sin(a * 0.5236) * k.r * q * SQUASH) / T)) === FLOOR) n++; return n / 24; };
     const best = run.pits.map(i => {
       const c = midOf(i), way = Math.atan2(H * T / 2 - c.y, W * T / 2 - c.x); let top = null;
-      for (const d of tall ? [8, 12, 16, 20] : [8, 12, 16]) for (const t of [0, 0.4, -0.4, 0.8, -0.8]) { const p = { x: c.x + Math.cos(way + t) * d, y: c.y + Math.sin(way + t) * d }, s = cover(p) - feet(p) * 0.17 - Math.abs(t) * 0.08 - Math.abs(d - 11) * 0.012; if (clear(p) && (!top || s > top.s)) top = { ...p, s, i }; }
+      for (const d of [8, 12, 16]) for (const t of [0, 0.4, -0.4, 0.8, -0.8]) { const p = { x: c.x + Math.cos(way + t) * d, y: c.y + Math.sin(way + t) * d }, s = cover(p) - Math.abs(t) * 0.08 - Math.abs(d - 11) * 0.012; if (clear(p) && (!top || s > top.s)) top = { ...p, s, i }; }
       return top;
     }).filter(p => p && p.s > 0.5);
     for (const p of shuffle(best)) if (list.length < k.many && mate(p) > 40) put(p.i, p);
@@ -769,6 +780,19 @@ function strew(id, spots) {
   /* 서 있는 물건은 지나갈 수 없다. 길이 끊기는 자리에는 놓지 않는다. 연장이 파고 갈 길과 몬스터가 파고 올 길을 따로 본다 */
   const flood = pass => { const from = cellOf(run.heroes[0]), seen = new Set([from]); for (const i of seen) for (const d of run.sides) if (!seen.has(i + d) && pass(run.kind[i + d])) seen.add(i + d); return seen.size; };
   const ways = [k => k !== BED && k !== POST && k !== undefined, k => k === FLOOR || k === ROCK], safe = i => { const old = run.kind[i], was = ways.map(flood); run.kind[i] = POST; const now = ways.map(flood); run.kind[i] = old; return now.every((n, j) => n >= was[j] - 1); };
+  if (id === 'boulder') {
+    /* 뒤가 막히고 앞이 트인 자리에 괴어 둔다. 바닥이 길고 몬스터 구멍 곁을 지나는 길일수록 좋다. 위쪽의 광물이나 갇힌 친구를 가리는 자리와, 갇힌 친구를 들이받을 길은 뺀다. 위로 구르면 쐐기가 바위 뒤에 숨으므로 그쪽도 뺀다 */
+    const all = [], soft = i => run.kind[i] === FLOOR || run.kind[i] === ROCK;
+    for (const i of cells(i => soft(i) && !o?.under.has(i) && !run.pits.includes(i) && run.kind[i - W] !== ORE && run.kind[i - W] !== CAGE && !run.heroes.some(u => far(u, midOf(i)) < 12))) for (const d of [1, -1, W]) {
+      if (run.kind[i - d] === FLOOR || run.kind[i + d] !== FLOOR) continue;
+      const l = rollWay(i, d), open = l.filter(j => run.kind[j] === FLOOR).length, a = midOf(i), b = midOf(l.at(-1)); if (open < 3 || run.kind[l.at(-1) + d] === CAGE) continue;
+      all.push({ i, d, l, s: open + run.pits.filter(j => aside(midOf(j), a, b) < 18).length * 2.4 - (l.length - open) * 0.6 + rnd(0, 2) });
+    }
+    /* 두 바위의 길은 되도록 겹치지 않는다 */
+    const past = new Set();
+    for (let n = 0; n < k.many; n++) { const v = all.filter(v => run.kind[v.i] !== POST && !past.has(v.i) && mate(midOf(v.i)) > 30 && v.l.filter(j => past.has(j)).length < 2 && safe(v.i)).sort((a, b) => b.s - a.s)[0]; if (v) { put(v.i, undefined, v.d); for (const j of [v.i, ...v.l]) past.add(j); } }
+    return;
+  }
   /* 앞이 트인 바위 자리가 먼저다. 모자라면 벽에 붙은 바닥에 세운다 */
   const set = i => run.kind[i] === ROCK && run.kind[i + W] === FLOOR && !run.pits.includes(i + W), nook = i => run.kind[i] === FLOOR && !o?.under.has(i) && pit(midOf(i)) > 20 && !run.heroes.some(u => far(u, midOf(i)) < 12) && run.sides.some(d => run.kind[i + d] === BED || run.kind[i + d] === ROCK);
   const wall = shuffle(cells(i => set(i) || nook(i)));
@@ -789,8 +813,10 @@ function strew(id, spots) {
 /* 수정 셋을 한 바퀴 도는 금들 */
 const loopOf = o => { const all = run.things.filter(v => v.id === 'crystal'), n = all.indexOf(o), l = all.map((_, j) => all[(n + j) % all.length]); return l.map((a, j) => [a, l[(j + 1) % l.length]]).slice(0, l.length > 2 ? 3 : 1); };
 const inRay = (m, [a, b], k) => aside({ x: m.x, y: m.y - 3 }, { x: a.x, y: a.y - 8 }, { x: b.x, y: b.y - 8 }) < k.r + m.k.size * 0.6;
+/* 바위가 굴러갈 길 위에 있는가 */
+const inLane = (m, o, wide) => { const [c, s] = o.way, dx = m.x - o.x, dy = m.y - o.y + 4, far = dx * c + dy * s; return far > -6 && far < o.lane.length * T + 6 && Math.abs(dx * s - dy * c) < wide; };
 /* 물건을 지금 누르면 다칠 몬스터 */
-const caught = o => foes().filter(m => o.id === 'crystal' ? loopOf(o).some(l => inRay(m, l, o.k)) : !(o.id === 'ice' && (m.fly || m.k === GRUB)) && Math.hypot(m.x - o.x, (m.y - o.y) / SQUASH) < o.k.r + m.k.size * 0.5);
+const caught = o => foes().filter(m => o.id === 'boulder' ? inLane(m, o, o.k.r + m.k.size * 0.4) : o.id === 'crystal' ? loopOf(o).some(l => inRay(m, l, o.k)) : !(o.id === 'ice' && (m.fly || m.k === GRUB)) && Math.hypot(m.x - o.x, (m.y - o.y) / SQUASH) < o.k.r + m.k.size * 0.5);
 const smash = (m, k, from) => hurtMon(m, m.k.king ? m.max * k.king : k.pow ? MONS[0].hp * (run.toy ? 1 : run.law.monHp(run.floor)) * k.pow : m.max * 99, from);
 /* 그 자리에 서 있던 연장은 알아서 비킨다 */
 function clearOut(o) {
@@ -805,7 +831,13 @@ function touch(o) {
   return true;
 }
 const TOUCH = {
-  boulder(o) { play('snap'); chips(o.x, o.y - hangOf(o), PINE[0], 12, 80); clearOut(o); },
+  /* 쐐기가 튕겨 나간다. 길에 서 있던 연장은 옆으로 비킨다 */
+  boulder(o) {
+    const [c, s] = o.way; o.lane = rollWay(o.i, o.d); Object.assign(o, { x0: o.x, y0: o.y, v: 0, roll: 0, hit: new Set() }); run.kind[o.i] = FLOOR;
+    play('wedge'); chips(o.x + c * 9, o.y + s * 5, PINE, 9, 90);
+    const way = new Set([o.i, ...o.lane]), off = cells(i => run.kind[i] === FLOOR && !way.has(i)).map(midOf);
+    for (const u of run.heroes) if (able(u) && inLane(u, o, o.k.r + 5)) { const p = off.sort((a, b) => far(a, u) - far(b, u))[0]; if (p) leap(u, p, null, 0, 0.24); }
+  },
   ice(o) { o.wet = new Set(); play('splash'); thud(0.35); clearOut(o); chips(o.x, o.y - 2, ['#f5fdff', '#a9dbe9', PAPER], 22, 110); ring(o.x, o.y, o.k.r + 9, '#cdeef6', 0.4); ring(o.x, o.y, o.k.r + 18, PAPER, 0.5, 0.07); drown(o); },
   keg() { play('fuse'); },
   lamp(o) { play('flare'); ring(o.x, o.y - 8, o.k.r, GOLD, 0.4); for (const m of caught(o)) { m.daze = o.k.stun * (m.k.king ? 0.5 : 1); m.swing = Math.max(m.swing || 0, 0.3); } },
@@ -819,11 +851,20 @@ function drown(o) {
   for (const m of caught(o)) if (!o.wet.has(m)) { o.wet.add(m); chips(m.x, m.y - 2, ['#7fc4d8', '#cdeef6'], 9, 90); if (o.t > 0.1) play('splat'); smash(m, o.k); if (m.hp > 0) { m.daze = o.k.hold; m.path = []; } }
 }
 const wetAt = (x, y) => run.things.some(o => o.wet && o.t < o.k.open - 0.4 && Math.hypot(x - o.x, (y - o.y) / SQUASH) < o.k.r - 3);
-/* 바위가 바닥에 닿았다 */
-function slam(o) {
-  o.down = true; o.t = 0; const th = run.th;
-  for (const m of caught(o)) { smash(m, o.k); if (m.hp > 0) { if (m.k.king) m.daze = 1; else m.flat = 1.5; m.path = []; } }
-  chips(o.x, o.y, [th.rock, th.edge, th.face, LEAF], 30, 140); for (let n = 0; n < 2; n++) ring(o.x, o.y, o.k.r + 8 + n * 12, n ? th.edge : PAPER, 0.4, n * 0.06);
+/* 바위가 굴러간다. 길 위의 몬스터를 하나씩 깔아뭉개고, 바위는 부수고 지나가고, 벽이나 광물이나 다른 물건에 부딪치면 부서진다 */
+function rollBy(o, dt) {
+  const k = o.k, [c, s] = o.way, th = run.th; if (o.t < 0.1) return;
+  if (!o.v) play('tumble');
+  o.v = Math.min(k.speed, o.v + k.push * dt); const v = o.v * dt; o.x += c * v; o.y += s * v; o.roll += v / BALL;
+  if (Math.random() < dt * 44) chips(o.x - c * 6, o.y + 1, dirt(), 1, 50);
+  for (const m of foes()) if (!o.hit.has(m) && Math.hypot(m.x - o.x, (m.y - o.y + 4) / SQUASH) < k.r + m.k.size * 0.5) { o.hit.add(m); smash(m, k); if (m.hp > 0) { if (m.k.king) m.daze = 1; else if (m.k !== GRUB) m.flat = 1.5; m.path = []; } play('flat'); }
+  const j = cellOf({ x: o.x + c * 9, y: o.y - 5 + s * 9 }), what = run.kind[j];
+  if (what === FLOOR) return;
+  if (what === ROCK) { hitTile(j, 9999); o.v *= 0.75; return; }
+  Object.assign(o, { gone: true, down: true, t: 0 });
+  if (what === ORE || what === CAGE) for (const i of cells(i => (run.kind[i] === ORE || run.kind[i] === CAGE) && far(midOf(i), midOf(j)) < T * 1.2)) hitTile(i, run.max[i] * (run.kind[i] === ORE ? k.ore : 0.3));
+  if (what === POST) { const v = run.things.find(v => v.i === j && !v.used); if (v) touch(v); }
+  chips(o.x, o.y - 5, [th.rock, th.edge, th.face, LEAF, '#e9c983'], 30, 140); for (let n = 0; n < 2; n++) ring(o.x, o.y, k.r + 10 + n * 12, n ? th.edge : PAPER, 0.4, n * 0.06);
   thud(0.85); play('slam');
 }
 /* 화약통이 터졌다. 둘레의 바위가 부서지고 가까운 화약통에 불이 옮는다 */
@@ -839,11 +880,12 @@ function stepThings(dt) {
     o.shine = Math.max(0, o.shine - dt * 2.4);
     if (o.used) {
       o.t += dt;
-      if (o.id === 'boulder' && !o.down && o.t >= o.k.fall) slam(o);
+      if (o.id === 'boulder' && !o.down) rollBy(o, dt);
       if (o.id === 'keg' && !o.gone && o.t >= o.k.fuse) goOff(o);
       if (o.wet && o.t < o.k.open - 0.4) drown(o);
       o.show = 0; continue;
     }
+    if (o.id === 'boulder') o.lane = rollWay(o.i, o.d);
     /* 둘 넘게 모였거나 왕이 들어왔으면 지금 누르면 좋다고 알린다 */
     const list = caught(o); o.on = list.reduce((n, m) => n + (m.k.king ? 3 : 1), 0);
     o.show = clamp(o.show + (o.on > 1 ? dt * 6 : -dt * 4), 0, 1);
@@ -858,25 +900,31 @@ function floorOnly(g, o) {
   for (let i = 0; i < N; i++) if ((run.kind[i] === FLOOR || run.kind[i] === POST) && Math.abs(midOf(i).x - o.x) < 34 && Math.abs(midOf(i).y - o.y) < 30) { const x = i % W * T, y = (i / W | 0) * T, up = run.kind[i - W] === FLOOR || run.kind[i - W] === POST ? 0 : WALL; g.rect(x, y + up, T + 0.4, T - up + 0.4); }
   g.clip();
 }
-/* 바닥에 깔리는 것: 바위의 그림자, 얼음 */
+/* 바닥에 깔리는 것: 바위가 구를 길과 부서진 조각, 얼음 */
 function drawFlat(g, o) {
   const t = calm ? 0 : run.clock, r = o.k.r;
-  if (o.id === 'boulder') { if (o.down) { if (o.t < 1.6) drawRubble(g, o.x, o.y, r, o.t / 1.6, run.th); return; } drawUnder(g, o.x, o.y, r, o.used ? o.t / o.k.fall : o.show * 0.3); }
-  else if (!o.used) { g.save(); floorOnly(g, o); drawThin(g, o.x, o.y, r); g.restore(); for (const i of run.pits) { const p = midOf(i); if (Math.hypot(p.x - o.x, p.y - o.y) < r + 6) drawPit(g, p.x, p.y + 3.4, run.th); } }
+  if (o.id === 'boulder') { if (o.down) { if (o.t < 1.6) drawRubble(g, o.x, o.y - 2, o.t / 1.6, run.th); } else if (!o.used && !run.end) drawRut(g, o.x, o.y - 3, o.way, o.lane.map(j => run.kind[j] === FLOOR && !run.hatch?.under.has(j)), o.show, t); return; }
+  if (!o.used) { g.save(); floorOnly(g, o); drawThin(g, o.x, o.y, r); g.restore(); for (const i of run.pits) { const p = midOf(i); if (Math.hypot(p.x - o.x, p.y - o.y) < r + 6) drawPit(g, p.x, p.y + 3.4, run.th); } }
   else { const q = Math.min(1, o.t / 0.12, Math.max(0, o.k.open - o.t) / 0.5); g.save(); floorOnly(g, o); cut(g, blob(o.x, o.y, r - 1, 12, 0.4, SQUASH), mix(run.th.floor, '#f5fdff', 0.6)); if (q > 0) drawWater(g, o.x, o.y, r, q, t); g.restore(); if (q <= 0) for (const i of run.pits) { const p = midOf(i); if (Math.hypot(p.x - o.x, p.y - o.y) < r + 6) drawPit(g, p.x, p.y + 3.4, run.th); } if (o.t < o.k.open) drawFloes(g, o.x, o.y, r, Math.min(1, o.t / 0.3)); }
   if (!o.used) drawReach(g, o.x, o.y, r + 2, o.show, t);
 }
-const castPost = (g, o) => o.id === 'crystal' ? castCrystal(g, o.x, o.y, DIM) : castKeg(g, o.x, o.y, DIM);
+const castPost = (g, o) => o.id === 'crystal' ? castCrystal(g, o.x, o.y, DIM) : o.id === 'boulder' ? cut(g, blob(o.x + 4, o.y + 0.6, 10.6, 11, 0.2, 0.5), DIM) : castKeg(g, o.x, o.y, DIM);
 function drawPost(g, o) {
   const t = calm ? 0 : run.clock;
+  if (o.id === 'boulder') {
+    /* 지금 누르면 좋을 때는 쐐기가 들썩인다 */
+    const [c, s] = o.way, shake = !o.used && o.show > 0.4 && !calm ? Math.sin(t * 34) * 0.5 : 0, wedge = () => { if (!o.used) drawWedge(g, o.x + shake * c, o.y + shake * s, o.way, 0, t); };
+    if (o.v > 60) for (const [a, w] of [[-6, 26], [0, 36], [6, 24]]) { const x = o.x - c * 7 - s * a, y = o.y - 8 - s * 9 + Math.abs(c) * a; cut(g, nick(x, y, x - c * w * o.v / 215, y - s * w * o.v / 215, 2), PAPER); }
+    if (!s) wedge(); drawStone(g, o.x + shake * 0.3, o.y, BALL, run.th, o.roll || 0, Math.atan2(s, c)); if (s) wedge(); return;
+  }
   if (o.id === 'keg') { if (!o.used) drawReach(g, o.x, o.y - 4, o.k.r, o.show, t); drawKeg(g, o.x, o.y, run.th, o.used ? clamp(o.t / o.k.fuse, 0.02, 1) : 0, run.clock); }
   else if (o.id === 'lamp') { drawLamp(g, o.x, o.y, o.used, t); if (o.shine > 0) drawGlint(g, o.x, o.y - 8, 7 * Math.sin(o.shine * Math.PI), GOLD); }
   else drawCrystal(g, o.x, o.y, o.used, Math.sin(o.shine * Math.PI));
 }
-/* 연장과 몬스터 위에 그리는 것: 버팀목, 튀는 빛, 터지는 불, 눈이 부신 몬스터 위의 별 */
+/* 연장과 몬스터 위에 그리는 것: 튕겨 나간 쐐기, 튀는 빛, 터지는 불 */
 function drawOver(g) {
   const t = calm ? 0 : run.clock;
-  for (const o of run.things) if (o.id === 'boulder' && !o.down) { const q = o.used ? o.t / o.k.fall : 0, up = hangOf(o); drawProp(g, o.x, o.y, up, run.th, o.used ? Math.max(0.01, q) : 0, o.used || o.show < 0.4 ? 0 : Math.sin(t * 34) * 0.7); }
+  for (const o of run.things) if (o.id === 'boulder' && o.used && !o.down && o.t < 0.5) drawWedge(g, o.x0, o.y0, o.way, o.t / 0.5, t);
   for (const o of run.rays) drawRay(g, o.x0, o.y0, o.x1, o.y1, o.t);
   for (const o of run.bangs) drawBang(g, o.x, o.y, o.r, o.t);
 }
@@ -1119,10 +1167,10 @@ function leave(dt) {
   if (run.pets.length && e.open) for (const m of run.pets) { const d = far(m, o), v = Math.min(d, 150 * dt); if (d > 4) { m.aim = m.turn = Math.atan2(o.y - m.y, o.x - m.x); m.x += (o.x - m.x) / d * v; m.y += (o.y - m.y) / d * v; m.run += dt * 6; } else { m.done = true; fallIn(m); } }
   run.pets = run.pets.filter(m => !m.done);
   const q = e.past - e.open; o.open = ease(q / 0.4);
-  if (q > (run.dive ? 0.5 : 0.75) && !e.out) { e.out = true; [...run.heroes].sort((a, b) => far(a, o) - far(b, o)).forEach((u, k) => leap(u, { x: o.x, y: o.y - 2 }, () => { u.sunk = 0.01; play('hop', k); }, k * 0.13, 0.3)); }
+  if (q > (run.dive || run.slip ? 0.5 : 0.75) && !e.out) { e.out = true; [...run.heroes].sort((a, b) => far(a, o) - far(b, o)).forEach((u, k) => leap(u, { x: o.x, y: o.y - 2 }, () => { u.sunk = 0.01; play('hop', k); }, k * 0.13, 0.3)); }
   if (e.out && run.heroes.every(u => u.sunk >= 1)) { e.done = e.done || e.past; e.t = 0.3 - (e.past - e.done); }
 }
-const earn = n => { run.gold += n; if (run.toy) return; save.pending = run.gold; keep(); };
+const earn = n => { run.gold += n; if (run.toy || run.tale) return; save.pending = run.gold; keep(); };
 function hurtMon(m, dmg, from) {
   if (m.hp <= 0) return;
   if (m.k === JAIL) return dent(m, dmg);
@@ -1337,6 +1385,7 @@ function spawn(k, i, n = 0, of = 1) {
   });
   chips(p.x, p.y, [run.th.rock, run.th.face, run.th.edge], k.king ? 34 : 7, k.king ? 150 : 80);
   play('leap', n);
+  if (ODD[k.id] && !run.toy && !run.dive && !save.seen.includes(k.id)) { save.seen.push(k.id); keep(); run.mon.at(-1).tag = TAG[1]; }   // 창으로 소개하지 않은 별난 몬스터는 나올 때 이름표가 붙는다
   if (k.king) herald(k, p);
 }
 /* 왕이 나온다. 땅이 울리고 붉은 테가 번진다 */
@@ -1351,7 +1400,7 @@ function muster(room) {
 function waves(dt) {
   for (const b of run.burst) if ((b.t -= dt) <= 0) { b.done = true; spawn(b.k, run.door, b.n, b.of); }
   if (run.burst.length) { run.burst = run.burst.filter(b => !b.done); if (!run.burst.length) run.door = -1; return; }
-  if (!run.pack) return;
+  if (!run.pack || run.lull) return;
   /* 떼는 닭이 울 때까지 끝없이 온다. 나와 있는 것이 많으면 자리가 날 때까지 기다리고, 목표를 다 못 채웠는데 하나도 없으면 서둘러 나온다.
      마지막 몇 초에는 반드시 한 떼가 더 온다 */
   const law = run.law, out = live().length, room = law.crowd(run.floor) - out;
@@ -2158,7 +2207,7 @@ const SKILLS = {
   healer(u, v, lit) {
     const over = bud(u, 0), pour = bud(u, 1), wake = bud(u, 2), slow = bud(u, 3);
     const fell = run.heroes.filter(w => w.down).sort((a, b) => b.max - a.max).slice(0, wake ? 9 : 1), wet = pour ? foes().filter(m => far(m, u) < pour.r + m.k.size) : [];
-    if (!fell.length && !run.blazes.length && !wet.length && !over && run.heroes.every(w => w.hp > w.max * 0.98)) return 'heart';
+    if (!fell.length && !run.blazes.length && !wet.length && !over && !run.tale && run.heroes.every(w => w.hp > w.max * 0.98)) return 'heart';
     for (const w of run.heroes) if (w !== u) lit.push({ on: w }); for (const m of wet) lit.push({ on: m });
     for (const w of fell) { Object.assign(w, { down: false, hp: slow ? w.max * 0.15 : 1, think: 0, joy: 0.9, grace: slow ? 1 : 0 }); say(`${w.h.name}, 일어났다`); }
     const q = v / 100 * (pour ? pour.part : 1) * (slow ? slow.more : 1);
@@ -2580,7 +2629,7 @@ function use(id) {
   /* 잠깐 시간을 늦추고, 쓴 연장과 스킬이 닿는 것만 밝힌다 */
   run.focus = { u, lit, t: CFG.focus }; beam(u);
   spend(u);
-  if (!run.toy && save.know < KNOW) { save.know = KNOW; keep(); }
+  if (!run.toy && save.know < KNOW && !(run.tale && run.used < 3)) { save.know = KNOW; keep(); }
   return true;
 }
 
@@ -3450,7 +3499,7 @@ function drawFall(g, o) {
 /* ================= 한 판 진행 ================= */
 function step(dt) {
   run.clock += dt;
-  if (run.intro < 1) { const was = run.intro; run.intro += dt / (run.dive ? 1.05 : 1.3); if (run.dive) run.heroes.forEach((u, n) => { const at = 0.46 + n * 0.05; if (was < at && run.intro >= at) { chips(u.x, u.y + 4, dirt(), 5, 50); play('hop', n); } }); if (run.dive) fx(dt); for (const u of run.heroes) liven(u, dt, 0); if (run.intro >= 1 && run.wide) play('rumble'); return; }
+  if (run.intro < 1) { const was = run.intro; run.intro += dt / (run.fall ? 1.05 : run.tale ? 0.7 : 1.3); if (run.fall) run.heroes.forEach((u, n) => { const at = 0.46 + n * 0.05; if (was < at && run.intro >= at) { chips(u.x, u.y + 4, dirt(), 5, 50); play('hop', n); } }); if (run.fall) fx(dt); for (const u of run.heroes) liven(u, dt, 0); if (run.intro >= 1 && run.wide) play('rumble'); return; }
   if (run.wide) { spread(dt); fx(dt); for (const u of run.heroes) liven(u, dt, 0); return; }
   if (run.end) {
     if (run.slow > 0) { run.slow -= dt; dt *= 0.2; }
@@ -3458,6 +3507,7 @@ function step(dt) {
     run.end.past += dt;
     for (const u of run.heroes) { liven(u, dt, 0); if (run.end.win && !u.down) u.gait = calm || u.trip || u.sunk ? 0 : run.clock * 2.4 + u.x; }
     if (run.end.win && run.hatch) leave(dt);
+    if (run.tale) epilogue(dt);
     if ((run.end.t -= dt) <= 0) finish();
     return;
   }
@@ -3517,7 +3567,7 @@ function step(dt) {
       if (f.give && f.m.hp <= 0 && f.give.sum < f.give.most) { f.give.sum += f.give.sec; run.nap = 1; run.scraps.push({ back: true, x: f.x, y: f.y - f.up - 8, d: f.give.sec, t: 0, turn: rnd(0, 6) }); }   /* 태워 잡은 몬스터가 시간을 돌려준다(갈래) */
     }
   }
-  for (const m of run.mon) m.flash = Math.max(0, m.flash - dt);
+  for (const m of run.mon) { m.flash = Math.max(0, m.flash - dt); if (m.tag > 0) m.tag -= dt; }
   hunt();
   apart(dt);
   for (const t of run.trips) travel(t, dt);
@@ -3562,13 +3612,51 @@ function step(dt) {
   fx(dt);
 
   const dug = run.got.ore >= run.need.ore, hunted = run.got.mon >= run.need.mon;
-  if (run.rich) { if (dug || run.time <= 0) over(true, 'rich'); }
-  else if (has('either') ? dug || hunted : dug && hunted) over(true);
+  if (run.tale) { if (run.time <= 0 || run.heroes.every(u => u.down)) over(false, 'tale'); }
+  else if (run.rich) { if (dug || run.time <= 0) over(true, 'rich'); }
+  else if ((has('either') ? dug || hunted : dug && hunted) && !(run.cage && heroOf(run.cage.id).join)) { if (!run.road || !run.heroes.some(u => u.tag > 1.1)) over(true); }   /* 앞 세 층에서는 친구까지 꺼내야 끝난다. 막 나온 친구의 이름은 보여 주고 간다 */
   else if (run.heroes.every(u => u.down)) over(false, 'down');
   else if (run.time <= 0 && !run.scraps.some(s => s.back)) over(false, 'dawn');
 }
+/* 맨 처음의 20초가 끝났다. 볕에 닿은 몬스터는 타 없어지고, 넷은 힘이 빠져 낡은 연장이 되고, 셋이 차례로 바위에 갇혀 아래로 떨어진다. 곡괭이가 따라 뛰어들면 1층이다 */
+function epilogue(dt) {
+  const e = run.end, k = run.tale, now = t => e.past - dt < t && e.past >= t, me = run.heroes.find(u => !k.shut[u.id]), lost = Object.keys(k.shut);
+  for (const t of run.trips) travel(t, dt); run.trips = run.trips.filter(t => !t.done);
+  for (const m of run.mon) if (m.y < dawnAt()) { m.hp = 0; chips(m.x, m.y - 5, [INK, '#5f6871', GOLD], 9, 100); }
+  run.mon = run.mon.filter(m => m.hp > 0);
+  if (now(k.fade)) {
+    play('fade'); thud(0.5);
+    for (const u of run.heroes) {
+      const [c, r] = k.stand[u.id], p = { x: (c + 1.5) * T, y: (r + 1.5) * T };
+      for (let n = 0; n < 2; n++) ring(u.x, u.y, 24 + n * 12, n ? PAPER : GOLD, 0.45, n * 0.08); chips(u.x, u.y - 8, [GOLD, PAPER, u.skin.lit], 18, 130);
+      suit(Object.assign(u, { lv: 1, form: 0, down: false, hp: 1, max: 1, flash: 0.12, joy: 0, cool: 9, full: 9, act: '', work: 0 })); leap(u, { x: p.x, y: p.y }, () => { u.face = u.x > W * T / 2 ? -1 : 1; chips(u.x, u.y, dirt(), 5, 50); }, 0.1, 0.36);
+      const old = $('hand-' + u.id); if (old) { old.outerHTML = cardOf(u.id, 1); for (const s of 'shvct') delete shown[s + u.id]; }
+    }
+  }
+  for (const id of lost) if (now(k.shut[id])) {
+    const u = run.heroes.find(v => v.id === id), el = $('hand-' + id); e.lost.push({ u, x: u.x, y: u.y + 5, t: 0, hole: 0, fall: 0 }); u.away = 99;
+    play('slam'); thud(0.7); chips(u.x, u.y, [run.th.rock, run.th.edge, run.th.face], 22, 130); ring(u.x, u.y, 22, run.th.edge, 0.3);
+    if (el) { el.style.pointerEvents = 'none'; el.animate([{ transform: 'none' }, { transform: calm ? 'none' : 'translateY(170px) rotate(9deg)', opacity: calm ? 0 : 1 }], { duration: 460, easing: 'steps(9)', fill: 'forwards' }); }
+  }
+  e.lost.forEach((o, n) => {
+    o.t += dt; if (e.past < k.sink + n * 0.17) return;
+    if (!o.hole) { play('crash'); chips(o.x, o.y, dirt(), 14, 100); thud(0.4); }
+    o.hole = Math.min(1, o.hole + dt / 0.16); if (o.hole >= 1) o.fall = Math.min(1, o.fall + dt / 0.5);
+  });
+  if (now(k.tell)) { e.tell = 0.001; play('mark'); say(`셋을 구하라. ${lost.map(id => heroOf(id).name).join(', ')}`); }
+  if (e.tell) e.tell += dt;
+  if (e.past >= k.go) e.go = true;
+  if (e.go && e.tell && !e.jump) { e.jump = true; const o = e.lost[0]; e.well = { x: o.x, y: o.y, w: 14, h: 4 }; leap(me, { x: o.x, y: o.y - 3 }, () => { me.sunk = 0.01; play('hop', 2); }, 0, 0.42); play('shoot'); }
+  if (me.sunk > 0) { me.sunk = Math.min(1, me.sunk + dt / 0.2); if (me.sunk >= 1 && e.t > 1) e.t = 0.25; }
+}
+/* 건너뛴다. 캐고 싸우는 중이면 바로 닭이 울고, 그 뒤면 1층으로 내려간다 */
+function skipOn(all) {
+  if (!run.end) { run.intro = 1; run.time = 0; return over(false, 'tale'); }
+  if (all) run.end.t = 0; else if (run.end.tell > 0.5) run.end.go = true;
+}
 /* 처음 하는 사람에게는 글 대신 손가락이 누를 곳을 가리킨다. 싸울 떼가 나왔을 때의 스킬 카드, 갇힌 연장, 처음 솟은 밤벌레다. 밤벌레가 가장 급하다 */
 function teach() {
+  if (run.tale) return coax();
   const h = run.hint, u = h?.id && run.heroes.find(v => v.id === h.id);
   if (h && (h.top ? !run.heroes.some(v => v.id === h.top && v.apex && able(v)) : h.thing ? h.thing.used || h.thing.show <= 0 && !h.long || save.did.includes(h.thing.id) : h.jail ? !run.mon.some(holds) : h.id ? save.know >= KNOW || !able(u) || u.cool > 0 : h.cage ? !run.cage || run.cage.call || (!save.met && run.mon.some(biting)) : save.met || !run.mon.some(biting))) run.hint = null;
   if (run.hint || run.focus) return;
@@ -3581,6 +3669,13 @@ function teach() {
     const can = r => run.heroes.find(v => able(v) && v.cool <= 0 && v.h.role === r), v = (foes().filter(m => m.k !== GRUB).length > 1 && can('fight')) || (run.past > (run.need.mon ? CFG.first + 5 : 2) && can('dig'));
     if (v) run.hint = { id: v.id, t: 0 };
   }
+}
+/* 맨 처음의 20초에는 시간을 늦추지 않고 빛나는 카드만 가리킨다. 세 번 써 보면 그만둔다 */
+function coax() {
+  const h = run.hint, u = h && run.heroes.find(v => v.id === h.id); if (h && (!able(u) || u.cool > 0)) run.hint = null;
+  if (run.hint || run.focus || run.used > 2) return;
+  const can = r => run.heroes.find(v => able(v) && v.cool <= 0 && v.h.role === r), v = (foes().length > 2 && can('fight')) || (run.past > 2.6 && ores().length > 3 && can('dig'));
+  if (v) run.hint = { id: v.id, t: CFG.wait };
 }
 /* 갇힌 연장은 가까운 연장을 바라보고, 아직 부르지 않았으면 이따금 안에서 바위를 두드린다 */
 function peer(c, dt) {
@@ -3734,7 +3829,7 @@ function travel(t, dt) {
 /* why: down 모두 쓰러졌다, dawn 날이 밝았다, out 스스로 나왔다 */
 function over(win, why = '') {
   if (run.dive) { run.after = run.heroes.map(u => ({ id: u.id, hp: u.down ? 0 : clamp(u.hp / u.max, 0, 1), wait: clamp(u.cool / u.full, 0, 1) })); if (run.hatch) run.hatch.open = 0; run.falls = []; }
-  run.end = { win, why, t: win ? 2 : 1.9, past: 0 }; run.focus = run.beam = run.hint = null; run.notes = [];
+  run.end = { win, why, t: run.tale ? 99 : win ? 2 : 1.9, past: 0, lost: [] }; run.focus = run.beam = run.hint = null; run.notes = [];
   if (win) run.slow = 0.45;   // 마지막 한 대가 들어가는 순간 시간이 늦어진다
   /* 폭탄이나 드릴이 떠 있던 중이면 제자리로 돌려놓는다 */
   for (const t of run.trips) Object.assign(t.u, { x: t.x0, y: t.y0, up: 0, trip: false, size: t.size0 ?? t.u.size });
@@ -3744,8 +3839,9 @@ function over(win, why = '') {
   for (const m of run.mon) if (m.k === JAIL) { chips(m.x, m.y - 18 - m.up, [INK, '#9aa7af'], 10, 90); unlock(m); }
   run.mon = run.mon.filter(m => m.k !== JAIL);
   if (win) for (const u of run.heroes) u.joy = 99;
-  say(win ? '해냈다' : why === 'dawn' ? '날이 밝았다' : '모두 쓰러졌다');
-  play(win ? run.dive ? 'cheer' : 'win' : why === 'dawn' ? 'crow' : 'over');
+  const dawn = why === 'dawn' || why === 'tale';
+  say(win ? '해냈다' : dawn ? '날이 밝았다' : '모두 쓰러졌다');
+  play(win ? run.dive || run.slip ? 'cheer' : 'win' : dawn ? 'crow' : 'over');
 }
 /* 주전자가 던진 보리차가 동료에게 닿으면 체력이 찬다 */
 function cure(s, dt) {
@@ -3957,8 +4053,8 @@ function poseOf(u) {
   if (u.air || u.id === 'grail') p.up += u.snap > 0 ? Math.sin(Math.min(1, u.snap / 0.7) * Math.PI) * 7 : 0;
   p.soar = (TOOLS[u.id].float || u.wings) && !u.down && !(end && end.why === 'dawn') ? 5 + (calm ? 0 : Math.sin(u.t * 2.7) * 1.3) : 0; p.up += p.soar;
   if (u.duck > 0) { p.x -= u.face * Math.sin(u.duck / 0.24 * Math.PI) * 6; p.tilt -= u.face * 0.3; }
-  /* 끝없는 굴에서는 위의 문에서 하나씩 떨어져 내린다 */
-  if (run.dive && run.intro < 1 && !calm) { const q = clamp((run.intro - 0.2 - run.heroes.indexOf(u) * 0.05) / 0.26, 0, 1), z = clamp((run.intro - 0.46 - run.heroes.indexOf(u) * 0.05) / 0.12, 0, 1); p.up += (1 - q * q) * 190; p.tilt += u.face * (1 - q) * 1.4; if (q >= 1) p.sy *= 1 - Math.sin(z * Math.PI) * 0.22; }
+  /* 끝없는 굴과 이어 내려가는 앞 층에서는 위의 문에서 하나씩 떨어져 내린다 */
+  if (run.fall && run.intro < 1 && !calm) { const q = clamp((run.intro - 0.2 - run.heroes.indexOf(u) * 0.05) / 0.26, 0, 1), z = clamp((run.intro - 0.46 - run.heroes.indexOf(u) * 0.05) / 0.12, 0, 1); p.up += (1 - q * q) * 190; p.tilt += u.face * (1 - q) * 1.4; if (q >= 1) p.sy *= 1 - Math.sin(z * Math.PI) * 0.22; }
   const dawn = end && end.why === 'dawn' ? ease((1.5 - end.t) / 0.4) : 0, lie = u.down ? ease(u.fell) : dawn;
   if (lie > 0) { p.tilt = u.face * 1.42 * lie; p.up = Math.sin(lie * Math.PI) * 5; p.sx = p.sy = 1; if (u.down) Object.assign(s, u.cold); }
   const low = u.hp < u.max * 0.35 && !won;
@@ -3985,7 +4081,7 @@ const carts = () => [
 ];
 /* 열린 문으로 떨어지는 연장. 문의 앞턱 아래는 보이지 않는다 */
 function sink(g, u, p) {
-  const o = run.hatch, { w, h } = hatchOf(o.need);
+  const o = run.hatch || run.end.well, { w, h } = run.hatch ? hatchOf(o.need) : o;
   g.save(); g.beginPath(); g.rect(o.x - w, -win.y - 40, w * 2, o.y + h + win.y + 40); g.clip(); drawHero(g, u, { ...p, y: p.y + u.sunk * u.sunk * 40 }); g.restore();
 }
 const veiled = u => run.hide > 0 && !u.down && !run.end;   // 갓이 감춘 연장
@@ -4203,12 +4299,13 @@ function drawLid(g, th) {
 }
 /* 시계 막대에서 남은 시간의 끝이 어디인가. 움직이는 그림에는 막대가 그림 안에 있다 */
 const tipOf = () => run.toy ? { x: 14 - win.x + (win.w - 22) * clamp(run.time / CFG.time, 0, 1), y: 7 - win.y } : { x: clock.x + clock.w * clamp(run.time / run.most, 0, 1), y: clock.y + 2 };
-/* 막 캐낸 연장의 이름표 */
+/* 막 캐낸 연장과 처음 만난 별난 몬스터의 이름표. TAG는 떠 있는 시간(초)이다 */
+const TAG = [2.2, 3.2];
 function drawName(g, u) {
   g.font = '800 10px Yeonjang,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const w = g.measureText(u.h.name).width / 2 + 6, q = Math.min(1, u.tag * 5, (2.2 - u.tag) * 6), x = clamp(u.x, w + 3 - win.x, win.w - win.x - w - 3), y = Math.max(win.roof + 9, u.y - u.up - 36);
+  const foe = !!u.k, name = (u.k || u.h).name, w = g.measureText(name).width / 2 + 6, q = Math.min(1, u.tag * 5, (TAG[foe ? 1 : 0] - u.tag) * 6), x = clamp(u.x, w + 3 - win.x, win.w - win.x - w - 3), y = Math.max(win.roof + 9, u.y - u.up - (foe ? u.k.size + 21 : 36));
   if (q <= 0) return;
-  g.save(); g.translate(x, y); g.scale(q, q); cut(g, block(-w, -7.4, w, 8.4, 2.4), u.skin.dark || INK); cut(g, block(-w, -7.4, w, 6.8, 2.4), u.skin.col); g.fillStyle = PAPER; g.fillText(u.h.name, 0, 0.4); g.restore();
+  g.save(); g.translate(x, y); g.scale(q, q); cut(g, block(-w, -7.4, w, 8.4, 2.4), foe ? '#7d160c' : u.skin.dark || INK); cut(g, block(-w, -7.4, w, 6.8, 2.4), foe ? '#c4301f' : u.skin.col); g.fillStyle = PAPER; g.fillText(name, 0, 0.4); g.restore();
 }
 /* 켜진 테마의 표시. 금빛 둥근 판에 새겨 띠 위에 붙인다 */
 function drawBadge(g, x, y, q) {
@@ -4232,6 +4329,29 @@ function drawBand(g, q) {
   g.restore();
 }
 
+/* 새벽빛의 앞날이 내려온 높이 */
+const dawnAt = () => win.roof - 9 + ease(run.end.past / 0.7) * (win.h - win.y - win.roof + 40);
+/* 맨 처음의 20초가 끝난 뒤에만 나오는 것: 바닥에 뚫린 구멍, 갇힌 셋, 셋을 구하라는 띠 */
+function drawWells(g) { for (const o of run.end.lost) if (o.hole > 0) { const z = ease(o.hole) * 2.35; g.save(); g.translate(o.x, o.y - 1); g.scale(z, z * 0.86); drawPit(g, 0, 0, run.th); g.restore(); } }
+const TOMB = [-15.5, 4.6, -16.4, -6, -14.6, -19, -9.4, -28.4, -1.6, -31.6, 7.4, -30, 13.6, -22, 16.2, -8, 15.4, 4.6];
+function drawLost(g) {
+  const e = run.end, th = run.th, l = -win.x, r = win.w - win.x;
+  for (const o of e.lost) if (o.fall < 1) {
+    /* 땅에서 바위가 솟아 가둔다 */
+    const q = ease(o.t / 0.2), bump = o.t < 0.34 ? Math.sin(Math.min(1, o.t / 0.34) * Math.PI) * 0.1 : 0, shake = calm || o.t < 0.5 || o.hole ? 0 : Math.max(0, Math.sin(o.t * 9)) * Math.sin(o.t * 60) * 0.8;
+    g.save(); if (o.hole > 0) { g.beginPath(); g.rect(o.x - 60, -win.y - 60, 120, o.y + 3.4 + win.y + 60); g.clip(); }
+    g.translate(o.x, o.y + o.fall * o.fall * 60); g.scale(1 + bump, q * (1 + bump));
+    if (!o.hole) cut(g, blob(5, 3.4, 17, 11, 0.2, 0.34), DIM); cut(g, TOMB, INK, 0.7, 1, 1.05); cut(g, TOMB, mix(th.rock, th.face, 0.2)); cut(g, [-15.5, 4.6, -16.4, -6, -14.6, -19, -9.4, -28.4, -1.6, -31.6, 7.4, -30, 2, -26, -9, -22, -12, -8, -12.4, 4.6], mix(th.rock, th.edge, 0.42));
+    drawCage(g, o.u.id, { ...o.u.skin, form: 0, look: [0, 0.3], lid: 0, wide: 1.12, slant: -0.3, t: run.clock }, th, 1, shake); g.restore();
+  }
+  if (!e.tell) return;
+  const x = W * T / 2, y = win.roof + (win.mid[1] / win.k - win.y - win.roof) * 0.62, slide = (1 - ease(e.tell * 3.4)) * -win.w, ids = Object.keys(run.tale.shut), gap = Math.min(40, win.w / 3.4);
+  g.save(); g.translate(slide, 0);
+  cut(g, block(l - 2, y - 31, r + 2, y + 36), th.face); cut(g, block(l - 2, y - 31, r + 2, y + 33), th.rock); cut(g, block(l - 2, y - 31, r + 2, y - 29.6), th.edge);
+  carve(g, '셋을 구하라', x, y - 17, 15.5, PAPER, th.face);
+  ids.forEach((id, n) => { const q = clamp(e.tell * 4 - 0.7 - n * 0.5, 0, 1), a = x + (n - 1) * gap; if (q <= 0) return; g.save(); g.translate(a, y + 18); g.scale(q, q); drawCage(g, id, { ...inks(colorOf(id), CAVES[0]), form: 0, look: [0, 0.2], lid: 0, wide: 1.08, slant: -0.2, t: run.clock }, CAVES[0], 1); g.translate(0, 9.4); carve(g, `${heroOf(id).join}층`, 0, 0, 7.6, PAPER, th.face); g.restore(); });
+  g.restore();
+}
 function drawRun() {
   const g = win.g, k = win.k * win.d, th = run.th, jy = sag(), end = run.end;
   /* 넓어지는 동안에는 앞 굴의 크기로 당겨 보다가 물러난다 */
@@ -4266,7 +4386,7 @@ function drawRun() {
   if (worn.length) drawOres(g, worn, false);
   for (const [i, o] of run.burns) { const p = midOf(i), z = Math.min(1, o.t * 3), s = calm ? 0 : run.clock; drawEmber(g, p.x - 3.4, p.y + 3, 0.8 * z, s + i); drawEmber(g, p.x + 3.6, p.y + 5, z, s + i * 1.7); }
   if (run.cage) drawTrap(g);
-  for (const o of run.things) if (!o.post) drawFlat(g, o);
+  for (const o of run.things) if (!o.post || o.id === 'boulder') drawFlat(g, o);
   const gem = run.things.find(o => o.id === 'crystal' && !o.used); if (gem && !end) { const q = Math.max(...run.things.map(o => o.show)); for (const [a, b] of loopOf(gem)) drawTrail(g, a.x, a.y - 5, b.x, b.y - 5, q); }
   if (run.wide) drawLid(g, th);
   /* 곧 떼가 나올 구멍. 나올 수만큼 붉은 눈이 뜬다 */
@@ -4379,7 +4499,7 @@ function drawRun() {
   }
   if (run.cage && !end) { const c = run.cage, p = midOf(c.i), done = 1 - run.hp[c.i] / run.max[c.i]; if (done > 0) rack(bars, p.x, p.y - 21, 24, done, GOLD); }
   if (!run.plain) for (const b of bars) bar(g, b);
-  for (const u of run.heroes) if (u.tag > 0 && !end) drawName(g, u);
+  for (const u of [...run.heroes, ...run.mon]) if (u.tag > 0 && !end) drawName(g, u);
   for (const n of run.notes) {
     const x = clamp(n.x, 13 + l, r - 13), y = Math.max(win.roof + 12, n.y - 31 - ease(n.t * 5) * 3);
     cut(g, block(x - 12, y - 11, x + 12, y + 11.6, 2.4), INK); cut(g, block(x - 10.8, y - 9.8, x + 10.8, y + 9.6, 2), PAPER); g.save(); g.translate(x, y); g.scale(0.72, 0.72); if (n.icon === 'heart') cut(g, HEART, ROSE, 0, 0, 1.3); else SMALL[n.icon](g); g.restore(); cut(g, nick(x - 9, y - 8, x + 9, y + 8, 3), RED);
@@ -4388,14 +4508,16 @@ function drawRun() {
   if (run.badge > 0) drawBadge(g, (l + r) / 2, win.roof + (win.mid[1] / win.k - win.y - win.roof) * 0.62, 0.74 * Math.min(1, run.badge * 4, (1.8 - run.badge) * 5));
 
   /* 새벽빛. 마지막 10초에는 천장 틈으로 새어 들고, 시간이 다 되면 쏟아져 들어온다 */
-  const dawn = end?.why === 'dawn', top = win.roof;
+  const dawn = end?.why === 'dawn' || end?.why === 'tale', top = win.roof;
   if (dawn || (!end && !run.toy && run.time < CFG.warn)) drawLeak(g, 1 - run.time / CFG.warn, l, win.w, top, b0 - top, calm ? 0 : run.clock);
   if (dawn) {
-    const pour = ease((1.9 - end.t) / 0.7);
-    drawLight(g, { at: top - 9 + pour * (b0 - top + 40), from: l - 4, to: r + 4, top: t - 30, wide: 24, t: calm ? 0 : run.clock });
+    const edge = dawnAt();
+    drawLight(g, { at: edge, from: l - 4, to: r + 4, top: t - 30, wide: 24, t: calm ? 0 : run.clock });
     /* 볕이 든 굴. 그 안에 그냥 연장만 남는다 */
-    g.save(); g.beginPath(); g.rect(l - 4, t - 30, win.w + 8, top - 14 + pour * (b0 - top + 40) - t + 30); g.clip(); g.globalAlpha = 0.42; g.drawImage(run.map, l, t, win.w, win.h); g.restore();
+    g.save(); g.beginPath(); g.rect(l - 4, t - 30, win.w + 8, edge - 5 - t + 30); g.clip(); g.globalAlpha = 0.42; g.drawImage(run.map, l, t, win.w, win.h); g.restore();
+    if (run.tale) drawWells(g);
     for (const c of cast) if (c.u) put1(c);
+    if (run.tale) drawLost(g);
   }
   /* 뜯겨 가는 시간과 돌아가는 시간 */
   const tip = tipOf();
@@ -4439,7 +4561,7 @@ function drawRun() {
     for (let i = 0; i < 46; i++) { const v = 60 + spot(i, 1, 300) * 80, y = win.roof - 12 - spot(i, 2, 300) * 60 + (calm ? 90 : q * v), a = q * (3 + spot(i, 3, 300) * 6) + i; if (y > win.roof - 4 && y < b0) { const c = Math.cos(a) * 1.8, s = Math.sin(a * 1.3) * 1.2; cut(g, [-c, -1.2 - s, c, -1.2 + s, c, 1.2 + s, -c, 1.2 - s], [RED, GOLD, FIRE, PAPER, '#3a9430'][i % 5], l + spot(i, 4, 300) * win.w + Math.sin(a) * 4, y); } }
   }
   if (run.toy) drawToy(g);
-  if (run.intro < 1 && run.dive) {
+  if (run.intro < 1 && run.fall) {
     /* 캄캄한 데서 문 모양의 구멍이 벌어지며 아래층이 다가온다 */
     const q = ease((run.intro - 0.04) / 0.36), z = q * q * 1.25, a = win.w * z * 0.62 + 5, b = win.h * z * 0.62 + 4, cx = W * T / 2, cy = win.mid[1] / win.k - win.y;
     if (q < 1) for (const [m, col] of [[0, '#22262c'], [3.2, '#59626c'], [5.4, '#0b0d10']]) { g.beginPath(); g.rect(l - 4, t - 40, win.w + 8, win.h + 80); const p = block(cx - a - m, cy - b - m, cx + a + m, cy + b + m, 3); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fillStyle = col; g.fill('evenodd'); }
@@ -4454,7 +4576,7 @@ function drawRun() {
       cut(g, [l - 2, b0 + 40, ...lo.reduceRight((a, _, i) => i % 2 ? a : [...a, lo[i], lo[i + 1]], []), r + 2, b0 + 40], th.edge);
       cut(g, [l - 2, b0 + 40, ...lo.reduceRight((a, _, i) => i % 2 ? a : [...a, lo[i], lo[i + 1] + 1.6], []), r + 2, b0 + 40], th.rock);
     }
-    drawBand(g, Math.min(run.intro, (1 - run.intro) * 1.6));
+    if (!run.tale) drawBand(g, Math.min(run.intro, (1 - run.intro) * 1.6));
   }
 }
 /* 움직이는 그림 안에 겹쳐 그리는 것: 위쪽의 시계 막대, 아래쪽의 스킬 카드, 누르는 손가락 */
@@ -4508,11 +4630,12 @@ function hud() {
   }
   const halt = (run.still > 0 || run.stop > 0) && !run.end;   // 시계가 얼어붙어 있다
   put('hot', (halt ? 'halt' : hot ? 'hot' : '') + (stolen && !run.end ? ' stolen' : ''), v => { $('play').className = v; });
-  put('cock', run.end?.why === 'dawn' ? 2 : run.nap > 0 || halt ? 0 : hot ? 1 : 0, v => { $('cock').src = cockPic(v); });
+  put('cock', run.end?.why === 'dawn' || run.end?.why === 'tale' ? 2 : run.nap > 0 || halt ? 0 : hot ? 1 : 0, v => { $('cock').src = cockPic(v); });
   if (run.rich) put('coin', run.gold, v => { $('g-mon').lastElementChild.textContent = v; });   // 황금굴에서는 몬스터 자리에 번 돈이 보인다
   for (const k of run.need.mon ? ['ore', 'mon'] : ['ore']) {
-    const n = run.need[k] - Math.min(run.need[k], run.got[k] - run.loot.filter(l => l.to === k).length);
-    put('g' + k, run.end?.win ? 0 : n, v => { $('g-' + k).lastElementChild.innerHTML = v ? v : small('check', 26, '#2c7a24'); $('g-' + k).classList.toggle('full', !v); });
+    const had = run.got[k] - run.loot.filter(l => l.to === k).length, n = run.need[k] - Math.min(run.need[k], had);
+    if (run.tale) put('g' + k, had, v => { $('g-' + k).lastElementChild.innerHTML = v; });   // 맨 처음의 20초에는 채울 것이 없으니 캐고 잡은 수를 센다
+    else put('g' + k, run.end?.win ? 0 : n, v => { $('g-' + k).lastElementChild.innerHTML = v ? v : small('check', 26, '#2c7a24'); $('g-' + k).classList.toggle('full', !v); });
   }
   const turn = has('order') && !run.end ? handOf()[run.next] : '';
   for (const u of run.cards ? new Set(run.heroes.map(v => lead(v.id))) : run.heroes) {
@@ -4521,7 +4644,7 @@ function hud() {
     put('h' + u.id, Math.round(u.hp / u.max * 40) / 40, v => { el.querySelector('.hp i').style.transform = `scaleX(${v})`; });
     put('v' + u.id, Math.round(clamp(1 - u.cool / u.full, 0, 1) * 50) / 50, v => { el.querySelector('.full').style.transform = `scaleY(${v})`; });
     if (save.deck.includes(u.id) && !run.dive) put('t' + u.id, u.apex ? able(u) ? 'peak' : 'peak off' : '', v => { const el = $('top-' + u.id); if (!el) return; if (v) el.className = v; else if (calm) el.remove(); else { el.id = ''; el.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-34px) scale(1.7)', opacity: 0 }], 300).onfinish = () => el.remove(); } });
-    put('c' + u.id, u.down ? u.back > 0 ? Math.ceil(u.back) : '' : u.cool <= 0 ? '' : Math.ceil(u.cool), v => { el.querySelector('.cool').textContent = v; });
+    put('c' + u.id, u.down ? u.back > 0 ? Math.ceil(u.back) : '' : u.cool <= 0 ? '' : Math.ceil(u.cool), v => { el.querySelector('.cool').textContent = run.tale && run.end ? '' : v; });
   }
 }
 /* 얼마나 급한가(0에서 1). 나와 있는 몬스터, 시계를 먹는 벌레, 남은 시간을 함께 본다. 음악의 빠르기가 된다 */
@@ -4550,13 +4673,14 @@ function tap(p) {
   if (w) return tear(w);
   if (run.cage && !run.cage.call) { const c = midOf(run.cage.i); if (Math.hypot(c.x - p.x, c.y - p.y) < 17) return poke(); }
   /* 연장 바로 위를 누르면 스킬이고, 물건 쪽이 가까우면 물건이다 */
-  const reach = v => Math.hypot(v.x - p.x, v.y - 5 - p.y), u = near(run.heroes.filter(v => able(v) && v.cool <= 0), reach, 16), o = near(run.things.filter(o => !o.used), o => o.id === 'boulder' ? Math.min(Math.hypot(o.x - p.x, o.y - hangOf(o) - 10 - p.y), Math.hypot(o.x - p.x, (o.y - p.y) / SQUASH)) : o.id === 'ice' ? Math.hypot(o.x - p.x, (o.y - p.y) / SQUASH) - 5 : Math.hypot(o.x - p.x, o.y - 9 - p.y), 18);
+  const reach = v => Math.hypot(v.x - p.x, v.y - 5 - p.y), u = near(run.heroes.filter(v => able(v) && v.cool <= 0), reach, 16), o = near(run.things.filter(o => !o.used), o => o.id === 'boulder' ? Math.hypot(o.x + o.way[0] * 4 - p.x, o.y - 6 + o.way[1] * 3 - p.y) - 2 : o.id === 'ice' ? Math.hypot(o.x - p.x, (o.y - p.y) / SQUASH) - 5 : Math.hypot(o.x - p.x, o.y - 9 - p.y), 18);
   if (o && !(u && reach(u) < 9)) return touch(o);
   if (u) use(u.id);
 }
 mapCv.addEventListener('pointerdown', e => {
   wake();
   if (paused || !run) return;
+  if (run.tale && run.end) return skipOn();
   const b = mapCv.getBoundingClientRect(); tap({ x: (e.clientX - b.left) / main.k - main.x, y: (e.clientY - b.top) / main.k - main.y });
 });
 addEventListener('keydown', e => {
@@ -4576,7 +4700,7 @@ function point() {
     if (run.hint.top) { const r = $('top-' + run.hint.top)?.getBoundingClientRect(); if (r) { x = r.left - box.left + r.width * 0.5; y = r.top - box.top + r.height * 0.5; on = 'top'; } }
     else if (run.hint.id) { const r = $('hand-' + run.hint.id).getBoundingClientRect(); x = r.left - box.left + r.width * 0.5; y = r.top - box.top + r.height * 0.45; on = 'card'; }
     else if (run.hint.cage && run.cage) { const p = midOf(run.cage.i); x = (p.x + main.x) * main.k; y = (p.y + 7 + main.y) * main.k; on = 'cage'; }
-    else if (run.hint.thing) { const o = run.hint.thing; x = (o.x + main.x) * main.k; y = (o.y - (o.id === 'boulder' ? hangOf(o) + 6 : o.post ? 6 : 0) + main.y) * main.k; on = 'thing'; }
+    else if (run.hint.thing) { const o = run.hint.thing; x = (o.x + (o.id === 'boulder' ? o.way[0] * 11 : 0) + main.x) * main.k; y = (o.y - (o.id === 'boulder' ? 2 - o.way[1] * 3 : o.post ? 6 : 0) + main.y) * main.k; on = 'thing'; }
     else if (jail) { x = (jail.x + main.x) * main.k; y = (jail.y - 4 + main.y) * main.k; on = 'jail'; }
     else if (grub) { x = (grub.x + main.x) * main.k; y = (grub.y - 8 + main.y) * main.k; on = 'grub'; }
   }
@@ -4590,19 +4714,33 @@ function point() {
 /* ================= 시작과 끝 ================= */
 /* 스킬 카드 하나. t는 끝없는 굴에서 고른 카드대로 달라진 연장이다 */
 const cardOf = (id, lv, t = null, form = formOf(lv)) => `<button class="card ${heroOf(id).role}" id="hand-${id}" data-id="${id}" aria-label="${t ? `${heroOf(id).name}, ${t.arts.map(a => textOf(heroOf(a), lv)).join(', ')}` : labelOf(heroOf(id), lv)}"><i class="full"></i>${cardPic(id, 'off', form, t)}${cardPic(id, 'on', form, t)}${cardPic(id, 'dead', form, t)}<b class="cool"></b><span class="hp"><i></i></span></button>`;
-function start() {
-  wake();
+/* 위쪽 오른쪽 구석의 단추. 맨 처음의 20초에는 건너뛰기다 */
+const knob = skip => { const b = $('stop'); b.firstElementChild.dataset.pic = skip ? 'skip' : 'pause'; b.setAttribute('aria-label', skip ? '건너뛰기' : '잠시 멈추기'); };
+/* 맨 처음의 20초(config.js의 TALE) */
+function overture() {
+  wake(); knob(true);
+  mode = 'play'; paused = false; stages = [];
+  dress(CAVES[TALE.cave]);
+  $('lobby').hidden = true; $('play').hidden = false; closeSheet();
+  $('hand').innerHTML = TALE.deck.map(id => cardOf(id, TALE.lv)).join(''); $('hand').dataset.n = TALE.deck.length; $('hand').style.setProperty('--of', TALE.deck.length);
+  for (const k in shown) delete shown[k];
+  run = null; for (const k of ['ore', 'mon']) { $('g-' + k).classList.remove('full'); $('g-' + k).hidden = false; }
+  newRun(1, null, null, TALE); hud();
+}
+function start(sack = null) {
+  wake(); knob(false);
   mode = 'play'; paused = false; stages = [];
   dress(save.rich ? LODE : save.floor);
   $('lobby').hidden = true; $('play').hidden = false; closeSheet();
-  $('hand').innerHTML = save.deck.map(id => cardOf(id, save.lv[id])).join('');
-  $('hand').dataset.n = save.deck.length; $('hand').style.setProperty('--of', save.deck.length);
+  const team = crewOf(save.floor); $('hand').innerHTML = team.map(id => cardOf(id, save.lv[id])).join('');
+  $('hand').dataset.n = team.length; $('hand').style.setProperty('--of', team.length);
   for (const k in shown) delete shown[k];
   run = null;
   if (save.rich) $('g-mon').firstElementChild.src = srcOf(small('coin', 32));
   $('g-mon').classList.remove('full');
   newRun(save.floor); $('g-mon').hidden = !run.need.mon && !run.rich;
-  for (const u of run.heroes) if (u.apex) $('hand').insertAdjacentHTML('beforeend', `<button class="peak" id="top-${u.id}" data-top="${u.id}" style="--n:${save.deck.indexOf(u.id)}" aria-label="${u.h.name}의 초월. ${GROWTH[u.id][4][0]}">${small('peak', 46)}</button>`);
+  if (sack) Object.assign(run, { sack, fall: true });   // 위층의 문에서 바로 떨어져 내려왔다
+  for (const u of run.heroes) if (u.apex) $('hand').insertAdjacentHTML('beforeend', `<button class="peak" id="top-${u.id}" data-top="${u.id}" style="--n:${team.indexOf(u.id)}" aria-label="${u.h.name}의 초월. ${GROWTH[u.id][4][0]}">${small('peak', 46)}</button>`);
   hud();
 }
 /* 창. 크기는 언제나 같다. kind는 바탕이다. stone white 흰 돌판, rays 카드를 고르는 빛살 */
@@ -4632,6 +4770,7 @@ function books() {
 let peek = '';
 function pause() {
   paused = true;
+  if (run.tale) return sheet(`${MOVIE}<p class="tell">${TELL}</p><div class="act"><button class="stone btn" data-do="resume" aria-label="계속하기">${small('go', 44)}</button></div>`, '[data-do=resume]', '하는 법');
   if (run.dive) return rest();
   const team = run.heroes.map(u => u.id);   // 이번 판에 캐낸 연장도 들어 있다
   if (peek !== 'how' && !team.includes(peek)) peek = save.runs ? team[0] : 'how';
@@ -4657,7 +4796,7 @@ function resume() { paused = false; closeSheet(); }
 let foe = '';
 const foesOf = f => save.rich ? ['lode'] : [thingAt(f), ...(kingOf(f) ? [kingOf(f).id] : castOf(f))].filter(Boolean);   // 그 층에서 만나는 것들. 물건이 앞에 온다
 const whoOf = id => id === 'lode' ? { ...LODE, id } : THINGS[id] ? { ...THINGS[id], id, king: false, tag: '물건' } : monOf(id);
-const goIn = () => { const id = foesOf(save.floor).find(id => !save.seen.includes(id)); id ? meet(id, true) : start(); };
+const goIn = () => { if (!save.epic) return overture(); const id = (save.rich || save.floor >= CFG.boss) && foesOf(save.floor).find(id => !save.seen.includes(id)); id ? meet(id, true) : start(); };   // 첫 왕을 만나기 전까지는 창 없이 바로 들어가고, 처음 보는 것에는 굴 안에서 이름표가 붙는다
 function meet(id, go = false) {
   const k = whoOf(id), team = foesOf(save.floor); foe = id;
   const tiles = team.length > 1 ? `<div class="picks">${team.map(j => `<button class="tool stone foe ${j === id ? 'sel' : ''}" data-foe="${j}" aria-label="${whoOf(j).name}" aria-pressed="${j === id}">${small(j, 62)}</button>`).join('')}</div>` : '';
@@ -4665,9 +4804,8 @@ function meet(id, go = false) {
     <div class="act"><button class="stone btn" data-do="${go ? 'met' : 'resume'}" aria-label="${go ? '들어가기' : '닫기'}">${small(go ? 'go' : 'check', go ? 44 : 40)}</button></div>`, `[data-do=${go ? 'met' : 'resume'}]`, k.name);
 }
 /* 끝난 그림. 이기면 닭은 아직 자고 모두 웃으며 펄쩍 뛴다. 날이 밝았으면 볕 든 굴에 그냥 연장으로 누워 있고, 모두 쓰러졌으면 어두운 굴에 누워 있다 */
-const endPic = (win, why, pal) => {
-  const crowd = pal ? [...run.heroes, { id: pal.id, h: pal, form: formOf(save.lv[pal.id]) }] : run.heroes;   // 새로 함께하는 연장도 나란히 선다
-  const cv = canvas(304 * 3, 154 * 3), g = cv.getContext('2d'), th = run.th, w = 304 / 2.7, h = 154 / 2.7, room = (c, r) => r > 1 || (r === 1 && c > 0 && c < 6), dawn = why === 'dawn', low = h - 9.5;
+const endPic = (win, why) => {
+  const crowd = run.heroes, cv = canvas(304 * 3, 154 * 3), g = cv.getContext('2d'), th = run.th, w = 304 / 2.7, h = 154 / 2.7, room = (c, r) => r > 1 || (r === 1 && c > 0 && c < 6), dawn = why === 'dawn', low = h - 9.5;
   g.scale(8.1, 8.1);
   drawCave(g, 8, 6, room, th, [0, 0, w, h]);
   if (win) { g.save(); g.translate(w / 2, 30); g.globalAlpha = 0.5; for (let i = 0; i < 14; i++) { g.rotate(Math.PI / 7); cut(g, [-3.4, 0, 0, -90, 3.4, 0], i % 2 ? '#ffe58c' : GOLD); } g.restore(); for (let i = 0; i < 26; i++) cut(g, [-1.2, -0.5, 1, -0.8, 1.3, 0.6, -0.8, 0.8], [RED, GOLD, FIRE, PAPER, '#3a9430'][i % 5], spot(i, 1, 300) * w, spot(i, 2, 300) * h * 0.86, 0.7 + spot(i, 3, 300) * 0.6); }
@@ -4691,34 +4829,45 @@ const endPic = (win, why, pal) => {
 const short = why => {
   const part = k => Math.min(1, run.got[k] / Math.max(1, run.need[k])), weak = part('ore') <= part('mon') ? '캐기' : '싸우기';
   const row = (k, p, name, u) => `<div aria-label="${name} ${run.need[k]}${u} 가운데 ${Math.min(run.got[k], run.need[k])}${u}">${small(p, 32)}<i style="--n:${part(k)}"></i><b>${part(k) < 1 ? `${run.got[k]}/${run.need[k]}` : small('check', 28, '#2c7a24')}</b></div>`;
-  return `<div class="miss">${row('ore', 'gold', '광물', '개')}${run.need.mon ? row('mon', 'spider', '몬스터', '마리') : ''}</div>${why === 'out' ? '' : `<p class="tip">${seats() < 2 ? `연장을 강화하${save.top ? '거나 다른 연장으로 바꿔라' : '라'}` : `${!run.need.mon ? '캐기' : why === 'down' ? '막기나 돕기' : weak} 연장을 넣거나 강화하라`}</p>`}`;
+  return `<div class="miss">${row('ore', 'gold', '광물', '개')}${run.need.mon ? row('mon', 'spider', '몬스터', '마리') : ''}</div>${why === 'out' ? '' : `<p class="tip">${run.road ? run.cage ? '갇힌 친구부터 꺼내라' : '연장을 강화하라' : seats() < 2 ? '연장을 강화하거나 다른 연장으로 바꿔라' : `${!run.need.mon ? '캐기' : why === 'down' ? '막기나 돕기' : weak} 연장을 넣거나 강화하라`}</p>`}`;
 };
 /* 이긴 판이 지킨 시련을 가린다. 전에 깬 것은 old, 이번에 처음 지킨 것은 new다. 새것에는 표시를 남긴다 */
 function tried(f) {
   const had = save.badge[f] || 0, list = trialsOf(f).map((t, i) => had >> i & 1 ? 'old' : TRY[t.id](t, run) ? 'new' : '');
   save.badge[f] = list.reduce((n, s, i) => s ? n | 1 << i : n, 0); return list;
 }
+/* 이어 내려온 층에서 모은 것. 셋째 층의 창에서 한꺼번에 보여 준다 */
+const SACK = () => ({ gold: 0, kills: 0, ore: {} }), vipOf = gold => save.vip ? Math.round(gold * (SHOP.vip.more - 1)) : 0;
+/* 창 없이 바로 아래층으로 이어 내려간다. 번 엽전은 층마다 바로 저장한다 */
+function slip() {
+  const f = run.floor, was = run.sack || SACK(), won = run.gold + vipOf(run.gold) + CFG.firstClear(f), ore = { ...was.ore }; for (const id in run.ore) ore[id] = (ore[id] || 0) + run.ore[id];
+  save.gold += won; save.pending = 0; save.runs++; save.top = f; save.floor = f + 1; keep();
+  start({ gold: was.gold + won, kills: was.kills + run.kills, ore });
+}
 function finish() {
   if (run.toy) { run.done = true; return; }
+  if (run.tale) { save.epic = 1; keep(); return start(SACK()); }
   run.done = paused = true;
   if (run.dive) return landed();
-  const { win, why } = run.end, f = run.floor, rich = run.rich, first = win && !rich && f > save.top, prize = first ? CFG.firstClear(f) : 0, sec = Math.ceil(run.time - 0.001);
-  const tests = win && !rich && save.top >= CFG.boss ? tried(f) : [], extra = save.vip ? Math.round(run.gold * (SHOP.vip.more - 1)) : 0, all = run.gold + extra + prize + tests.filter(s => s === 'new').length * CFG.trial(f);
-  const had = save.gold; save.gold += all; save.pending = 0; save.runs++;
+  if (run.slip && run.end.win) return slip();
+  const { win, why } = run.end, f = run.floor, rich = run.rich, first = win && !rich && f > save.top, prize = first ? CFG.firstClear(f) : 0, sec = Math.ceil(run.time - 0.001), sack = run.sack || SACK();
+  const tests = win && !rich && save.top >= CFG.boss ? tried(f) : [], extra = vipOf(run.gold), won = run.gold + extra + prize + tests.filter(s => s === 'new').length * CFG.trial(f), all = won + sack.gold;
+  const had = save.gold; save.gold += won; save.pending = 0; save.runs++;
   /* 모자라던 엽전이 이번에 찼으면 연장통에 다시 별이 뜬다 */
   for (const id of save.open) if (had < priceOf(id) && save.gold >= priceOf(id) && !save.fresh.includes(id)) save.fresh.push(id);
   if (first) save.top = f;
-  /* 첫 세 층은 깰 때마다 새 연장이 하나씩 온다. 왕을 잡은 층에서는 다음 자리를 살 수 있게 된다 */
-  const pal = first && CREW.find(h => h.join === f && !save.lv[h.id]);
-  if (pal) { save.lv[pal.id] = joinLv(); save.fresh.push(pal.id); if (save.deck.length < seats()) save.deck.push(pal.id); }
+  /* 친구를 가둘 바위가 없던 굴이었다면 여기서 만난다 */
+  if (first) for (const h of CREW) if (h.join <= f && !save.lv[h.id]) { save.lv[h.id] = joinLv(); save.fresh.push(h.id); }
   if (win && !rich) { cheerFeats(); save.floor = f + 1; if (++save.lode > LODE.wait && Math.random() < LODE.odds) save.rich = true; }
   keep();
-  const got = ORES.filter(o => run.ore[o.id]).map(o => `<li aria-label="${o.name} ${run.ore[o.id]}개">${small(o.id, 34)}${run.ore[o.id]}</li>`); if (win && run.kills) got.push(`<li aria-label="몬스터 ${run.kills}마리">${small('spider', 36)}${run.kills}</li>`);
-  const mate = run.freed && heroOf(run.freed), room = first && roomy() && chair()[0] === f;
-  sheet(`<div class="deep"><img src="${endPic(win, why, pal)}" alt="">${mate ? `<h3 class="tag mate ${mate.role}" aria-label="${eul(mate.name)} 꺼냈다">${tagOf(mate)}</h3>` : pal ? `<h3 class="tag mate ${pal.role}" aria-label="${josa(pal.name, '이', '가')} 함께한다">${tagOf(pal)}</h3>` : run.cage ? `<h3 class="tag mate stuck"><span>${small('held', 26)}아직 갇혀 있다</span></h3>` : ''}<h2 class="${win ? 'won' : ''}">${rich ? LODE.name : win ? `지하 ${f}층 성공` : why === 'dawn' ? '날이 밝았다' : why === 'down' ? '모두 쓰러졌다' : `지하 ${f}층`}</h2></div>
-    ${rich ? '' : win ? `<p class="left" aria-label="${sec}초 남기고 끝냈다">${small('tick', 34)}${sec}초 남았다</p>${pal ? `<p class="tip">${josa(pal.name, '이', '가')} 함께한다. 연장통에서 바꿔 데려가라</p>` : room ? '<p class="tip">연장통에서 자리를 하나 더 살 수 있다</p>' : ''}` : short(why)}${tests.length ? `<div class="tried">${trialsOf(f).map((t, i) => `<span class="${tests[i]}" role="img" aria-label="시련. ${t.text}. ${tests[i] === 'new' ? `깼다. ${CFG.trial(f)}냥` : tests[i] ? '전에 깼다' : '아직이다'}">${tryPic(t, 30)}${tests[i] === 'new' ? `<b>+${CFG.trial(f)}</b>` : tests[i] ? small('check', 20, '#2c7a24') : ''}</span>`).join('')}</div>` : ''}
+  const dug = id => (run.ore[id] || 0) + (sack.ore[id] || 0), kills = run.kills + sack.kills, got = ORES.filter(o => dug(o.id)).map(o => `<li aria-label="${o.name} ${dug(o.id)}개">${small(o.id, 34)}${dug(o.id)}</li>`); if (win && kills) got.push(`<li aria-label="몬스터 ${kills}마리">${small('spider', 36)}${kills}</li>`);
+  /* mate 이번 판에 꺼낸 연장, sale 그 연장을 엽전으로 데려와야 하는가, four 앞 세 층이 끝나 넷이 다 모였는가, room 이제 자리를 살 수 있는가 */
+  const mate = run.freed && heroOf(run.freed), sale = mate && !save.lv[mate.id], four = first && f === ROAD, room = first && roomy() && (four || chair()[0] === f), shut = !room && run.cage;
+  const next = `<button class="stone ${four && room ? 'dark side' : 'btn'}" data-do="again" aria-label="${win ? `지하 ${save.floor}층으로` : '다시 하기'}">${!win ? small('again', 46) : four && room ? `<b class="to">${small('down', 24, PAPER)}${save.floor}층</b>` : `${small('down', 30)}${save.floor}층`}</button>`;
+  sheet(`<div class="deep"><img src="${endPic(win, why)}" alt="">${four ? '' : mate ? `<h3 class="tag mate ${mate.role}" aria-label="${eul(mate.name)} 꺼냈다">${tagOf(mate)}</h3>` : shut ? `<h3 class="tag mate stuck"><span>${small('held', 26)}아직 갇혀 있다</span></h3>` : ''}<h2 class="${win ? 'won' : ''}">${rich ? LODE.name : four ? '넷이 다시 모였다' : win ? `지하 ${f}층 성공` : why === 'dawn' ? '날이 밝았다' : why === 'down' ? '모두 쓰러졌다' : `지하 ${f}층`}</h2></div>
+    ${rich ? '' : win ? `<p class="left" aria-label="${sec}초 남기고 끝냈다">${small('tick', 34)}${sec}초 남았다</p>${room ? `<p class="tip">${four ? '자리를 사야 친구를 더 데려간다' : '연장통에서 자리를 하나 더 살 수 있다'}</p>` : ''}` : short(why)}${tests.length ? `<div class="tried">${trialsOf(f).map((t, i) => `<span class="${tests[i]}" role="img" aria-label="시련. ${t.text}. ${tests[i] === 'new' ? `깼다. ${CFG.trial(f)}냥` : tests[i] ? '전에 깼다' : '아직이다'}">${tryPic(t, 30)}${tests[i] === 'new' ? `<b>+${CFG.trial(f)}</b>` : tests[i] ? small('check', 20, '#2c7a24') : ''}</span>`).join('')}</div>` : ''}
     <ul class="got">${got.join('')}</ul><div class="sum" aria-label="모두 ${all}냥">${extra ? packPic('vip', 32) : ''}${small('coin', 34)}${all}</div>
-    <div class="act pair">${mate ? `<button class="stone side sale ${save.gold < priceOf(mate.id) ? '' : 'near'}" data-do="mate" aria-label="${mate.name}, ${priceOf(mate.id)}냥이면 데려온다">${toolPic(mate.id, 66, 40)}<b>${small('coin', 18)}${priceOf(mate.id)}</b></button>` : room ? `<button class="stone side sale ${save.gold < chair()[1] ? '' : 'near'}" data-do="box" aria-label="연장통에서 자리 하나 사기, ${chair()[1]}냥">${small('add', 38, INK)}<b>${small('coin', 18)}${chair()[1]}</b></button>` : `<button class="stone dark side" data-do="box" aria-label="연장통">${small('box', 44, PAPER)}</button>`}<button class="stone btn" data-do="again" aria-label="${win ? `지하 ${save.floor}층으로` : '다시 하기'}">${win ? `${small('down', 30)}${save.floor}층` : small('again', 46)}</button></div>`, '[data-do=again]', win ? '해냈다' : '실패');
+    <div class="act pair ${four && room ? 'turned' : ''}">${four && room ? `${next}<button class="stone btn" data-do="box" aria-label="연장통에서 자리 하나 사기, ${chair()[1]}냥">${small('add', 34)}자리 ${small('coin', 28)}${chair()[1]}</button>` : `${sale ? `<button class="stone side sale ${save.gold < priceOf(mate.id) ? '' : 'near'}" data-do="mate" aria-label="${mate.name}, ${priceOf(mate.id)}냥이면 데려온다">${toolPic(mate.id, 66, 40)}<b>${small('coin', 18)}${priceOf(mate.id)}</b></button>` : room ? `<button class="stone side sale ${save.gold < chair()[1] ? '' : 'near'}" data-do="box" aria-label="연장통에서 자리 하나 사기, ${chair()[1]}냥">${small('add', 38, INK)}<b>${small('coin', 18)}${chair()[1]}</b></button>` : `<button class="stone dark side" data-do="box" aria-label="연장통">${small('box', 44, PAPER)}</button>`}${next}`}</div>`, four && room ? '[data-do=box]' : '[data-do=again]', win ? '해냈다' : '실패');
   if (first || tests.includes('new')) play('buy');
 }
 function home(to = 'home') {
@@ -4790,7 +4939,7 @@ function dive(seed, trio, rival = '') {
 /* 지금 층에 들어간다. 카드를 고르다 말았으면 카드부터 다시 보여 준다 */
 function plunge() {
   const d = save.deep.now;
-  wake();
+  wake(); knob(false);
   if (d.step === 'pick') return deal();
   mode = 'play'; paused = false; stages = [];
   dress(layer(d.floor));
@@ -4997,7 +5146,7 @@ $('sheet').addEventListener('click', e => {
 });
 $('enter').addEventListener('click', goIn);
 $('floor').addEventListener('click', e => { const id = e.target.closest('[data-foe]')?.dataset.foe; if (id) { wake(); play('tick'); meet(id); } });
-$('stop').addEventListener('click', () => { if (run && !run.end && !paused) pause(); });
+$('stop').addEventListener('click', () => { if (run?.tale && !paused) return skipOn(true); if (run && !run.end && !paused) pause(); });
 for (const k in earPic) $(k).addEventListener('click', () => ear(k));
 
 /* ---------- 시련 ----------
@@ -5134,8 +5283,9 @@ $('stall').addEventListener('click', e => { const id = e.target.closest('[data-w
 
 /* 저장의 규칙이 바뀐 사람에게 한 번 보여 준다. 무엇이 달라졌고, 그대로인 것과 돌려받은 것은 무엇인지 */
 function news() {
-  const { back, seat } = save.news; save.news = null; keep();
-  const rows = seat ? [[small('box', 40), '연장통이 다시 넓어졌다. 갈래는 성장 나무 안에서 미리 본다'], [small('add', 40), `자리는 5층마다 하나씩 산다. 이미 연 ${josa(NUM[seat], '은', '는')} 그대로다`], [small('mine', 40), '15층까지는 데려가는 연장 수에 맞춰 새로 맞췄다']]
+  const { back, road } = save.news; save.news = null; keep();
+  const at = CFG.seats.map(([f]) => f + '층');
+  const rows = road ? [[small('held', 40), '처음 세 층이 새로 바뀌었다. 갇힌 친구를 꺼내며 한 번에 내려간다'], [small('add', 40), `자리는 ${at.join(', ')}을 깨면 산다. 이미 산 자리는 그대로다`], [small('boulder', 40), '이끼굴의 바위는 쐐기를 빼면 굴러간다'], [small('down', 40), '맨 처음부터 새로 하면 힘센 넷으로 시작하는 첫 장면이 나온다']]
     : [[`<span class="set">${ORDER.map(k => small(k, 26)).join('')}</span>`, '여섯 테마에 연장이 넷씩이다'], [small('box', 40), `데려가는 자리는 넷이다${back ? `. 쉬는 연장과 다섯째 자리 값 <b>${comma(back)}냥</b>을 돌려받았다` : ''}`], [small('coin', 40), '버는 엽전이 줄고, 깬 층마다 시련이 셋씩 생겼다'], [small('pass', 40), `갈래는 엽전으로 열고 교체권으로 바꾼다. <b>${save.swap}장</b>을 받았다`]];
   sheet(`<h2 class="cap">달라진 것</h2><div class="rows six">${rows.map(([p, t]) => `<div>${p}<p>${t}</p></div>`).join('')}</div>
     <div class="act">${spare() < 0 ? pageKey() : '<button class="stone dark btn2" data-do="begin">맨 처음부터 새로 해 보기</button>'}<button class="stone btn" data-do="resume" aria-label="하던 대로 계속하기">${small('go', 44)}</button></div>`, '[data-do=resume]', '달라진 것');
@@ -5159,8 +5309,8 @@ const COPPER = { a: 'copper', b: 'gold', c: 'iron' }, HALL = ['#....#', '......'
 const FOESHOW = {
   lode: [{ deck: ['miner', 'sword', 'shield'], rich: true, map: ['aabaaa', 'a.aaaa', 'aaaaab', 'aaa.aa', 'aaaaaa', 'b2aaba', 'aaaaaa'].map((s, r) => r === 1 ? 'a1aaaa' : r === 3 ? 'aaa3aa' : s), ores: { a: 'gold', b: 'diamond' }, *acts() {
     run.hp.fill(13); run.max.fill(13); yield 1.1; use('miner'); yield 0.7; for (const u of run.heroes.slice(1)) { zeal(u); yield 0.5; } yield 2.4; } }],
-  boulder: [{ deck: ['shield'], map: ['#....#', '......', '......', '..1...', '......', '......', '#....#'], things: { boulder: [[2, 3]] }, *acts() {
-    const o = run.things[0]; gather4(); yield* until(() => caught(o).length > 3, 4); yield* press({ x: o.x, y: o.y - hangOf(o) - 10 }, () => touch(o), 0); yield* idle(2); } }],
+  boulder: [{ deck: ['shield'], map: ['#....#', '......', '......', '...1..', '......', '......', '#....#'], things: { boulder: [[0, 3, 1]] }, *acts() {
+    const o = run.things[0]; gather4(); yield* until(() => caught(o).length > 3, 4); yield* press({ x: o.x + 10, y: o.y - 2 }, () => touch(o), 0); yield* idle(2); } }],
   ice: [{ deck: ['shield'], map: ['#....#', '......', '......', '..1...', '......', '......', '#....#'], things: { ice: [[2, 3]] }, *acts() {
     const o = run.things[0]; gather4(); yield* until(() => caught(o).length > 3, 4); yield* press(o, () => touch(o), 0); yield* idle(2.4); } }],
   keg: [{ deck: ['shield', 'miner'], map: ['#....#', '..ab..', '..##..', '..1...', '......', '.2....', '#....#'], ores: { a: 'gold', b: 'gold' }, things: { keg: [[2, 2]] }, *acts() {
@@ -5400,7 +5550,7 @@ function prune() { if ($('tree').hidden) return; $('tree').hidden = true; stages
 $('tree').addEventListener('click', e => { if (e.target.closest('[data-do=shut]')) { wake(); play('tick'); return prune(); } if (e.target.closest('[data-do=choose]')) return budPick(); if (e.target.closest('[data-do=medals]')) { wake(); play('tick'); asked = ''; return medals(); } const n = e.target.closest('[data-n]')?.dataset.n; if (n !== undefined) graft(+n); });
 
 /* 지금 부를 노래. 끝나는 순간에는 조용하다가, 결과 창이 뜨면 첫 화면 노래로 돌아온다 */
-const song = () => mode === 'play' && run?.dive && run.end?.win ? { song: run.power || 'mine', heat: 0, night: 0, cave: CAVES.indexOf(run.th), king: false, soft: run.done }   /* 카드를 고르는 동안에도 굴의 노래가 이어진다 */
+const song = () => mode === 'play' && (run?.dive || run?.slip) && run.end?.win ? { song: run.power || 'mine', heat: 0, night: 0, cave: CAVES.indexOf(run.th), king: false, soft: run.done }   /* 바로 아래층으로 이어질 때는 굴의 노래도 이어진다 */
   : mode === 'lobby' || run?.done ? { song: 'yard', next: rally(save.deck) } : !run || run.end ? {}
   : { song: run.late ? 'rush' : run.power || 'mine', heat: paused || run.intro < 1 ? 0 : heat(), night: clamp(1 - run.time / run.most, 0, 1), cave: Math.max(0, CAVES.indexOf(run.th)), king: run.mon.some(m => m.k.king), soft: paused };
 let last = 0;
@@ -5431,5 +5581,5 @@ hot?.snapshot?.(() => ({ save }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 
 /* 시험용: 콘솔에서 MINE.run.time = 999 처럼 쓴다 */
-window.MINE = { sit, chair, roomy, seats, plate, plotOf, inside, tellOf, plant, graft, budPick, prune, unpicked, ascend, growOf, budded, born, touch, strew, hit: hitTile, gainOf, dive, trios, offers, take, plunge, landed, pick, deal, gather, arena, perish, goTab, choose, goods, payWare, wear, medals, award, trial, tried, trialsOf, TRY, COUNT, countOf, prizes, seats, tidy, moved, openBook, news, finish, CREW, rest, adopt, comrade, deckFit, lead, handOf, luck, withDice, might, has, wildOf, monOf, kingOf, castOf, sly, tear, meet, goIn, foes, hurtMon, stud, hire, priceOf, joinLv, levelOf, rap, descend, poke, heldAt, spawn, get run() { return run; }, get save() { return save; }, get W() { return W; }, get H() { return H; }, T, main, step, use, call, tap, nest, heat, start, home, lobby, newRun, drawRun, hud, roll, stage, song, pause, biting, live, get stages() { return stages; } };
+window.MINE = { overture, sit, chair, roomy, seats, plate, plotOf, inside, tellOf, plant, graft, budPick, prune, unpicked, ascend, growOf, budded, born, touch, strew, hit: hitTile, gainOf, dive, trios, offers, take, plunge, landed, pick, deal, gather, arena, perish, goTab, choose, goods, payWare, wear, medals, award, trial, tried, trialsOf, TRY, COUNT, countOf, prizes, seats, tidy, moved, openBook, news, finish, CREW, rest, adopt, comrade, deckFit, lead, handOf, luck, withDice, might, has, wildOf, monOf, kingOf, castOf, sly, tear, meet, goIn, foes, hurtMon, stud, hire, priceOf, joinLv, levelOf, rap, descend, poke, heldAt, spawn, get run() { return run; }, get save() { return save; }, get W() { return W; }, get H() { return H; }, T, main, step, use, call, tap, nest, heat, start, home, lobby, newRun, drawRun, hud, roll, stage, song, pause, biting, live, get stages() { return stages; } };
 }
