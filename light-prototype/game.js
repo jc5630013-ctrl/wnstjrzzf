@@ -599,6 +599,7 @@ function hitTile(i, pow, u) {
   let many = 1;
   if (twice) {
     many = Math.min(CFG.most, 2 + run.chain); play('twice', run.chain++); run.link = CFG.link; run.twice++; run.best = Math.max(run.best, many);
+    run.pops = run.pops.filter(n => Math.abs(n.x - p.x) > 26 || Math.abs(n.y - p.y) > 16);   /* 곁에서 잇달아 터지면 숫자가 겹쳐 못 읽는다. 큰 것 하나만 남긴다 */
     run.pops.push({ x: p.x, y: p.y, many, t: 0 }); if (many > 2) for (const v of run.heroes) if (here(v) && far(v, p) < 30) v.joy = 0.45; ring(p.x, p.y - 4, 20 + many * 2, GOLD, 0.4);
   } else play('gem');
   earn(o.gold * many);
