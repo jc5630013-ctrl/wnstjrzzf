@@ -4978,9 +4978,12 @@ function lodeAt(p, slack = 0) {
 }
 /* 바로 움직여야 하는 것: 못된 짓을 하는 몬스터, 창살, 거미줄, 갇힌 친구, 굴마다 있는 물건. 눌렀으면 true.
    광물 칸을 눌렀으면 그 광물보다 더 가까이 있을 때만 이것들로 친다. 몬스터는 조금 더 너그럽게 본다.
+   굴의 물건 바로 옆에 다른 것이 붙어 있으면 손가락에 더 가까운 쪽이다.
    held는 연장을 잡은 것인가. 잡았으면 끌지도 모르므로 물건은 손을 뗄 때까지 기다린다 */
 function urgent(p, held = false) {
-  const lode = lodeAt(p), gap = lode < 0 ? 99 : Math.hypot(midOf(lode).x - p.x, midOf(lode).y - p.y), reach = (r, more) => Math.min(r, Math.max(gap + more, more * 2));
+  const lode = lodeAt(p), ore = lode < 0 ? 99 : Math.hypot(midOf(lode).x - p.x, midOf(lode).y - p.y), within = (r, more, gap) => Math.min(r, Math.max(gap + more, more * 2));
+  const toThing = o => o.id === 'boulder' ? Math.hypot(o.x + o.way[0] * 4 - p.x, o.y - 6 + o.way[1] * 3 - p.y) - 2 : o.id === 'ice' ? Math.hypot(o.x - p.x, (o.y - p.y) / SQUASH) - 5 : Math.hypot(o.x - p.x, o.y - 9 - p.y);
+  const thing = closest(run.things.filter(o => !o.used), toThing, within(18, 2, ore)), gap = Math.min(ore, thing ? Math.max(0, toThing(thing)) : 99), reach = (r, more) => within(r, more, gap);
   const m = closest(run.mon.filter(m => sly(m) || (m.k === GRUB && m.st === 'rise')), m => Math.hypot(m.x - p.x, m.y - (m.k.gulp ? 14 : m.fly ? 13 : 8) - p.y) - (m.k.gulp ? 10 : 0), reach(17, 5));
   if (m) { call(m); return true; }
   const j = closest(run.mon.filter(m => m.k === JAIL && m.st !== 'flee'), m => Math.max(Math.abs(m.x - p.x), Math.abs(m.y - 14 - m.up - p.y) * 0.62), reach(19, 5));
@@ -4990,8 +4993,7 @@ function urgent(p, held = false) {
   if (run.cage && !run.cage.call) { const c = midOf(run.cage.i); if (Math.hypot(c.x - p.x, c.y - p.y) < reach(17, 2)) { poke(); return true; } }
   if (held) return false;
   /* 스킬이 준비된 연장 바로 위면 연장이고, 아니면 물건이 먼저다 */
-  const o = closest(run.things.filter(o => !o.used), o => o.id === 'boulder' ? Math.hypot(o.x + o.way[0] * 4 - p.x, o.y - 6 + o.way[1] * 3 - p.y) - 2 : o.id === 'ice' ? Math.hypot(o.x - p.x, (o.y - p.y) / SQUASH) - 5 : Math.hypot(o.x - p.x, o.y - 9 - p.y), reach(18, 3));
-  return !!o && !heroBy(p, 9, v => able(v) && v.cool <= 0) && touch(o);
+  return !!thing && !heroBy(p, 9, v => able(v) && v.cool <= 0) && touch(thing);
 }
 /* 연장과 광물이 겹쳐 있으면 어느 쪽을 누른 것인가. 연장은 키가 커서 윗칸의 광물을 가린다. 몸통 한가운데를 눌렀을 때만 연장이다 */
 const grasp = p => { const i = lodeAt(p), u = heroBy(p, i >= 0 ? 7 : 16); return u ? { u } : (j => j >= 0 ? { i: j } : null)(i >= 0 ? i : lodeAt(p, 6)); };
