@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>60초 광산</title>
-<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러로, 닭이 울기 전 60초 안에 캔 광물을 굴 가운데 문에 다 박고 몬스터를 잡으면 문이 열린다. 조선, 도깨비, 해적, 서부, 판타지, 신성 여섯 테마의 연장 스물넷을 하나씩 모아 넷으로 덱을 짜고, 성장 나무에서 스킬을 강화할지 바꿀지 움직이는 그림을 보고 고른 다음 직접 누른다. 깬 층은 시련의 조건을 지켜 다시 깨면 엽전을 더 받고, 끝없는 굴에서는 층마다 규칙을 바꾸는 카드를 고르며 내려가 도전장으로 친구와 깊이를 겨룬다. One-eyed goblin tools mine ore and fight black bugs and five kings in a top-down 60-second auto battler with six themed decks, tap-to-use skills, growth trees, trials and an endless roguelike cave.">
+<meta name="claude:search" content="버려진 광산의 낡은 연장들이 도깨비가 되어 광물을 캐는 스마트폰용 오토배틀러로, 광물을 누르면 연장이 뛰어들어 내리찍고 연장을 끌어 놓으면 튕겨 날아간다. 닭이 울기 전 60초 안에 캔 광물을 굴 가운데 문에 다 박고 몬스터를 잡으면 문이 열린다. 조선, 도깨비, 해적, 서부, 판타지, 신성 여섯 테마의 연장 스물넷을 하나씩 모아 넷으로 덱을 짜고, 성장 나무에서 스킬을 강화할지 바꿀지 움직이는 그림을 보고 고른 다음 직접 누른다. 깬 층은 시련의 조건을 지켜 다시 깨면 엽전을 더 받고, 끝없는 굴에서는 층마다 규칙을 바꾸는 카드를 고르며 내려가 도전장으로 친구와 깊이를 겨룬다. One-eyed goblin tools smash ore you tap and fight bugs in a top-down 60-second auto battler with six themed decks, skills, growth trees and an endless roguelike cave.">
 <style>
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Text.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Heavy.woff2) format('woff2');font-weight:800;font-display:swap}
@@ -296,6 +296,7 @@ b,h1,h2,h3{font-weight:800}
 .unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* 처음 하는 사람에게 누를 곳을 알려 주는 손가락. 손가락 끝이 (left, top)이다 */
 #finger{position:absolute;margin:-6px 0 0 -24px;pointer-events:none;z-index:2;animation:tap .62s steps(5) infinite}
+#finger.free,#finger.hold{animation:none}#finger.free{transform:translateY(12px)}#finger.hold{transform:scale(.94)}
 @keyframes tap{0%,100%{transform:translate(7px,10px)}45%,60%{transform:none}}
 
 /* 스킬 카드. 밝으면 쓸 수 있고, 어두우면 자는 중이다. 빛이 아래에서부터 차오른다. 위쪽 막대는 그 연장의 체력이다 */

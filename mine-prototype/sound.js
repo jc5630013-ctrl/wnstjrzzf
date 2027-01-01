@@ -44,6 +44,7 @@ const SOUND = (() => {
     f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.8;
     s.connect(f); f.connect(g); s.start(t, Math.random() * 0.2, dur);
   };
+  const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];   // 잇달아 캘 때 올라가는 음
   const SOUNDS = {
     tick: (q = 0) => { hiss(0.04, 2400 + q * 1800, { vol: 0.06 + q * 0.02 }); tone(rnd(300, 360) * (1 + q * 0.95), 0.03 + q * 0.012, { vol: 0.012 + q * 0.012 }); },   // 다 캐 갈수록 소리가 높아진다
     /* 광물이 문에 박히는 소리는 찰수록 높아진다 */
@@ -73,7 +74,16 @@ const SOUND = (() => {
     bar: n => { const f = 740 * 2 ** (n * 2 / 12); hiss(0.05, 3400, { vol: 0.3 }); tone(f, 0.22, { to: f * 0.98, type: 'triangle', vol: 0.12 }); tone(f * 2.76, 0.12, { type: 'sine', vol: 0.05 }); tone(180, 0.07, { to: 90, vol: 0.05 }); },
     unbar: () => { hiss(0.12, 2600, { vol: 0.34 }); [1568, 1245, 1760, 1397, 1109].forEach((f, i) => { tone(f, 0.12, { type: 'triangle', vol: 0.07, at: 0.03 + i * 0.045 }); hiss(0.03, 3800, { vol: 0.12, at: 0.03 + i * 0.045 }); }); [523, 784, 1047].forEach((f, i) => tone(f, 0.24, { type: 'triangle', vol: 0.09, at: 0.12 + i * 0.05 })); },
     crash: () => { hiss(0.14, 700, { vol: 0.14 }); tone(120, 0.1, { to: 60, type: 'triangle', vol: 0.06 }); },
-    gem: () => { tone(660, 0.06, { vol: 0.025 }); tone(990, 0.1, { vol: 0.025, at: 0.05 }); },
+    /* 광물을 얻는다. 잇달아 캘수록 소리가 한 음씩 올라간다 */
+    gem: (n = 0) => { const f = SCALE[Math.min(n, SCALE.length - 1)]; tone(f * 1.26, 0.06, { vol: 0.025 }); tone(f * 1.89, 0.14, { type: 'triangle', vol: n ? 0.07 : 0.05, at: 0.04 }); if (n) tone(f * 2.52, 0.16, { type: 'sine', vol: 0.04, at: 0.07 }); },
+    /* 손으로 캐기: 연장을 잡는다, 튕긴다, 쇠가 부딪친다, 철에 튕긴다, 내리찍는다, 다이아몬드가 깨진다, 내려선다, 다 쉬었다 */
+    grab: () => { tone(210, 0.09, { to: 330, type: 'triangle', vol: 0.09 }); },
+    fling: () => { hiss(0.2, 1500, { vol: 0.2 }); hiss(0.14, 3200, { vol: 0.07, at: 0.03 }); tone(330, 0.16, { to: 820, type: 'triangle', vol: 0.06 }); },
+    ting: (n = 0) => { const f = 1180 + Math.min(n, 7) * 95; hiss(0.035, 4600, { vol: 0.2 }); tone(f, 0.11, { type: 'triangle', vol: 0.07 }); tone(f * 2.76, 0.07, { type: 'sine', vol: 0.05 }); tone(240, 0.05, { to: 120, type: 'triangle', vol: 0.13 }); },
+    boing: (n = 0) => { const f = 520 + Math.min(n, 7) * 60; hiss(0.03, 5200, { vol: 0.16 }); tone(f, 0.2, { to: f * 1.9, type: 'triangle', vol: 0.1 }); tone(f * 3.1, 0.12, { type: 'sine', vol: 0.05 }); },
+    pound: () => { hiss(0.1, 340, { vol: 0.5 }); hiss(0.05, 2600, { vol: 0.14 }); tone(165, 0.15, { to: 52, type: 'triangle', vol: 0.26 }); },
+    shard: () => { [2093, 2637, 3136, 2349].forEach((f, i) => tone(f, 0.1, { type: 'sine', vol: 0.05, at: i * 0.028 })); hiss(0.12, 6800, { vol: 0.1 }); },
+    land: () => { hiss(0.06, 620, { vol: 0.13 }); tone(190, 0.07, { to: 110, type: 'triangle', vol: 0.08 }); },
     open: () => { hiss(0.25, 420, { vol: 0.25 }); [392, 523, 784].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.1, at: 0.04 + i * 0.06 })); },
     slap: () => { hiss(0.05, 1500, { vol: 0.12 }); tone(210, 0.04, { to: 130, vol: 0.02 }); },
     kill: () => { hiss(0.16, 900, { vol: 0.17 }); tone(260, 0.16, { to: 90, vol: 0.05 }); },
@@ -174,7 +184,7 @@ const SOUND = (() => {
     page: () => { for (let i = 0; i < 6; i++) hiss(0.055, 2700 + i * 260, { vol: 0.12, at: i * 0.045 }); [587, 880, 1175].forEach((f, i) => tone(f, 0.22, { type: 'sine', vol: 0.05, at: 0.1 + i * 0.06 })); },
   };
   /* 진동을 아는 전화기에서는 손에도 전해진다(1000분의 1초). 소리를 끄면 진동도 끈다 */
-  const BUZZ = { chest: [20, 40, 20], post: 20, bang: 14, train: [40, 20, 40, 20, 60], river: 40, apex: [30, 30, 90], halt: 40, slam: 60, splash: 30, flare: 14, ray: 12, morph: [20, 60, 20, 40, 20, 20, 160], squash: 16, gulp: 22, roar: 120, fall: 90, boom: 45, gong: 30, jing: 60, free: [30, 40, 30, 40, 80], jackpot: 40, flat: 18, snip: 24, rumble: [40, 30, 40], burn: [20, 30, 60], crack: [50, 20, 30, 20, 30], stir: [20, 30, 60], breath: 30, hatch: [24, 40, 60], clap: 16, zap: 14, pierce: 22, zest: 18, smite: 28, mana: [14, 30, 20], power: [20, 40, 70], holy: 30, crow: [40, 60, 40, 60, 160], beep: 18, win: [30, 40, 30, 40, 90], clasp: 16, clang: [50, 30, 30], bar: 18, unbar: [24, 24, 60], full: [14, 30, 14], gate: [40, 40, 90], hop: 12, pluck: [16, 24, 16], snuff: 26, pop: 24, kick: 20, shatter: 26, bonk: [60, 30, 30], tear: 12, bury: 18 };
+  const BUZZ = { pound: 20, ting: 7, boing: 9, fling: 10, shard: 12, chest: [20, 40, 20], post: 20, bang: 14, train: [40, 20, 40, 20, 60], river: 40, apex: [30, 30, 90], halt: 40, slam: 60, splash: 30, flare: 14, ray: 12, morph: [20, 60, 20, 40, 20, 20, 160], squash: 16, gulp: 22, roar: 120, fall: 90, boom: 45, gong: 30, jing: 60, free: [30, 40, 30, 40, 80], jackpot: 40, flat: 18, snip: 24, rumble: [40, 30, 40], burn: [20, 30, 60], crack: [50, 20, 30, 20, 30], stir: [20, 30, 60], breath: 30, hatch: [24, 40, 60], clap: 16, zap: 14, pierce: 22, zest: 18, smite: 28, mana: [14, 30, 20], power: [20, 40, 70], holy: 30, crow: [40, 60, 40, 60, 160], beep: 18, win: [30, 40, 30, 40, 90], clasp: 16, clang: [50, 30, 30], bar: 18, unbar: [24, 24, 60], full: [14, 30, 14], gate: [40, 40, 90], hop: 12, pluck: [16, 24, 16], snuff: 26, pop: 24, kick: 20, shatter: 26, bonk: [60, 30, 30], tear: 12, bury: 18 };
   /* 큰 소리가 날 때는 음악이 비켜 준다. [남길 크기, 비켜 있을 시간(초)] */
   const HUSH = { chest: [0.55, 0.5], toot: [0.5, 0.7], post: [0.5, 0.7], harp: [0.35, 1.3], hoedown: [0.3, 1.3], whistle: [0.4, 0.8], train: [0.5, 1], apex: [0.4, 0.8], halt: [0.3, 1.2], slam: [0.55, 0.25], splash: [0.7, 0.2], roar: [0.4, 0.7], crow: [0.4, 1], morph: [0.2, 1.7], win: [0.3, 0.8], over: [0.3, 0.8], boom: [0.55, 0.25], rumble: [0.65, 0.4], jing: [0.5, 0.7], holy: [0.6, 0.6], burn: [0.6, 0.4], crack: [0.6, 0.4], breath: [0.75, 0.4], hatch: [0.55, 0.6], stir: [0.6, 0.4], free: [0.35, 0.8], seat: [0.5, 0.4], gate: [0.4, 0.9], clang: [0.55, 0.35], bonk: [0.55, 0.4] };
   /* 여럿이 한꺼번에 캐므로 같은 소리는 잠깐 쉬었다가 다시 낸다 */
