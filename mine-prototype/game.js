@@ -47,7 +47,7 @@ const wake = SOUND.wake;
 /* ================= 저장 =================
    저장은 네 권까지다. 하던 것을 두고 맨 처음부터 새로 해 볼 수 있다. 하는 법 창에서 바꿔 들고, 서로 건드리지 않는다.
    BEFORE는 연장이 스물여덟이던 예전 판의 저장이다. 처음 한 번 읽어서 옮겨 적기만 하고 고치지 않는다 */
-const KEY = 'sixty-mine-3', BEFORE = 'sixty-mine-2', BOOK = 'sixty-mine-book', RULE = 8, KNOW = 4;   // KNOW는 손가락 안내를 몇 번째 판까지 보았는지. 하는 법이 바뀌면 1을 더한다
+const KEY = 'sixty-mine-3', BEFORE = 'sixty-mine-2', BOOK = 'sixty-mine-book', RULE = 9, KNOW = 4;   // KNOW는 손가락 안내를 몇 번째 판까지 보았는지. 하는 법이 바뀌면 1을 더한다
 const CREW = HEROES.filter(h => !h.rest);   // 지금 쓰는 연장. 쉬는 연장은 그림과 규칙만 남아 있다
 const fresh = () => ({
   v: 3, rule: RULE, gold: 0, lv: Object.fromEntries(CREW.filter(h => h.join === 0).map(h => [h.id, 1])),
@@ -92,6 +92,7 @@ const tidy = s => {
   if (!(s.rule >= 6)) o.seat = Math.max(o.seat, clamp(o.top + 1, 1, CFG.deck.size));
   if (old && (o.runs || o.top)) { o.epic = 1; if (o.top && !o.news) o.news = { road: true }; }
   if (!old && !(s.rule >= 8) && o.top && !o.news) o.news = { dig: true };   // 손으로 캐기 전의 저장이다
+  if (!(s.rule >= 9)) { o.flung = 0; o.aim = Math.min(o.aim, 1); }   // 튕기기가 쉬워지기 전의 저장이다. 한 번 튕길 때까지 손가락이 다시 보여 준다
   for (const h of CREW) { const lv = clamp(Math.floor(+s.lv?.[h.id]) || 0, h.join <= o.top ? 1 : 0, CFG.maxLv); if (lv) o.lv[h.id] = lv; }
   /* 데려가는 연장이 자리보다 많으면 역할이 겹치지 않게 고르고, 하나도 없으면 곡괭이가 간다 */
   const have = list(o.deck).filter(id => o.lv[id]), size = o.seat, pick = have.length > size ? Object.keys(ROLES).map(r => have.find(id => heroOf(id).role === r)).filter(Boolean) : [];
@@ -1146,12 +1147,15 @@ function gain(x, y, id, rich = 1) {
    부서지는 것은 뚫고 지나가고 안 부서지는 것에는 튕긴다. 숫자는 모두 config.js의 CFG.hand에 있다 */
 const GIRTH = 3.4, EDGES = [0, -2.4, 2.4], PEBBLE = 0.4;   // 날아가는 연장의 반지름, 부딪쳤는지 보는 자리 셋, 한 번 부딪칠 때 바위가 깎이는 몫
 const keen = u => able(u) && u.tired <= 0;                                                        // 지금 시킬 수 있는 연장인가
+const unspent = u => able(u) && !(u.tired > 0 && u.flew);                                         // 지금 튕길 수 있는 연장인가. 방금 튕겨서 쉬는 것만 아니면 된다
+const takable = u => !u.down && u.away <= 0 && !u.jail && (!u.trip || run.trips.some(t => t.u === u && !t.done && t.from));   // 손에 잡히는 연장인가. 광물로 뛰어드는 중이어도 낚아챌 수 있다
+const DEG = Math.PI / 180;
 const minable = i => run.kind[i] === ORE || (run.kind[i] === CAGE && !!run.cage?.call);           // 찍어 둘 수 있는 칸인가
 const tough = () => run.toy ? 1 : run.law.rockHp(run.floor);                                      // 이 층의 바위와 광물이 얼마나 단단한가
 const armOf = u => Math.max(u.mine, CFG.hand.least * grow(u.lv)) * vigor(u);                      // 손으로 시켰을 때 캐는 힘
 const heft = u => armOf(u) * CFG.hand.smash * (u.rush > 0 ? 1.3 : 1);                             // 한 번 내리찍는 힘
 const quake = (i, pow, side) => [[i, pow], ...(side ? run.sides.map(d => [i + d, pow * side]) : [])];   // 칸 i를 치면 어느 칸에 얼마씩 들어가는가
-const tire = (u, sec) => { u.tired = u.tired0 = sec * (u.rush > 0 ? 0.45 : 1); };                 // 빨리 캐는 동안에는 쉬는 시간도 짧다
+const tire = (u, sec, flew = false) => { u.tired = u.tired0 = sec * (u.rush > 0 ? 0.45 : 1); u.flew = flew; };                 // 빨리 캐는 동안에는 쉬는 시간도 짧다
 const spark = (x, y, r, col = PAPER) => run.rings.push({ x, y, r, col, a: rnd(0, 6), spark: true, burst: true, dur: 0.15, t: 0 });
 const gasp = t => { if (!calm && !run.toy) run.slow = Math.max(run.slow, t); };                   // 세게 맞는 순간 눈 깜짝할 만큼 멎는다
 /* 내려설 바닥. 막힌 주머니와 다른 연장이 선 자리는 되도록 피한다 */
@@ -1208,15 +1212,29 @@ function pound(u, i, from, part) {
 }
 /* 날아가는 연장 하나. left는 남은 거리, n은 지나온 거리다 */
 const orb = (u, dx, dy) => { const F = CFG.hand.fling[u.h.role], long = F.far * (u.rush > 0 || u.pep > 0 ? 1.2 : 1); return { u, F, x: u.x, y: u.y, dx, dy, pow: armOf(u) * F.pow, hit: u.atk / u.h.gap * F.foe * vigor(u), left: long, full: long, over: 0, n: 0, hits: 0, broke: 0, met: new Map(), trail: [], spin: 0 }; };
+/* 튀고 나서 갈 길에 광물이 없어도 조금만 비끼면 있을 때는 그쪽으로 꺾인다. 그래야 대충 튕겨도 잇달아 맞는다. 싸우는 연장은 몬스터 쪽으로도 꺾인다 */
+function sees(o, c, s, w) {
+  for (let d = 6; d < Math.min(o.left, 120); d += 4) {
+    const x = o.x + c * d, y = o.y + s * d, i = Math.floor(y / T) * W + Math.floor(x / T);
+    if (!w.open(i)) return run.kind[i] === ORE;
+    if (o.F === CFG.hand.fling.fight && run.mon.some(m => w.up(m) && !o.met.has(m) && Math.hypot(m.x - x, m.y - 3 - y) < m.k.size + 3)) return true;
+  }
+  return false;
+}
+function steer(o, w) {
+  const a = Math.atan2(o.dy, o.dx), n = Math.round(CFG.hand.bend / 6.5);
+  for (let q = 0; q <= n; q++) for (const z of q ? [1, -1] : [1]) { const b = a + z * q * CFG.hand.bend / n * DEG, c = Math.cos(b), s = Math.sin(b); if (sees(o, c, s, w)) { if (q) { o.dx = c; o.dy = s; } return; } }
+}
 /* 한 눈금(1) 나아간다. w는 부딪칠 굴이다. 진짜 굴(real)이거나, 어디로 튈지 미리 보는 흉내(probe)다 */
 function glide(o, w) {
-  o.left--; o.n++;
+  o.left--; o.n++; let back = false;
   for (const [k, d] of [['x', 'dx'], ['y', 'dy']]) {
     const v = o[d]; if (!v) continue;
     const s = Math.sign(v) * GIRTH, x = k === 'x' ? o.x + v : o.x, y = k === 'y' ? o.y + v : o.y;
     const clear = EDGES.every(e => { const i = Math.floor((k === 'x' ? y + e : y + s) / T) * W + Math.floor((k === 'x' ? x + s : x + e) / T); return w.open(i) || w.hit(i, o); });
-    if (clear) o[k] += v; else o[d] = -v;
+    if (clear) o[k] += v; else { o[d] = -v; back = true; }
   }
+  if (back && CFG.hand.bend > 0) steer(o, w);
   /* 작은 몬스터는 볼링 핀처럼 쓰러지고, 왕과 창살은 연장을 튕겨 낸다 */
   for (const m of run.mon) {
     const hard = !!m.k.king || m.k === JAIL, last = o.met.get(m);
@@ -1278,21 +1296,46 @@ function probe(u, dx, dy, steps = 999, most = 99) {
   while (o.left > 0 && o.n < steps && o.hits < most) { glide(o, w); path.push([o.x, o.y]); }
   return { path, tiles, turns, mons, pals, hit: o.hit, late: late < 0 ? 9 : late, x: o.x, y: o.y, stop: o.left <= 0 };
 }
-/* 연장을 (dx, dy) 쪽으로 튕긴다. 아직 쉬고 있으면 그쪽을 노려보고 있다가 쉬자마자 날아간다 */
+/* 뛰어오른 연장을 손으로 낚아챈다. 하던 일은 다른 연장이 맡는다. 바위나 광물 위였으면 가까운 바닥에 놓는다 */
+function snatch(u) {
+  const t = run.trips.find(t => t.u === u && !t.done && t.from); if (!t) return;
+  run.trips = run.trips.filter(o => o !== t); Object.assign(u, { trip: false, up: 0 });
+  const j = run.kind[cellOf(u)] === FLOOR ? undefined : footing(u, t.from, u); if (j !== undefined) Object.assign(u, midOf(j));
+}
+/* 연장을 (dx, dy) 쪽으로 튕긴다. 방금 튕겨서 쉬고 있으면 그쪽을 노려보고 있다가 쉬자마자 날아간다 */
 function hurl(u, dx, dy) {
-  const l = Math.hypot(dx, dy); if (!able(u) || !(l > 0) || still()) return false;
-  if (!keen(u)) { u.vow = [dx / l, dy / l]; return true; }
+  const l = Math.hypot(dx, dy); if (!takable(u) || !(l > 0) || still()) return false;
+  snatch(u);
+  if (!unspent(u)) { u.vow = [dx / l, dy / l]; return true; }
   Object.assign(u, { vow: null, trip: true, ore: -1, foe: null, pal: null, path: [], act: '', work: 0, face: dx < 0 ? -1 : 1 });
   run.trips.push({ kind: 'fly', u, o: orb(u, dx / l, dy / l), x0: u.x, y0: u.y, t: 0 });
   if (!run.toy && !run.tale && save.flung < 9) { save.flung++; keep(); }
   chips(u.x, u.y, [run.th.floor, run.th.edge], 7, 55); play('fling');
   return true;
 }
+/* 이 길이 얼마나 좋은가. 금만 가는 것도 조금은 친다 */
+function worthOf(o) {
+  let s = o.pals.length * 0.4; for (const [i, broken] of o.tiles) s += !broken ? 0.25 : run.kind[i] === CAGE ? 4 : 2 + run.what[i].gold * 0.2;
+  for (const m of o.mons) s += m.hp <= o.hit ? 2.4 : 1;
+  return s;
+}
+/* 잡은 연장이 날아갈 쪽. 손가락이 그은 쪽의 언저리에서 눈에 보이는 길이 가장 좋은 쪽으로 붙는다. 멀리 끌어 꼼꼼히 겨눌수록 덜 붙는다.
+   촘촘한 눈금 위에서 고르고 고른 것을 조금 더 쳐 주어서, 손가락이 떨려도 길이 흔들리지 않는다 */
+const NOTCH = 2.5;
+function aimAt(o) {
+  const x = o.x - o.x0, y = o.y - o.y0, [wide, slim, long] = CFG.hand.help; o.far = Math.hypot(x, y); if (o.far < 1) return;
+  const a = Math.atan2(y, x) / DEG, span = wide + (slim - wide) * clamp(o.far / long, 0, 1); let best = a, top = -1e9, pick;
+  for (const n of [null, ...Array.from({ length: Math.floor((a + span) / NOTCH) - Math.ceil((a - span) / NOTCH) + 1 }, (_, q) => Math.ceil((a - span) / NOTCH) + q)]) {
+    const b = n === null ? a : n * NOTCH, v = worthOf(probe(o.u, Math.cos(b * DEG), Math.sin(b * DEG), SEE.steps, SEE.hits)) - Math.abs(b - a) * 0.05 + (n !== null && n === o.notch ? 0.6 : 0);
+    if (v > top + 1e-6) { top = v; best = b; pick = n; }
+  }
+  Object.assign(o, { dx: Math.cos(best * DEG), dy: Math.sin(best * DEG), notch: pick });
+}
 /* 이 가운데 누구를 어디로 튕기면 가장 좋은가. plain이면 벽에 튀기지 않고 곧장 부수는 쪽을 고른다(처음 보여 줄 때) */
 function bestThrow(list, plain = false, turns = 72) {
   let best = null, top = 0;
   for (const u of list) for (let n = 0; n < turns; n++) {
-    const a = n / turns * Math.PI * 2, o = probe(u, Math.cos(a), Math.sin(a)); let s = o.pals.length * 0.4 - (plain ? o.late * 9 : 0), k = 0, m = 0;
+    const a = n / turns * Math.PI * 2, o = probe(u, Math.cos(a), Math.sin(a)); let s = o.pals.length * 0.4 - (plain ? o.late * 20 : 0), k = 0, m = 0;
     for (const [i, broken] of o.tiles) if (broken) { s += run.kind[i] === CAGE ? 4 : 2 + run.what[i].gold * 0.2; k++; }
     for (const v of o.mons) { s += v.hp <= o.hit ? 2.4 : 1; m++; }
     if (s > top) { top = s; best = { u, dx: Math.cos(a), dy: Math.sin(a), worth: s, ores: k, foes: m, ...o }; }
@@ -1525,7 +1568,7 @@ function stepHero(u, dt) {
   }
   u.swing = Math.max(0, u.swing - dt * (u.act === 'dig' ? dash(u) : 1) * lively(u));
   /* 손에 잡혀 있거나 날아갈 쪽을 정해 두었으면 제자리에서 벼른다 */
-  if (u.vow && keen(u) && !still()) { hurl(u, ...u.vow); return; }
+  if (u.vow && unspent(u) && !still()) { hurl(u, ...u.vow); return; }
   if (u.vow || (run.pull?.on && run.pull.u === u)) { u.work = 0; return; }
   if ((u.think -= dt) <= 0) { u.think = rnd(0.2, 0.35); plan(u); if (u.trip) return; }
 
@@ -3700,7 +3743,7 @@ function step(dt) {
   run.pages = run.pages.filter(o => o.t < 1);
   if (run.focus) { if ((run.focus.t -= dt) <= 0) run.focus = null; else dt *= SLOW; }
   /* 연장을 잡고 겨누는 동안에는 시간이 느려진다. 오래 붙들고 있으면 다시 흐른다 */
-  if (run.pull && !able(run.pull.u)) run.pull = null;
+  if (run.pull && !takable(run.pull.u)) run.pull = null;
   const aiming = run.pull?.on && run.poise > 0; run.poise = clamp(run.poise + (aiming ? -dt : dt * 0.5), 0, CFG.hand.lull[1]); if (aiming) dt *= CFG.hand.lull[0];
   if (run.slow > 0) { run.slow -= dt; dt *= 0.2; }
   if (run.hint) { run.hint.t += dt; if (run.hint.t < CFG.wait) dt *= 0.06; }   // 처음 하는 사람에게 누를 곳을 가리키는 동안에는 거의 멈춰 있다
@@ -3852,7 +3895,7 @@ const handy = () => run.marks.length > 0 || !!run.pull || run.trips.some(t => t.
 function teach() {
   if (run.tale) return coax();
   const h = run.hint, u = h?.id && run.heroes.find(v => v.id === h.id);
-  if (h && (h.ore !== undefined ? run.kind[h.ore] !== ORE || handy() || (h.soft && h.t > CFG.wait + 4) : h.sling ? handy() || !keen(h.sling.u) || h.t > CFG.wait + 3 : h.top ? !run.heroes.some(v => v.id === h.top && v.apex && able(v)) : h.thing ? h.thing.used || h.thing.show <= 0 && !h.long || save.did.includes(h.thing.id) : h.jail ? !run.mon.some(holds) : h.id ? save.know >= KNOW || !able(u) || u.cool > 0 : h.cage ? !run.cage || run.cage.call || (!save.met && run.mon.some(biting)) : save.met || !run.mon.some(biting))) run.hint = null;
+  if (h && (h.ore !== undefined ? run.kind[h.ore] !== ORE || handy() || (h.soft && h.t > CFG.wait + 4) : h.sling ? handy() || !unspent(h.sling.u) || h.t > CFG.wait + 3 : h.top ? !run.heroes.some(v => v.id === h.top && v.apex && able(v)) : h.thing ? h.thing.used || h.thing.show <= 0 && !h.long || save.did.includes(h.thing.id) : h.jail ? !run.mon.some(holds) : h.id ? save.know >= KNOW || !able(u) || u.cool > 0 : h.cage ? !run.cage || run.cage.call || (!save.met && run.mon.some(biting)) : save.met || !run.mon.some(biting))) run.hint = null;
   if (run.hint || run.focus) return;
   if (!save.met && run.mon.some(biting)) run.hint = { t: 0 };
   else if (!save.bars && run.mon.some(holds)) run.hint = { jail: true, t: 0 };
@@ -3868,7 +3911,7 @@ function teach() {
   run.look = run.past + 1;
   /* 둘째 층부터는 연장을 끌어 튕기는 것도 보여 준다. 잇달아 부술 데가 있을 때, 한 층에 한 번, 모두 세 번까지다 */
   if (!save.flung && save.aim < 3 && !run.aimed && run.floor > 1 && run.past > 1.4 && !foes().length) {
-    const o = bestThrow(run.heroes.filter(keen), true);
+    const o = bestThrow(run.heroes.filter(unspent), true);
     if (o && o.ores > 1) { run.aimed = true; run.hint = { sling: { u: o.u, dx: o.dx, dy: o.dy, on: false }, from: performance.now(), t: save.aim ? CFG.wait : 0 }; save.aim++; keep(); return; }
   }
   /* 앞 층에서 한참 아무 광물도 누르지 않으면 멈추지 않고 가리키기만 한다 */
@@ -3953,7 +3996,7 @@ function travel(t, dt) {
     o.spin += dt * (9 + 11 * clamp(o.left / o.full, 0, 1)) * (o.dx < 0 ? -1 : 1); u.x = t.x0 = o.x + o.dx * r; u.y = t.y0 = o.y + o.dy * r; u.up = 4;
     if (Math.random() < dt * 20) for (const w of run.webs) if (!w.torn && Math.hypot(w.x - u.x, (w.y - u.y) / SQUASH) < w.r) tear(w);
     if (o.left > 0) return;
-    land(); tire(u, CFG.hand.rest[2]); Object.assign(u, { squat: 0.2, think: 0.15 }); if (o.broke > 2) u.joy = Math.max(u.joy, 0.8);
+    land(); tire(u, CFG.hand.rest[2], true); Object.assign(u, { squat: 0.2, think: 0.15 }); if (o.broke > 2) u.joy = Math.max(u.joy, 0.8);
     chips(u.x, u.y, [run.th.floor, run.th.edge], 6, 44); play('land');
     return;
   }
@@ -4259,7 +4302,7 @@ function poseOf(u) {
   if (u.spin > 0) p.tilt = u.face * (1 - u.spin / 0.42) * Math.PI * 4;
   if (u.taunt > 0) { p.sy *= 1.12; p.sx = 1.12 / p.sy; p.tilt += calm ? 0 : Math.sin(u.t * 26) * 0.05; }
   /* 잡아 끌면 반대쪽으로 몸을 젖히고 벼른다. 내려설 때는 납작해졌다가 펴진다 */
-  const pull = run.pull?.u === u && run.pull.on ? [run.pull.x - u.x, run.pull.y - u.y] : u.vow;
+  const pull = run.pull?.u === u && run.pull.on ? [run.pull.dx * run.pull.far, run.pull.dy * run.pull.far] : u.vow;
   if (pull && !u.trip) { const l = Math.hypot(...pull) || 1, x = pull[0] / l, y = pull[1] / l, k = u.vow ? 0.8 : Math.min(1, l / 30); u.face = x < 0 ? -1 : 1; s.flip = x < 0; p.x -= x * 5 * k + (calm ? 0 : Math.sin(u.t * 60) * 0.5); p.y -= y * 4 * k; p.tilt = -x * 0.42 * k; p.sx = 1.08; p.sy = 0.88; }
   if (u.squat > 0) { const z = Math.min(1, u.squat / 0.2); p.sx *= 1 + z * 0.24; p.sy *= 1 - z * 0.26; }
   for (const t of run.trips) if (t.u === u) {
@@ -4538,7 +4581,7 @@ const circlet = (g, x, y, r, w, q, col) => {
 /* 연장의 발밑. 쉬는 동안 고리가 한 바퀴를 채워 가고, 다 차면 번쩍 퍼지며 사라진다. 손에 잡혀 있으면 금빛이다 */
 function footRing(g, u) {
   const held = run.pull?.u === u || u.vow, x = u.x, y = u.y + 5, r = 9.4 * Math.max(1, u.size);
-  if (held) { circlet(g, x, y, r + 2.6, 2.9, 1, INK); circlet(g, x, y, r + 2, 1.7, u.tired > 0 ? clamp(1 - u.tired / u.tired0, 0.01, 1) : 1, GOLD); }
+  if (held) { circlet(g, x, y, r + 2.6, 2.9, 1, INK); circlet(g, x, y, r + 2, 1.7, u.tired > 0 && u.flew ? clamp(1 - u.tired / u.tired0, 0.01, 1) : 1, GOLD); }
   else if (u.tired > 0) { circlet(g, x, y, r + 0.6, 2.9, 1, 'rgba(23,25,28,.45)'); circlet(g, x, y, r, 1.7, clamp(1 - u.tired / u.tired0, 0.01, 1), u.skin.lit); }
   else if (u.zing > 0) { const q = 1 - u.zing / 0.24; circlet(g, x, y, r + q * 5, 2.4 * (1 - q), 1, PAPER); }
 }
@@ -4773,9 +4816,9 @@ function drawRun() {
   if (!end) for (const i of run.marks) if (run.kind[i] === ORE) { const p = midOf(i); drawMark(g, p.x, p.y, run.clock, 8.6); }
   for (const n of run.pops) drawPop(g, n);
   /* 연장을 잡고 겨누는 동안: 굴을 조금 어둡게 하고 부딪칠 것과 잡은 연장, 날아갈 길을 밝힌다 */
-  const pull = !end && run.pull?.on ? run.pull : null, aim = pull && { u: pull.u, dx: pull.x - pull.u.x, dy: pull.y - pull.u.y };
+  const pull = !end && run.pull?.on ? run.pull : null, aim = pull?.far > BACK ? { u: pull.u, dx: pull.dx, dy: pull.dy } : null;
   if (!pull && !end && run.hint?.sling?.on) drawAim(g, run.hint.sling.u, run.hint.sling.dx, run.hint.sling.dy);
-  if (aim && Math.hypot(aim.dx, aim.dy) > 0.1) {
+  if (aim) {
     const o = probe(aim.u, aim.dx, aim.dy, SEE.steps, SEE.hits), tiles = [...o.tiles.keys()].filter(i => run.kind[i] === ORE).map(i => [i % W, i / W | 0]);
     g.globalAlpha = 0.45; g.fillStyle = INK; g.fillRect(l - 9, t - 9, win.w + 18, win.h + 18); g.globalAlpha = 1;
     if (tiles.length) drawOres(g, tiles, true);
@@ -4965,7 +5008,7 @@ const tapHand = e => {
 $('hand').addEventListener('pointerdown', tapHand);
 $('hand').addEventListener('click', e => { if (!e.detail) tapHand(e); });
 /* 광산에서는 못된 짓을 하는 몬스터를 누르면 가까운 연장이 덮치고, 거미줄을 누르면 찢어지고, 광물을 누르면 연장이 뛰어들어 내리찍고,
-   스킬이 준비된 연장을 바로 눌러도 스킬을 쓴다. 연장을 잡아 끌다 놓으면 그쪽으로 튕겨 날아간다. 광물 위로 죽 그으면 지나간 것을 차례로 찍는다 */
+   스킬이 준비된 연장을 바로 눌러도 스킬을 쓴다. 연장 곁이나 빈 바닥을 휙 그으면 가까운 연장이 그쪽으로 튕겨 날아간다. 광물 위로 죽 그으면 지나간 것을 차례로 찍는다 */
 const closest = (list, off, r) => list.map(o => [o, off(o)]).filter(o => o[1] < r).sort((a, b) => a[1] - b[1])[0]?.[0];
 const gapTo = (p, v) => Math.hypot(v.x - p.x, v.y - 5 - p.y);
 /* 손가락에서 가장 가까운 연장 */
@@ -4995,6 +5038,12 @@ function urgent(p, held = false) {
   /* 스킬이 준비된 연장 바로 위면 연장이고, 아니면 물건이 먼저다 */
   return !!thing && !heroBy(p, 9, v => able(v) && v.cool <= 0) && touch(thing);
 }
+/* 손가락 가까이에서 잡히는 연장. 딱 집지 않아도 된다. 광물 위를 짚었으면 그 광물의 한가운데보다 연장이 더 가까울 때만이다. 방금 튕겨서 쉬는 연장은 뒤로 미룬다 */
+const bodyGap = (p, v) => Math.hypot(v.x - p.x, v.y - (v.up || 0) - 7 - p.y);
+function grip(p, r = 0) {
+  const [wide, near, over] = CFG.hand.grip, i = lodeAt(p); r = r || (i >= 0 ? Math.min(over, Math.hypot(midOf(i).x - p.x, midOf(i).y - p.y)) : lodeAt(p, 6) >= 0 ? near : wide);
+  return closest(run.heroes.filter(takable), v => bodyGap(p, v) + (v.tired > 0 && v.flew && bodyGap(p, v) > 9 ? 9 : 0), r);
+}
 /* 연장과 광물이 겹쳐 있으면 어느 쪽을 누른 것인가. 연장은 키가 커서 윗칸의 광물을 가린다. 몸통 한가운데를 눌렀을 때만 연장이다 */
 const grasp = p => { const i = lodeAt(p), u = heroBy(p, i >= 0 ? 7 : 16); return u ? { u } : (j => j >= 0 ? { i: j } : null)(i >= 0 ? i : lodeAt(p, 6)); };
 function tap(p) {
@@ -5007,35 +5056,51 @@ mapCv.addEventListener('pointerdown', e => {
   wake();
   if (paused || !run || e.button) return;
   if (run.tale && run.end) return skipOn();
-  const p = spotAt(e), o = grasp(p); if (still() || urgent(p, !!o?.u && gapTo(p, o.u) < 9)) return;
-  /* 연장을 잡았다. 끌지 않고 떼면 누른 것으로 친다 */
-  if (o?.u && !run.pull) { run.pull = { u: o.u, x: p.x, y: p.y, at: [e.clientX, e.clientY], id: e.pointerId, tap: p, on: false }; o.u.vow = null; try { mapCv.setPointerCapture(e.pointerId); } catch { /* 이미 뗐다 */ } return; }
-  run.drag = { ...p, id: e.pointerId };
-  if (o?.i >= 0) mark(o.i);
+  const p = spotAt(e), o = grasp(p), u = run.pull ? null : grip(p); if (still()) return;
+  const done = urgent(p, !!u && bodyGap(p, u) < 9), at = [e.clientX, e.clientY]; try { mapCv.setPointerCapture(e.pointerId); } catch { /* 이미 뗐다 */ }
+  /* 연장을 잡았다. 끌지 않고 떼면 누른 것으로 친다. 날아갈 쪽은 연장이 아니라 처음 짚은 데에서 어디로 그었는가로 정한다 */
+  if (u && !done) { run.pull = { u, x: p.x, y: p.y, x0: p.x, y0: p.y, dx: 0, dy: 0, far: 0, at, id: e.pointerId, tap: p, on: false }; return; }
+  /* 연장을 못 잡았어도 그대로 그으면 짚을 때 곁에 있던 연장이 튕긴다. 광물을 따라 그으면 찍는 것이다 */
+  const from = lodeAt(p); run.drag = { ...p, x0: p.x, y0: p.y, at, id: e.pointerId, from, near: run.pull ? null : grip(p, CFG.hand.loose[from < 0 ? 0 : 1]) };
+  if (!done && o?.i >= 0) mark(o.i);
 });
-/* 잡은 연장을 놓는다. 제자리로 도로 끌어 왔으면 튕기지 않는다 */
+/* 잡은 연장을 끈다. 조금이라도 끌면 겨누기가 시작된다 */
+function drawOut(o, e) {
+  const p = spotAt(e); o.x = p.x; o.y = p.y;
+  if (!o.on && Math.hypot(e.clientX - o.at[0], e.clientY - o.at[1]) > 9) { o.on = true; o.u.vow = null; snatch(o.u); play('grab'); }
+  if (o.on) { aimAt(o); o.most = Math.max(o.most || 0, o.far); }
+}
+/* 잡은 연장을 놓는다. BACK보다 멀리 안 갔으면 손가락이 미끄러진 것이니 누른 것으로 치고, 멀리 갔다가 도로 끌어 왔으면 튕기지 않는다 */
+const BACK = 7;
 const letGo = (e, drop = true) => {
   if (run?.drag?.id === e.pointerId) run.drag = null;
   const o = run?.pull; if (!o || o.id !== e.pointerId) return;
+  if (!paused && drop && !still()) drawOut(o, e);
   run.pull = null;
   if (paused || !drop || still()) return;
-  if (!o.on) return tap(o.tap);
-  if (Math.hypot(o.x - o.u.x, o.y - o.u.y) > 10) hurl(o.u, o.x - o.u.x, o.y - o.u.y);
+  if (!o.on || o.most <= BACK) return tap(o.tap);
+  if (o.far > BACK) hurl(o.u, o.dx, o.dy);
 };
 mapCv.addEventListener('pointerup', e => letGo(e));
 mapCv.addEventListener('pointercancel', e => letGo(e, false));
 mapCv.addEventListener('pointermove', e => {
   if (!run || paused) return;
   const o = run.pull, a = run.drag;
-  if (o?.id === e.pointerId) { const p = spotAt(e); o.x = p.x; o.y = p.y; if (!o.on && Math.hypot(e.clientX - o.at[0], e.clientY - o.at[1]) > 9) { o.on = true; play('grab'); } return; }
+  if (o?.id === e.pointerId) return drawOut(o, e);
   if (a?.id !== e.pointerId || still()) return;
   /* 빨리 그어도 사이를 빠뜨리지 않는다 */
   const z = spotAt(e), n = Math.min(60, Math.ceil(far(a, z) / 5));
   for (let k = 1; k <= n; k++) {
-    const p = { x: a.x + (z.x - a.x) * k / n, y: a.y + (z.y - a.y) * k / n }, i = lodeAt(p), m = closest(run.mon.filter(m => sly(m) && !m.call && m.due < m.hp), m => Math.hypot(m.x - p.x, m.y - (m.k.gulp ? 14 : m.fly ? 13 : 8) - p.y), 10);
+    const p = { x: a.x + (z.x - a.x) * k / n, y: a.y + (z.y - a.y) * k / n }, i = lodeAt(p);
+    if (a.near && i >= 0 && i !== a.from) a.near = null;
+    if (a.near && Math.hypot(p.x - a.x0, p.y - a.y0) > CFG.hand.loose[2]) {
+      const u = a.near; a.near = null;
+      if (!run.pull && takable(u)) { run.drag = null; run.pull = { u, x: p.x, y: p.y, x0: a.x0, y0: a.y0, dx: 0, dy: 0, far: 0, at: a.at, id: e.pointerId, tap: { x: a.x0, y: a.y0 }, on: false }; return drawOut(run.pull, e); }
+    }
+    const m = closest(run.mon.filter(m => sly(m) && !m.call && m.due < m.hp), m => Math.hypot(m.x - p.x, m.y - (m.k.gulp ? 14 : m.fly ? 13 : 8) - p.y), 10);
     if (m) call(m); else if (i >= 0 && far(midOf(i), p) < 7) mark(i);
   }
-  run.drag = { ...z, id: e.pointerId };
+  Object.assign(a, z);
 });
 addEventListener('keydown', e => {
   if (mode === 'lobby' && e.code === 'Escape') $('panel').hidden ? prune() : closeSheet();
@@ -5054,10 +5119,10 @@ function point() {
     const put = (X, Y) => { x = (X + main.x) * main.k; y = (Y + main.y) * main.k; };
     if (run.hint.ore !== undefined) { const p = midOf(run.hint.ore); put(p.x, p.y + 1); on = 'ore'; }
     else if (run.hint.sling) {
-      /* 연장을 잡아 끌었다가 놓는 시늉을 되풀이한다. 놓으면 어디로 날아갈지도 함께 그린다 */
-      const o = run.hint.sling, q = calm ? 1.2 : (performance.now() - run.hint.from) / 1000 % 2.1, z = ease((q - 0.5) / 0.6), d = 8 + z * 34;
-      o.on = q > 0.55 && q < 1.6;
-      if (q < 1.75) { put(o.u.x + o.dx * (z ? d : 0), o.u.y - 4 + o.dy * (z ? d : 0)); on = 'sling'; way = q > 0.3 && q < 1.5 ? 'hold' : 'free'; }
+      /* 연장에서 휙 긋고 떼는 시늉을 되풀이한다. 놓으면 어디로 날아갈지도 함께 그린다 */
+      const o = run.hint.sling, q = calm ? 1.2 : (performance.now() - run.hint.from) / 1000 % 1.9, z = ease((q - 0.5) / 0.4), d = 8 + z * 34;
+      o.on = q > 0.55 && q < 1.4;
+      if (q < 1.55) { put(o.u.x + o.dx * (z ? d : 0), o.u.y - 4 + o.dy * (z ? d : 0)); on = 'sling'; way = q > 0.3 && q < 1.3 ? 'hold' : 'free'; }
     }
     else if (run.hint.top) { const r = $('top-' + run.hint.top)?.getBoundingClientRect(); if (r) { x = r.left - box.left + r.width * 0.5; y = r.top - box.top + r.height * 0.5; on = 'top'; } }
     else if (run.hint.id) { const r = $('hand-' + run.hint.id).getBoundingClientRect(); x = r.left - box.left + r.width * 0.5; y = r.top - box.top + r.height * 0.45; on = 'card'; }
@@ -5116,7 +5181,7 @@ function sheet(html, first, label, kind = 'stone white') {
 }
 function closeSheet() { $('panel').hidden = true; $('sheet').innerHTML = ''; stages = []; if (mode !== 'lobby') return; if (!$('tree').hidden) gazeAt(); else if (tab === 'box') stand(); }
 /* 하는 법. 글은 두 줄뿐이고, 작은 광산에서 한 판이 되풀이된다 */
-const MOVIE = '<canvas class="movie" role="img" aria-label="광물을 누르거나 죽 그으면 연장이 뛰어들어 내리찍고, 잇달아 캐면 값이 불어난다. 연장을 잡아 끌다 놓으면 팽그르르 돌며 날아가 튕긴다. 캔 광물은 가운데 문에 박히고, 광물과 몬스터를 다 채우면 문이 열린다. 카드가 밝아지면 눌러서 스킬을 쓴다. 밤벌레가 시계를 뜯어 먹거나 창살거미가 연장을 가두면 두드려서 잡는다. 시간이 다 되면 닭이 울고 도깨비는 그냥 연장이 된다."></canvas>';
+const MOVIE = '<canvas class="movie" role="img" aria-label="광물을 누르거나 죽 그으면 연장이 뛰어들어 내리찍고, 잇달아 캐면 값이 불어난다. 연장 곁을 휙 그으면 그쪽으로 팽그르르 돌며 날아가 튕긴다. 캔 광물은 가운데 문에 박히고, 광물과 몬스터를 다 채우면 문이 열린다. 카드가 밝아지면 눌러서 스킬을 쓴다. 밤벌레가 시계를 뜯어 먹거나 창살거미가 연장을 가두면 두드려서 잡는다. 시간이 다 되면 닭이 울고 도깨비는 그냥 연장이 된다."></canvas>';
 const TELL = '<b>닭이 울기 전에 광물과 몬스터를 다 채워라</b><span>광물을 눌러 캐고, 카드를 눌러 스킬을 쓴다</span>';
 const guide = () => sheet(`${MOVIE}<p class="tell">${TELL}</p><div class="act">${pageKey(save.top > 2)}<button class="stone btn" data-do="resume" aria-label="닫기">${small('check', 40)}</button></div>`, '[data-do=resume]', '하는 법');
 /* 저장을 바꾸는 단추. 다른 저장이 없으면 바로 새로 시작하고, 있으면 저장 창을 연다 */
@@ -5646,7 +5711,7 @@ $('stall').addEventListener('click', e => { const id = e.target.closest('[data-w
 /* 저장의 규칙이 바뀐 사람에게 한 번 보여 준다. 무엇이 달라졌고, 그대로인 것과 돌려받은 것은 무엇인지 */
 function news() {
   const { back, road, dig } = save.news; save.news = null; keep();
-  if (dig) return sheet(`<h2 class="cap">광질이 새로 바뀌었다</h2>${MOVIE}<p class="tell"><b>광물을 누르면 연장이 뛰어올라 내리찍는다</b><span>연장을 끌었다가 놓으면 튕기며 날아간다</span></p><div class="act"><button class="stone btn" data-do="resume" aria-label="닫기">${small('check', 40)}</button></div>`, '[data-do=resume]', '광질이 새로 바뀌었다');
+  if (dig) return sheet(`<h2 class="cap">광질이 새로 바뀌었다</h2>${MOVIE}<p class="tell"><b>광물을 누르면 연장이 뛰어올라 내리찍는다</b><span>연장 곁을 휙 그으면 그쪽으로 튕겨 날아간다</span></p><div class="act"><button class="stone btn" data-do="resume" aria-label="닫기">${small('check', 40)}</button></div>`, '[data-do=resume]', '광질이 새로 바뀌었다');
   const at = CFG.seats.map(([f]) => f + '층');
   const rows = road ? [[small('held', 40), '처음 세 층이 새로 바뀌었다. 갇힌 친구를 꺼내며 한 번에 내려간다'], [small('add', 40), `자리는 ${at.join(', ')}을 깨면 산다. 이미 산 자리는 그대로다`], [small('boulder', 40), '이끼굴의 바위는 쐐기를 빼면 굴러간다'], [small('down', 40), '맨 처음부터 새로 하면 힘센 넷으로 시작하는 첫 장면이 나온다']]
     : [[`<span class="set">${ORDER.map(k => small(k, 26)).join('')}</span>`, '여섯 테마에 연장이 넷씩이다'], [small('box', 40), `데려가는 자리는 넷이다${back ? `. 쉬는 연장과 다섯째 자리 값 <b>${comma(back)}냥</b>을 돌려받았다` : ''}`], [small('coin', 40), '버는 엽전이 줄고, 깬 층마다 시련이 셋씩 생겼다'], [small('pass', 40), `갈래는 엽전으로 열고 교체권으로 바꾼다. <b>${save.swap}장</b>을 받았다`]];
@@ -5712,7 +5777,7 @@ function* stroke(list) {
 /* 손가락이 연장을 잡아 끌었다가 놓는다 */
 function* flick(u, dx, dy, long = 32) {
   const l = Math.hypot(dx, dy); run.finger = { x: u.x, y: u.y - 3, press: false }; yield* idle(0.4);
-  for (let n = 0; n <= 10; n++) { const k = ease(n / 10) * long; run.finger = { x: u.x + dx / l * k, y: u.y - 3 + dy / l * k, press: true }; run.pull = { u, x: u.x + dx / l * k, y: u.y + dy / l * k, on: k > 3 }; u.think = 0.3; yield 0.03; }
+  for (let n = 0; n <= 10; n++) { const k = ease(n / 10) * long; run.finger = { x: u.x + dx / l * k, y: u.y - 3 + dy / l * k, press: true }; run.pull = { u, dx: dx / l, dy: dy / l, far: k, on: k > 3 }; u.think = 0.3; yield 0.03; }
   for (let n = 0; n < 5; n++) { u.think = 0.3; yield 0.1; }
   run.pull = null; run.finger.press = false; hurl(u, dx, dy); yield 0.25; run.finger = null;
 }
@@ -5754,7 +5819,7 @@ const SHOWS = {
         yield* idle(0.3); yield* stroke([cellAt(0, 3)]); yield* idle(1.6);
         yield* stroke([2, 3, 4, 5].map(c => cellAt(c, 1))); yield* until(() => !ores().length, 4); yield* idle(1.3);
       } },
-    /* 연장을 잡아 끌다 놓으면 날아가 튕긴다 */
+    /* 연장 곁을 휙 그으면 그쪽으로 날아가 튕긴다 */
     { deck: ['miner'], handy: true, map: ['#bab##', '#....#', 'a....a', 'b....b', '#....#', '#.1..#', '#....#'], ores: { a: 'copper', b: 'gold' }, mon: [],
       *acts() {
         for (const i of ores()) run.hp[i] = run.max[i] = 11;
@@ -5971,5 +6036,5 @@ hot?.snapshot?.(() => ({ save }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 
 /* 시험용: 콘솔에서 MINE.run.time = 999 처럼 쓴다 */
-window.MINE = { mark, hurl, probe, bestThrow, keen, able, heft, lodeAt, heroBy, midOf, ores, overture, sit, chair, roomy, seats, plate, plotOf, inside, tellOf, plant, graft, budPick, prune, unpicked, ascend, growOf, budded, born, touch, strew, hit: hitTile, gainOf, dive, trios, offers, take, plunge, landed, pick, deal, gather, arena, perish, goTab, choose, goods, payWare, wear, medals, award, trial, tried, trialsOf, TRY, COUNT, countOf, prizes, seats, tidy, moved, openBook, news, finish, CREW, rest, adopt, comrade, deckFit, lead, handOf, luck, withDice, might, has, wildOf, monOf, kingOf, castOf, sly, tear, meet, goIn, foes, hurtMon, stud, hire, priceOf, joinLv, levelOf, rap, descend, poke, heldAt, spawn, get run() { return run; }, get save() { return save; }, get W() { return W; }, get H() { return H; }, T, main, step, use, call, tap, nest, heat, start, home, lobby, newRun, drawRun, hud, roll, stage, song, pause, biting, live, get stages() { return stages; } };
+window.MINE = { mark, hurl, probe, bestThrow, keen, unspent, takable, grip, aimAt, able, heft, lodeAt, heroBy, midOf, ores, overture, sit, chair, roomy, seats, plate, plotOf, inside, tellOf, plant, graft, budPick, prune, unpicked, ascend, growOf, budded, born, touch, strew, hit: hitTile, gainOf, dive, trios, offers, take, plunge, landed, pick, deal, gather, arena, perish, goTab, choose, goods, payWare, wear, medals, award, trial, tried, trialsOf, TRY, COUNT, countOf, prizes, seats, tidy, moved, openBook, news, finish, CREW, rest, adopt, comrade, deckFit, lead, handOf, luck, withDice, might, has, wildOf, monOf, kingOf, castOf, sly, tear, meet, goIn, foes, hurtMon, stud, hire, priceOf, joinLv, levelOf, rap, descend, poke, heldAt, spawn, get run() { return run; }, get save() { return save; }, get W() { return W; }, get H() { return H; }, T, main, step, use, call, tap, nest, heat, start, home, lobby, newRun, drawRun, hud, roll, stage, song, pause, biting, live, get stages() { return stages; } };
 }
