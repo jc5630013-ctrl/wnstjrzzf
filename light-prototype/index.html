@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>빛 피하기 광산</title>
-<meta name="claude:search" content="새벽빛에 쫓기며 빛 끝에서 광물을 캐는 광산 게임. 컴퓨터에서 마우스로 광물을 찍으면 연장들이 달려가 캐고, 숫자 자판으로 스킬을 쓴다. 빛 바로 앞에서 캘수록 많이 나온다. 광물로 문을 채워 열고, 빛이 덮치기 전에 한 층씩 깊이 뛰어내린다. 휴대전화에서도 할 수 있다.">
+<meta name="claude:search" content="새벽빛에 쫓기며 빛 끝에서 광물을 캐는 광산 게임. 광물을 누르면 연장들이 달려가 캐고, 숫자 자판이나 카드로 스킬을 쓴다. 빛 바로 앞에서 캘수록 많이 나온다. 광물로 문을 채워 열고, 빛이 덮치기 전에 한 층씩 깊이 뛰어내린다. 조선, 도깨비, 해적, 서부, 판타지, 신성 여섯 테마의 연장 스물넷으로 덱을 짜고, 한 테마로 모으면 힘과 노래가 바뀐다. 컴퓨터에 맞춰 만들었고 휴대전화에서도 할 수 있다.">
 <style>
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Text.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Yeonjang;src:url(fonts/Yeonjang-Heavy.woff2) format('woff2');font-weight:800;font-display:swap}
@@ -87,11 +87,9 @@ kbd{display:inline-grid;place-items:center;min-width:31px;height:32px;padding:0 
 #deck .seat>img{position:static;width:30px;height:30px;transform:none}
 #deck .seat.poor small{opacity:.75}
 .slot{position:relative;height:104px;display:grid;justify-items:center;align-content:end}
-.slot>img,.tool:not(.shut) img{position:absolute;left:50%;width:auto;max-width:none;transform:translateX(-50%)}
-.slot>img{bottom:15px;height:min(calc(100% - 21px),calc(292px/var(--n)))}.tool:not(.shut) img{bottom:9px;height:min(calc(100% - 16px),76px)}
-.slot::after,.tool.in::after{content:'';position:absolute;left:0;right:0;bottom:0;height:11px;background:var(--rc)}
-.tool.in::after{height:8px}
-.tool .lv{bottom:12px}
+.slot>img,.tool>img{position:absolute;left:50%;width:auto;max-width:none;transform:translateX(-50%)}
+.slot>img{bottom:15px;height:min(calc(100% - 21px),calc(292px/var(--n)))}.tool>img{bottom:9px;height:min(calc(100% - 16px),76px)}
+.slot::after{content:'';position:absolute;left:0;right:0;bottom:0;height:11px;background:var(--rc)}
 .dig{--rc:var(--dig)}.reap{--rc:var(--reap)}.guard{--rc:var(--guard)}.help{--rc:var(--help)}
 .slot.stone,.tool.stone{--c:var(--floor);--l:var(--lamp);--d:var(--shade)}
 .lv{position:absolute;left:6px;bottom:16px;font-size:18px;font-weight:800;line-height:1;text-shadow:-2px 0 var(--c),2px 0 var(--c),0 -2px var(--c),0 2px var(--c),1.5px 1.5px var(--c),-1.5px 1.5px var(--c),1.5px -1.5px var(--c),-1.5px -1.5px var(--c)}
@@ -100,10 +98,10 @@ kbd{display:inline-grid;place-items:center;min-width:31px;height:32px;padding:0 
 .swap .slot{animation:shiver .32s steps(2) infinite}
 @keyframes shiver{0%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg)}}
 /* 고른 연장. 위에서는 스킬을 쓰는 모습이 돌아가고 아래에 막대 셋과 값이 있다 */
-#info{position:relative;flex:none;height:308px;padding:9px 9px 16px;display:flex;flex-direction:column;gap:8px}
+#info{position:relative;flex:none;container-type:inline-size;height:308px;padding:9px 9px 16px;display:flex;flex-direction:column;gap:8px}
 #demo{flex:1;width:100%;min-height:0;--q:5px;clip-path:var(--cut)}
 #info .show{width:100%}
-#about{flex:none;display:grid;grid-template-columns:1fr 1.05fr;gap:7px 10px;align-items:center;padding:0 5px}
+#about{flex:none;display:grid;grid-template-columns:1.15fr 1fr;gap:7px 10px;align-items:center;padding:0 5px}
 /* 이름표. 이름 뒤에 역할이 그 색으로 붙는다 */
 .tag{position:absolute;left:-1px;bottom:-1px;display:flex;line-height:1;color:var(--ink)}
 .tag>*{display:block;padding:7px 15px 5px 6px;background:var(--paper);font-size:21px;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 100%,0 100%)}
@@ -120,14 +118,46 @@ kbd{display:inline-grid;place-items:center;min-width:31px;height:32px;padding:0 
 .pow{grid-row:2/4;grid-column:2;display:grid;gap:7px}
 .pow span{display:flex;align-items:center;gap:7px}
 .pow i{display:block;flex:1;height:16px;background:linear-gradient(90deg,var(--ink) calc(var(--n)*100%),var(--gold) 0 calc(var(--m)*100%),#d9ceb0 0)}
-#about .btn{min-height:50px;height:50px;font-size:21px;grid-column:1}
+/* 값 단추. 칸이 좁거나 값이 길면 글자를 그만큼 줄인다 */
+#about .btn{min-height:50px;height:50px;padding-inline:8px;font-size:18px;font-size:clamp(12px,calc(16cqw - 23px),21px);grid-column:1}
+#about .long{font-size:15px;font-size:clamp(12px,calc(11.8cqw - 17px),21px)}
+#about .btn img{flex:none}
 .lift{display:inline-flex;align-items:center;gap:3px;margin-right:4px}
-#all{--low:72px;flex:1 1 0;min-height:calc(var(--low)*2 + 7px);display:grid;grid-template-columns:repeat(5,1fr);gap:7px;grid-auto-rows:minmax(var(--low),112px);align-content:start}
 .tool{position:relative;height:100%;display:grid;justify-items:center;align-content:end;padding-bottom:9px}
-.tool.shut{--c:var(--mark);--l:var(--edge);--d:var(--face);color:var(--paper);align-content:center;padding-bottom:4px}
-.tool.shut small{display:flex;justify-content:center;align-items:center;gap:3px;font-size:16px;font-weight:800;line-height:1;margin-top:-3px}
 .tool.sel{--c:#fffdf4;--l:var(--gold);--d:var(--gold)}
-.tool.shut.sel{--c:var(--face)}
+/* 테마를 넘기는 칸. 위에는 테마 여섯의 표, 가운데는 풍경 앞에 선 넷, 아래는 그 테마의 힘이다 */
+#shelf{flex:1 1 0;min-height:148px;max-height:330px;display:flex;flex-direction:column}
+#themes{flex:none;display:grid;grid-template-columns:repeat(6,1fr);height:34px;margin:0 -2px}
+#themes button{position:relative;isolation:isolate;display:grid;place-items:center;height:42px;margin-top:-8px;padding-top:8px}
+#themes button::after{content:'';position:absolute;z-index:-1;inset:8px 2px 0;background:linear-gradient(var(--edge) 2px,var(--mark) 2px);clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 100%,0 100%)}
+#themes img{opacity:.8}
+#themes .now::after{background:var(--paper)}#themes .now img{opacity:1}
+#all{flex:1;min-height:0;display:flex;overflow:auto hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--paper);padding:3px 0}
+#all::-webkit-scrollbar{display:none}
+.page{position:relative;flex:none;width:100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;padding:0 3px}
+.page canvas{width:100%;height:100%}
+.page>div{position:absolute;inset:0 3px;display:grid;grid-template-columns:repeat(4,1fr)}
+.page .tool{height:100%;padding:0;overflow:visible;display:block;color:var(--ink);--c:var(--paper)}
+.page .tool:active{transform:none}
+.page .tool>b{position:absolute;left:2px;right:2px;bottom:3px;height:19px;display:grid;place-items:center;font-size:min(14px,3.85vw);line-height:1;white-space:nowrap;letter-spacing:-.4px;color:#fff;background:var(--rc);background:color-mix(in srgb,var(--rc) 84%,var(--ink));--q:4px;clip-path:var(--cut)}
+.page .shut>b{background:var(--ink);opacity:.86}
+.page .lv{left:5px;top:5px;bottom:auto;font-size:18px}
+.page u{position:absolute;right:3px;top:3px;width:21px;height:21px;display:grid;place-items:center;background:var(--gold);clip-path:polygon(35% 1%,68% 2%,93% 24%,100% 55%,86% 86%,56% 100%,24% 93%,2% 67%,3% 32%)}
+.page small{position:absolute;left:50%;top:4px;transform:translateX(-50%);display:flex;align-items:center;gap:3px;height:20px;padding:1px 7px 0 5px;font-size:14px;font-weight:800;line-height:1;white-space:nowrap;color:var(--paper);background:var(--ink);--q:4px;clip-path:var(--cut)}
+.page .near small{background:var(--gold);color:var(--ink)}
+.page .sel::before{content:'';position:absolute;inset:0;border:3px solid var(--gold);box-shadow:inset 0 0 0 1.5px var(--ink)}
+#might{container-type:inline-size}
+#power{position:relative;isolation:isolate;height:32px;margin-top:4px;display:flex;align-items:center;gap:9px;padding:0 6px 0 9px;color:var(--lamp);font-weight:800;line-height:1.08;white-space:nowrap}
+#power::before{content:'';position:absolute;z-index:-1;inset:0;background:var(--rock);--q:5px;clip-path:var(--cut)}
+#power b{font-size:min(16px,4.4vw)}
+#power p{flex:1;font-size:min(13.5px,3.7vw);letter-spacing:-.3px;overflow:hidden}#power p:not(:last-child){font-size:min(12.5px,3.45vw);line-height:1.12}
+.pips{display:flex;gap:4px}
+.pips i{width:12px;height:12px;background:var(--face);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.pips .lit{background:var(--gold)}
+#power.on{color:var(--ink)}#power.on::before{background:var(--gold)}#power.on .lit{background:var(--ink)}
+#power button{position:relative;isolation:isolate;height:28px;padding:2px 10px 0;font-size:14px;color:var(--ink)}
+#power button::before{content:'';position:absolute;z-index:-1;inset:0;background:var(--gold);--q:5px;clip-path:var(--cut)}#power button::after{content:'';position:absolute;inset:-9px -6px}
+@container (max-width:290px){#power:has(button) .pips{display:none}}
 
 .side{display:grid;place-items:center;padding-bottom:7px}
 
@@ -211,12 +241,13 @@ kbd{display:inline-grid;place-items:center;min-width:31px;height:32px;padding:0 
 #sheet .btn{min-height:74px}
 
 /* 긴 화면의 높이에 따라 */
-@media(max-height:700px){#box{gap:7px;padding-top:7px}.slot{height:88px}#info{height:284px}#all{--low:64px}#home{padding-top:12px}#go{gap:10px;padding-block:10px}#enter{min-height:60px}#bar button{height:60px}.gate{height:66px}#hand{--card:104px}}
+@media(max-height:700px){#box{gap:7px;padding-top:7px}.slot{height:88px}#info{height:284px}#home{padding-top:12px}#go{gap:10px;padding-block:10px}#enter{min-height:60px}#bar button{height:60px}.gate{height:66px}#hand{--card:104px}}
 @media(max-height:650px){#info{height:273px}}
-@media(max-height:600px){#hand{--card:92px}#box{gap:5px;padding-block:6px}#info{height:248px}.slot{height:70px}#all{--low:54px}.gate{height:58px}#enter{min-height:54px}#bar button{height:54px}#top{height:calc(var(--st) + 46px)}}
-@media(min-height:780px){#hand{--card:134px}.slot{height:118px}#all{--low:84px}#info{height:334px}#home{padding-top:26px}#enter{min-height:76px}#bar button{height:70px}.gate{height:82px}}
+@media(max-height:600px){#hand{--card:92px}#box{gap:5px;padding-block:6px}#info{height:236px}.slot{height:62px}#shelf{min-height:136px}.gate{height:58px}#enter{min-height:54px}#bar button{height:54px}#top{height:calc(var(--st) + 46px)}}
+@media(min-height:780px){#hand{--card:134px}.slot{height:118px}#info{height:334px}#home{padding-top:26px}#enter{min-height:76px}#bar button{height:70px}.gate{height:82px}}
 @media(min-height:860px){#hand{--card:150px}}
-@media(max-width:350px){.picks{gap:4px}#level{font-size:36px}#night{margin-left:9px}#coin{font-size:20px;min-width:62px}#cock{width:38px;height:38px}.tag>*{font-size:18px}.tag i{font-size:15px}.looks img{height:28px}#about .btn{font-size:18px;gap:4px}#enter{font-size:28px}.gate b{font-size:26px}}
+@media(min-height:780px) and (max-width:520px){#hand[data-n='4']{--tall:.74}}
+@media(max-width:350px){.picks{gap:4px}#level{font-size:36px}#night{margin-left:9px}#coin{font-size:20px;min-width:62px}#cock{width:38px;height:38px}.tag>*{font-size:18px}.tag i{font-size:15px}#power{gap:6px;padding-left:7px}.pips{gap:2px}.looks img{height:28px}#enter{font-size:28px}.gate b{font-size:26px}}
 
 /* ---------- 넓은 화면(컴퓨터). game.js의 FLAT과 같은 조건이다 ----------
    첫 화면은 왼쪽에 굴, 오른쪽에 연장통이 함께 보인다. 광산에서는 카드가 왼쪽에 서고 나머지가 모두 굴이다 */
@@ -261,7 +292,7 @@ kbd{display:inline-grid;place-items:center;min-width:31px;height:32px;padding:0 
 @media(min-width:1080px) and (min-aspect-ratio:11/10){#go{grid-template-columns:minmax(0,1fr) minmax(190px,32%);align-items:end}#enter{min-height:82px;font-size:36px}}
 @media(min-width:600px) and (min-aspect-ratio:11/10) and (max-height:700px){#home{padding-top:18px}.gate{height:70px}#enter{min-height:70px}}
 @media(min-width:600px) and (max-width:1000px) and (min-aspect-ratio:11/10){.icon{width:42px}#home{padding-inline:20px 16px}#dock{padding-inline:20px 16px}}
-/* 낮은 창. 연장통은 연장 열 개를 한 줄에 다 늘어놓지 못하므로 그 칸만 굴린다 */
+/* 낮은 창 */
 @media(min-width:600px) and (min-aspect-ratio:11/10) and (max-height:590px){
   #sheet{height:calc(100% - 16px);max-height:none;padding:12px 14px 22px;gap:9px}
   #sheet.guide,.end#sheet{gap:9px 16px}
@@ -271,7 +302,12 @@ kbd{display:inline-grid;place-items:center;min-width:31px;height:32px;padding:0 
   .end#sheet{grid-template-rows:minmax(0,1fr) auto auto}.end#sheet .got{grid-auto-rows:minmax(18px,40px);gap:2px 8px}
   .sum{font-size:30px}.got li{font-size:22px}
 }
-/* 옆으로 눕힌 휴대전화 */
+/* 더 낮은 창에서는 연장통의 칸마다 조금씩 줄여 다 보이게 한다 */
+@media(min-width:600px) and (min-aspect-ratio:11/10) and (max-height:530px){
+  #box{gap:4px;padding:2px 14px 8px}.slot{height:50px}#info{height:230px}
+  #shelf{min-height:126px}#themes{height:30px}#themes button{height:38px}#power{height:28px;margin-top:3px}#power button{height:24px}
+}
+/* 옆으로 눕힌 휴대전화. 연장통이 다 들어가지 않아 그 칸만 굴린다 */
 @media(min-width:600px) and (min-aspect-ratio:11/10) and (max-height:440px){
   :root{--line:46px}
   #level{font-size:30px}#cock{width:34px;height:34px}#coin{font-size:21px;min-width:74px}#hud .icon{height:44px}
@@ -303,7 +339,7 @@ kbd{display:inline-grid;place-items:center;min-width:31px;height:32px;padding:0 
     <section id="box" hidden>
       <div id="deck"></div>
       <div id="info" class="stone white"><div class="show"><canvas id="demo" role="img"></canvas><h3 id="name" class="tag"></h3></div><div id="about" aria-live="polite"></div></div>
-      <div id="all"></div>
+      <div id="shelf"><div id="themes" role="tablist" aria-label="테마"></div><div id="all"></div><div id="might"></div></div>
     </section>
     <footer id="dock" class="rail">
       <div id="go">
@@ -334,6 +370,11 @@ kbd{display:inline-grid;place-items:center;min-width:31px;height:32px;padding:0 
 </div>
 <script src="config.js"></script>
 <script src="art.js"></script>
+<script src="legend.js"></script>
+<script src="west.js"></script>
+<script src="goblin.js"></script>
+<script src="pirate.js"></script>
+<script src="lands.js"></script>
 <script src="sound.js"></script>
 <script src="music.js"></script>
 <script src="band.js"></script>

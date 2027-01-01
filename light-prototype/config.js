@@ -27,6 +27,10 @@ const CFG = {
   aim: 48,           // 숫자 자판으로 스킬을 쓰면 마우스에서 이 거리 안에서 먼저 쓸 데를 찾는다
   focus: 0.26,       // 스킬을 쓸 때 시간이 느려지는 길이(초)
   shade: 19,         // 솥뚜껑이 만드는 그늘의 반쪽 폭
+  ward: 37,          // 보안관 별이 두르는 자리의 반지름
+  pillar: 37,        // 대천사의 빛기둥이 덮는 자리의 반지름
+  anchor: 0.35,      // 닻이 걸린 동안 빛의 빠르기(배)
+  find: 4,           // 보물 삽이 캐낸 보물 하나의 값(냥). 문의 구멍을 다 메운 뒤에 나온 것만 엽전이 된다
   slide: 0.5,        // 다음 층으로 넘어가는 시간(초)
   hurry: 0.9,        // 아무도 시키지 않으면 문이 덮이기 몇 초 앞서 떠나는가. 줄이면 더 위험하게 버틴다
 
@@ -238,29 +242,86 @@ const ROLES = {
   help:  { name: '돕기', color: '#3a9430' },   // 다른 연장을 돕는다
 };
 
-/* mine 1초에 캐는 힘, speed 걷는 속도(한 칸이 16), stand 빛 속에서 버티는 시간(초)
+/* ---- 테마 ----
+   한 테마의 연장을 TEAM개 넘게 데려가면 그 테마의 힘이 켜지고 굴의 노래가 바뀐다. 노래 파일 이름은 테마 이름과 같다.
+   name은 이름, text는 힘이 하는 일을 두 줄로 나눠 적은 것이다 */
+const TEAM = 3;
+const THEMES = {
+  joseon:  { name: '조선',   text: ['스킬을 쓰면', '모두 빨라진다'] },
+  goblin:  { name: '도깨비', text: ['빛이 가까울수록', '모두 세진다'] },
+  pirate:  { name: '해적',   text: ['밤벌레를 잡으면', '빛이 더 물러난다'] },
+  west:    { name: '서부',   text: ['광물을 캘 때마다', '스킬이 조금씩 찬다'] },
+  fantasy: { name: '판타지', text: ['스킬을 네 번 쓰면', '하나가 바로 다시 찬다'] },
+  divine:  { name: '신성',   text: ['스킬을 쓸 때마다', '하늘의 빛이 내리친다'] },
+};
+const POWER = {
+  zest: { time: 2, fast: 1.2 },     // 조선: 스킬을 쓰면 이 시간(초) 동안 모두 이 배수로 빨리 걷고 캔다
+  dusk: 0.5,         // 도깨비: 빛이 문에 다 왔을 때 걷기와 캐기에 더해지는 몫. 멀리 있을 때는 0이고 다가올수록 는다
+  loot: 0.6,         // 해적: 밤벌레를 하나 잡을 때마다 빛이 이만큼(초) 더 물러난다
+  rush: 0.3,         // 서부: 광물을 하나 캘 때마다 모두의 스킬이 이만큼(초) 앞당겨진다
+  round: 4,          // 판타지: 스킬을 몇 번 쓸 때마다 마지막에 쓴 것이 바로 다시 차는가
+  smite: 1.8,        // 신성: 스킬을 쓸 때마다 내리치는 빛의 힘(데려간 연장들이 1초에 캐는 힘의 평균의 몇 배)
+};
+
+/* 연장. 테마마다 넷이고 캐기, 쓸기, 막기, 돕기 차례다.
+   mine 1초에 캐는 힘, speed 걷는 속도(한 칸이 16), stand 빛 속에서 버티는 시간(초)
    cool 스킬을 다시 쓰기까지 걸리는 시간(초), val 스킬 세기 [1단계 값, 한 단계마다 더하는 값]
    price 처음 데려올 때 값(없으면 처음부터 함께한다)
    text는 스킬 설명이다. 연장통과 멈춤 창에 한 줄로 나오므로 스무 자 안쪽으로 짧게 쓴다 */
+const many = v => Math.floor(v + 0.001);
 const HEROES = [
-  { id: 'miner',  name: '곡괭이',   role: 'dig',   mine: 14, speed: 44, stand: 0.9,
+  /* 조선 */
+  { id: 'miner',  theme: 'joseon', name: '곡괭이', role: 'dig',   mine: 14, speed: 44, stand: 0.9,
     cool: 9,  val: [2.6, 0.15],  text: v => `${v}초 동안 네 배로 캔다` },
-  { id: 'sword',  name: '낫',       role: 'reap',  mine: 9,  speed: 48, stand: 0.9,
+  { id: 'sword',  theme: 'joseon', name: '낫',     role: 'reap',  mine: 9,  speed: 48, stand: 0.9,
     cool: 8,  val: [24, 5],      text: () => '뛰어들어 둘레 여덟 칸을 벤다' },
-  { id: 'shield', name: '솥뚜껑',   role: 'guard', mine: 9,  speed: 42, stand: 2.4,
+  { id: 'shield', theme: 'joseon', name: '솥뚜껑', role: 'guard', mine: 9,  speed: 42, stand: 2.4,
     cool: 12, val: [4.5, 0.3],   text: v => `${v}초 동안 빛을 막아선다` },
-  { id: 'healer', name: '주전자',   role: 'help',  mine: 9,  speed: 42, stand: 1.2,
+  { id: 'healer', theme: 'joseon', name: '주전자', role: 'help',  mine: 9,  speed: 42, stand: 1.2,
     cool: 15, val: [3, 0.25],    text: v => `잡힌 연장을 깨우고 ${v}초간 모두 빨라진다` },
-  { id: 'bomber', name: '폭탄',     role: 'dig',   mine: 11, speed: 42, stand: 0.8,
-    cool: 10, val: [32, 6],      text: () => '광물이 몰린 아홉 칸을 터뜨린다' },
-  { id: 'archer', name: '새총',     role: 'reap',  mine: 9,  speed: 42, stand: 0.8,
-    cool: 8,  val: [24, 4.5],    text: () => '멀리서 광물 셋을 한꺼번에 맞힌다' },
-  { id: 'mole',   name: '삽',       role: 'dig',   mine: 12, speed: 56, stand: 1,   price: 150,
-    cool: 8,  val: [1, 0.25],    text: v => `땅속으로 들어가 광물 ${Math.floor(v)}개를 캐 온다` },
-  { id: 'mage',   name: '부채',     role: 'guard', mine: 9,  speed: 42, stand: 0.8, price: 200,
+  /* 도깨비 */
+  { id: 'club',   theme: 'goblin', name: '방망이', role: 'dig',   mine: 13, speed: 40, stand: 1,   price: 180,
+    cool: 10, val: [3, 0.34],    text: v => `광물 ${many(v)}개를 무른 금으로 바꾼다` },
+  { id: 'broom',  theme: 'goblin', name: '빗자루', role: 'reap',  mine: 9,  speed: 48, stand: 0.9, price: 150,
+    cool: 8,  val: [24, 5],      text: () => '뛰어들어 앞을 부채꼴로 쓴다' },
+  { id: 'mage',   theme: 'goblin', name: '부채',   role: 'guard', mine: 9,  speed: 42, stand: 0.8, price: 200,
     cool: 12, val: [1.8, 0.12],  text: v => `부채질로 빛을 ${v}칸 밀어낸다` },
-  { id: 'clock',  name: '모래시계', role: 'help',  mine: 9,  speed: 40, stand: 1.2, price: 260,
-    cool: 13, val: [3.4, 0.22],  text: v => `${v}초 동안 빛을 멈춘다` },
-  { id: 'robot',  name: '드릴',     role: 'dig',   mine: 19, speed: 28, stand: 1.6, price: 350,
-    cool: 11, val: [36, 6.5],    text: () => '한 줄을 끝까지 뚫고 나간다' },
+  { id: 'hat',    theme: 'goblin', name: '감투',   role: 'help',  mine: 10, speed: 44, stand: 1,   price: 240,
+    cool: 14, val: [3.6, 0.28],  text: v => `${v}초 동안 빛이 아무도 못 잡는다` },
+  /* 해적 */
+  { id: 'bomber', theme: 'pirate', name: '해골 폭탄', role: 'dig', mine: 11, speed: 42, stand: 0.8, price: 280,
+    cool: 10, val: [32, 6],      text: () => '광물이 몰린 아홉 칸을 터뜨린다' },
+  { id: 'archer', theme: 'pirate', name: '대포',   role: 'reap',  mine: 9,  speed: 42, stand: 0.8, price: 260,
+    cool: 8,  val: [24, 4.5],    text: () => '멀리서 광물 셋에 대포알을 쏜다' },
+  { id: 'mill',   theme: 'pirate', name: '닻',     role: 'guard', mine: 10, speed: 38, stand: 2,   price: 320,
+    cool: 13, val: [5, 0.35],    text: v => `닻을 걸어 ${v}초 동안 빛을 늦춘다` },
+  { id: 'mole',   theme: 'pirate', name: '보물 삽', role: 'help', mine: 12, speed: 52, stand: 1,   price: 340,
+    cool: 12, val: [2, 0.25],    text: v => `보물을 파내 문의 구멍 ${many(v)}개를 메운다` },
+  /* 서부 */
+  { id: 'pan',    theme: 'west',   name: '기관차', role: 'dig',   mine: 19, speed: 28, stand: 1.6, price: 420,
+    cool: 11, val: [30, 5.5],    text: () => '두 줄을 한꺼번에 뚫고 지나간다' },
+  { id: 'gun',    theme: 'west',   name: '육혈포', role: 'reap',  mine: 9,  speed: 42, stand: 0.8, price: 380,
+    cool: 9,  val: [15, 2.8],    text: () => '여섯 발을 쏜다. 깨뜨리면 한 발 더' },
+  { id: 'wheel',  theme: 'west',   name: '보안관 별', role: 'guard', mine: 9, speed: 46, stand: 1.4, price: 440,
+    cool: 13, val: [4, 0.3],     text: v => `별을 둘러 ${v}초 동안 빛을 막는다` },
+  { id: 'harp',   theme: 'west',   name: '수배지', role: 'help',  mine: 9,  speed: 40, stand: 1.2, price: 460,
+    cool: 13, val: [3.4, 0.22],  text: v => `수배지로 ${v}초 동안 빛을 멈춘다` },
+  /* 판타지 */
+  { id: 'egg',    theme: 'fantasy', name: '용의 알', role: 'dig', mine: 16, speed: 30, stand: 1.4, price: 560,
+    cool: 12, val: [2.6, 0.16],  text: v => `용이 나와 ${v}초 동안 불을 뿜는다` },
+  { id: 'staff',  theme: 'fantasy', name: '마법 지팡이', role: 'reap', mine: 9, speed: 40, stand: 0.8, price: 520,
+    cool: 9,  val: [18, 3.5],    text: () => '번개가 광물 여섯을 타고 튄다' },
+  { id: 'helm',   theme: 'fantasy', name: '기사 투구', role: 'guard', mine: 10, speed: 44, stand: 2, price: 600,
+    cool: 12, val: [1.5, 0.1],   text: v => `창을 들고 달려가 빛을 ${v}칸 민다` },
+  { id: 'tome',   theme: 'fantasy', name: '마도서', role: 'help', mine: 10, speed: 40, stand: 1,   price: 640,
+    cool: 13, val: [80, 7],      text: v => `마지막 스킬을 ${v}% 힘으로 또 쓴다` },
+  /* 신성 */
+  { id: 'trident', theme: 'divine', name: '삼지창', role: 'dig',  mine: 13, speed: 42, stand: 1,   price: 720,
+    cool: 14, val: [40, 3.5],    text: v => `모든 광물을 ${v}% 쪼개 놓는다` },
+  { id: 'demon',  theme: 'divine', name: '대악마', role: 'reap',  mine: 9,  speed: 44, stand: 1.2, price: 760,
+    cool: 11, val: [26, 5],      text: () => '금빛 띠의 광물을 모두 불태운다' },
+  { id: 'angel',  theme: 'divine', name: '대천사', role: 'guard', mine: 9,  speed: 42, stand: 1.6, price: 800,
+    cool: 15, val: [3.6, 0.28],  text: v => `${v}초간 빛기둥 안은 늘 두 배다` },
+  { id: 'grail',  theme: 'divine', name: '성배',   role: 'help',  mine: 9,  speed: 40, stand: 1.2, price: 850,
+    cool: 16, val: [1.2, 0.1],   text: v => `잡혀도 한 번 일어나 빛을 ${v}칸 민다` },
 ];
